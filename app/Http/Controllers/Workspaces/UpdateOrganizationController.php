@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Organization;
+use App\Services\Workspaces\UpdateOrganization;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class UpdateOrganizationController extends Controller
+{
+    public function __invoke(
+        Request $request,
+        Organization $organization,
+        UpdateOrganization $updateOrganization
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:150'],
+            'legal_name' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'business_type' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'registration_number' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'tax_id' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:150'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'website' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'country_code' => ['sometimes', 'nullable', 'string', 'size:2'],
+            'province' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'postal_code' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'timezone' => ['sometimes', 'nullable', 'timezone'],
+            'currency' => ['sometimes', 'nullable', 'string', 'size:3'],
+            'status' => ['sometimes', 'in:active,inactive'],
+        ]);
+
+        $updateOrganization->execute($organization, $validated);
+
+        return back()->with('status', 'organization-updated');
+    }
+}

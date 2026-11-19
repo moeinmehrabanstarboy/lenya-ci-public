@@ -2,46 +2,90 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
-    /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
-     * @return array<string, mixed>
-     */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
+        $tenant = $user
+            ? app(CurrentTenant::class)->get()
+            : null;
+
+        $tenants = $user
+            ? $user->tenants()
+                ->get(['tenants.id', 'tenants.name'])
+                ->map(fn ($item) => [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                ])
+                ->values()
+            : [];
+
+        $workspaces = $tenant
+            ? $tenant->workspaces()
+                ->with([
+                    'organization:id,workspace_id,name,business_type',
+                ])
+                ->withCount('branches')
+                ->get([
+                    'id',
+                    'tenant_id',
+                    'type',
+                    'name',
+                    'slug',
+                ])
+                ->map(fn ($workspace) => [
+                    'id' => $workspace->id,
+                    'type' => $workspace->type,
+                    'name' => $workspace->name,
+                    'slug' => $workspace->slug,
+                    'branches_count' => $workspace->branches_count,
+                    'organization' => $workspace->organization
+                        ? [
+                            'name' => $workspace->organization->name,
+                            'business_type' => $workspace->organization->business_type,
+                        ]
+                        : null,
+                ])
+                ->values()
+            : [];
+
         return [
             ...parent::share($request),
+
             'name' => config('app.name'),
+
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+
+            'tenancy' => [
+                'currentTenant' => $tenant
+                    ? [
+                        'id' => $tenant->id,
+                        'name' => $tenant->name,
+                    ]
+                    : null,
+
+                'tenants' => $tenants,
+
+                'workspaces' => $workspaces,
+            ],
+
+            'sidebarOpen' => ! $request->hasCookie('sidebar_state')
+                || $request->cookie('sidebar_state') === 'true',
         ];
     }
 }

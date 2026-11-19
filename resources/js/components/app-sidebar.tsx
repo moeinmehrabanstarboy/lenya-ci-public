@@ -1,9 +1,25 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import {
+    BookOpen,
+    Building2,
+    Check,
+    ChevronsUpDown,
+    FolderGit2,
+    LayoutGrid,
+} from 'lucide-react';
+
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -14,11 +30,11 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import type { NavItem, Tenancy } from '@/types';
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
+        title: 'داشبورد',
         href: dashboard(),
         icon: LayoutGrid,
     },
@@ -26,29 +42,101 @@ const mainNavItems: NavItem[] = [
 
 const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
+        title: 'مستندات',
+        href: 'https://laravel.com/docs',
+        icon: BookOpen,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
+        title: 'مخزن پروه',
+        href: 'https://github.com/moeinmehrabanstarboy/lenya-project',
+        icon: FolderGit2,
     },
 ];
 
 export function AppSidebar() {
+    const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
+
+    const currentTenant = tenancy.currentTenant;
+
+    function switchTenant(tenantId: number) {
+        if (tenantId === currentTenant?.id) {
+            return;
+        }
+
+        router.post('/tenant/switch', {
+            tenant_id: tenantId,
+        });
+    }
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href={dashboard()}>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
+
+                    {currentTenant && (
+                        <SidebarMenuItem>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <SidebarMenuButton
+                                        size="lg"
+                                        tooltip={currentTenant.name}
+                                    >
+                                        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                                            <Building2 className="size-4" />
+                                        </div>
+
+                                        <div className="grid flex-1 text-left text-sm leading-tight">
+                                            <span className="truncate font-semibold">
+                                                {currentTenant.name}
+                                            </span>
+                                            <span className="truncate text-xs text-muted-foreground">
+                                                فضای کاری فعال
+                                            </span>
+                                        </div>
+
+                                        <ChevronsUpDown className="ml-auto size-4" />
+                                    </SidebarMenuButton>
+                                </DropdownMenuTrigger>
+
+                                <DropdownMenuContent
+                                    className="w-64"
+                                    align="start"
+                                    side="bottom"
+                                >
+                                    <DropdownMenuLabel>
+                                        انتخاب فضای حساب
+                                    </DropdownMenuLabel>
+
+                                    <DropdownMenuSeparator />
+
+                                    {tenancy.tenants.map((tenant) => (
+                                        <DropdownMenuItem
+                                            key={tenant.id}
+                                            onSelect={() => switchTenant(tenant.id)}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <Building2 className="size-4 text-muted-foreground" />
+
+                                            <span className="flex-1 truncate">
+                                                {tenant.name}
+                                            </span>
+
+                                            {tenant.id === currentTenant.id && (
+                                                <Check className="size-4" />
+                                            )}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </SidebarMenuItem>
+                    )}
                 </SidebarMenu>
             </SidebarHeader>
 
