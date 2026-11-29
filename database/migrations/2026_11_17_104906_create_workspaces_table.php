@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -22,8 +21,6 @@ return new class extends Migration
             $table->string('name');
             $table->string('slug');
 
-            // برای Workspace شخصی برابر tenant_id است.
-            // برای Workspace کسب‌وکار باید NULL باشد.
             $table->unsignedBigInteger('personal_tenant_id')->nullable();
 
             $table->timestamps();
@@ -43,15 +40,55 @@ return new class extends Migration
             $table->index(['tenant_id', 'type']);
         });
 
-        DB::statement("
-            ALTER TABLE workspaces
-            ADD CONSTRAINT workspaces_personal_type_check
-            CHECK (
-                (type = 'personal' AND personal_tenant_id = tenant_id)
-                OR
-                (type = 'business' AND personal_tenant_id IS NULL)
-            )
-        ");
+        $driver = DB::getDriverName();
+
+        if ($driver === 'mysql') {
+            DB::statement("
+                ALTER TABLE workspaces
+                ADD CONSTRAINT workspaces_personal_type_check
+                CHECK (
+                    (
+                        type = 'personal'
+                        AND personal_tenant_id = tenant_id
+                    )
+                    OR
+                    (
+                        type = 'business'
+                        AND personal_tenant_id IS NULL
+                    )
+                )
+            ");
+        }
+
+        if ($driver === 'sqlite') {
+            DB::unprepared("
+                CREATE TRIGGER workspaces_personal_type_insert
+                BEFORE INSERT ON workspaces
+                FOR EACH ROW
+                WHEN NOT (
+                    (NEW.type = 'personal' AND NEW.personal_tenant_id = NEW.tenant_id)
+                    OR
+                    (NEW.type = 'business' AND NEW.personal_tenant_id IS NULL)
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'Invalid workspace type and personal tenant combination');
+                END;
+            ");
+
+            DB::unprepared("
+                CREATE TRIGGER workspaces_personal_type_update
+                BEFORE UPDATE OF type, personal_tenant_id, tenant_id ON workspaces
+                FOR EACH ROW
+                WHEN NOT (
+                    (NEW.type = 'personal' AND NEW.personal_tenant_id = NEW.tenant_id)
+                    OR
+                    (NEW.type = 'business' AND NEW.personal_tenant_id IS NULL)
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'Invalid workspace type and personal tenant combination');
+                END;
+            ");
+        }
     }
 
     public function down(): void

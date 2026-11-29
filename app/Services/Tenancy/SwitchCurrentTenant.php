@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\Tenancy;
 
 use App\Models\Tenant;
@@ -22,11 +23,7 @@ class SwitchCurrentTenant
             ->whereKey($tenantId)
             ->first();
 
-        abort_unless(
-            $tenant,
-            403,
-            'You are not authorized to access this tenant.'
-        );
+        abort_unless($tenant, 403);
 
         $request->session()->put('current_tenant_id', $tenant->id);
 

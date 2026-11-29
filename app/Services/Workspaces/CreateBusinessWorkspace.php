@@ -36,7 +36,19 @@ class CreateBusinessWorkspace
             $workspaceData,
             $organizationData
         ): Workspace {
-            $slug = Str::slug($workspaceData['name']);
+            $name = trim($workspaceData['name']);
+
+            $slug = Str::slug($name);
+
+            if ($slug === '') {
+                $slug = preg_replace(
+                    '/[^\p{Arabic}\p{L}\p{N}]+/u',
+                    '-',
+                    $name
+                );
+
+                $slug = trim($slug ?? '', '-');
+            }
 
             if ($slug === '') {
                 throw ValidationException::withMessages([
@@ -57,7 +69,7 @@ class CreateBusinessWorkspace
             $workspace = Workspace::create([
                 'tenant_id' => $tenant->id,
                 'type' => 'business',
-                'name' => $workspaceData['name'],
+                'name' => $name,
                 'slug' => $slug,
                 'personal_tenant_id' => null,
             ]);

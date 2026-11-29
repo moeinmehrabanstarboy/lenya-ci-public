@@ -34,7 +34,10 @@ trait HasTenantScope
 
             $modelTenantId = $model->getAttribute('tenant_id');
 
-            if ($modelTenantId !== null && (int) $modelTenantId !== $tenantId) {
+            if (
+                $modelTenantId !== null
+                && (int) $modelTenantId !== $tenantId
+            ) {
                 throw new AuthorizationException(
                     'The record does not belong to the active tenant.'
                 );
@@ -47,8 +50,8 @@ trait HasTenantScope
             $tenantId = app(CurrentTenant::class)->id();
 
             if (
-                !$tenantId ||
-                (int) $model->getAttribute('tenant_id') !== $tenantId
+                !$tenantId
+                || (int) $model->getAttribute('tenant_id') !== $tenantId
             ) {
                 throw new AuthorizationException(
                     'You cannot delete data outside the active tenant.'

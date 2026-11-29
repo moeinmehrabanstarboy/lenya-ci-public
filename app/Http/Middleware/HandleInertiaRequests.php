@@ -18,34 +18,21 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-
-        $tenant = $user
-            ? app(CurrentTenant::class)->get()
-            : null;
+        $tenant = $user ? app(CurrentTenant::class)->get() : null;
 
         $tenants = $user
-            ? $user->tenants()
-                ->get(['tenants.id', 'tenants.name'])
+            ? $user->tenants()->get(['tenants.id', 'tenants.name'])
                 ->map(fn ($item) => [
                     'id' => $item->id,
                     'name' => $item->name,
-                ])
-                ->values()
+                ])->values()
             : [];
 
         $workspaces = $tenant
             ? $tenant->workspaces()
-                ->with([
-                    'organization:id,workspace_id,name,business_type',
-                ])
+                ->with(['organization:id,workspace_id,name,business_type'])
                 ->withCount('branches')
-                ->get([
-                    'id',
-                    'tenant_id',
-                    'type',
-                    'name',
-                    'slug',
-                ])
+                ->get(['id', 'tenant_id', 'type', 'name', 'slug'])
                 ->map(fn ($workspace) => [
                     'id' => $workspace->id,
                     'type' => $workspace->type,
@@ -58,34 +45,21 @@ class HandleInertiaRequests extends Middleware
                             'business_type' => $workspace->organization->business_type,
                         ]
                         : null,
-                ])
-                ->values()
+                ])->values()
             : [];
 
         return [
             ...parent::share($request),
-
             'name' => config('app.name'),
-
-            'auth' => [
-                'user' => $user,
-            ],
-
+            'auth' => ['user' => $user],
             'tenancy' => [
                 'currentTenant' => $tenant
-                    ? [
-                        'id' => $tenant->id,
-                        'name' => $tenant->name,
-                    ]
+                    ? ['id' => $tenant->id, 'name' => $tenant->name]
                     : null,
-
                 'tenants' => $tenants,
-
                 'workspaces' => $workspaces,
             ],
-
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state')
-                || $request->cookie('sidebar_state') === 'true',
+            'sidebarOpen' => ! $request->hasCookie('sidebar_state'),
         ];
     }
 }

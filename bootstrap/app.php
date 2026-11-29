@@ -21,8 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant.current' => SetCurrentTenant::class,
         ]);
+        $middleware->appendToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            SetCurrentTenant::class,
+        );
 
         $middleware->web(append: [
+            SetCurrentTenant::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models\Scopes;
 
 use App\Support\Tenancy\CurrentTenant;

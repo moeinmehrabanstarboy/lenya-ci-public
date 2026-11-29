@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Services\Workspaces\CreateBranch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class StoreBranchController extends Controller
 {
@@ -15,9 +16,19 @@ class StoreBranchController extends Controller
         Workspace $workspace,
         CreateBranch $createBranch
     ): RedirectResponse {
+        $organization = $workspace->organization;
+
+        abort_unless($organization, 422, 'Workspace has no organization.');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'code' => ['nullable', 'string', 'max:50'],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('branches', 'code')
+                    ->where('organization_id', $organization->id),
+            ],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
             'country_code' => ['nullable', 'string', 'size:2'],
@@ -29,8 +40,9 @@ class StoreBranchController extends Controller
             'status' => ['sometimes', 'in:active,inactive'],
         ]);
 
-        $branch = $createBranch->execute(
+        $createBranch->execute(
             $workspace,
+            $request->user(),
             $validated
         );
 

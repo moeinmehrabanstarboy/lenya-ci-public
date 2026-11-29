@@ -119,7 +119,9 @@ export function AppSidebar() {
                                     {tenancy.tenants.map((tenant) => (
                                         <DropdownMenuItem
                                             key={tenant.id}
-                                            onSelect={() => switchTenant(tenant.id)}
+                                            onSelect={() =>
+                                                switchTenant(tenant.id)
+                                            }
                                             className="flex items-center gap-2"
                                         >
                                             <Building2 className="size-4 text-muted-foreground" />

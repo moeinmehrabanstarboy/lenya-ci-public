@@ -1,10 +1,12 @@
 <?php
+
 namespace App\Http\Controllers\Tenancy;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\Tenancy\SwitchCurrentTenant;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class SwitchCurrentTenantController extends Controller
 {
@@ -16,8 +18,12 @@ class SwitchCurrentTenantController extends Controller
             'tenant_id' => ['required', 'integer', 'min:1'],
         ]);
 
+        $user = $request->user();
+
+        abort_unless($user instanceof User, 401);
+
         $switchCurrentTenant->execute(
-            $request->user(),
+            $user,
             (int) $validated['tenant_id'],
             $request
         );

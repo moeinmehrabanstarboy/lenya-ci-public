@@ -3,13 +3,16 @@
 namespace App\Services\Workspaces;
 
 use App\Models\Organization;
+use App\Models\User;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 
 class UpdateOrganization
 {
     public function __construct(
-        private readonly CurrentTenant $currentTenant
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization
     ) {
     }
 
@@ -18,6 +21,15 @@ class UpdateOrganization
         array $data
     ): Organization {
         $tenant = $this->currentTenant->require();
+
+        $workspace = $organization->workspace;
+        abort_unless($workspace, 404);
+
+        $this->authorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $user
+        );
 
         abort_unless(
             (int) $organization->tenant_id === (int) $tenant->id,

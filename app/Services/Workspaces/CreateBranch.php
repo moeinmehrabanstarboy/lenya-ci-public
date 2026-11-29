@@ -3,34 +3,32 @@
 namespace App\Services\Workspaces;
 
 use App\Models\Branch;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CreateBranch
 {
     public function __construct(
-        private readonly CurrentTenant $currentTenant
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization
     ) {
     }
 
     public function execute(
         Workspace $workspace,
+        User $user,
         array $data
     ): Branch {
         $tenant = $this->currentTenant->require();
 
-        abort_unless(
-            (int) $workspace->tenant_id === (int) $tenant->id,
-            403,
-            'You cannot create a branch outside the active tenant.'
-        );
-
-        abort_unless(
-            $workspace->isBusiness(),
-            422,
-            'Branches can only be created for business workspaces.'
+        $this->authorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $user
         );
 
         $organization = $workspace->organization;
@@ -52,9 +50,7 @@ class CreateBranch
             if ($isMain) {
                 Branch::query()
                     ->where('workspace_id', $workspace->id)
-                    ->update([
-                        'is_main' => false,
-                    ]);
+                    ->update(['is_main' => false]);
             }
 
             return Branch::create([
@@ -62,10 +58,10 @@ class CreateBranch
                 'workspace_id' => $workspace->id,
                 'organization_id' => $organization->id,
                 'name' => $data['name'],
-                'code' => $data['code'] ?? null,
+                'code' => $data['code'],
                 'phone' => $data['phone'] ?? null,
                 'email' => $data['email'] ?? null,
-                'country_code' => $data['country_code'] ?? null,
+                'country_code' => $data['country_code'] ?? 'IR',
                 'province' => $data['province'] ?? null,
                 'city' => $data['city'] ?? null,
                 'address' => $data['address'] ?? null,

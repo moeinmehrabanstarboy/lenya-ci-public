@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Support\Tenancy;
 
 use App\Models\Tenant;
@@ -9,7 +10,7 @@ class CurrentTenant
 {
     public function id(): ?int
     {
-        if (!App::bound('currentTenantId')) {
+        if (! App::bound('currentTenantId')) {
             return null;
         }
 
@@ -33,6 +34,8 @@ class CurrentTenant
     public function require(): Tenant
     {
         return $this->get()
-            ?? throw new RuntimeException('No active tenant is available.');
+            ?? throw new RuntimeException(
+                'No active tenant is available.'
+            );
     }
 }

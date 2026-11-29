@@ -1,6 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import {
-    ArrowLeft,
     Building2,
     ChevronLeft,
     CircleUserRound,
@@ -16,7 +16,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { dashboard } from '@/routes';
+
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
 type DashboardProps = {
@@ -27,57 +27,84 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceSummary }) {
     const isPersonal = workspace.type === 'personal';
 
     return (
-        <Card className="transition-colors hover:border-primary/40">
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-                <div className="flex items-center gap-3">
+        <Card className="transition-shadow hover:shadow-md">
+            <CardHeader>
+                <div className="flex items-start justify-between gap-3">
                     <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         {isPersonal ? (
                             <CircleUserRound className="size-5" />
                         ) : (
-                            <Building2 className="size-5" />
+                            <Store className="size-5" />
                         )}
                     </div>
 
-                    <div>
-                        <CardTitle className="text-base">
-                            {workspace.name}
-                        </CardTitle>
-                        <CardDescription className="mt-1">
-                            {isPersonal ? 'فضای شخصی' : 'فضای کسبوکار'}
-                        </CardDescription>
-                    </div>
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+                        {isPersonal ? 'شخصی' : 'کسب‌وکار'}
+                    </span>
                 </div>
 
-                <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                    فعال
-                </span>
+                <CardTitle className="mt-3">{workspace.name}</CardTitle>
+
+                <CardDescription>
+                    {isPersonal
+                        ? 'مدیریت امور مالی و حسابداری شخصی'
+                        : (workspace.organization?.name ??
+                          'فضای مدیریت کسب‌وکار')}
+                </CardDescription>
             </CardHeader>
 
-            <CardContent>
-                {isPersonal ? (
-                    <p className="text-sm text-muted-foreground">
-                        مدیریت امور مالی و حسابداری شخصی
-                    </p>
-                ) : (
-                    <div className="space-y-2">
-                        {workspace.organization && (
-                            <p className="text-sm text-muted-foreground">
-                                {workspace.organization.name}
-                            </p>
-                        )}
-
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Store className="size-4" />
-                            {workspace.branches_count} شعبه
-                        </div>
+            <CardContent className="space-y-4">
+                {!isPersonal && (
+                    <div className="text-sm text-muted-foreground">
+                        تعداد شعب: {workspace.branches_count}
                     </div>
                 )}
 
-                <div className="mt-5 flex justify-end">
-                    <Button variant="outline" size="sm" disabled>
+                {isPersonal ? (
+                    <Button variant="outline" className="w-full" disabled>
                         ورود به فضای کاری
                         <ChevronLeft className="mr-2 size-4" />
                     </Button>
+                ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                        <Button asChild variant="outline" className="w-full">
+                            <Link href={`/workspaces/${workspace.id}/branches`}>
+                                مدیریت شعب
+                                <ChevronLeft className="mr-2 size-4" />
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline" className="w-full">
+                            <Link href={`/workspaces/${workspace.id}/organization`}>
+                                مدیریت سازمان
+                                <ChevronLeft className="mr-2 size-4" />
+                            </Link>
+                        </Button>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function StatCard({
+    title,
+    value,
+    icon,
+}: {
+    title: string;
+    value: number;
+    icon: ReactNode;
+}) {
+    return (
+        <Card>
+            <CardContent className="flex items-center gap-4 p-5">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    {icon}
+                </div>
+
+                <div>
+                    <p className="text-sm text-muted-foreground">{title}</p>
+                    <p className="mt-1 text-2xl font-bold">{value}</p>
                 </div>
             </CardContent>
         </Card>
@@ -87,132 +114,89 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceSummary }) {
 export default function Dashboard() {
     const { tenancy } = usePage<DashboardProps>().props;
 
-    const workspaces = tenancy.workspaces;
+    const workspaces = tenancy.workspaces ?? [];
+
     const personalWorkspaces = workspaces.filter(
         (workspace) => workspace.type === 'personal',
     );
+
     const businessWorkspaces = workspaces.filter(
         (workspace) => workspace.type === 'business',
+    );
+
+    const totalBranches = businessWorkspaces.reduce(
+        (total, workspace) => total + workspace.branches_count,
+        0,
     );
 
     return (
         <>
             <Head title="داشبورد" />
 
-            <div dir="rtl" className="flex flex-1 flex-col gap-8 p-4 md:p-8">
+            <div dir="rtl" className="space-y-8">
                 <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
-                        <p className="text-sm text-muted-foreground">
+                        <h1 className="text-2xl font-bold tracking-tight">
                             خوش آمدید
-                        </p>
-
-                        <h1 className="mt-1 text-2xl font-bold tracking-tight">
-                            داشبورد لنیا
                         </h1>
 
                         <p className="mt-2 text-sm text-muted-foreground">
-                            نمای کلی فضای کاری و کسبوکارهای شما
+                            نمای کلی فضاهای کاری و کسب‌وکارهای شما در لنیا
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3">
-                        <Building2 className="size-5 text-primary" />
-                        <div>
-                            <p className="text-xs text-muted-foreground">
-                                فضای حساب فعال
-                            </p>
-                            <p className="text-sm font-semibold">
-                                {tenancy.currentTenant?.name ?? 'بدون فضای حساب'}
-                            </p>
-                        </div>
+                    <div className="rounded-lg border bg-card px-4 py-3">
+                        <p className="text-xs text-muted-foreground">
+                            فضای حساب فعال
+                        </p>
+                        <p className="mt-1 font-medium">
+                            {tenancy.currentTenant?.name ?? 'بدون فضای حساب'}
+                        </p>
                     </div>
                 </section>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <Card>
-                        <CardContent className="flex items-center gap-4 p-5">
-                            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <Building2 className="size-5" />
-                            </div>
-                            <div>
-                                <p className="text-sm text-muted-foreground">
-                                    کل فضاهای کاری
-                                </p>
-                                <p className="text-2xl font-bold">
-                                    {workspaces.length}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <StatCard
+                        title="کل فضاهای کاری"
+                        value={workspaces.length}
+                        icon={<Building2 className="size-5" />}
+                    />
 
-                    <Card>
-                        <CardContent className="flex items-center gap-4 p-5">
-                            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <CircleUserRound className="size-5" />
-                            </div>
-                            <div>
-                                <p className="text-sm text-muted-foreground">
-                                    فضای شخصی
-                                </p>
-                                <p className="text-2xl font-bold">
-                                    {personalWorkspaces.length}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <StatCard
+                        title="فضاهای شخصی"
+                        value={personalWorkspaces.length}
+                        icon={<CircleUserRound className="size-5" />}
+                    />
 
-                    <Card>
-                        <CardContent className="flex items-center gap-4 p-5">
-                            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <Store className="size-5" />
-                            </div>
-                            <div>
-                                <p className="text-sm text-muted-foreground">
-                                    کسبوکارها
-                                </p>
-                                <p className="text-2xl font-bold">
-                                    {businessWorkspaces.length}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <StatCard
+                        title="کسب‌وکارها"
+                        value={businessWorkspaces.length}
+                        icon={<Store className="size-5" />}
+                    />
 
-                    <Card>
-                        <CardContent className="flex items-center gap-4 p-5">
-                            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <Store className="size-5" />
-                            </div>
-                            <div>
-                                <p className="text-sm text-muted-foreground">
-                                    مجموع شعب
-                                </p>
-                                <p className="text-2xl font-bold">
-                                    {businessWorkspaces.reduce(
-                                        (total, workspace) =>
-                                            total + workspace.branches_count,
-                                        0,
-                                    )}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <StatCard
+                        title="مجموع شعب"
+                        value={totalBranches}
+                        icon={<Building2 className="size-5" />}
+                    />
                 </section>
 
-                <section className="space-y-4">
-                    <div className="flex items-center justify-between gap-3">
+                <section className="space-y-5">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div>
-                            <h2 className="text-lg font-semibold">
+                            <h2 className="text-xl font-bold">
                                 فضاهای کاری شما
                             </h2>
+
                             <p className="mt-1 text-sm text-muted-foreground">
-                                فضاهای شخصی و کسبوکارهای متصل به این حساب
+                                فضاهای شخصی و کسب‌وکارهای ایجادشده
                             </p>
                         </div>
 
                         <Button asChild>
                             <Link href="/workspaces/business">
                                 <Plus className="ml-2 size-4" />
-                                ایجاد کسبوکار
+                                ایجاد کسب‌وکار
                             </Link>
                         </Button>
                     </div>
@@ -220,13 +204,22 @@ export default function Dashboard() {
                     {workspaces.length === 0 ? (
                         <Card>
                             <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-                                <Building2 className="size-10 text-muted-foreground" />
-                                <h3 className="mt-4 font-semibold">
+                                <Building2 className="mb-4 size-12 text-muted-foreground" />
+
+                                <h3 className="font-semibold">
                                     هنوز فضای کاری ندارید
                                 </h3>
+
                                 <p className="mt-2 text-sm text-muted-foreground">
-                                    با ایجاد یک فضای کاری استفاده از لنیا را شروع کنید.
+                                    برای شروع، اولین کسب‌وکار خود را ایجاد کنید.
                                 </p>
+
+                                <Button asChild className="mt-5">
+                                    <Link href="/workspaces/business">
+                                        <Plus className="ml-2 size-4" />
+                                        ایجاد کسب‌وکار
+                                    </Link>
+                                </Button>
                             </CardContent>
                         </Card>
                     ) : (
@@ -246,10 +239,5 @@ export default function Dashboard() {
 }
 
 Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'داشبورد',
-            href: dashboard(),
-        },
-    ],
+    breadcrumbs: [{ title: 'داشبورد' }],
 };

@@ -22,3 +22,18 @@ export type Tenancy = {
     tenants: TenantSummary[];
     workspaces: WorkspaceSummary[];
 };
+
+export type BranchSummary = {
+    id: number;
+    name: string;
+    code: string;
+    phone: string | null;
+    email: string | null;
+    country_code: string;
+    province: string | null;
+    city: string | null;
+    address: string | null;
+    postal_code: string | null;
+    is_main: boolean;
+    status: string;
+};

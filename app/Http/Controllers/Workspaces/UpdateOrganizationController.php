@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Services\Workspaces\UpdateOrganization;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -13,8 +15,21 @@ class UpdateOrganizationController extends Controller
     public function __invoke(
         Request $request,
         Organization $organization,
-        UpdateOrganization $updateOrganization
+        UpdateOrganization $updateOrganization,
+        CurrentTenant $currentTenant,
+        WorkspaceAuthorization $authorization
     ): RedirectResponse {
+        $tenant = $currentTenant->require();
+        $workspace = $organization->workspace;
+
+        abort_unless($workspace, 404);
+
+        $authorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $request->user()
+        );
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'legal_name' => ['sometimes', 'nullable', 'string', 'max:200'],
@@ -34,7 +49,7 @@ class UpdateOrganizationController extends Controller
             'status' => ['sometimes', 'in:active,inactive'],
         ]);
 
-        $updateOrganization->execute($organization, $validated);
+        $updateOrganization->execute($organization, $request->user(), $validated);
 
         return back()->with('status', 'organization-updated');
     }
