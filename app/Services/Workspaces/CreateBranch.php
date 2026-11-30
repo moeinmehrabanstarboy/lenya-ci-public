@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,8 @@ class CreateBranch
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-        private readonly WorkspaceAuthorization $authorization
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -62,7 +64,7 @@ class CreateBranch
                     ->update(['is_main' => false]);
             }
 
-            return Branch::create([
+            $branch = Branch::create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'organization_id' => $organization->getKey(),
@@ -78,6 +80,20 @@ class CreateBranch
                 'is_main' => $isMain,
                 'status' => $data['status'] ?? 'active',
             ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $user,
+                'workspace.branch.created',
+                (int) $branch->getKey(),
+                [
+                    'status' => $branch->status,
+                    'is_main' => $branch->is_main,
+                ],
+            );
+
+            return $branch;
         });
     }
 }

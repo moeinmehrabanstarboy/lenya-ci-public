@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workspaces;
 
+use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\User;
@@ -41,6 +42,22 @@ class BranchLifecycleTest extends TestCase
                 ->where('is_main', true)
                 ->count(),
         );
+
+        $events = AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.branch.created')
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(2, $events);
+        $this->assertSame(
+            ['status' => 'active', 'is_main' => true],
+            $events->first()->metadata,
+        );
+        $this->assertStringNotContainsString(
+            'نشانی خصوصی',
+            json_encode($events->first()->metadata, JSON_THROW_ON_ERROR),
+        );
     }
 
     public function test_promoting_an_existing_branch_demotes_the_previous_main_branch(): void
@@ -68,6 +85,21 @@ class BranchLifecycleTest extends TestCase
                 ->where('is_main', true)
                 ->count(),
         );
+
+        $updateEvent = AuditEvent::query()
+            ->where('event_key', 'workspace.branch.updated')
+            ->where('subject_id', $second->getKey())
+            ->firstOrFail();
+
+        $this->assertSame(
+            ['status' => 'active', 'is_main' => false],
+            $updateEvent->metadata['before'],
+        );
+        $this->assertSame(
+            ['status' => 'active', 'is_main' => true],
+            $updateEvent->metadata['after'],
+        );
+        $this->assertContains('is_main', $updateEvent->metadata['changed_fields']);
     }
 
     public function test_only_the_workspace_owner_can_create_a_branch(): void
@@ -95,6 +127,27 @@ class BranchLifecycleTest extends TestCase
         $this->expectException(ValidationException::class);
 
         app(DeleteBranch::class)->execute($mainBranch, $owner);
+    }
+
+    public function test_deleting_a_non_main_branch_is_recorded_in_the_workspace_audit_log(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN', true);
+        $branch = $this->createBranch($workspace, $owner, 'شعبه فرعی', 'SUB', false);
+
+        app(DeleteBranch::class)->execute($branch, $owner);
+
+        $this->assertDatabaseMissing('branches', [
+            'id' => $branch->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.branch.deleted',
+            'subject_type' => 'branch',
+            'subject_id' => $branch->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
     }
 
     public function test_branch_cannot_be_updated_after_switching_to_another_tenant(): void
@@ -170,6 +223,8 @@ class BranchLifecycleTest extends TestCase
                 'name' => $name,
                 'code' => $code,
                 'is_main' => $isMain,
+                'address' => 'نشانی خصوصی',
+                'phone' => '+49123456789',
             ],
         );
     }

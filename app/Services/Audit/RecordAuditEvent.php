@@ -20,6 +20,9 @@ class RecordAuditEvent
         'workspace.invitation.accepted' => 'workspace_invitation',
         'workspace.invitation.revoked' => 'workspace_invitation',
         'workspace.invitation.delivery_failed' => 'workspace_invitation',
+        'workspace.branch.created' => 'branch',
+        'workspace.branch.updated' => 'branch',
+        'workspace.branch.deleted' => 'branch',
     ];
 
     private const METADATA_KEYS = [
@@ -30,6 +33,9 @@ class RecordAuditEvent
         'workspace.invitation.accepted' => ['role'],
         'workspace.invitation.revoked' => ['email', 'role'],
         'workspace.invitation.delivery_failed' => ['email', 'role'],
+        'workspace.branch.created' => ['status', 'is_main'],
+        'workspace.branch.updated' => ['before', 'after', 'changed_fields'],
+        'workspace.branch.deleted' => ['status', 'is_main'],
     ];
 
     /**
@@ -67,16 +73,23 @@ class RecordAuditEvent
             throw new AuthorizationException('The audit actor is not a member of this tenant.');
         }
 
-        $subjectExists = $subjectType === 'user'
-            ? DB::table('tenant_user')
+        $subjectExists = match ($subjectType) {
+            'user' => DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $subjectId)
-                ->exists()
-            : DB::table('workspace_invitations')
+                ->exists(),
+            'workspace_invitation' => DB::table('workspace_invitations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->exists();
+                ->exists(),
+            'branch' => DB::table('branches')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            default => false,
+        };
 
         if (! $subjectExists) {
             throw new AuthorizationException('The audit subject does not belong to this workspace context.');
@@ -140,6 +153,24 @@ class RecordAuditEvent
             ];
         }
 
+        if (in_array($eventKey, [
+            'workspace.branch.created',
+            'workspace.branch.deleted',
+        ], true)) {
+            return [
+                'status' => $this->status($metadata['status'] ?? null),
+                'is_main' => $this->branchFlag($metadata['is_main'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.branch.updated') {
+            return [
+                'before' => $this->branchState($metadata['before'] ?? null),
+                'after' => $this->branchState($metadata['after'] ?? null),
+                'changed_fields' => $this->branchChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
         $normalized = [
             'role' => $this->role($metadata['role'] ?? null),
         ];
@@ -174,6 +205,62 @@ class RecordAuditEvent
             'role' => $this->role($state['role'] ?? null),
             'status' => $this->status($state['status'] ?? null),
         ];
+    }
+
+    /**
+     * @return array{status: string, is_main: bool}
+     */
+    private function branchState(mixed $state): array
+    {
+        if (! is_array($state)) {
+            throw new InvalidArgumentException('Invalid branch state metadata.');
+        }
+
+        return [
+            'status' => $this->status($state['status'] ?? null),
+            'is_main' => $this->branchFlag($state['is_main'] ?? null),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function branchChangedFields(mixed $fields): array
+    {
+        $allowed = [
+            'name',
+            'code',
+            'phone',
+            'email',
+            'country_code',
+            'province',
+            'city',
+            'address',
+            'postal_code',
+            'status',
+            'is_main',
+        ];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid branch changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid branch changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    private function branchFlag(mixed $value): bool
+    {
+        if (! is_bool($value)) {
+            throw new InvalidArgumentException('Invalid branch main-state metadata.');
+        }
+
+        return $value;
     }
 
     private function role(mixed $role): string
