@@ -87,3 +87,17 @@ void test('Personal Finance saving goals are connected to real account balances'
     assert.match(source, /live/);
     assert.doesNotMatch(source, /const goals = \[/);
 });
+
+
+void test('Personal Finance navigation uses Inertia links for client-side transitions', () => {
+    const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
+    assert.match(source, /import \{ Head, Link \} from '@inertiajs\/react'/);
+    assert.match(source, /<Link key=\{item\.href\} href=\{item\.href\}/);
+    assert.doesNotMatch(source, /<a key=\{item\.href\} href=\{item\.href\}/);
+});
+
+void test('shared Finance components expose accessible table headers and progress names', () => {
+    const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
+    assert.match(source, /<th key=\{h\} scope="col"/);
+    assert.match(source, /role="progressbar" aria-label="پیشرفت"/);
+});

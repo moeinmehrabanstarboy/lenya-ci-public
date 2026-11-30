@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays,
     ChartNoAxesCombined, CircleHelp, Goal, LayoutDashboard,
@@ -37,9 +37,9 @@ export function FinanceShell({ title, subtitle, children, active = '/personal-fi
                     {navItems.map(item => {
                         const Icon = item.icon;
                         const selected = active === item.href;
-                        return <a key={item.href} href={item.href} aria-current={selected ? 'page' : undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' + (selected ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                        return <Link key={item.href} href={item.href} aria-current={selected ? 'page' : undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' + (selected ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
                             <Icon className="size-4 shrink-0" /><span>{item.label}</span>
-                        </a>;
+                        </Link>;
                     })}
                 </nav>
                 <div className="hidden rounded-2xl border bg-muted/30 p-4 text-xs leading-6 text-muted-foreground xl:block">
@@ -80,12 +80,12 @@ export function SectionCard({ title, description, children, action }: {
 export function SampleTable({ headers, rows, empty = 'موردی برای نمایش وجود ندارد.' }: {
     headers: string[]; rows: ReactNode[][]; empty?: string;
 }) {
-    return rows.length ? <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[650px] text-right text-sm"><thead className="bg-muted/60 text-muted-foreground"><tr>{headers.map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead><tbody className="divide-y">{rows.map((row, i) => <tr key={i} className="hover:bg-muted/30">{row.map((cell, j) => <td key={j} className="px-4 py-3 align-middle">{cell}</td>)}</tr>)}</tbody></table></div> : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
+    return rows.length ? <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[650px] text-right text-sm"><thead className="bg-muted/60 text-muted-foreground"><tr>{headers.map(h => <th key={h} scope="col" className="px-4 py-3 font-medium">{h}</th>)}</tr></thead><tbody className="divide-y">{rows.map((row, i) => <tr key={i} className="hover:bg-muted/30">{row.map((cell, j) => <td key={j} className="px-4 py-3 align-middle">{cell}</td>)}</tr>)}</tbody></table></div> : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
 }
 
 export function ProgressLine({ value, color = 'bg-primary' }: { value: number; color?: string }) {
     const bounded = Math.max(0, Math.min(100, value));
-    return <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={bounded} aria-valuemin={0} aria-valuemax={100}><div className={'h-full rounded-full ' + color} style={{ width: bounded + '%' }} /></div>;
+    return <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="پیشرفت" aria-valuenow={bounded} aria-valuemin={0} aria-valuemax={100}><div className={'h-full rounded-full ' + color} style={{ width: bounded + '%' }} /></div>;
 }
 
 export function CashflowChart() {
