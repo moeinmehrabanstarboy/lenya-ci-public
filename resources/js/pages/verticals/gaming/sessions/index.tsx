@@ -20,7 +20,7 @@ type Session = {
 
 const initialSessions: Session[] = [
     { id: 'S-204', station: 'ایستگاه ۳', customer: 'مشتری نمونه A', tariff: 'بسته زمانی نمونه', started: '۱۶:۱۰', elapsed: '۰۰:۴۲', state: 'در حال اجرا', services: [] },
-    { id: 'S-201', station: 'ایستگاه ۱', customer: 'مشتری نمونه B', tariff: 'تعرفه نمونه PC', started: '۱۵:۲۸', elapsed: '۰۱:۲۴', state: 'در حال اجرا' },
+    { id: 'S-201', station: 'ایستگاه ۱', customer: 'مشتری نمونه B', tariff: 'تعرفه نمونه PC', started: '۱۵:۲۸', elapsed: '۰۱:۲۴', state: 'در حال اجرا', services: [] },
     { id: 'S-198', station: 'کنسول ۲', customer: 'مشتری نمونه C', tariff: 'بسته نمونه کنسول', started: '۱۴:۰۵', elapsed: '۰۱:۰۰', state: 'پایان‌یافته', services: ['خوراکی نمونه'] },
     { id: 'S-194', station: 'ایستگاه ۵', customer: '—', tariff: '—', started: '۱۳:۱۰', elapsed: '—', state: 'لغوشده', services: [] },
 ];
