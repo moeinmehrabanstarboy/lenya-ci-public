@@ -66,7 +66,7 @@ class UpdateOrganization
                 $workspace,
                 $tenant,
                 $user
-            );
+            , true);
 
             $lockedOrganization = Organization::query()
                 ->where('tenant_id', $tenant->getKey())
