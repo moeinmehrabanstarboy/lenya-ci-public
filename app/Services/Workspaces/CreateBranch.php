@@ -44,7 +44,6 @@ class CreateBranch
             $this->authorization->assertCanManage(
                 $lockedWorkspace,
                 $tenant,
-                $user
                 $user,
                 true,
             );
