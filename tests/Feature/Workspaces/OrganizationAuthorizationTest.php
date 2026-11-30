@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workspaces;
 
+use App\Models\AuditEvent;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
