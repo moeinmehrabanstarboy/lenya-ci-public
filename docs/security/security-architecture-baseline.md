@@ -257,3 +257,7 @@ Business Workspace creation and subscription-plan changes both acquire locks in 
 ### 8.8 Password reset revokes database-backed sessions
 
 After a successful Fortify password reset, the user's remember token is rotated and all rows for that user are deleted from the configured database session table, using the configured session connection and table name. This invalidates previously authenticated database-backed sessions rather than relying on remember-token rotation alone. Other session drivers require their own revocation mechanism and are not represented as covered by this database cleanup.
+
+### 8.9 Tenant isolation also applies to bulk Eloquent writes
+
+Tenant-scoped Eloquent builders must remain safe for bulk `update` and `delete` operations, which do not execute per-model saving/deleting hooks. Regression tests assert that a user operating in Tenant B cannot bulk-update or bulk-delete a Workspace belonging to Tenant A. Cross-tenant and cross-workspace Branch-to-Organization references are also rejected by the composite database foreign key, not only by application validation.
