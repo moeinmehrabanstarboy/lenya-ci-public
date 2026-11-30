@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { Clock3, Gamepad2, Play, RotateCcw, Search, Square, Timer, Wallet } from 'lucide-react';
+import { Clock3, Gamepad2, Play, Plus, RotateCcw, Search, Square, Timer, Wallet } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,17 +15,19 @@ type Session = {
     started: string;
     elapsed: string;
     state: SessionState;
+    services: string[];
 };
 
 const initialSessions: Session[] = [
-    { id: 'S-204', station: 'ایستگاه ۳', customer: 'مشتری نمونه A', tariff: 'بسته زمانی نمونه', started: '۱۶:۱۰', elapsed: '۰۰:۴۲', state: 'در حال اجرا' },
+    { id: 'S-204', station: 'ایستگاه ۳', customer: 'مشتری نمونه A', tariff: 'بسته زمانی نمونه', started: '۱۶:۱۰', elapsed: '۰۰:۴۲', state: 'در حال اجرا', services: [] },
     { id: 'S-201', station: 'ایستگاه ۱', customer: 'مشتری نمونه B', tariff: 'تعرفه نمونه PC', started: '۱۵:۲۸', elapsed: '۰۱:۲۴', state: 'در حال اجرا' },
-    { id: 'S-198', station: 'کنسول ۲', customer: 'مشتری نمونه C', tariff: 'بسته نمونه کنسول', started: '۱۴:۰۵', elapsed: '۰۱:۰۰', state: 'پایان‌یافته' },
-    { id: 'S-194', station: 'ایستگاه ۵', customer: '—', tariff: '—', started: '۱۳:۱۰', elapsed: '—', state: 'لغوشده' },
+    { id: 'S-198', station: 'کنسول ۲', customer: 'مشتری نمونه C', tariff: 'بسته نمونه کنسول', started: '۱۴:۰۵', elapsed: '۰۱:۰۰', state: 'پایان‌یافته', services: ['خوراکی نمونه'] },
+    { id: 'S-194', station: 'ایستگاه ۵', customer: '—', tariff: '—', started: '۱۳:۱۰', elapsed: '—', state: 'لغوشده', services: [] },
 ];
 
 const stationOptions = ['ایستگاه ۲', 'ایستگاه ۴', 'کنسول ۱'];
 const tariffOptions = ['بسته زمانی نمونه', 'تعرفه نمونه PC', 'بسته نمونه کنسول'];
+const serviceOptions = ['نوشیدنی نمونه', 'خوراکی نمونه', 'لوازم جانبی نمونه'];
 const states: Array<'همه' | SessionState> = ['همه', 'در حال اجرا', 'پایان‌یافته', 'لغوشده'];
 
 export default function GamingSessions() {
@@ -36,6 +38,9 @@ export default function GamingSessions() {
     const [tariff, setTariff] = useState(tariffOptions[0]);
     const [customer, setCustomer] = useState('');
     const [pendingEnd, setPendingEnd] = useState<string | null>(null);
+    const [serviceSessionId, setServiceSessionId] = useState<string | null>(null);
+    const [serviceChoice, setServiceChoice] = useState(serviceOptions[0]);
+    const [pendingService, setPendingService] = useState<{ sessionId: string; name: string } | null>(null);
     const [nextId, setNextId] = useState(205);
     const [notice, setNotice] = useState('همه نشست‌ها نمونه‌اند و هیچ کنترل یا ثبت واقعی انجام نمی‌شود.');
 
@@ -68,6 +73,7 @@ export default function GamingSessions() {
             started: 'اکنون · نمونه',
             elapsed: 'زمان سرور پس از اتصال',
             state: 'در حال اجرا',
+            services: [],
         }, ...current]);
         setNextId(value => value + 1);
         setCustomer('');
@@ -84,6 +90,35 @@ export default function GamingSessions() {
         setNotice(`پایان نشست نمونه ${sessionId} فقط در پیش‌نمایش ثبت شد؛ هیچ صورتحسابی محاسبه یا تسویه نشد.`);
     };
 
+    const prepareService = (sessionId: string) => {
+        const session = sessions.find(item => item.id === sessionId);
+        if (!session || session.state !== 'در حال اجرا') {
+            setNotice('خدمت جانبی فقط برای نشست فعال نمونه قابل انتخاب است.');
+            return;
+        }
+        if (session.services.includes(serviceChoice)) {
+            setNotice('این خدمت قبلاً به نشست نمونه افزوده شده است.');
+            return;
+        }
+        setPendingService({ sessionId, name: serviceChoice });
+    };
+
+    const confirmService = () => {
+        if (!pendingService) return;
+        const session = sessions.find(item => item.id === pendingService.sessionId);
+        if (!session || session.state !== 'در حال اجرا' || session.services.includes(pendingService.name)) {
+            setNotice('نشست در فاصله بازبینی تغییر کرده یا خدمت تکراری است.');
+            setPendingService(null);
+            return;
+        }
+        setSessions(current => current.map(item => item.id === session.id
+            ? { ...item, services: [...item.services, pendingService.name] }
+            : item));
+        setNotice('خدمت جانبی فقط به نشست نمونه افزوده شد؛ مبلغ، بدهی یا پرداختی ثبت نشد.');
+        setPendingService(null);
+        setServiceSessionId(null);
+    };
+
     const resetDemo = () => {
         setSessions(initialSessions);
         setState('همه');
@@ -92,6 +127,9 @@ export default function GamingSessions() {
         setTariff(tariffOptions[0]);
         setCustomer('');
         setPendingEnd(null);
+        setServiceSessionId(null);
+        setServiceChoice(serviceOptions[0]);
+        setPendingService(null);
         setNextId(205);
         setNotice('سناریوی نشست‌ها به داده نمونه اولیه بازگشت.');
     };
@@ -162,7 +200,7 @@ export default function GamingSessions() {
                         {visible.length ? (
                             <div className="overflow-x-auto rounded-lg border">
                                 <table className="w-full min-w-[820px] text-sm">
-                                    <thead className="bg-muted/60 text-right text-muted-foreground"><tr>{['شناسه', 'ایستگاه', 'مشتری', 'بسته نمونه', 'شروع', 'زمان', 'وضعیت', 'عملیات'].map(label => <th key={label} className="px-4 py-3 font-medium">{label}</th>)}</tr></thead>
+                                    <thead className="bg-muted/60 text-right text-muted-foreground"><tr>{['شناسه', 'ایستگاه', 'مشتری', 'بسته نمونه', 'خدمات جانبی', 'شروع', 'زمان', 'وضعیت', 'عملیات'].map(label => <th key={label} className="px-4 py-3 font-medium">{label}</th>)}</tr></thead>
                                     <tbody className="divide-y">
                                         {visible.map(session => (
                                             <tr key={session.id}>
@@ -170,12 +208,13 @@ export default function GamingSessions() {
                                                 <td className="px-4 py-3">{session.station}</td>
                                                 <td className="px-4 py-3">{session.customer}</td>
                                                 <td className="px-4 py-3">{session.tariff}</td>
+                                                <td className="px-4 py-3">{session.services.length ? session.services.join('، ') : 'بدون خدمت نمونه'}</td>
                                                 <td className="px-4 py-3">{session.started}</td>
                                                 <td className="px-4 py-3"><span className="inline-flex items-center gap-1"><Clock3 className="size-4" />{session.elapsed}</span></td>
                                                 <td className="px-4 py-3"><Badge variant="outline">{session.state}</Badge></td>
                                                 <td className="px-4 py-3">
                                                     {session.state === 'در حال اجرا'
-                                                        ? <Button size="sm" variant="outline" onClick={() => setPendingEnd(session.id)}><Square className="size-3.5" /> پایان نشست</Button>
+                                                        ? <div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => { setServiceSessionId(session.id); setPendingService(null); }}><Plus className="size-3.5" /> خدمات</Button><Button size="sm" variant="outline" onClick={() => setPendingEnd(session.id)}><Square className="size-3.5" /> پایان نشست</Button></div>
                                                         : <span className="text-xs text-muted-foreground">بدون عملیات</span>}
                                                 </td>
                                             </tr>
@@ -204,6 +243,13 @@ export default function GamingSessions() {
                     </Card>
                 )}
 
+                {serviceSessionId ? <Card><CardHeader><CardTitle>خدمت جانبی برای نشست {serviceSessionId}</CardTitle><CardDescription>انتخاب خدمت فقط به فهرست محلی نشست اضافه می‌شود؛ قیمت یا هزینه‌ای محاسبه نمی‌شود.</CardDescription></CardHeader><CardContent className="space-y-3">
+                    <label className="grid max-w-md gap-1.5 text-sm font-medium">خدمت نمونه
+                        <select value={serviceChoice} onChange={event => setServiceChoice(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{serviceOptions.map(value => <option key={value}>{value}</option>)}</select>
+                    </label>
+                    <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => prepareService(serviceSessionId)}>بازبینی خدمت</Button><Button size="sm" variant="outline" onClick={() => setServiceSessionId(null)}>انصراف</Button></div>
+                    {pendingService?.sessionId === serviceSessionId ? <div className="rounded-lg border border-primary/30 bg-muted/40 p-3" role="group" aria-label="تأیید خدمت جانبی"><p className="text-sm">«{pendingService.name}» به نشست نمونه اضافه شود؟</p><p className="mt-1 text-xs text-muted-foreground">این اقدام هیچ هزینه، بدهی یا تراکنشی ایجاد نمی‌کند.</p><div className="mt-3 flex gap-2"><Button size="sm" onClick={confirmService}>تأیید افزودن خدمت نمونه</Button><Button size="sm" variant="outline" onClick={() => setPendingService(null)}>انصراف</Button></div></div> : null}
+                </CardContent></Card> : null}
                 <p className="rounded-lg bg-muted/40 p-3 text-sm leading-6 text-muted-foreground" role="status" aria-live="polite">{notice}</p>
                 <div className="flex items-start gap-2 rounded-xl border p-4 text-sm text-muted-foreground"><Timer className="mt-0.5 size-4 shrink-0" /><Wallet className="mt-0.5 size-4 shrink-0" /><span>زمان مرجع، نرخ، هزینه و تسویه باید از سرویس سرور دریافت شوند؛ محاسبه مالی در مرورگر انجام نمی‌شود.</span></div>
             </main>
