@@ -25,7 +25,7 @@ class ManageWorkspaceMembers
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
@@ -77,7 +77,7 @@ class ManageWorkspaceMembers
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership, 404);
@@ -126,7 +126,7 @@ class ManageWorkspaceMembers
     {
         DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership, 404);
