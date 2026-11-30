@@ -170,3 +170,22 @@ void test('Personal Finance live form errors are announced accessibly', () => {
         assert.match(source, /Object\.values\(form\.errors\)[\s\S]{0,200}role="alert"/, 'Missing accessible form errors in ' + page);
     }
 });
+
+
+void test('Personal Finance native controls expose visible keyboard focus', () => {
+    const paths = [
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+    ];
+
+    for (const path of paths) {
+        const source = read(path);
+        const controls = [...source.matchAll(/<(?:input|select|textarea)\\b/g)].length;
+        const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
+        assert.ok(controls > 0, 'Expected native form controls in ' + path);
+        assert.ok(focusIndicators >= controls, 'Every native form control must expose visible keyboard focus: ' + path);
+    }
+});
