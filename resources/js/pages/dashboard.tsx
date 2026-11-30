@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import WorkspaceCard from '@/components/workspaces/core/WorkspaceCard';
 import WorkspaceEmptyState from '@/components/workspaces/core/WorkspaceEmptyState';
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
+import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenantSwitcher';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
 type DashboardProps = { tenancy: Tenancy };
@@ -66,12 +67,14 @@ export default function Dashboard() {
                         <p className="mt-2 text-sm leading-6 text-muted-foreground">نمای کلی فضاهای شخصی و کسب‌وکارها، همراه با دسترسی سریع به تنظیمات.</p>
                     </div>
                     <div className="w-full rounded-xl border bg-card p-4 sm:w-auto sm:min-w-64">
-                        <p className="text-xs text-muted-foreground">فضای حساب فعال</p>
-                        <p className="mt-1 font-semibold">{tenancy.currentTenant?.name ?? 'فضای حسابی انتخاب نشده است'}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{subscription ? 'پلن ' + subscription.plan.name + ' · وضعیت ' + subscription.status : 'اطلاعات اشتراک در دسترس نیست'}</p>
-                        <Link href="/plans" className="mt-3 inline-flex items-center gap-1 text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            مشاهده پلن‌ها<ArrowLeft aria-hidden="true" className="size-4" />
-                        </Link>
+                        <WorkspaceTenantSwitcher currentTenant={tenancy.currentTenant} tenants={tenancy.tenants ?? []} />
+                        <div className="mt-4 border-t pt-3">
+                            <p className="text-xs text-muted-foreground">وضعیت اشتراک فعال</p>
+                            <p className="mt-1 text-sm font-semibold">{subscription ? 'پلن ' + subscription.plan.name + ' · وضعیت ' + subscription.status : 'اطلاعات اشتراک در دسترس نیست'}</p>
+                            <Link href="/plans" className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                مشاهده پلن‌ها<ArrowLeft aria-hidden="true" className="size-4" />
+                            </Link>
+                        </div>
                     </div>
                 </header>
 
