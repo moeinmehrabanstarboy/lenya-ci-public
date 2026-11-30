@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Boxes, Plus, Search, Warehouse } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Plus, Search, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
