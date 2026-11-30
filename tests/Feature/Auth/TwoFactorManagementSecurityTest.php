@@ -50,6 +50,28 @@ class TwoFactorManagementSecurityTest extends TestCase
         }
     }
 
+    public function test_passkey_management_routes_require_password_confirmation(): void
+    {
+        $this->assertTrue(
+            Features::optionEnabled(Features::passkeys(), 'confirmPassword'),
+        );
+
+        foreach ([
+            'passkey.registration-options',
+            'passkey.store',
+            'passkey.destroy',
+        ] as $routeName) {
+            $route = Route::getRoutes()->getByName($routeName);
+
+            $this->assertNotNull($route, "Expected route [{$routeName}] to exist.");
+            $this->assertContains(
+                'password.confirm',
+                $route->gatherMiddleware(),
+                "Route [{$routeName}] must require recent password confirmation.",
+            );
+        }
+    }
+
     public function test_user_cannot_enable_two_factor_without_password_confirmation(): void
     {
         $user = User::factory()->create();
