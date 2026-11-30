@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -78,6 +79,19 @@ class HandleInertiaRequests extends Middleware
                     && $businessWorkspaceCount < $businessWorkspaceLimit
                 )
             );
+
+        $writableBusinessWorkspaceIds = $tenant
+            ? app(EntitlementService::class)->writableBusinessWorkspaceIds($tenant)
+            : collect();
+
+        $workspaces = collect($workspaces)
+            ->map(function (array $workspace) use ($writableBusinessWorkspaceIds): array {
+                $workspace['isReadOnly'] = $workspace['type'] === 'business'
+                    && ! $writableBusinessWorkspaceIds->contains((int) $workspace['id']);
+
+                return $workspace;
+            })
+            ->values();
 
         return [
             ...parent::share($request),
