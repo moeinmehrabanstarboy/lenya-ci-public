@@ -79,4 +79,6 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])->name('workspaces.members.destroy');
 });
 
+require __DIR__.'/operations.php';
+
 require __DIR__.'/settings.php';
