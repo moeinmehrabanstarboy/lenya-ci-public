@@ -59,6 +59,7 @@ class PersonalFinanceBudgetTest extends TestCase
             'currency' => 'EUR',
             'financial_account_id' => $account->getKey(),
             'category_id' => $category->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
             'description' => 'خرید خوراک',
         ]);
@@ -68,6 +69,7 @@ class PersonalFinanceBudgetTest extends TestCase
             'currency' => 'EUR',
             'financial_account_id' => $account->getKey(),
             'category_id' => $category->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
             'description' => 'خرید اصلاح‌شده',
         ]);
@@ -85,6 +87,7 @@ class PersonalFinanceBudgetTest extends TestCase
             'currency' => 'USD',
             'financial_account_id' => $usdAccount->getKey(),
             'category_id' => $category->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
             'description' => 'تراکنش با ارز دیگر',
         ]);
