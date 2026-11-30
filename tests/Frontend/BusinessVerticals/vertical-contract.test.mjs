@@ -171,3 +171,16 @@ void test('restaurant floor supports confirmed local table lifecycle transitions
     assert.match(source, /بازنشانی سناریو/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('gaming station maintenance transitions require a reason and preserve local history', () => {
+    const source = read('resources/js/pages/verticals/gaming/stations/index.tsx');
+    assert.match(source, /const allowedTargets/);
+    assert.match(source, /const confirmChange/);
+    assert.match(source, /!reason\.trim\(\)/);
+    assert.match(source, /history: \[\.\.\.item\.history, message\]/);
+    assert.match(source, /مشغول/);
+    assert.match(source, /رزروشده/);
+    assert.match(source, /هیچ سخت‌افزاری/);
+    assert.match(source, /بازنشانی سناریو/);
+    assert.match(source, /aria-live="polite"/);
+});
