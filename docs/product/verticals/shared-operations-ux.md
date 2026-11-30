@@ -64,21 +64,19 @@
 |---|---|---|
 | فروشگاه | نمای کلی | `resources/js/pages/verticals/store/index.tsx` |
 | فروشگاه | کاتالوگ کالا و خدمات | `resources/js/pages/verticals/store/products/index.tsx` |
-| کافه/رستوران | داشبورد عملیات و سالن | `resources/js/pages/verticals/restaurant/index.tsx` |
+| فروشگاه | گردش موجودی و انبار | `resources/js/pages/verticals/store/inventory/index.tsx` |
+| فروشگاه | فروش و صندوق | `resources/js/pages/verticals/store/sales/index.tsx` |
+| کافه/رستوران | داشبورد عملیات | `resources/js/pages/verticals/restaurant/index.tsx` |
+| کافه/رستوران | سالن و وضعیت میزها | `resources/js/pages/verticals/restaurant/floor/index.tsx` |
+| کافه/رستوران | منو و افزودنی‌ها | `resources/js/pages/verticals/restaurant/menu/index.tsx` |
 | کافه/رستوران | سفارش‌ها و صف آماده‌سازی | `resources/js/pages/verticals/restaurant/orders/index.tsx` |
 | گیم‌نت | داشبورد مرکز | `resources/js/pages/verticals/gaming/index.tsx` |
 | گیم‌نت | ایستگاه‌ها و تجهیزات | `resources/js/pages/verticals/gaming/stations/index.tsx` |
+| گیم‌نت | پایش نشست‌ها | `resources/js/pages/verticals/gaming/sessions/index.tsx` |
+| گیم‌نت | رزرو و صف انتظار | `resources/js/pages/verticals/gaming/reservations/index.tsx` |
 | هتل/اقامتگاه | داشبورد اقامتگاه | `resources/js/pages/verticals/hospitality/index.tsx` |
 | هتل/اقامتگاه | اتاق‌ها و وضعیت اقامت | `resources/js/pages/verticals/hospitality/rooms/index.tsx` |
-
-| فروشگاه | گردش موجودی و انبار | `resources/js/pages/verticals/store/inventory/index.tsx` |
-| کافه/رستوران | سالن و وضعیت میزها | `resources/js/pages/verticals/restaurant/floor/index.tsx` |
-| گیم‌نت | پایش نشست‌ها | `resources/js/pages/verticals/gaming/sessions/index.tsx` |
 | هتل/اقامتگاه | رزروها و پذیرش | `resources/js/pages/verticals/hospitality/reservations/index.tsx` |
-
-| فروشگاه | فروش و صندوق | `resources/js/pages/verticals/store/sales/index.tsx` |
-| کافه/رستوران | منو و افزودنی‌ها | `resources/js/pages/verticals/restaurant/menu/index.tsx` |
-| گیم‌نت | رزرو و صف انتظار | `resources/js/pages/verticals/gaming/reservations/index.tsx` |
 | هتل/اقامتگاه | خانه‌داری و نگهداری | `resources/js/pages/verticals/hospitality/housekeeping/index.tsx` |
 
 ### محدودیت ناوبری
