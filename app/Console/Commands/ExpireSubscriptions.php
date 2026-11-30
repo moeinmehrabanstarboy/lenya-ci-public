@@ -42,7 +42,7 @@ class ExpireSubscriptions extends Command
 
                         $scheduledCancellation = (bool) $subscription->cancel_at_period_end;
                         $targetStatus = $scheduledCancellation ? 'canceled' : 'expired';
-                        $effectiveAt = (string) $subscription->ends_at;
+                        $effectiveAt = \\Illuminate\\Support\\Carbon::parse($subscription->ends_at)->toIso8601String();
                         $occurredAt = now();
 
                         DB::table('subscriptions')
@@ -50,7 +50,7 @@ class ExpireSubscriptions extends Command
                             ->where('status', 'active')
                             ->update([
                                 'status' => $targetStatus,
-                                'canceled_at' => $scheduledCancellation ? $occurredAt : null,
+                                'canceled_at' => $scheduledCancellation ? $subscription->ends_at : null,
                                 'updated_at' => $occurredAt,
                             ]);
 
