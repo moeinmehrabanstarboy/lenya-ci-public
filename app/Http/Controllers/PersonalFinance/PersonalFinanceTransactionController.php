@@ -7,6 +7,7 @@ use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
 use App\Models\LedgerLine;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -143,6 +144,28 @@ class PersonalFinanceTransactionController extends Controller
         $recordTransaction->execute($workspace, $request->user(), $validated);
 
         return back()->with('status', 'personal-finance-transaction-recorded');
+    }
+
+    public function storeCategory(
+        Request $request,
+        CurrentTenant $currentTenant,
+        CreateFinancialCategory $createCategory,
+    ): RedirectResponse {
+        [, $workspace] = $this->personalWorkspace($currentTenant);
+
+        $validated = $request->validate([
+            'type' => ['required', Rule::in(FinancialCategory::TYPES)],
+            'name' => ['required', 'string', 'max:120'],
+        ]);
+
+        $createCategory->execute(
+            $workspace,
+            $request->user(),
+            $validated['type'],
+            $validated['name'],
+        );
+
+        return back()->with('status', 'personal-finance-category-created');
     }
 
     public function reverse(
