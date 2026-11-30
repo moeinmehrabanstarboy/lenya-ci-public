@@ -35,6 +35,72 @@ class StoreVerticalRoutesTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    public function test_store_purchase_receipt_route_increases_workspace_stock(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->id, $owner, [
+            'sku' => 'PO-100',
+            'name' => 'کالای خرید',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->id, $owner, [
+            'code' => 'PO-WH',
+            'name' => 'انبار خرید',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.store', ['workspace' => $workspace->id]), [
+                'party_id' => null,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'store-purchase-order',
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '4.0000',
+                    'unit_price' => '3.0000',
+                ]],
+            ])
+            ->assertRedirect();
+
+        $order = DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'store-purchase-order')
+            ->firstOrFail();
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('purchase_order_id', $order->id)
+            ->value('id');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.receive', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'idempotency_key' => 'store-purchase-receipt',
+                'items' => [['order_item_id' => $orderItemId, 'quantity' => '4.0000']],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'id' => $order->id,
+            'status' => 'received',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '4.0000',
+        ]);
+    }
+
     public function test_store_pos_sale_updates_inventory_and_posts_income_to_shared_ledger(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
