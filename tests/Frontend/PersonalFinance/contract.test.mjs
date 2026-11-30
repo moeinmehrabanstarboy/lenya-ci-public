@@ -121,3 +121,15 @@ void test('Personal Finance progress indicators have context-specific accessible
     assert.match(read('resources/js/pages/verticals/personal-finance/goals/index.tsx'), /label=\{'پیشرفت هدف ' \+ goal\.name\}/);
     assert.match(read('resources/js/pages/verticals/personal-finance/reports/index.tsx'), /label=\{'سهم هزینه ' \+ item\.name \+ ' ' \+ item\.currency\}/);
 });
+
+
+void test('Personal Finance empty-state cross-links use Inertia navigation', () => {
+    const budgets = read('resources/js/pages/verticals/personal-finance/budgets/index.tsx');
+    const goals = read('resources/js/pages/verticals/personal-finance/goals/index.tsx');
+    assert.match(budgets, /import \{ Link, router, useForm \} from '@inertiajs\/react'/);
+    assert.match(budgets, /<Link[^>]*href="\/personal-finance\/transactions"/);
+    assert.doesNotMatch(budgets, /<a[^>]*href="\/personal-finance\/transactions"/);
+    assert.match(goals, /import \{ Link, router, useForm \} from '@inertiajs\/react'/);
+    assert.match(goals, /<Link[^>]*href="\/personal-finance\/accounts"/);
+    assert.doesNotMatch(goals, /<a[^>]*href="\/personal-finance\/accounts"/);
+});

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Archive, CalendarClock, CheckCircle2, Flag, Plus, Target, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -122,7 +122,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                 <SectionCard title="تعریف هدف پس‌انداز" description="هر هدف به یک حساب اختصاصی متصل می‌شود. واریزها و برداشت‌های ثبت‌شده در همان حساب، پیشرفت هدف را به‌روز می‌کنند.">
                     {accounts.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            حساب فعالِ بدون هدف در دسترس نیست. ابتدا در <a className="font-medium text-primary underline" href="/personal-finance/accounts">صفحه حساب‌ها</a> یک حساب پس‌انداز بسازید یا حسابی را آزاد کنید.
+                            حساب فعالِ بدون هدف در دسترس نیست. ابتدا در <Link className="font-medium text-primary underline" href="/personal-finance/accounts">صفحه حساب‌ها</Link> یک حساب پس‌انداز بسازید یا حسابی را آزاد کنید.
                         </div>
                     ) : (
                         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

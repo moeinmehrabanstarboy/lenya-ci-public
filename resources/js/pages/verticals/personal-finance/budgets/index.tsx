@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -141,7 +141,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                 <SectionCard title="ساخت بودجه جدید" description="مصرف بودجه از تراکنش‌های هزینه در دسته و بازه انتخابی محاسبه می‌شود؛ ارزهای متفاوت با هم جمع نمی‌شوند.">
                     {categories.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            هنوز دسته‌بندی هزینه فعالی ندارید. ابتدا در <a className="font-medium text-primary underline" href="/personal-finance/transactions">صفحه تراکنش‌ها</a> یک دسته هزینه ایجاد کنید.
+                            هنوز دسته‌بندی هزینه فعالی ندارید. ابتدا در <Link className="font-medium text-primary underline" href="/personal-finance/transactions">صفحه تراکنش‌ها</Link> یک دسته هزینه ایجاد کنید.
                         </div>
                     ) : (
                         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
