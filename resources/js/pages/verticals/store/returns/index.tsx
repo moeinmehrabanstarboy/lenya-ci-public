@@ -13,7 +13,15 @@ const returns=[
 const states=['همه','در انتظار بررسی','تأییدشده','ردشده'];
 export default function StoreReturns(){
  const [state,setState]=useState('همه'); const [query,setQuery]=useState('');
- const rows=useMemo(()=>returns.filter(x=>(state==='همه'||x.state===state)&&(!query.trim()||[x.id,x.sale,x.customer,x.item].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))),[state,query]);
+ const rows = useMemo(
+  () => returns.filter((row) => {
+   const matchesState = state === 'همه' || row.state === state;
+   const search = query.trim().toLowerCase();
+   const matchesQuery = !search || [row.id, row.sale, row.customer, row.item].some((value) => value.toLowerCase().includes(search));
+   return matchesState && matchesQuery;
+  }),
+  [state, query],
+ );
  return <><Head title="مرجوعی فروش | لنیا"/><main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
  <header className="flex flex-wrap items-center justify-between gap-3"><div><div className="flex items-center gap-2"><h1 className="text-2xl font-bold">مرجوعی و بازپرداخت</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">پیگیری درخواست مرجوعی و وضعیت بررسی</p></div><Button disabled title="ثبت مرجوعی واقعی غیرفعال است"><Undo2 className="size-4"/> مرجوعی جدید</Button></header>
  <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">درخواست‌ها ساختگی‌اند. هیچ موجودی اصلاح، وجهی بازپرداخت یا سندی ثبت نمی‌شود.</div>
