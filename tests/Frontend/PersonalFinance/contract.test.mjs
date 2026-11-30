@@ -6,7 +6,6 @@ import test from 'node:test';
 const root = process.cwd();
 const pages = [
     'index.tsx',
-    'budgets/index.tsx',
     'goals/index.tsx',
     'recurring/index.tsx',
     'calendar/index.tsx',
@@ -57,4 +56,19 @@ void test('Personal Finance transactions page uses the live ledger routes and no
     assert.ok(source.includes("'/personal-finance/transactions/' + entryId + '/reverse'"));
     assert.match(source, /live/);
     assert.doesNotMatch(source, /sampleTransactions|DisabledAction|نمونه نمایشی/);
+});
+
+
+void test('Personal Finance budgets page is connected to real budget and ledger endpoints', () => {
+    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/budgets/index.tsx');
+    const source = readFileSync(path, 'utf8');
+    assert.ok(source.includes('/personal-finance/budgets'));
+    assert.ok(source.includes('/personal-finance/budgets/' + ' + budget.id'));
+    assert.match(source, /form\.post\(/);
+    assert.match(source, /router\.patch\(/);
+    assert.match(source, /actualAmount/);
+    assert.match(source, /targetAmount/);
+    assert.match(source, /toUnits/);
+    assert.match(source, /live/);
+    assert.doesNotMatch(source, /const budgets = \[/);
 });
