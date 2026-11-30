@@ -1,0 +1,42 @@
+import { MapPin, Pencil, Phone, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+export type CoreBranch = {
+    id: number; name: string; code: string; phone: string | null; email: string | null;
+    country_code: string; province: string | null; city: string | null; address: string | null;
+    postal_code: string | null; is_main: boolean; status: string;
+};
+
+type Props = { branch: CoreBranch; onEdit: (branch: CoreBranch) => void; onDelete: (branch: CoreBranch) => void };
+
+export default function BranchCard({ branch, onEdit, onDelete }: Props) {
+    const address = [branch.city, branch.province, branch.address].filter(Boolean).join('، ');
+    return (
+        <article className="rounded-xl border bg-card p-4 sm:p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="break-words font-semibold">{branch.name}</h3>
+                        {branch.is_main && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">شعبه اصلی</span>}
+                        <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">{branch.status === 'active' ? 'فعال' : 'غیرفعال'}</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">کد شعبه: {branch.code}</p>
+                    {address && <p className="flex items-start gap-2 text-sm text-muted-foreground"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><span>{address}</span></p>}
+                    {(branch.phone || branch.email) && (
+                        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                            {branch.phone && <span className="inline-flex items-center gap-1.5"><Phone aria-hidden="true" className="size-3.5" />{branch.phone}</span>}
+                            {branch.email && <span dir="ltr">{branch.email}</span>}
+                        </p>
+                    )}
+                    {branch.postal_code && <p className="text-xs text-muted-foreground">کد پستی: {branch.postal_code}</p>}
+                </div>
+                <div className="flex shrink-0 gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
+                    <Button type="button" size="sm" variant="destructive" disabled={branch.is_main} onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'شعبه اصلی قابل حذف نیست' : undefined}>
+                        <Trash2 aria-hidden="true" className="ml-1 size-4" />حذف
+                    </Button>
+                </div>
+            </div>
+        </article>
+    );
+}

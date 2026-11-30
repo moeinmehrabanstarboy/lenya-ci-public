@@ -1,4 +1,4 @@
-﻿import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
 
 type Organization = {
     id: number;
@@ -27,32 +28,24 @@ type Organization = {
     status: string;
 };
 
-type Props = {
-    workspace: { id: number; name: string };
-    organization: Organization;
-};
-
+type Props = { workspace: { id: number; name: string }; organization: Organization };
 type OrganizationForm = Omit<Organization, 'id'>;
 
-const fields: {
-    name: keyof OrganizationForm;
-    label: string;
-    type?: string;
-}[] = [
-    { name: 'name', label: '\u0646\u0627\u0645 \u0633\u0627\u0632\u0645\u0627\u0646' },
-    { name: 'legal_name', label: '\u0646\u0627\u0645 \u0642\u0627\u0646\u0648\u0646\u06cc' },
-    { name: 'business_type', label: '\u0646\u0648\u0639 \u06a9\u0633\u0628\u200c\u0648\u06a9\u0627\u0631' },
-    { name: 'registration_number', label: '\u0634\u0645\u0627\u0631\u0647 \u062b\u0628\u062a' },
-    { name: 'tax_id', label: '\u0634\u0646\u0627\u0633\u0647 \u0645\u0627\u0644\u06cc\u0627\u062a\u06cc' },
-    { name: 'phone', label: '\u062a\u0644\u0641\u0646' },
-    { name: 'email', label: '\u0627\u06cc\u0645\u06cc\u0644', type: 'email' },
-    { name: 'website', label: '\u0648\u0628\u200c\u0633\u0627\u06cc\u062a', type: 'url' },
-    { name: 'country_code', label: '\u06a9\u062f \u06a9\u0634\u0648\u0631' },
-    { name: 'province', label: '\u0627\u0633\u062a\u0627\u0646' },
-    { name: 'city', label: '\u0634\u0647\u0631' },
-    { name: 'postal_code', label: '\u06a9\u062f \u067e\u0633\u062a\u06cc' },
-    { name: 'timezone', label: '\u0645\u0646\u0637\u0642\u0647 \u0632\u0645\u0627\u0646\u06cc' },
-    { name: 'currency', label: '\u0648\u0627\u062d\u062f \u067e\u0648\u0644' },
+const fields: { name: keyof OrganizationForm; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale' }[] = [
+    { name: 'name', label: 'نام سازمان', group: 'identity' },
+    { name: 'legal_name', label: 'نام حقوقی', group: 'identity' },
+    { name: 'business_type', label: 'نوع فعالیت', group: 'identity' },
+    { name: 'registration_number', label: 'شماره ثبت', group: 'identity' },
+    { name: 'tax_id', label: 'شناسه مالیاتی', group: 'identity' },
+    { name: 'phone', label: 'تلفن', group: 'contact' },
+    { name: 'email', label: 'ایمیل', type: 'email', group: 'contact' },
+    { name: 'website', label: 'وب‌سایت', type: 'url', group: 'contact' },
+    { name: 'country_code', label: 'کد کشور (دو حرفی)', group: 'address' },
+    { name: 'province', label: 'استان / ایالت', group: 'address' },
+    { name: 'city', label: 'شهر', group: 'address' },
+    { name: 'postal_code', label: 'کد پستی', group: 'address' },
+    { name: 'timezone', label: 'منطقه زمانی', group: 'locale' },
+    { name: 'currency', label: 'واحد پول (سه حرفی)', group: 'locale' },
 ];
 
 export default function EditOrganization({ workspace, organization }: Props) {
@@ -65,105 +58,125 @@ export default function EditOrganization({ workspace, organization }: Props) {
         email: organization.email ?? '',
         phone: organization.phone ?? '',
         website: organization.website ?? '',
-        country_code: organization.country_code ?? 'IR',
+        country_code: organization.country_code ?? '',
         province: organization.province ?? '',
         city: organization.city ?? '',
         address: organization.address ?? '',
         postal_code: organization.postal_code ?? '',
-        timezone: organization.timezone ?? 'Asia/Tehran',
-        currency: organization.currency ?? 'IRR',
+        timezone: organization.timezone ?? '',
+        currency: organization.currency ?? '',
         status: organization.status ?? 'active',
     });
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.put(`/organizations/${organization.id}`, {
-            preserveScroll: true,
-        });
+        if (!form.processing) {
+            form.put('/organizations/' + organization.id, { preserveScroll: true });
+        }
+    }
+
+    function renderFields(group: 'identity' | 'contact' | 'address' | 'locale') {
+        return fields.filter((field) => field.group === group).map((field) => (
+            <div key={field.name} className="space-y-2">
+                <Label htmlFor={field.name}>{field.label}</Label>
+                <Input
+                    id={field.name}
+                    type={field.type ?? 'text'}
+                    value={form.data[field.name] ?? ''}
+                    onChange={(event) => form.setData(field.name, event.target.value)}
+                    aria-invalid={Boolean(form.errors[field.name])}
+                />
+                <InputError message={form.errors[field.name]} />
+            </div>
+        ));
     }
 
     return (
         <>
-            <Head title={'\u0648\u06cc\u0631\u0627\u06cc\u0634 \u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0633\u0627\u0632\u0645\u0627\u0646'} />
-
-            <div dir="rtl" className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
-                <div className="flex items-center justify-between gap-4">
+            <Head title="تنظیمات سازمان" />
+            <main dir="rtl" className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            {'\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0633\u0627\u0632\u0645\u0627\u0646'}
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {'\u0641\u0636\u0627\u06cc \u06a9\u0627\u0631\u06cc: '}{workspace.name}
-                        </p>
+                        <h1 className="text-2xl font-bold">تنظیمات سازمان</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">فضای کاری: {workspace.name}</p>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">اطلاعات هویتی، تماس، نشانی و تنظیمات محلی سازمان را مدیریت کنید.</p>
                     </div>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">
-                            <ArrowRight className="ml-2 size-4" />
-                            {'\u0628\u0627\u0632\u06af\u0634\u062a'}
-                        </Link>
-                    </Button>
-                </div>
+                    <Button variant="outline" asChild><Link href="/dashboard"><ArrowRight aria-hidden="true" className="ml-2 size-4" />بازگشت</Link></Button>
+                </header>
 
-                <form onSubmit={submit} className="space-y-6">
-                    <section className="rounded-xl border p-5">
-                        <h2 className="mb-5 font-semibold">
-                            {'\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0647\u0648\u06cc\u062a\u06cc \u0648 \u062a\u0645\u0627\u0633'}
-                        </h2>
-                        <div className="grid gap-5 sm:grid-cols-2">
-                            {fields.map((field) => (
-                                <div key={field.name} className="space-y-2">
-                                    <Label htmlFor={field.name}>{field.label}</Label>
-                                    <Input
-                                        id={field.name}
-                                        type={field.type ?? 'text'}
-                                        value={form.data[field.name] ?? ''}
-                                        onChange={(event) =>
-                                            form.setData(field.name, event.target.value)
-                                        }
-                                    />
-                                    <InputError message={form.errors[field.name]} />
+                <form onSubmit={submit} className="space-y-5">
+                    <OrganizationSection title="اطلاعات هویتی و حقوقی" description="اطلاعات رسمی سازمان؛ فقط فیلدهای موجود در قرارداد فعلی ارسال می‌شوند.">
+                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('identity')}</div>
+                    </OrganizationSection>
+
+                    <OrganizationSection title="راه‌های تماس" description="اطلاعات ارتباطی سازمان.">
+                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('contact')}</div>
+                    </OrganizationSection>
+
+                    <OrganizationSection title="نشانی" description="نشانی محل فعالیت سازمان.">
+                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('address')}</div>
+                        <div className="space-y-2">
+                            <Label htmlFor="address">نشانی کامل</Label>
+                            <textarea id="address" rows={4} value={form.data.address ?? ''}
+                                onChange={(event) => form.setData('address', event.target.value)}
+                                aria-invalid={Boolean(form.errors.address)}
+                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                            <InputError message={form.errors.address} />
+                        </div>
+                    </OrganizationSection>
+
+                    <OrganizationSection title="تنظیمات محلی" description="منطقه زمانی و واحد پول ذخیره‌شده برای این سازمان؛ بدون حدس‌زدن مقدار جدید.">
+                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('locale')}</div>
+                    </OrganizationSection>
+
+                    <OrganizationSection title="وضعیت سازمان" description="تغییر وضعیت با همان فیلد فعلی Backend انجام می‌شود.">
+                        <div className="max-w-sm space-y-2">
+                            <Label htmlFor="status">وضعیت</Label>
+                            <select id="status" value={form.data.status}
+                                onChange={(event) => form.setData('status', event.target.value)}
+                                aria-invalid={Boolean(form.errors.status)}
+                                className="h-10 w-full rounded-md border bg-background px-3">
+                                <option value="active">فعال</option>
+                                <option value="inactive">غیرفعال</option>
+                            </select>
+                            <InputError message={form.errors.status} />
+                        </div>
+                    </OrganizationSection>
+
+                    <OrganizationSection title="خلاصه پیش از ذخیره" description="نمایی از مقادیر فعلی فرم برای بازبینی نهایی.">
+                        <dl className="grid gap-3 sm:grid-cols-2">
+                            {[
+                                ['نام سازمان', form.data.name],
+                                ['نام حقوقی', form.data.legal_name],
+                                ['نوع فعالیت', form.data.business_type],
+                                ['ایمیل', form.data.email],
+                                ['تلفن', form.data.phone],
+                                ['شهر', form.data.city],
+                                ['منطقه زمانی', form.data.timezone],
+                                ['واحد پول', form.data.currency],
+                                ['وضعیت', form.data.status === 'active' ? 'فعال' : 'غیرفعال'],
+                            ].map(([label, value]) => (
+                                <div key={label} className="rounded-lg bg-muted/50 p-3">
+                                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                                    <dd className="mt-1 break-words text-sm font-medium">{value || 'وارد نشده'}</dd>
                                 </div>
                             ))}
-                        </div>
-                    </section>
+                        </dl>
+                    </OrganizationSection>
 
-                    <section className="rounded-xl border p-5">
-                        <h2 className="mb-5 font-semibold">{'\u0646\u0634\u0627\u0646\u06cc'}</h2>
-                        <Label htmlFor="address">{'\u0646\u0634\u0627\u0646\u06cc \u06a9\u0627\u0645\u0644'}</Label>
-                        <textarea
-                            id="address"
-                            value={form.data.address ?? ''}
-                            onChange={(event) => form.setData('address', event.target.value)}
-                            className="mt-2 min-h-28 w-full rounded-md border bg-background p-3 text-sm"
-                        />
-                        <InputError message={form.errors.address} />
-                    </section>
-
-                    <section className="rounded-xl border p-5">
-                        <h2 className="mb-5 font-semibold">{'\u0648\u0636\u0639\u06cc\u062a \u0633\u0627\u0632\u0645\u0627\u0646'}</h2>
-                        <Label htmlFor="status">{'\u0648\u0636\u0639\u06cc\u062a'}</Label>
-                        <select
-                            id="status"
-                            value={form.data.status}
-                            onChange={(event) => form.setData('status', event.target.value)}
-                            className="mt-2 h-10 w-full rounded-md border bg-background px-3 sm:max-w-xs"
-                        >
-                            <option value="active">{'\u0641\u0639\u0627\u0644'}</option>
-                            <option value="inactive">{'\u063a\u06cc\u0631\u0641\u0639\u0627\u0644'}</option>
-                        </select>
-                        <InputError message={form.errors.status} />
-                    </section>
-
+                    {Object.keys(form.errors).length > 0 && (
+                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                            برخی اطلاعات نیاز به اصلاح دارند. خطا زیر فیلد مربوط نمایش داده شده است.
+                        </p>
+                    )}
                     <div className="flex justify-end">
                         <Button type="submit" disabled={form.processing}>
-                            <Save className="ml-2 size-4" />
-                            {form.processing
-                                ? '\u062f\u0631 \u062d\u0627\u0644 \u0630\u062e\u06cc\u0631\u0647...'
-                                : '\u0630\u062e\u06cc\u0631\u0647 \u062a\u063a\u06cc\u06cc\u0631\u0627\u062a'}
+                            <Save aria-hidden="true" className="ml-2 size-4" />
+                            {form.processing ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
                         </Button>
                     </div>
                 </form>
-            </div>
+            </main>
         </>
     );
 }

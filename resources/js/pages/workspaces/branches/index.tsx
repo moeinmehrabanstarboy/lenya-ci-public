@@ -1,33 +1,17 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { ArrowRight, Plus, Search, X } from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import BranchCard, { type CoreBranch } from '@/components/workspaces/core/BranchCard';
+import WorkspaceEmptyState from '@/components/workspaces/core/WorkspaceEmptyState';
 
-type Branch = {
-    id: number;
-    name: string;
-    code: string;
-    phone: string | null;
-    email: string | null;
-    country_code: string;
-    province: string | null;
-    city: string | null;
-    address: string | null;
-    postal_code: string | null;
-    is_main: boolean;
-    status: string;
-};
-
-type Props = {
-    workspace: { id: number; name: string; organization: string };
-    branches: Branch[];
-};
-
+type Branch = CoreBranch;
+type Props = { workspace: { id: number; name: string; organization: string }; branches: Branch[] };
 type BranchForm = {
     name: string;
     code: string;
@@ -43,42 +27,66 @@ type BranchForm = {
 };
 
 const defaults: BranchForm = {
-    name: '', code: '', phone: '', email: '',
-    country_code: 'IR', province: '', city: '',
-    address: '', postal_code: '', is_main: false,
-    status: 'active',
+    name: '', code: '', phone: '', email: '', country_code: '',
+    province: '', city: '', address: '', postal_code: '',
+    is_main: false, status: 'active',
 };
+
+const textFields: { key: keyof Omit<BranchForm, 'is_main' | 'status'>; label: string; type?: string; required?: boolean }[] = [
+    { key: 'name', label: 'نام شعبه', required: true },
+    { key: 'code', label: 'کد شعبه', required: true },
+    { key: 'phone', label: 'تلفن' },
+    { key: 'email', label: 'ایمیل', type: 'email' },
+    { key: 'country_code', label: 'کد کشور (دو حرفی)' },
+    { key: 'province', label: 'استان / ایالت' },
+    { key: 'city', label: 'شهر' },
+    { key: 'postal_code', label: 'کد پستی' },
+];
 
 export default function WorkspaceBranches({ workspace, branches }: Props) {
     const [editing, setEditing] = useState<Branch | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<Branch | null>(null);
+    const [search, setSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
     const form = useForm<BranchForm>(defaults);
 
-    function submit(event: FormEvent) {
-        event.preventDefault();
+    const visibleBranches = useMemo(() => {
+        const term = search.trim().toLocaleLowerCase();
+        return branches.filter((branch) => {
+            const matchesSearch = !term || [branch.name, branch.code, branch.city ?? '', branch.phone ?? '', branch.email ?? '']
+                .some((value) => value.toLocaleLowerCase().includes(term));
+            const matchesStatus = statusFilter === 'all' || branch.status === statusFilter;
+            return matchesSearch && matchesStatus;
+        });
+    }, [branches, search, statusFilter]);
 
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.processing) return;
         const options = {
             preserveScroll: true,
             onSuccess: () => {
                 setEditing(null);
                 form.reset();
+                form.clearErrors();
             },
         };
-
         if (editing) {
-            form.put(`/branches/${editing.id}`, options);
+            form.put('/branches/' + editing.id, options);
         } else {
-            form.post(`/workspaces/${workspace.id}/branches`, options);
+            form.post('/workspaces/' + workspace.id + '/branches', options);
         }
     }
 
     function edit(branch: Branch) {
         setEditing(branch);
+        setPendingDelete(null);
         form.setData({
             name: branch.name,
             code: branch.code,
             phone: branch.phone ?? '',
             email: branch.email ?? '',
-            country_code: branch.country_code,
+            country_code: branch.country_code ?? '',
             province: branch.province ?? '',
             city: branch.city ?? '',
             address: branch.address ?? '',
@@ -87,6 +95,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
             status: branch.status,
         });
         form.clearErrors();
+        document.getElementById('branch-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function cancelEdit() {
@@ -95,142 +104,132 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
         form.clearErrors();
     }
 
-    function remove(branch: Branch) {
-        if (!window.confirm(`شعبه «${branch.name}» حذف شود؟`)) return;
-
-        router.delete(`/branches/${branch.id}`, {
+    function confirmDelete() {
+        if (!pendingDelete || pendingDelete.is_main) return;
+        router.delete('/branches/' + pendingDelete.id, {
             preserveScroll: true,
+            onSuccess: () => setPendingDelete(null),
         });
     }
 
     return (
         <>
-            <Head title={`شعب ${workspace.name}`} />
-
-            <div className="mx-auto max-w-5xl space-y-6 p-6">
-                <div className="flex items-center justify-between">
+            <Head title={'مدیریت شعب ' + workspace.name} />
+            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <Link href="/dashboard" className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-                            <ArrowRight className="size-4" />
-                            بازگشت به داشبورد
+                        <Link href="/dashboard" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                            <ArrowRight aria-hidden="true" className="size-4" />بازگشت به داشبورد
                         </Link>
                         <h1 className="text-2xl font-bold">مدیریت شعب</h1>
-                        <p className="text-sm text-muted-foreground">
-                            {workspace.name} ـ {workspace.organization}
-                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">{workspace.name} · {workspace.organization}</p>
                     </div>
-                </div>
+                    <Button type="button" onClick={() => { cancelEdit(); document.getElementById('branch-form')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                        <Plus aria-hidden="true" className="ml-2 size-4" />افزودن شعبه
+                    </Button>
+                </header>
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="mb-4 font-semibold">
-                        {editing ? 'ویرایش شعبه' : 'افزودن شعبه'}
-                    </h2>
-
-                    <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-                        {([
-                            ['name', 'نام شعبه'],
-                            ['code', 'کد شعبه'],
-                            ['phone', 'تلفن'],
-                            ['email', 'ایمیل'],
-                            ['country_code', 'کد کشور'],
-                            ['province', 'استان'],
-                            ['city', 'شهر'],
-                            ['postal_code', 'کد پستی'],
-                        ] as const).map(([key, label]) => (
-                            <div key={key} className="space-y-2">
-                                <Label htmlFor={key}>{label}</Label>
-                                <Input
-                                    id={key}
-                                    value={form.data[key]}
-                                    onChange={(e) => form.setData(key, e.target.value)}
-                                    required={key === 'name' || key === 'code'}
-                                    type={key === 'email' ? 'email' : 'text'}
-                                />
-                                <InputError message={form.errors[key]} />
+                <section id="branch-form" className="scroll-mt-6 rounded-xl border bg-card p-4 sm:p-6">
+                    <div className="mb-5">
+                        <h2 className="font-semibold">{editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند.</p>
+                    </div>
+                    <form onSubmit={submit} className="space-y-5">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {textFields.map(({ key, label, type, required }) => (
+                                <div key={key} className="space-y-2">
+                                    <Label htmlFor={'branch-' + key}>{label}{required ? ' *' : ''}</Label>
+                                    <Input id={'branch-' + key} type={type ?? 'text'} required={required}
+                                        value={form.data[key]} onChange={(event) => form.setData(key, event.target.value)}
+                                        aria-invalid={Boolean(form.errors[key])} />
+                                    <InputError message={form.errors[key]} />
+                                </div>
+                            ))}
+                            <div className="space-y-2 sm:col-span-2">
+                                <Label htmlFor="branch-address">نشانی</Label>
+                                <textarea id="branch-address" rows={3} value={form.data.address}
+                                    onChange={(event) => form.setData('address', event.target.value)}
+                                    aria-invalid={Boolean(form.errors.address)}
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                <InputError message={form.errors.address} />
                             </div>
-                        ))}
-
-                        <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="address">نشانی</Label>
-                            <Input
-                                id="address"
-                                value={form.data.address}
-                                onChange={(e) => form.setData('address', e.target.value)}
-                            />
-                            <InputError message={form.errors.address} />
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-5 md:col-span-2">
-                            <label className="flex items-center gap-2 text-sm">
-                                <input
-                                    type="checkbox"
-                                    checked={form.data.is_main}
-                                    onChange={(e) => form.setData('is_main', e.target.checked)}
-                                />
-                                شعبه اصلی
-                            </label>
+                        <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex flex-wrap items-center gap-5">
+                                <label className="inline-flex items-center gap-2 text-sm">
+                                    <input type="checkbox" className="size-4 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        checked={form.data.is_main} onChange={(event) => form.setData('is_main', event.target.checked)} />
+                                    شعبه اصلی
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <Label htmlFor="branch-status">وضعیت</Label>
+                                    <select id="branch-status" value={form.data.status} onChange={(event) => form.setData('status', event.target.value)}
+                                        className="h-10 rounded-md border bg-background px-3 text-sm">
+                                        <option value="active">فعال</option>
+                                        <option value="inactive">غیرفعال</option>
+                                    </select>
+                                </div>
+                                <InputError message={form.errors.is_main} />
+                                <InputError message={form.errors.status} />
+                            </div>
+                            <div className="flex gap-2">
+                                {editing && <Button type="button" variant="outline" onClick={cancelEdit}><X aria-hidden="true" className="ml-1 size-4" />انصراف</Button>}
+                                <Button type="submit" disabled={form.processing}>
+                                    {form.processing ? 'در حال ذخیره...' : editing ? 'ذخیره تغییرات' : 'ثبت شعبه'}
+                                </Button>
+                            </div>
+                        </div>
+                        {Object.keys(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive">ثبت اطلاعات با خطا روبه‌رو شد؛ موارد مشخص‌شده را اصلاح کنید.</p>}
+                    </form>
+                </section>
 
-                            <select
-                                className="rounded-md border bg-background px-3 py-2 text-sm"
-                                value={form.data.status}
-                                onChange={(e) => form.setData('status', e.target.value)}
-                            >
+                <section className="space-y-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <h2 className="text-lg font-semibold">فهرست شعب ({branches.length.toLocaleString('fa-IR')})</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">شعبه اصلی در ابتدای فهرست نمایش داده می‌شود.</p>
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem]">
+                            <div className="relative">
+                                <Search aria-hidden="true" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input aria-label="جست‌وجوی شعب" placeholder="جست‌وجو بر اساس نام، کد یا شهر" value={search}
+                                    onChange={(event) => setSearch(event.target.value)} className="pr-9" />
+                            </div>
+                            <select aria-label="فیلتر وضعیت شعبه" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
+                                className="h-10 rounded-md border bg-background px-3 text-sm">
+                                <option value="all">همه وضعیت‌ها</option>
                                 <option value="active">فعال</option>
                                 <option value="inactive">غیرفعال</option>
                             </select>
                         </div>
+                    </div>
 
-                        <div className="flex gap-2 md:col-span-2">
-                            <Button type="submit" disabled={form.processing}>
-                                {editing ? 'ذخیره تغییرات' : <><Plus className="ml-2 size-4" /> ایجاد شعبه</>}
-                            </Button>
-                            {editing && (
-                                <Button type="button" variant="outline" onClick={cancelEdit}>
-                                    انصراف
-                                </Button>
-                            )}
+                    {branches.length === 0 ? (
+                        <WorkspaceEmptyState title="هنوز شعبه‌ای ثبت نشده است" description="برای مدیریت چند موقعیت کاری، اولین شعبه را اضافه کنید. در صورت ایجاد خودکار شعبه اصلی، آن شعبه در فهرست مشخص می‌شود." />
+                    ) : visibleBranches.length === 0 ? (
+                        <div className="rounded-xl border border-dashed p-8 text-center">
+                            <p className="font-medium">نتیجه‌ای پیدا نشد</p>
+                            <p className="mt-1 text-sm text-muted-foreground">عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.</p>
                         </div>
-                    </form>
-                </section>
-
-                <section className="space-y-3">
-                    <h2 className="font-semibold">فهرست شعب ({branches.length})</h2>
-
-                    {branches.length === 0 && (
-                        <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-                            هنوز شعبه‌ای ثبت نشده است.
-                        </p>
+                    ) : (
+                        <div className="grid gap-3">
+                            {visibleBranches.map((branch) => <BranchCard key={branch.id} branch={branch} onEdit={edit} onDelete={setPendingDelete} />)}
+                        </div>
                     )}
-
-                    {branches.map((branch) => (
-                        <div key={branch.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2 font-medium">
-                                    {branch.name}
-                                    {branch.is_main && <span className="text-xs text-primary">شعبه اصلی</span>}
-                                </div>
-                                <p className="text-sm text-muted-foreground">
-                                    کد: {branch.code} · {branch.city || 'بدون شهر'} · {branch.status === 'active' ? 'فعال' : 'غیرفعال'}
-                                </p>
-                            </div>
-
-                            <div className="flex gap-2">
-                                <Button size="sm" variant="outline" onClick={() => edit(branch)}>
-                                    <Pencil className="ml-1 size-4" /> ویرایش
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="destructive"
-                                    disabled={branch.is_main}
-                                    onClick={() => remove(branch)}
-                                >
-                                    <Trash2 className="ml-1 size-4" /> حذف
-                                </Button>
-                            </div>
-                        </div>
-                    ))}
                 </section>
-            </div>
+
+                {pendingDelete && (
+                    <section role="alertdialog" aria-labelledby="delete-branch-title" aria-describedby="delete-branch-description" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5">
+                        <h2 id="delete-branch-title" className="font-semibold">تأیید حذف شعبه</h2>
+                        <p id="delete-branch-description" className="mt-1 text-sm text-muted-foreground">آیا از حذف «{pendingDelete.name}» مطمئن هستید؟ این عملیات از مسیر فعلی برنامه انجام می‌شود.</p>
+                        <div className="mt-4 flex gap-2">
+                            <Button type="button" variant="destructive" onClick={confirmDelete}>حذف شعبه</Button>
+                            <Button type="button" variant="outline" onClick={() => setPendingDelete(null)}>انصراف</Button>
+                        </div>
+                    </section>
+                )}
+            </main>
         </>
     );
 }
