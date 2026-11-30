@@ -12,6 +12,9 @@ const pages = [
     'resources/js/pages/verticals/store/purchases/index.tsx',
     'resources/js/pages/verticals/store/sales/index.tsx',
     'resources/js/pages/verticals/store/returns/index.tsx',
+    'resources/js/pages/verticals/store/customers/index.tsx',
+    'resources/js/pages/verticals/store/suppliers/index.tsx',
+    'resources/js/pages/verticals/store/variants/index.tsx',
     'resources/js/pages/verticals/restaurant/index.tsx',
     'resources/js/pages/verticals/restaurant/floor/index.tsx',
     'resources/js/pages/verticals/restaurant/menu/index.tsx',
@@ -24,6 +27,7 @@ const pages = [
     'resources/js/pages/verticals/gaming/reservations/index.tsx',
     'resources/js/pages/verticals/gaming/tariffs/index.tsx',
     'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+    'resources/js/pages/verticals/gaming/services/index.tsx',
     'resources/js/pages/verticals/hospitality/index.tsx',
     'resources/js/pages/verticals/hospitality/rooms/index.tsx',
     'resources/js/pages/verticals/hospitality/room-types/index.tsx',
@@ -31,6 +35,7 @@ const pages = [
     'resources/js/pages/verticals/hospitality/check-in/index.tsx',
     'resources/js/pages/verticals/hospitality/housekeeping/index.tsx',
     'resources/js/pages/verticals/hospitality/folio/index.tsx',
+    'resources/js/pages/verticals/hospitality/rates/index.tsx',
 ];
 
 const read = (path) => readFileSync(resolve(root, path), 'utf8');

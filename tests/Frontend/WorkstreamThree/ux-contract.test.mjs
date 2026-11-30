@@ -47,3 +47,25 @@ void test('business report period selectors are labelled control groups', () => 
         assert.match(source, /<div role="group" className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">/);
     }
 });
+
+
+void test('supporting vertical list pages provide accessible filters, live result counts and reset actions', () => {
+    const paths = [
+        'resources/js/pages/verticals/store/customers/index.tsx',
+        'resources/js/pages/verticals/store/suppliers/index.tsx',
+        'resources/js/pages/verticals/store/variants/index.tsx',
+        'resources/js/pages/verticals/gaming/services/index.tsx',
+        'resources/js/pages/verticals/hospitality/rates/index.tsx',
+    ];
+
+    for (const path of paths) {
+        const source = read(path);
+        assert.match(source, /role="group" aria-label=/, 'Missing labelled filter group: ' + path);
+        assert.match(source, /className="sr-only" aria-live="polite" aria-atomic="true"/, 'Missing result count announcement: ' + path);
+        assert.match(source, /پاک‌کردن جست‌وجو و فیلتر|پاک‌کردن جست‌وجو و فیلترها/, 'Missing empty-state reset action: ' + path);
+        assert.match(source, /focus-visible:ring-2/, 'Missing visible keyboard focus: ' + path);
+        if (source.includes('<table')) {
+            assert.match(source, /<th scope="col"/, 'Missing column header scope: ' + path);
+        }
+    }
+});
