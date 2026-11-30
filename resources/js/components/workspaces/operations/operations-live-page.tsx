@@ -29,7 +29,12 @@ const display = (value: unknown): string => {
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
     return JSON.stringify(value) ?? '—';
 };
-const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: String(item.name ?? item.product_name ?? item.code ?? item.id) }));
+const optionLabel = (item: Row): string => {
+    const candidate = [item.name, item.product_name, item.code, item.id]
+        .find((value): value is string | number => typeof value === 'string' || typeof value === 'number');
+    return candidate === undefined ? '—' : String(candidate);
+};
+const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: optionLabel(item) }));
 
 function Field({ label, value, onChange, type = 'text', required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string }) {
     return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
