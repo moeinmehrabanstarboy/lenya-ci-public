@@ -75,3 +75,58 @@
 ### محدودیت
 
 هیچ وجه واقعی دریافت یا پرداخت نمی‌شود؛ هیچ کشوی پول، دستگاه POS، درگاه، حساب مالی یا دفترکل فراخوانی نمی‌شود. تعریف سیاست شیفت، ارز، گرد کردن، کسری/اضافه مجاز و روش تسویه خارج از این مأموریت است.
+
+## قرارداد پیشنهادی API برای عملیات فروش، POS و صندوق
+
+این قرارداد پیشنهادی است و تا زمان تصویب مالک محصول، هیچ endpoint یا رفتار مالی واقعی از روی آن فرض نمی‌شود. مبلغ‌ها، ارز، دقت اعشار، مالیات، گردکردن، تخفیف مجاز و سیاست تسویه باید از تنظیمات معتبر Workspace/محصول و سرویس مالی بیایند؛ Frontend مرجع محاسبه مالی نیست.
+
+### قرارداد مشترک درخواست و پاسخ
+
+- تمام درخواست‌ها باید در context احراز هویت‌شده اجرا شوند. Tenant و Workspace از هویت/عضویت معتبر سرور و Branch از context مجاز انتخاب‌شده استخراج و دوباره اعتبارسنجی شود؛ شناسه ارسالی مرورگر به‌تنهایی مجوز دسترسی نیست.
+- پاسخ موفق باید resource ID، status، revision، timestamp مرجع سرور و در صورت فهرست، pagination metadata را برگرداند.
+- درخواست تغییردهنده باید هدر Idempotency-Key داشته باشد. تغییر نسخه‌ای سند باید expectedRevision ارسال کند تا پاسخ به‌روز یا خطای تعارض قابل تشخیص باشد.
+- خطاهای مشترک: 401 احراز هویت، 403 مجوز، 404 منبع خارج از scope/یافت‌نشده، 409 وضعیت یا revision متعارض، 422 اعتبارسنجی فیلد، 429 محدودیت نرخ. پاسخ خطا باید code پایدار، message امن و field errors قابل نمایش داشته باشد.
+- پاسخ‌های حساس و تغییر وضعیت‌ها باید actor، زمان، workspace/branch، منبع، before/after و correlation reference را audit کنند. داده تماس مشتری و جزئیات تراکنش حداقلی و با مجوز جدا محافظت شوند.
+
+### فروش و سفارش‌ها (Sales)
+
+| عملیات | ورودی پیشنهادی | پاسخ موفق | وضعیت/خطا و مجوز |
+|---|---|---|---|
+| فهرست فروش | branchRef، status، query، dateRange، page، perPage | items، pagination و خلاصه statusها | مجوز sales.view؛ فیلترها باید به Branch محدود باشند |
+| جزئیات فروش | saleId | مشتری، اقلام، وضعیت تحویل، revision، رویدادهای مجاز و خلاصه مالی سرور | 404 برای خارج از scope؛ نمایش قیمت/تخفیف منوط به مجوز |
+| ایجاد پیش‌نویس | customerRef اختیاری، lines شامل catalogItemRef، variantRef، quantity، unitRef، branchRef و idempotency key | saleId، status=draft، revision و line snapshots | sales.create؛ قلم غیرفعال، واحد ناسازگار، مقدار نامعتبر و دسترسی نامعتبر 422/403 |
+| ویرایش پیش‌نویس | saleId، تغییر مشتری/اقلام، expectedRevision و idempotency key | پیش‌نویس و revision جدید | فقط قبل از ارسال/تحویل؛ revision قدیمی 409 |
+| ارسال برای تحویل | saleId، expectedRevision و idempotency key | وضعیت بعدی و fulfillment reference | sales.fulfill؛ موجودی/رزرو باید در سرور و تراکنش اتمیک بررسی شود |
+| ثبت تحویل | saleId، expectedRevision، تحویل کامل/جزئی و line quantities در صورت تصویب سیاست | مقدار تحویل‌شده، وضعیت و revision جدید | sales.deliver؛ تحویل تکراری، مقدار بیش از باقیمانده یا سفارش لغوشده رد شود |
+| مرجوعی | saleId، lines شامل saleLineId و quantity، reasonCode، توضیح، محل مقصد/قرنطینه، expectedRevision و idempotency key | returnId، وضعیت مرجوعی، quantities و inventory event reference | sales.return؛ فقط مقدار تحویل‌شده مرجوع‌نشده، با مجوز sales.return |
+
+وضعیت‌های UX نمونه شامل پیش‌نویس، در انتظار تحویل، تحویل‌شده، مرجوعی جزئی، مرجوع‌شده و لغوشده‌اند؛ نگاشت قطعی و گذارهای مجاز باید در مدل دامنه تصویب شوند. ایجاد فروش، تأیید/تحویل و مرجوعی باید رویدادهای مجزا داشته باشند. ثبت مرجوعی و اثر موجودی باید در یک تراکنش اتمیک انجام شود؛ بازپرداخت احتمالی جداگانه و فقط از هسته مالی مجاز است. مجوزهای مشاهده، ایجاد، ویرایش، تحویل، لغو و مرجوعی از یکدیگر جدا باشند.
+
+### فروش سریع (POS)
+
+| عملیات | ورودی پیشنهادی | پاسخ موفق | وضعیت/خطا و مجوز |
+|---|---|---|---|
+| جست‌وجوی کاتالوگ | branchRef، query، categoryRef، page | قلم‌های مجاز فروش و وضعیت دسترس‌پذیری | catalog.view؛ نتیجه خالی حالت عادی است |
+| دریافت Quote | branchRef، lines شامل catalogItemRef، variantRef، quantity، unitRef و discountRequest در صورت وجود سیاست مصوب | quoteId، line snapshots، totals و expiry از سرور | pos.quote؛ قیمت/تخفیف/مالیات/گردکردن فقط سرور |
+| ایجاد سفارش POS | quoteId، customerRef اختیاری، expectedRevision و idempotency key | saleId، status، quote reference و revision | pos.create؛ Quote منقضی یا موجودی ناسازگار 409 |
+| مشاهده سفارش POS | saleId | جزئیات سفارش و وضعیت پرداخت از سرویس مرجع | pos.view؛ هیچ وضعیت پرداختی از UI استنتاج نشود |
+
+در Prototype تقسیم وجه فقط روش و سهم نمونه را جمع‌بندی می‌کند. در محصول واقعی، طراحی پرداخت چندبخشی نیازمند تصمیم جدا درباره قرارداد PSP، reconciliation، برگشت، خطای جزئی، لغو و مرجع تسویه است. این مأموریت هیچ API پرداخت، payment intent، اتصال کارت‌خوان، بانک یا درگاهی پیاده‌سازی نمی‌کند. مجوزهای مشاهده POS، ایجاد سفارش، اعمال تخفیف استثنایی و هر اتصال پرداخت آینده باید جدا باشند.
+
+### صندوق و شیفت (Cash Register)
+
+| عملیات | ورودی پیشنهادی | پاسخ موفق | وضعیت/خطا و مجوز |
+|---|---|---|---|
+| فهرست شیفت | branchRef، status، operatorRef، dateRange و pagination | شیفت‌ها و خلاصه وضعیت | cash-shifts.view |
+| افتتاح شیفت | branchRef، operatorRef، وجه آغازین در قالب پول/واحد مصوب و idempotencyKey | shiftId، status=open، openedAt و revision | cash-shifts.open؛ شیفت باز تکراری یا اپراتور نامجاز رد شود |
+| ثبت گردش | shiftId، direction، amount با دقت مصوب، reasonCode، توضیح و reference اختیاری، expectedRevision و idempotency key | movementId، status، revision و snapshot مجاز | cash-shifts.movement؛ فقط شیفت باز، مبلغ و علت معتبر |
+| بستن شیفت | shiftId، countedAmount، توضیح اختلاف، expectedRevision و idempotency key | closedAt، expected/count values، variance محاسبه‌شده سرور و revision | cash-shifts.close؛ بستن تکراری، گردش هم‌زمان یا شمارش نامعتبر 409/422 |
+| گزارش شیفت | shiftId | opening، movements، expected/count totals، variance و timeline | cash-shifts.view؛ دسترسی به داده کارکنان محدود شود |
+
+وضعیت‌های پیشنهادی شیفت open و closed هستند؛ هر تغییر مالی باید ledger/audit مناسب و سیاست تفویض اختیار خودش را داشته باشد. وجه مورد انتظار و اختلاف باید سمت سرور محاسبه شود، نه از state مرورگر. مجوز مشاهده شیفت، افتتاح، ثبت ورودی/خروجی، بستن و override اختلاف جداگانه تعریف شوند. مدل شیفت و اتصال نهایی به صندوق/دفترکل نیازمند تصمیم مالک محصول و هسته مالی است.
+
+### خرید مشترک (Purchasing)
+
+برای فهرست و جزئیات، فیلترهای branchRef، supplierRef، status، query، dateRange، page و perPage به‌کار می‌روند. ایجاد پیش‌نویس باید supplierRef و lines شامل catalogItemRef، variantRef، unitRef و quantity و idempotencyKey بگیرد؛ پاسخ purchaseOrderId، status=draft، revision و snapshots را برگرداند. ثبت دریافت باید purchaseOrderId، lines شامل purchaseOrderLineId، receivedQuantity و warehouseRef، expectedRevision و idempotency key بگیرد. مرجوعی تأمین‌کننده باید به receipt line اصلی، quantity، reasonCode و مقصد/قرنطینه ارجاع دهد. وضعیت‌های پیشنهادی: draft، در انتظار دریافت، دریافت جزئی، تکمیل‌شده، مرجوعی نمونه/واقعی و لغوشده؛ گذار و اثر موجودی باید سمت سرور کنترل شود.
+
+مجوزهای purchasing.view، purchasing.create، purchasing.receive و purchasing.return جدا باشند. دریافت و گردش ورود انبار باید در تراکنش اتمیک ثبت شوند؛ مرجوعی به تأمین‌کننده باید به دریافت اولیه ارجاع داشته باشد. خطاها شامل تأمین‌کننده/قلم غیرفعال، مقدار بیش از باقیمانده، واحد ناسازگار، دریافت تکراری، مرجوعی بیش از دریافت، تعارض revision و منبع خارج از Branch هستند. قیمت خرید، جمع، مالیات و بدهی فقط از قرارداد معتبر سرور/مالی گرفته می‌شوند.
