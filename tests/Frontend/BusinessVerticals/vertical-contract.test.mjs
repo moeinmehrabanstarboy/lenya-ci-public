@@ -514,3 +514,23 @@ void test('selected vertical forms expose visible keyboard focus for every nativ
         assert.ok(focusIndicators >= controls, 'Every native form control must expose visible keyboard focus: ' + path);
     }
 });
+
+
+void test('business dashboard disabled actions expose an accessible backend-dependency reason', () => {
+    const paths = [
+        'resources/js/pages/verticals/store/index.tsx',
+        'resources/js/pages/verticals/restaurant/index.tsx',
+        'resources/js/pages/verticals/gaming/index.tsx',
+        'resources/js/pages/verticals/hospitality/index.tsx',
+    ];
+
+    for (const path of paths) {
+        const source = read(path);
+        assert.match(source, /id="vertical-prototype-notice"/, 'Missing prototype explanation: ' + path);
+        assert.match(source, /aria-describedby="vertical-prototype-notice"/, 'Disabled action must reference its explanation: ' + path);
+        assert.match(source, /غیرفعال‌اند|غیرفعال است|غیرفعال می‌شود/, 'Disabled action reason must be visible: ' + path);
+    }
+
+    const restaurant = read('resources/js/pages/verticals/restaurant/index.tsx');
+    assert.doesNotMatch(restaurant, /<button[^>]*disabled/, 'Static table status tiles must not be exposed as disabled actions.');
+});
