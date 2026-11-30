@@ -36,7 +36,7 @@ class DeleteBranch
                 $workspace,
                 $tenant,
                 $user
-            );
+            , true);
 
             $lockedBranch = Branch::query()
                 ->where('tenant_id', $tenant->getKey())
