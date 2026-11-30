@@ -296,3 +296,19 @@ void test('hospitality room details provide a local availability date form and h
     assert.match(source, /هیچ تخصیص یا تغییر عملیاتی واقعی انجام نمی‌شود/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('restaurant orders support local order creation and item-level splitting', () => {
+    const source = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
+    assert.match(source, /const createOrder/);
+    assert.match(source, /const prepareSplit/);
+    assert.match(source, /const reviewSplit/);
+    assert.match(source, /const confirmSplit/);
+    assert.match(source, /splitLines/);
+    assert.match(source, /pendingSplit/);
+    assert.match(source, /کانال سفارش/);
+    assert.match(source, /اقلام سفارش/);
+    assert.match(source, /تفکیک/);
+    assert.match(source, /تأیید تفکیک نمونه/);
+    assert.match(source, /هیچ پیامی به آشپزخانه، مشتری یا پیک ارسال نمی‌شود/);
+    assert.match(source, /aria-live="polite"/);
+});
