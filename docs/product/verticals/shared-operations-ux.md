@@ -64,37 +64,34 @@
 |---|---|---|
 | فروشگاه | نمای کلی | `resources/js/pages/verticals/store/index.tsx` |
 | فروشگاه | کاتالوگ کالا و خدمات | `resources/js/pages/verticals/store/products/index.tsx` |
+| فروشگاه | تنوع‌ها و ویژگی‌های کالا | `resources/js/pages/verticals/store/variants/index.tsx` |
 | فروشگاه | گردش موجودی و انبار | `resources/js/pages/verticals/store/inventory/index.tsx` |
 | فروشگاه | فروش و صندوق | `resources/js/pages/verticals/store/sales/index.tsx` |
+| فروشگاه | خرید و سفارش‌های تأمین | `resources/js/pages/verticals/store/purchases/index.tsx` |
+| فروشگاه | دفتر مشتریان | `resources/js/pages/verticals/store/customers/index.tsx` |
+| فروشگاه | دفتر تأمین‌کنندگان | `resources/js/pages/verticals/store/suppliers/index.tsx` |
+| فروشگاه | گزارش فروش و موجودی | `resources/js/pages/verticals/store/reports/index.tsx` |
 | کافه/رستوران | داشبورد عملیات | `resources/js/pages/verticals/restaurant/index.tsx` |
 | کافه/رستوران | سالن و وضعیت میزها | `resources/js/pages/verticals/restaurant/floor/index.tsx` |
 | کافه/رستوران | منو و افزودنی‌ها | `resources/js/pages/verticals/restaurant/menu/index.tsx` |
 | کافه/رستوران | سفارش‌ها و صف آماده‌سازی | `resources/js/pages/verticals/restaurant/orders/index.tsx` |
+| کافه/رستوران | رزرو میز و صف انتظار | `resources/js/pages/verticals/restaurant/reservations/index.tsx` |
+| کافه/رستوران | گزارش شیفت و خدمات | `resources/js/pages/verticals/restaurant/reports/index.tsx` |
 | گیم‌نت | داشبورد مرکز | `resources/js/pages/verticals/gaming/index.tsx` |
 | گیم‌نت | ایستگاه‌ها و تجهیزات | `resources/js/pages/verticals/gaming/stations/index.tsx` |
 | گیم‌نت | پایش نشست‌ها | `resources/js/pages/verticals/gaming/sessions/index.tsx` |
 | گیم‌نت | رزرو و صف انتظار | `resources/js/pages/verticals/gaming/reservations/index.tsx` |
+| گیم‌نت | تعرفه‌ها و بسته‌های زمانی | `resources/js/pages/verticals/gaming/tariffs/index.tsx` |
+| گیم‌نت | کاتالوگ خدمات جانبی | `resources/js/pages/verticals/gaming/services/index.tsx` |
+| گیم‌نت | گزارش استفاده و عملکرد | `resources/js/pages/verticals/gaming/reports/index.tsx` |
 | هتل/اقامتگاه | داشبورد اقامتگاه | `resources/js/pages/verticals/hospitality/index.tsx` |
 | هتل/اقامتگاه | اتاق‌ها و وضعیت اقامت | `resources/js/pages/verticals/hospitality/rooms/index.tsx` |
-| هتل/اقامتگاه | رزروها و پذیرش | `resources/js/pages/verticals/hospitality/reservations/index.tsx` |
-| هتل/اقامتگاه | خانه‌داری و نگهداری | `resources/js/pages/verticals/hospitality/housekeeping/index.tsx` |
-| فروشگاه | خرید و سفارش‌های تأمین | `resources/js/pages/verticals/store/purchases/index.tsx` |
-| کافه/رستوران | رزرو میز و صف انتظار | `resources/js/pages/verticals/restaurant/reservations/index.tsx` |
-| گیم‌نت | تعرفه‌ها و بسته‌های زمانی | `resources/js/pages/verticals/gaming/tariffs/index.tsx` |
-| هتل/اقامتگاه | برنامه ورود و خروج | `resources/js/pages/verticals/hospitality/check-in/index.tsx` |
-
-| فروشگاه | گزارش فروش و موجودی | `resources/js/pages/verticals/store/reports/index.tsx` |
-| کافه/رستوران | گزارش شیفت و خدمات | `resources/js/pages/verticals/restaurant/reports/index.tsx` |
-| گیم‌نت | گزارش استفاده و عملکرد | `resources/js/pages/verticals/gaming/reports/index.tsx` |
-| هتل/اقامتگاه | گزارش اشغال و اقامت | `resources/js/pages/verticals/hospitality/reports/index.tsx` |
-
-| فروشگاه | دفتر مشتریان | `resources/js/pages/verticals/store/customers/index.tsx` |
-| فروشگاه | دفتر تأمین‌کنندگان | `resources/js/pages/verticals/store/suppliers/index.tsx` |
-| گیم‌نت | کاتالوگ خدمات جانبی | `resources/js/pages/verticals/gaming/services/index.tsx` |
 | هتل/اقامتگاه | انواع اتاق و ظرفیت | `resources/js/pages/verticals/hospitality/room-types/index.tsx` |
-
-| فروشگاه | تنوع‌ها و ویژگی‌های کالا | `resources/js/pages/verticals/store/variants/index.tsx` |
 | هتل/اقامتگاه | نرخ‌گذاری فصلی و طرح اقامت | `resources/js/pages/verticals/hospitality/rates/index.tsx` |
+| هتل/اقامتگاه | رزروها و پذیرش | `resources/js/pages/verticals/hospitality/reservations/index.tsx` |
+| هتل/اقامتگاه | برنامه ورود و خروج | `resources/js/pages/verticals/hospitality/check-in/index.tsx` |
+| هتل/اقامتگاه | خانه‌داری و نگهداری | `resources/js/pages/verticals/hospitality/housekeeping/index.tsx` |
+| هتل/اقامتگاه | گزارش اشغال و اقامت | `resources/js/pages/verticals/hospitality/reports/index.tsx` |
 
 ### محدودیت ناوبری
 این فایل‌ها عمداً به route یا navigation موجود متصل نشده‌اند؛ تعریف route، مجوز، داده اولیه Inertia و اتصال API در مالکیت هسته است. نام‌های پیشنهادی برای بررسی آینده (نه routeهای ثبت‌شده): `/business/store`, `/business/store/products`, `/business/restaurant`, `/business/restaurant/orders`, `/business/gaming`, `/business/gaming/stations`, `/business/hospitality`, `/business/hospitality/rooms`.
