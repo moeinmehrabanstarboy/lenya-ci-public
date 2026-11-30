@@ -55,7 +55,8 @@ class StoreVerticalRoutesTest extends TestCase
             ['products', 'verticals/store/products/index', 'catalog'],
             ['inventory', 'verticals/store/inventory/index', 'inventory'],
             ['purchases', 'verticals/store/purchases/index', 'purchasing'],
-            ['sales', 'verticals/store/sales/index', 'sales'],
+            ['sales', 'verticals/store/sales/index', 'pos'],
+            ['orders', 'verticals/store/orders/index', 'sales'],
             ['customers', 'verticals/store/customers/index', 'parties'],
             ['suppliers', 'verticals/store/suppliers/index', 'parties'],
         ];
