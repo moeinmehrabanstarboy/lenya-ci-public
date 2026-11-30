@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -13,19 +16,18 @@ class RegistrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
         $this->skipUnlessFortifyHas(Features::registration());
     }
 
     public function test_registration_screen_can_be_rendered(): void
     {
-        $response = $this->get(route('register'));
-
-        $response->assertOk();
+        $this->get(route('register'))->assertOk();
     }
 
-    public function test_new_users_receive_a_personal_tenant_and_workspace(): void
+    public function test_new_users_receive_a_personal_tenant_workspace_and_verification_email(): void
     {
+        Notification::fake();
+
         $response = $this->post(route('register.store'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -36,23 +38,20 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
         $this->assertAuthenticated();
 
-        $this->assertDatabaseHas('users', [
-            'email' => 'test@example.com',
-        ]);
+        $registeredUser = User::query()->where('email', 'test@example.com')->firstOrFail();
+        Notification::assertSentTo($registeredUser, VerifyEmail::class);
 
-        $userId = (int) $this->app['db']->table('users')
-            ->where('email', 'test@example.com')
-            ->value('id');
+        $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
 
         $tenantId = (int) $this->app['db']->table('tenants')
-            ->where('created_by', $userId)
+            ->where('created_by', $registeredUser->id)
             ->value('id');
 
         $this->assertGreaterThan(0, $tenantId);
 
         $this->assertDatabaseHas('tenant_user', [
             'tenant_id' => $tenantId,
-            'user_id' => $userId,
+            'user_id' => $registeredUser->id,
             'role' => 'owner',
         ]);
 
@@ -72,7 +71,7 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
-            'user_id' => $userId,
+            'user_id' => $registeredUser->id,
             'role' => 'owner',
             'status' => 'active',
         ]);
@@ -91,7 +90,7 @@ class RegistrationTest extends TestCase
             'tenant_id' => $tenantId,
             'event_type' => 'provisioned',
             'to_plan_id' => $personalPlanId,
-            'actor_user_id' => $userId,
+            'actor_user_id' => $registeredUser->id,
         ]);
     }
 }

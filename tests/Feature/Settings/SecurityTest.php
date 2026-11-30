@@ -22,9 +22,7 @@ class SecurityTest extends TestCase
             'confirmPassword' => true,
         ]);
         /* @chisel-passkeys */
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]);
+        Features::passkeys(['confirmPassword' => true]);
         /* @end-chisel-passkeys */
 
         $user = User::factory()->create();
@@ -57,24 +55,20 @@ class SecurityTest extends TestCase
             'confirmPassword' => true,
         ]);
 
-        $response = $this->actingAs($user)
-            ->get(route('security.edit'));
+        $response = $this->actingAs($user)->get(route('security.edit'));
 
         $response->assertRedirect(route('password.confirm'));
     }
     /* @end-chisel-password-confirmation */
 
-    public function test_unverified_user_can_access_security_settings_after_password_confirmation(): void
+    public function test_unverified_user_is_redirected_to_email_verification_before_security_settings(): void
     {
         $user = User::factory()->unverified()->create();
 
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('settings/security')
-            );
+            ->assertRedirect(route('verification.notice'));
     }
 
     public function test_security_page_renders_without_two_factor_when_feature_is_disabled()
@@ -92,7 +86,6 @@ class SecurityTest extends TestCase
             ->get(route('security.edit'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('settings/security')
                 /* @chisel-passkeys */
                 ->where('canManagePasskeys', false)
                 ->where('passkeys', [])

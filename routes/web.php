@@ -18,48 +18,29 @@ Route::get('/', LandingController::class)->name('home');
 
 $dashboardMiddleware = ['auth'];
 
+if (config('auth.email_verification_required', true)) {
+    $dashboardMiddleware[] = 'verified';
+}
+
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
-
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
-    Route::post('/tenant/switch', SwitchCurrentTenantController::class)
-        ->name('tenant.switch');
+    Route::post('/tenant/switch', SwitchCurrentTenantController::class)->name('tenant.switch');
+    Route::get('/workspaces/business', CreateBusinessWorkspaceController::class)->name('workspaces.business.create');
+    Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)->name('workspaces.business.store');
 
-    Route::get('/workspaces/business', CreateBusinessWorkspaceController::class)
-        ->name('workspaces.business.create');
-
-    Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)
-        ->name('workspaces.business.store');
-
-    Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)
-        ->name('workspaces.organization.edit');
-
+    Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
     Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
+    Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)->name('workspaces.branches.store');
+    Route::put('/branches/{branch}', UpdateBranchController::class)->name('branches.update');
+    Route::delete('/branches/{branch}', DeleteBranchController::class)->name('branches.destroy');
+    Route::put('/organizations/{organization}', UpdateOrganizationController::class)->name('organizations.update');
 
-    Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)
-        ->name('workspaces.branches.store');
-
-    Route::put('/branches/{branch}', UpdateBranchController::class)
-        ->name('branches.update');
-
-    Route::delete('/branches/{branch}', DeleteBranchController::class)
-        ->name('branches.destroy');
-
-    Route::put('/organizations/{organization}', UpdateOrganizationController::class)
-        ->name('organizations.update');
-
-    Route::get('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'index'])
-        ->name('workspaces.members.index');
-
-    Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])
-        ->name('workspaces.members.store');
-
-    Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])
-        ->name('workspaces.members.update');
-
-    Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])
-        ->name('workspaces.members.destroy');
+    Route::get('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'index'])->name('workspaces.members.index');
+    Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])->name('workspaces.members.store');
+    Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])->name('workspaces.members.update');
+    Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])->name('workspaces.members.destroy');
 });
 
 require __DIR__.'/settings.php';
