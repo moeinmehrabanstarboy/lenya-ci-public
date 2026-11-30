@@ -5,14 +5,21 @@ namespace App\Support\Financial;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 
 class FinancialAccountAuthorization
 {
+    public function __construct(
+        private readonly EntitlementService $entitlements,
+    ) {
+    }
+
     public function assertCanManage(
         Workspace $workspace,
         Tenant $tenant,
         User $user,
+        bool $forWrite = false,
     ): void {
         if ((int) $workspace->tenant_id !== (int) $tenant->id) {
             throw new AuthorizationException(
@@ -31,6 +38,10 @@ class FinancialAccountAuthorization
             throw new AuthorizationException(
                 'You are not authorized to manage financial accounts in this workspace.'
             );
+        }
+
+        if ($forWrite) {
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }
     }
 }

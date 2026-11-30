@@ -9,6 +9,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UpdateBranch
 {
@@ -43,7 +44,8 @@ class UpdateBranch
             $this->authorization->assertCanManage(
                 $workspace,
                 $tenant,
-                $user
+                $user,
+                true,
             );
 
             $lockedBranch = Branch::query()
@@ -85,6 +87,12 @@ class UpdateBranch
 
             if (array_key_exists('is_main', $updates)) {
                 $updates['is_main'] = (bool) $updates['is_main'];
+            }
+
+            if (($updates['is_main'] ?? null) === false && $lockedBranch->is_main) {
+                throw ValidationException::withMessages([
+                    'is_main' => 'برای حفظ شعبه اصلی، ابتدا شعبه دیگری را به‌عنوان شعبه اصلی انتخاب کنید.',
+                ]);
             }
 
             if (($updates['is_main'] ?? false) === true) {

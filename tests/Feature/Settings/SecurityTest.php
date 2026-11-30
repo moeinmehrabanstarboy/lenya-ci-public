@@ -3,8 +3,10 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -96,8 +98,31 @@ class SecurityTest extends TestCase
             );
     }
 
+    public function test_existing_web_session_is_rejected_after_password_changes(): void
+    {
+        $user = User::factory()->create();
+        $oldPasswordHash = $user->getAuthPassword();
+
+        $this->actingAs($user)
+            ->withSession(['password_hash_web' => $oldPasswordHash])
+            ->get(route('dashboard'))
+            ->assertOk();
+
+        $user->forceFill([
+            'password' => 'changed-on-another-device',
+        ])->save();
+
+        $this->withSession(['password_hash_web' => $oldPasswordHash])
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
     public function test_password_can_be_updated()
     {
+        Event::fake([OtherDeviceLogout::class]);
+
         $user = User::factory()->create();
 
         $response = $this
@@ -114,6 +139,7 @@ class SecurityTest extends TestCase
             ->assertRedirect(route('security.edit'));
 
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+        Event::assertDispatched(OtherDeviceLogout::class);
     }
 
     public function test_correct_password_must_be_provided_to_update_password()

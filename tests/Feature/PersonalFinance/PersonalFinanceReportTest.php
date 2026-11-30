@@ -23,17 +23,20 @@ class PersonalFinanceReportTest extends TestCase
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'income', 'amount' => '100.0000', 'currency' => 'EUR',
             'financial_account_id' => $account->getKey(), 'category_id' => $income->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->subDays(2)->toDateTimeString(),
         ]);
         $reversedExpense = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense', 'amount' => '25.0000', 'currency' => 'EUR',
             'financial_account_id' => $account->getKey(), 'category_id' => $expense->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->subDay()->toDateTimeString(),
         ]);
         app(ReverseFinancialTransaction::class)->execute($workspace, $reversedExpense, $owner, 'اصلاح');
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense', 'amount' => '12.5000', 'currency' => 'USD',
             'financial_account_id' => $usdAccount->getKey(), 'category_id' => $expense->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
         ]);
 
@@ -91,6 +94,7 @@ class PersonalFinanceReportTest extends TestCase
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense', 'amount' => '5.0000', 'currency' => 'EUR',
             'financial_account_id' => $account->getKey(), 'category_id' => $expense->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
         ]);
 

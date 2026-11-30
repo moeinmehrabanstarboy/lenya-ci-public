@@ -32,6 +32,7 @@ class PersonalFinanceCalendarTest extends TestCase
             'currency' => 'EUR',
             'financial_account_id' => $account->getKey(),
             'category_id' => $income->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => $transactionDate->toDateTimeString(),
         ]);
 

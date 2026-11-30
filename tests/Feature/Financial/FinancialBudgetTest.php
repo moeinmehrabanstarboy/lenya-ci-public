@@ -285,6 +285,7 @@ class FinancialBudgetTest extends TestCase
             'cost_center_id' => null,
             'branch_id' => $branch->id,
             'description' => 'آزمون بودجه',
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
         ];
     }

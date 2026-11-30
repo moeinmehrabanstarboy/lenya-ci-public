@@ -4,6 +4,9 @@ namespace App\Services\Subscriptions;
 
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class EntitlementService
@@ -63,6 +66,86 @@ class EntitlementService
             throw ValidationException::withMessages([
                 'plan' => 'سهمیه ایجاد فضای کسب‌وکار در پلن فعلی تکمیل شده است.',
             ]);
+        }
+    }
+
+    /**
+     * Return business workspaces that retain write access under the active
+     * plan. Older workspaces are retained first, with ID as a stable tie-break.
+     *
+     * @return Collection<int, int>
+     */
+    public function writableBusinessWorkspaceIds(
+        Tenant $tenant,
+        bool $lockSubscription = false,
+    ): Collection {
+        $subscriptionQuery = Subscription::query()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            });
+
+        if ($lockSubscription) {
+            $subscriptionQuery->lockForUpdate();
+        }
+
+        $subscription = $subscriptionQuery->first();
+        $entitlement = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'business_workspaces')?->value;
+
+        if (! is_array($entitlement)) {
+            return collect();
+        }
+
+        $workspaces = $tenant->workspaces()
+            ->where('type', 'business')
+            ->orderBy('created_at')
+            ->orderBy('id');
+
+        if (($entitlement['mode'] ?? null) === 'multi') {
+            return $workspaces
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id);
+        }
+
+        $limit = $entitlement['limit'] ?? null;
+
+        if (! is_int($limit) || $limit < 0) {
+            return collect();
+        }
+
+        return $workspaces
+            ->limit($limit)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id);
+    }
+
+    /**
+     * Enforce read-only behavior for business workspaces outside the current
+     * plan quota. Call inside the caller's transaction after locking the target.
+     */
+    public function assertCanWriteBusinessWorkspace(Tenant $tenant, Workspace $workspace): void
+    {
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException(
+                'Workspace does not belong to the active tenant.'
+            );
+        }
+
+        if (! $workspace->isBusiness()) {
+            return;
+        }
+
+        $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, true);
+
+        if (! $writableWorkspaceIds->contains((int) $workspace->getKey())) {
+            throw new AuthorizationException(
+                'This business workspace is read-only because the active plan quota has been exceeded.'
+            );
         }
     }
 }

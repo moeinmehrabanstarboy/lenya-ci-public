@@ -1,0 +1,112 @@
+# Lenya — قرارداد هسته مالی و دفترکل مشترک
+
+## مالکیت و محدوده
+
+این قرارداد متعلق به Core Backend است. همه ماژول‌های محصول باید از سرویس دفترکل مشترک استفاده کنند و نباید دفترکل یا منطق محاسبه مانده مستقل بسازند.
+
+## سرویس‌های اصلی
+
+- `CreateFinancialAccount`: ساخت حساب مالی در Workspace.
+- `CreateFinancialCategory`: ساخت دسته درآمد یا هزینه.
+- `CreateCostCenter`: ساخت مرکز هزینه در سطح Workspace و در صورت نیاز Branch.
+- `RecordFinancialTransaction`: ثبت درآمد، هزینه یا انتقال وجه.
+- `ReverseFinancialTransaction`: برگشت ثبت‌شده با ایجاد ثبت معکوس؛ ویرایش یا حذف ثبت قطعی مجاز نیست.
+- `BuildFinancialReport`: گزارش تجمیعی بر اساس داده‌های دفترکل.
+- `CreateFinancialBudget` و `ListWorkspaceBudgets`: بودجه‌بندی Workspace.
+- `RecordAuditEvent`: ثبت رویدادهای حساس مالی با Metadata محدود و پالایش‌شده.
+
+## قرارداد ثبت تراکنش
+
+ورودی سرویس `RecordFinancialTransaction::execute(Workspace $workspace, User $actor, array $data)`:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `type` | yes | `income`, `expense`, یا `transfer` |
+| `amount` | yes | مبلغ مثبت با حداکثر چهار رقم اعشار |
+| `currency` | yes | کد سه‌حرفی بزرگ؛ باید با حساب(ها) سازگار باشد |
+| `financial_account_id` | حسب نوع | حساب مبدأ یا حساب دریافت/پرداخت |
+| `destination_account_id` | برای انتقال | حساب مقصد متفاوت از حساب مبدأ |
+| `category_id` | برای درآمد/هزینه | دسته فعال و هم‌نوع با تراکنش |
+| `cost_center_id` | اختیاری | مرکز هزینه فعال و سازگار با شعبه |
+| `branch_id` | اختیاری | شعبه فعال همان Workspace |
+| `description` | اختیاری | توضیح با طول محدود |
+| `occurred_at` | yes | زمان وقوع |
+| `idempotency_key` | yes | کلید یکتا با ۱۶ تا ۶۴ نویسه از مجموعه مجاز |
+
+### قواعد مالی
+
+- مبالغ با Decimal دقیق و بدون محاسبات float ذخیره می‌شوند.
+- برای هر ثبت، دو خط دفترکل با مبلغ یکسان و سمت Debit/Credit مخالف ساخته می‌شود.
+- انتقال بین دو حساب فقط با ارز یکسان مجاز است.
+- دسته درآمد فقط برای درآمد و دسته هزینه فقط برای هزینه پذیرفته می‌شود.
+- حساب، دسته، مرکز هزینه و شعبه باید به همان Workspace و Tenant تعلق داشته باشند.
+- حساب غیرفعال برای ثبت جدید قابل استفاده نیست.
+- ثبت قطعی قابل ویرایش یا حذف نیست؛ اصلاح از مسیر Reverse و ثبت جایگزین انجام می‌شود.
+- برگشت یک ثبت فقط یک بار مجاز است.
+- مانده حساب از خطوط دفترکل محاسبه می‌شود؛ ستون مانده قابل‌ویرایش و مستقل منبع حقیقت نیست.
+- ارزهای متفاوت در گزارش‌ها با هم جمع نمی‌شوند.
+
+## قرارداد idempotency
+
+- کلید در سطح Tenant و Workspace یکتا است.
+- هش درخواست به actor و فیلدهای canonical تراکنش متصل می‌شود.
+- تکرار همان کلید با همان payload، همان ثبت قبلی را بازمی‌گرداند.
+- استفاده مجدد از همان کلید برای payload متفاوت رد می‌شود.
+- کلید برای تمام نوشتن‌های جدید الزامی است؛ null فقط برای داده‌های تاریخی باقی‌مانده از قبل قابل مشاهده است.
+- درخواست‌کننده باید کلید را تا پایان چرخه Retry همان عملیات حفظ کند و برای یک عملیات جدید کلید تازه بسازد.
+- قفل Workspace و Unique Constraint دیتابیس از ثبت هم‌زمان تکراری جلوگیری می‌کنند.
+
+### الگوهای کلید در عملیات مشترک
+
+برای جلوگیری از تولید دو ثبت مالی برای یک عملیات کسب‌وکار، کلیدهای داخلی از شناسه منبع مشتق می‌شوند:
+
+| Operation | Idempotency key |
+|---|---|
+| ثبت وجه سفارش فروش | `sha256("operations.sale:" + saleOrderId)` |
+| برگشت خرید دارای اثر مالی | `sha256("operations.purchase-return:" + purchaseReturnId)` |
+| برگشت فروش دارای اثر مالی | `sha256("operations.sale-return:" + saleReturnId)` |
+| حرکت صندوق | `sha256("operations.cash-movement:" + requestIdempotencyKey)` |
+
+این مقادیر باید دقیقاً در همان تراکنش دیتابیس عملیات والد استفاده شوند؛ بررسی وضعیت سفارش/مرجوعی و ثبت مالی نباید در دو تراکنش مستقل انجام شود.
+
+## دسترسی و مالکیت
+
+- Tenant از CurrentTenant سمت سرور استخراج می‌شود؛ شناسه ارسالی کاربر مرز امنیتی محسوب نمی‌شود.
+- Workspace باید متعلق به Tenant فعال باشد.
+- فقط عضو فعال با نقش مجاز مالی می‌تواند عملیات را انجام دهد.
+- کنترل entitlement و حالت Read-only در Backend انجام می‌شود.
+- شناسه Branch، Account، Category و Cost Center باید در همان Workspace اعتبارسنجی شود.
+- Audit برای ثبت، برگشت و تغییر وضعیت منابع مالی نگهداری می‌شود؛ Metadata نباید مبلغ یا داده شخصی غیرضروری را افشا کند.
+
+## Routeهای فعلی
+
+- `GET /workspaces/{workspace}/financial-accounts`
+- `POST /workspaces/{workspace}/financial-accounts`
+- `PATCH /workspaces/{workspace}/financial-accounts/{account}`
+- `PATCH /workspaces/{workspace}/financial-accounts/{account}/status`
+- `GET /workspaces/{workspace}/ledger`
+- `POST /workspaces/{workspace}/ledger`
+- `POST /workspaces/{workspace}/ledger/{entry}/reverse`
+- `POST /workspaces/{workspace}/financial-categories`
+- `POST /workspaces/{workspace}/cost-centers`
+- `GET /workspaces/{workspace}/budgets`
+- `POST /workspaces/{workspace}/budgets`
+- `PATCH /workspaces/{workspace}/budgets/{budget}`
+- `GET /workspaces/{workspace}/financial-reports`
+- `GET /workspaces/{workspace}/financial-reports/export`
+
+همه Routeها در گروه احراز هویت قرار دارند و مجوز منبع در Backend بررسی می‌شود. برای ثبت از endpoint دفترکل، `idempotency_key` الزامی است.
+
+## نکات اتصال برای ماژول‌های محصول
+
+ماژول فروشگاه، رستوران، گیم‌نت و هتل باید:
+1. عملیات تجاری خود را در تراکنش دیتابیس با ثبت مالی متناظر هماهنگ کند.
+2. کلید idempotency پایدار برای هر عملیات والد تولید کند.
+3. از ایجاد مستقیم LedgerEntry یا LedgerLine خودداری کند.
+4. شناسه حساب، دسته و شعبه را از منابع مجاز همان Workspace بگیرد.
+5. شکست ثبت مالی را به شکست کامل عملیات والد تبدیل کند؛ وضعیت نیمه‌کاره مجاز نیست.
+6. از تغییر یا حذف ثبت قطعی جلوگیری کند و برای اصلاح از سرویس Reverse استفاده کند.
+
+## خارج از دامنه
+
+تطبیق بانکی، اتصال مستقیم به بانک، چندارزی با نرخ تبدیل، مالیات، صورتحساب رسمی و گزارش‌های تحلیلی پیشرفته هنوز قرارداد و تصمیم محصول مستقل می‌خواهند. این قابلیت‌ها نباید با داده ساختگی یا نرخ ارز حدس‌زده‌شده فعال شوند.

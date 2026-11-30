@@ -14,10 +14,11 @@ type PageProps = {
     auth: Auth;
     mustVerifyEmail: boolean;
     status?: string | null;
+    canDeleteAccount: boolean;
 };
 
 export default function Profile() {
-    const { auth, mustVerifyEmail, status } = usePage<PageProps>().props;
+    const { auth, mustVerifyEmail, status, canDeleteAccount } = usePage<PageProps>().props;
     const verificationForm = useForm({});
 
     function resendVerification(event: FormEvent<HTMLFormElement>) {
@@ -117,7 +118,7 @@ export default function Profile() {
                 </Form>
             </div>
 
-            <DeleteUser />
+            <DeleteUser canDeleteAccount={canDeleteAccount} />
         </>
     );
 }

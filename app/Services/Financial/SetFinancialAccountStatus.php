@@ -44,7 +44,7 @@ class SetFinancialAccountStatus
                 $lockedWorkspace,
                 $tenant,
                 $actor,
-            );
+             true);
 
             $lockedAccount = FinancialAccount::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())

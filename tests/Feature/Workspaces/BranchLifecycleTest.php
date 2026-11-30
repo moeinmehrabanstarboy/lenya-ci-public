@@ -7,11 +7,13 @@ use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\DeleteBranch;
 use App\Services\Workspaces\UpdateBranch;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -19,6 +21,37 @@ use Tests\TestCase;
 class BranchLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_first_branch_is_automatically_main_when_no_main_branch_exists(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $branch = $this->createBranch($workspace, $owner, 'اولین شعبه', 'FIRST', false);
+
+        $this->assertTrue($branch->fresh()->is_main);
+        $this->assertSame(
+            1,
+            Branch::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_main', true)
+                ->count(),
+        );
+    }
+
+    public function test_current_main_branch_cannot_be_demoted_without_replacement(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $mainBranch = $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN', true);
+
+        try {
+            app(UpdateBranch::class)->execute($mainBranch, $owner, ['is_main' => false]);
+            $this->fail('A workspace must keep a main branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_main', $exception->errors());
+        }
+
+        $this->assertTrue($mainBranch->fresh()->is_main);
+    }
 
     public function test_creating_a_new_main_branch_demotes_the_previous_main_branch(): void
     {
@@ -162,6 +195,85 @@ class BranchLifecycleTest extends TestCase
             'subject_id' => $branch->getKey(),
             'actor_user_id' => $owner->getKey(),
         ]);
+    }
+
+    public function test_database_rejects_a_branch_linked_to_another_workspace_organization_in_the_same_tenant(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری دوم'],
+            [
+                'name' => 'سازمان دوم',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $otherOrganization = $otherWorkspace->organization()->firstOrFail();
+
+        try {
+            Branch::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'organization_id' => $otherOrganization->getKey(),
+                'name' => 'شعبه با ارتباط نامعتبر',
+                'code' => 'CROSS-WORKSPACE',
+                'status' => 'active',
+            ]);
+
+            $this->fail('A branch must reference the organization belonging to its own workspace.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('branches', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'organization_id' => $otherOrganization->getKey(),
+                'code' => 'CROSS-WORKSPACE',
+            ]);
+        }
+    }
+
+    public function test_database_rejects_a_branch_linked_to_another_tenants_organization(): void
+    {
+        [$ownerA, $workspaceA, $tenantA] = $this->createBusinessWorkspaceWithTenant();
+
+        $ownerB = User::factory()->create();
+        $tenantB = app(ProvisionPersonalTenant::class)->execute($ownerB);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenantB->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+        $workspaceB = app(CreateBusinessWorkspace::class)->execute(
+            $ownerB,
+            ['name' => 'فضای کاری Tenant دوم'],
+            [
+                'name' => 'سازمان Tenant دوم',
+                'business_type' => 'retail',
+            ],
+        );
+        $organizationB = $workspaceB->organization()->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        try {
+            Branch::query()->create([
+                'tenant_id' => $tenantA->getKey(),
+                'workspace_id' => $workspaceA->getKey(),
+                'organization_id' => $organizationB->getKey(),
+                'name' => 'شعبه با سازمان Tenant دیگر',
+                'code' => 'CROSS-TENANT',
+                'status' => 'active',
+            ]);
+
+            $this->fail('A branch must not reference an organization from another tenant.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('branches', [
+                'tenant_id' => $tenantA->getKey(),
+                'workspace_id' => $workspaceA->getKey(),
+                'organization_id' => $organizationB->getKey(),
+                'code' => 'CROSS-TENANT',
+            ]);
+        }
     }
 
     public function test_branch_cannot_be_updated_after_switching_to_another_tenant(): void

@@ -42,7 +42,7 @@ class ReverseFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $original = LedgerEntry::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
