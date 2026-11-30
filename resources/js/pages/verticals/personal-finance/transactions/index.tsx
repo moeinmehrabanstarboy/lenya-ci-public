@@ -267,7 +267,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                     <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="تا تاریخ" />
                     <div className="flex gap-2 sm:col-span-2 lg:col-span-5"><Button type="submit" size="sm">اعمال فیلتر</Button><Button type="button" size="sm" variant="outline" onClick={() => {
                         setQuery(''); setKind(''); setFrom(''); setTo('');
-                        router.get(route('personal-finance.transactions.index'));
+                        router.get('/personal-finance/transactions');
                     }}>پاک کردن فیلترها</Button></div>
                 </form>
 
