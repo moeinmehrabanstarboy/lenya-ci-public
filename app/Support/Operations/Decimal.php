@@ -45,7 +45,9 @@ final class Decimal
 
     private static function formatScaled(string $digits): string
     {
-        $digits = str_pad(ltrim($digits, '0') ?: '0', 5, '0', STR_PAD_LEFT);
+        $digits = ltrim($digits, '0') ?: '0';
+        if (strlen($digits) > 20) throw new InvalidArgumentException('Decimal exceeds DECIMAL(20,4) range.');
+        $digits = str_pad($digits, 5, '0', STR_PAD_LEFT);
         return substr($digits, 0, -4).'.'.substr($digits, -4);
     }
 
