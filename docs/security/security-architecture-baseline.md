@@ -195,3 +195,11 @@ The current backend checks implement capability-specific access rather than assu
 - **Inactive Workspace membership:** is rejected by the authorization checks that require an active membership.
 
 This is not a universal permission matrix for every future module. Each new module must declare and test its own capabilities; UI visibility is never treated as authorization.
+
+### 8.2 Account deletion and retained tenant data
+
+A newly registered user is provisioned as the owner of a personal Tenant and Workspace. The current schema intentionally uses restrictive foreign keys for Tenant creators and Tenant membership so user deletion cannot cascade into retained business/personal records.
+
+The profile deletion endpoint now checks both Tenant memberships and created Tenants before logging the user out or attempting physical deletion. If either relationship exists, it returns an account-level validation error and leaves the user session and Tenant data untouched. Users without Tenant relationships retain the existing password-confirmed account deletion path.
+
+**Open product/platform dependency:** complete account deletion for Tenant-linked users requires an explicit lifecycle policy and workflow (for example, ownership transfer, tenant closure/retention, or anonymization). Until that policy exists, the application fails closed rather than returning a database exception or deleting retained workspace data.
