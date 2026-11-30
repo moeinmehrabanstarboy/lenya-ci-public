@@ -82,7 +82,7 @@ final class Decimal
             $digits[$i] %= 10;
         }
         $product = ltrim(implode('', $digits), '0') ?: '0';
-        if (strlen($product) <= 4) return self::formatScaled('0');
+        if (strlen($product) <= 4) return self::formatScaled(self::compareDigits($product, '5000') >= 0 ? '1' : '0');
         $scaled = substr($product, 0, -4);
         if ((int) $product[strlen($product) - 4] >= 5) $scaled = self::addDigits($scaled, '1');
         return self::formatScaled($scaled);
