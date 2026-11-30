@@ -64,6 +64,18 @@ class RecordFinancialTransaction
                 ]);
             }
 
+            $sourceId = isset($data['financial_account_id'])
+                ? (int) $data['financial_account_id']
+                : null;
+            $destinationId = isset($data['destination_account_id'])
+                ? (int) $data['destination_account_id']
+                : null;
+            $categoryId = isset($data['category_id'])
+                ? (int) $data['category_id']
+                : null;
+            $costCenterId = isset($data['cost_center_id'])
+                ? (int) $data['cost_center_id']
+                : null;
             if ($branchId !== null) {
                 $branchExists = Branch::query()
                     ->where('workspace_id', $lockedWorkspace->getKey())
@@ -78,19 +90,6 @@ class RecordFinancialTransaction
                     ]);
                 }
             }
-
-            $sourceId = isset($data['financial_account_id'])
-                ? (int) $data['financial_account_id']
-                : null;
-            $destinationId = isset($data['destination_account_id'])
-                ? (int) $data['destination_account_id']
-                : null;
-            $categoryId = isset($data['category_id'])
-                ? (int) $data['category_id']
-                : null;
-            $costCenterId = isset($data['cost_center_id'])
-                ? (int) $data['cost_center_id']
-                : null;
 
             $accountIds = array_values(array_unique(array_filter([
                 $sourceId,

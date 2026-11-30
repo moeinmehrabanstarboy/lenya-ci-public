@@ -156,12 +156,12 @@ export default function WorkspaceLedger({
             preserveScroll: true,
             onSuccess: () => {
                 transaction.reset(
-                'amount',
-                'financial_account_id',
-                'destination_account_id',
-                'category_id',
-                'cost_center_id',
-                'description',
+                    'amount',
+                    'financial_account_id',
+                    'destination_account_id',
+                    'category_id',
+                    'cost_center_id',
+                    'description',
                 );
                 transaction.setData('idempotency_key', crypto.randomUUID());
             },
