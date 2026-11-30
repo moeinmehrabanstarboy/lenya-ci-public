@@ -12,6 +12,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\DeleteBranch;
 use App\Services\Workspaces\UpdateBranch;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -162,6 +163,42 @@ class BranchLifecycleTest extends TestCase
             'subject_id' => $branch->getKey(),
             'actor_user_id' => $owner->getKey(),
         ]);
+    }
+
+    public function test_database_rejects_a_branch_linked_to_another_workspace_organization_in_the_same_tenant(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری دوم'],
+            [
+                'name' => 'سازمان دوم',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $otherOrganization = $otherWorkspace->organization()->firstOrFail();
+
+        try {
+            Branch::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'organization_id' => $otherOrganization->getKey(),
+                'name' => 'شعبه با ارتباط نامعتبر',
+                'code' => 'CROSS-WORKSPACE',
+                'status' => 'active',
+            ]);
+
+            $this->fail('A branch must reference the organization belonging to its own workspace.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('branches', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'organization_id' => $otherOrganization->getKey(),
+                'code' => 'CROSS-WORKSPACE',
+            ]);
+        }
     }
 
     public function test_branch_cannot_be_updated_after_switching_to_another_tenant(): void
