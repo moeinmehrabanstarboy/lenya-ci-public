@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature\Invitations;
+
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Notifications\WorkspaceInvitationNotification;
+use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Invitations\RevokeWorkspaceInvitation;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class WorkspaceInvitationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_invitation_stores_only_a_hash_and_can_be_accepted_by_matching_email(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'New.Member@example.com',
+            'manager',
+        );
+
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $this->assertSame(64, strlen($token));
+        $this->assertSame(hash('sha256', $token), $created['invitation']->token_hash);
+        $this->assertNotSame($token, $created['invitation']->token_hash);
+        $this->assertSame('new.member@example.com', $created['invitation']->email);
+        $this->assertTrue($created['invitation']->expires_at->isFuture());
+
+        Notification::assertSentOnDemand(WorkspaceInvitationNotification::class);
+
+        $invitee = User::factory()->create(['email' => 'new.member@example.com']);
+        app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->id,
+            'user_id' => $invitee->id,
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'user_id' => $invitee->id,
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $created['invitation']->id,
+            'accepted_by' => $invitee->id,
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+    }
+
+    public function test_invitation_cannot_be_accepted_by_another_email(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'intended@example.com',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $otherUser = User::factory()->create(['email' => 'other@example.com']);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $otherUser);
+            $this->fail('A different email address must not accept this invitation.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('tenant_user', [
+                'tenant_id' => $tenant->id,
+                'user_id' => $otherUser->id,
+            ]);
+        }
+    }
+
+    public function test_expired_and_revoked_invitations_cannot_be_accepted(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $expired = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'expired@example.com',
+            'member',
+        );
+        $expired['invitation']->forceFill(['expires_at' => now()->subMinute()])->save();
+
+        $expiredUser = User::factory()->create(['email' => 'expired@example.com']);
+        $expiredToken = basename(parse_url($expired['acceptanceUrl'], PHP_URL_PATH));
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($expiredToken, $expiredUser);
+            $this->fail('An expired invitation must not be accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'user_id' => $expiredUser->id,
+            ]);
+        }
+
+        $revoked = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'revoked@example.com',
+            'member',
+        );
+        app(RevokeWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $revoked['invitation'],
+        );
+
+        $revokedUser = User::factory()->create(['email' => 'revoked@example.com']);
+        $revokedToken = basename(parse_url($revoked['acceptanceUrl'], PHP_URL_PATH));
+
+        $this->expectException(ValidationException::class);
+        app(AcceptWorkspaceInvitation::class)->execute($revokedToken, $revokedUser);
+    }
+
+    public function test_only_workspace_owner_can_send_an_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+
+        $this->expectException(AuthorizationException::class);
+        app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $member,
+            'guest@example.com',
+            'member',
+        );
+    }
+
+    public function test_duplicate_pending_invitation_is_rejected(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'duplicate@example.com',
+            'member',
+        );
+
+        $this->expectException(ValidationException::class);
+        app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'DUPLICATE@example.com',
+            'manager',
+        );
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function createWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->id,
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای آزمایشی'],
+            [
+                'name' => 'سازمان آزمایشی',
+                'business_type' => 'retail',
+            ],
+        );
+
+        return [$owner, $tenant, $workspace];
+    }
+}

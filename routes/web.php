@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
@@ -30,6 +31,15 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('/workspaces/business', CreateBusinessWorkspaceController::class)->name('workspaces.business.create');
     Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)->name('workspaces.business.store');
 
+    Route::get('/invitations/{token}', [WorkspaceInvitationController::class, 'show'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->middleware('throttle:10,1')
+        ->name('invitations.show');
+    Route::post('/invitations/{token}/accept', [WorkspaceInvitationController::class, 'accept'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->middleware('throttle:5,1')
+        ->name('invitations.accept');
+
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
     Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
     Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)->name('workspaces.branches.store');
@@ -38,7 +48,11 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::put('/organizations/{organization}', UpdateOrganizationController::class)->name('organizations.update');
 
     Route::get('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'index'])->name('workspaces.members.index');
-    Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])->name('workspaces.members.store');
+    Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('workspaces.members.store');
+    Route::delete('/workspaces/{workspace}/invitations/{invitation}', [WorkspaceMembersController::class, 'revokeInvitation'])
+        ->name('workspaces.invitations.destroy');
     Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])->name('workspaces.members.update');
     Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])->name('workspaces.members.destroy');
 });

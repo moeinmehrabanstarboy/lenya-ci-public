@@ -1,0 +1,83 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowRight, MailCheck } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+
+type Invitation = {
+    workspaceName: string;
+    tenantName: string;
+    inviterName: string;
+    email: string;
+    role: 'member' | 'manager';
+    expiresAt: string;
+};
+
+type Props = {
+    token: string;
+    invitation: Invitation;
+    emailMatches: boolean;
+};
+
+export default function ShowWorkspaceInvitation({ token, invitation, emailMatches }: Props) {
+    const form = useForm({});
+
+    function accept() {
+        form.post(`/invitations/${token}/accept`, {
+            preserveScroll: true,
+        });
+    }
+
+    return (
+        <>
+            <Head title="دعوت به فضای کاری" />
+            <main dir="rtl" className="mx-auto flex min-h-screen max-w-xl items-center p-4">
+                <section className="w-full space-y-6 rounded-xl border bg-card p-6 shadow-sm">
+                    <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <MailCheck className="size-6" />
+                    </div>
+
+                    <div className="space-y-2">
+                        <h1 className="text-2xl font-bold">دعوت به فضای کاری لنیا</h1>
+                        <p className="text-sm leading-7 text-muted-foreground">
+                            {invitation.inviterName} شما را به فضای کاری «{invitation.workspaceName}» در فضای حساب «{invitation.tenantName}» دعوت کرده است.
+                        </p>
+                    </div>
+
+                    <dl className="space-y-3 rounded-lg bg-muted/40 p-4 text-sm">
+                        <div className="flex justify-between gap-4">
+                            <dt className="text-muted-foreground">ایمیل دعوت‌شده</dt>
+                            <dd dir="ltr" className="font-medium">{invitation.email}</dd>
+                        </div>
+                        <div className="flex justify-between gap-4">
+                            <dt className="text-muted-foreground">نقش</dt>
+                            <dd className="font-medium">{invitation.role === 'manager' ? 'مدیر' : 'عضو'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-4">
+                            <dt className="text-muted-foreground">مهلت پذیرش</dt>
+                            <dd className="font-medium">{new Date(invitation.expiresAt).toLocaleString('fa-IR')}</dd>
+                        </div>
+                    </dl>
+
+                    {!emailMatches ? (
+                        <p className="rounded-lg border border-destructive/40 p-4 text-sm leading-6 text-destructive">
+                            این دعوت برای ایمیل دیگری ارسال شده است. از حسابی وارد شوید که با ایمیل دعوت‌شده مطابقت دارد.
+                        </p>
+                    ) : (
+                        <Button className="w-full" onClick={accept} disabled={form.processing}>
+                            {form.processing ? 'در حال پذیرش...' : 'پذیرش دعوت و عضویت'}
+                        </Button>
+                    )}
+
+                    {form.errors.invitation && (
+                        <p className="text-sm text-destructive">{form.errors.invitation}</p>
+                    )}
+
+                    <Link href="/dashboard" className="flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                        <ArrowRight className="size-4" />
+                        بازگشت به داشبورد
+                    </Link>
+                </section>
+            </main>
+        </>
+    );
+}

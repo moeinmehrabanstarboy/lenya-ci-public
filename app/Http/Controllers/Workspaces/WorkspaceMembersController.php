@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
-use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -38,6 +40,20 @@ class WorkspaceMembersController extends Controller
                     'role' => $user->pivot->role,
                     'status' => $user->pivot->status,
                 ]),
+            'invitations' => WorkspaceInvitation::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNull('accepted_at')
+                ->whereNull('revoked_at')
+                ->where('expires_at', '>', now())
+                ->orderBy('expires_at')
+                ->get(['id', 'email', 'role', 'expires_at'])
+                ->map(fn (WorkspaceInvitation $invitation) => [
+                    'id' => $invitation->id,
+                    'email' => $invitation->email,
+                    'role' => $invitation->role,
+                    'expiresAt' => $invitation->expires_at->toIso8601String(),
+                ]),
         ]);
     }
 
@@ -45,14 +61,14 @@ class WorkspaceMembersController extends Controller
         Request $request,
         Workspace $workspace,
         CurrentTenant $currentTenant,
-        ManageWorkspaceMembers $members
+        CreateWorkspaceInvitation $invitations
     ): RedirectResponse {
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'role' => ['required', Rule::in(['member', 'manager'])],
         ]);
 
-        $members->add(
+        $invitations->execute(
             $workspace,
             $currentTenant->require(),
             $request->user(),
@@ -60,7 +76,24 @@ class WorkspaceMembersController extends Controller
             $validated['role']
         );
 
-        return back()->with('status', 'workspace-member-added');
+        return back()->with('status', 'workspace-invitation-sent');
+    }
+
+    public function revokeInvitation(
+        Request $request,
+        Workspace $workspace,
+        WorkspaceInvitation $invitation,
+        CurrentTenant $currentTenant,
+        RevokeWorkspaceInvitation $revokeInvitation
+    ): RedirectResponse {
+        $revokeInvitation->execute(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $invitation
+        );
+
+        return back()->with('status', 'workspace-invitation-revoked');
     }
 
     public function update(

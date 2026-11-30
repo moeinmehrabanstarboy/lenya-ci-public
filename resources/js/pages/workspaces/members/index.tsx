@@ -15,12 +15,20 @@ type Member = {
     status: string;
 };
 
+type Invitation = {
+    id: number;
+    email: string;
+    role: string;
+    expiresAt: string;
+};
+
 type Props = {
     workspace: { id: number; name: string };
     members: Member[];
+    invitations: Invitation[];
 };
 
-export default function WorkspaceMembers({ workspace, members }: Props) {
+export default function WorkspaceMembers({ workspace, members, invitations }: Props) {
     const form = useForm({ email: '', role: 'member' });
 
     function submit(event: FormEvent) {
@@ -49,6 +57,14 @@ export default function WorkspaceMembers({ workspace, members }: Props) {
         });
     }
 
+    function revoke(invitation: Invitation) {
+        if (!window.confirm(`دعوت ${invitation.email} لغو شود؟`)) return;
+        router.delete(
+            `/workspaces/${workspace.id}/invitations/${invitation.id}`,
+            { preserveScroll: true },
+        );
+    }
+
     return (
         <>
             <Head title={`اعضای ${workspace.name}`} />
@@ -63,13 +79,14 @@ export default function WorkspaceMembers({ workspace, members }: Props) {
                 </div>
 
                 <section className="space-y-4 rounded-xl border p-5">
-                    <h2 className="font-semibold">افزودن عضو</h2>
+                    <h2 className="font-semibold">دعوت عضو جدید</h2>
                     <p className="text-sm text-muted-foreground">
-                        فقط کاربرانی که قبلاً عضو فضای حساب فعال هستند، قابل افزودن‌اند.
+                        دعوت‌نامه به ایمیل ارسال می‌شود و تا ۷۲ ساعت برای پذیرش معتبر است.
+                        پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
                     </p>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
                         <div className="space-y-2">
-                            <Label htmlFor="member-email">ایمیل کاربر</Label>
+                            <Label htmlFor="member-email">ایمیل دعوت‌شونده</Label>
                             <Input
                                 id="member-email"
                                 type="email"
@@ -90,12 +107,35 @@ export default function WorkspaceMembers({ workspace, members }: Props) {
                                 <option value="member">عضو</option>
                                 <option value="manager">مدیر</option>
                             </select>
+                            <InputError message={form.errors.role} />
                         </div>
                         <Button type="submit" disabled={form.processing}>
                             <UserPlus className="ml-2 size-4" />
-                            افزودن عضو
+                            {form.processing ? 'در حال ارسال...' : 'ارسال دعوت‌نامه'}
                         </Button>
                     </form>
+                </section>
+
+                <section className="space-y-3">
+                    <h2 className="font-semibold">دعوت‌های در انتظار ({invitations.length})</h2>
+                    {invitations.length === 0 && (
+                        <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+                            دعوت‌نامه فعالی وجود ندارد.
+                        </p>
+                    )}
+                    {invitations.map((invitation) => (
+                        <div key={invitation.id} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p dir="ltr" className="text-left font-medium">{invitation.email}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {invitation.role === 'manager' ? 'مدیر' : 'عضو'} · انقضا: {new Date(invitation.expiresAt).toLocaleString('fa-IR')}
+                                </p>
+                            </div>
+                            <Button type="button" size="sm" variant="outline" onClick={() => revoke(invitation)}>
+                                لغو دعوت
+                            </Button>
+                        </div>
+                    ))}
                 </section>
 
                 <section className="space-y-3">

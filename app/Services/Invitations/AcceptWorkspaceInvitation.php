@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Services\Invitations;
+
+use App\Models\User;
+use App\Models\WorkspaceInvitation;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class AcceptWorkspaceInvitation
+{
+    public function execute(string $token, User $user): WorkspaceInvitation
+    {
+        return DB::transaction(function () use ($token, $user): WorkspaceInvitation {
+            $invitation = WorkspaceInvitation::query()
+                ->where('token_hash', hash('sha256', $token))
+                ->lockForUpdate()
+                ->first();
+
+            if (! $invitation || ! $invitation->isPending()) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این دعوت معتبر نیست یا مهلت آن به پایان رسیده است.',
+                ]);
+            }
+
+            if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
+                throw new AuthorizationException(
+                    'This invitation belongs to a different email address.'
+                );
+            }
+
+            $existingMembership = DB::table('workspace_user')
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('workspace_id', $invitation->workspace_id)
+                ->where('user_id', $user->getKey())
+                ->exists();
+
+            if ($existingMembership) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این حساب از قبل عضو فضای کاری است.',
+                ]);
+            }
+
+            $timestamp = now();
+
+            DB::table('tenant_user')->insertOrIgnore([
+                'tenant_id' => $invitation->tenant_id,
+                'user_id' => $user->getKey(),
+                'role' => 'member',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $invitation->tenant_id,
+                'workspace_id' => $invitation->workspace_id,
+                'user_id' => $user->getKey(),
+                'role' => $invitation->role,
+                'status' => 'active',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+
+            $invitation->forceFill([
+                'accepted_at' => $timestamp,
+                'accepted_by' => $user->getKey(),
+            ])->save();
+
+            return $invitation;
+        });
+    }
+}
