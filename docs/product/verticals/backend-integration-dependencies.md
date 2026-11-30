@@ -73,3 +73,7 @@
 - `app/Services/Operations/SharedOperationsService.php`
 - `docs/product/verticals/frontend-qa-handoff.md`
 - `docs/product/personal-finance/qa-handoff.md`
+
+## ریسک هم‌پوشانی با workstream دیگر
+
+شاخه `ai-shared-operations-ux` (PR شماره ۵) و شاخه `ai-business-ux-completion` (PR شماره ۱۱) هر دو تعدادی از مسیرهای `resources/js/pages/verticals/**` را تغییر داده‌اند. در ادغام نهایی باید diff هر فایل مشترک بررسی و تغییرهای هر دو طرف حفظ شوند؛ ادغام خودکار یا cherry-pick دسته‌جمعی بدون reconciliation توصیه نمی‌شود. دستیار شماره ۲ روی شاخه دیگر commit یا فایل تغییر نداده است.
