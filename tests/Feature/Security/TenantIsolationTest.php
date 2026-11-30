@@ -24,6 +24,48 @@ class TenantIsolationTest extends TestCase
         $this->assertNull(Workspace::query()->find($workspace->id));
     }
 
+    public function test_tenant_owned_records_cannot_be_created_without_an_active_tenant(): void
+    {
+        [, $tenant] = $this->createTenantWithPersonalWorkspace('Tenant A');
+
+        app(CurrentTenant::class)->set(null);
+
+        $this->expectException(AuthorizationException::class);
+
+        Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'بدون زمینه فعال',
+            'slug' => 'no-active-tenant',
+            'personal_tenant_id' => null,
+        ]);
+    }
+
+    public function test_a_user_cannot_create_a_workspace_for_a_different_active_tenant(): void
+    {
+        [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantB);
+
+        try {
+            Workspace::query()->create([
+                'tenant_id' => $tenantA->getKey(),
+                'type' => 'business',
+                'name' => 'Tenant spoof',
+                'slug' => 'tenant-spoof',
+                'personal_tenant_id' => null,
+            ]);
+
+            $this->fail('A tenant-owned record must not be created for another tenant.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspaces', [
+                'tenant_id' => $tenantA->getKey(),
+                'slug' => 'tenant-spoof',
+            ]);
+        }
+    }
+
     public function test_a_tenant_cannot_read_another_tenants_workspace_by_identifier(): void
     {
         [, $tenantA, $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
