@@ -120,9 +120,9 @@ void test('Personal Finance calendar is marked live and opens on its first event
 });
 
 void test('Personal Finance progress indicators have context-specific accessible names', () => {
-    assert.ok(read('resources/js/pages/verticals/personal-finance/budgets/index.tsx').includes("label={'مصرف بودجه ' + budget.name}"));
-    assert.ok(read('resources/js/pages/verticals/personal-finance/goals/index.tsx').includes("label={'پیشرفت هدف ' + goal.name}"));
-    assert.ok(read('resources/js/pages/verticals/personal-finance/reports/index.tsx').includes("label={'سهم هزینه ' + item.name + ' ' + item.currency}"));
+    assert.match(read('resources/js/pages/verticals/personal-finance/budgets/index.tsx'), /label=\{\s*'مصرف بودجه '\s*\+\s*budget\.name\s*\}/);
+    assert.match(read('resources/js/pages/verticals/personal-finance/goals/index.tsx'), /label=\{\s*'پیشرفت هدف '\s*\+\s*goal\.name\s*\}/);
+    assert.match(read('resources/js/pages/verticals/personal-finance/reports/index.tsx'), /label=\{\s*'سهم هزینه '\s*\+\s*item\.name\s*\+\s*' '\s*\+\s*item\.currency\s*\}/);
 });
 
 
