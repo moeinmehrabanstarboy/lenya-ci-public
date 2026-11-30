@@ -120,3 +120,17 @@ void test('Personal Finance progress indicators have context-specific accessible
     assert.match(read('resources/js/pages/verticals/personal-finance/goals/index.tsx'), /label=\{'پیشرفت هدف ' \+ goal\.name\}/);
     assert.match(read('resources/js/pages/verticals/personal-finance/reports/index.tsx'), /label=\{'سهم هزینه ' \+ item\.name \+ ' ' \+ item\.currency\}/);
 });
+
+
+void test('Personal Finance recurring rules support reviewed local creation, status transitions, search and reset', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/recurring/index.tsx');
+    assert.match(source, /const prepareCreate/);
+    assert.match(source, /const confirmCreate/);
+    assert.match(source, /const confirmAction/);
+    assert.match(source, /setPendingAction/);
+    assert.match(source, /statusFilter/);
+    assert.match(source, /resetDemo/);
+    assert.match(source, /aria-live="polite"/);
+    assert.match(source, /هیچ پرداخت یا انتقالی زمان‌بندی یا اجرا نمی‌شود/);
+    assert.doesNotMatch(source, /\\b(fetch|axios|localStorage|sessionStorage)\\s*\\(/);
+});
