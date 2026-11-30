@@ -14,6 +14,7 @@ class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
         'tenant.switched' => 'tenant',
+        'workspace.organization.updated' => 'organization',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.removed' => 'user',
@@ -38,6 +39,7 @@ class RecordAuditEvent
 
     private const METADATA_KEYS = [
         'tenant.switched' => [],
+        'workspace.organization.updated' => ['changed_fields'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.removed' => ['role', 'status'],
@@ -98,6 +100,11 @@ class RecordAuditEvent
         $subjectExists = match ($subjectType) {
             'tenant' => DB::table('tenants')
                 ->where('id', $subjectId)
+                ->exists(),
+            'organization' => DB::table('organizations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'user' => DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -205,6 +212,12 @@ class RecordAuditEvent
     {
         if ($eventKey === 'tenant.switched') {
             return [];
+        }
+
+        if ($eventKey === 'workspace.organization.updated') {
+            return [
+                'changed_fields' => $this->organizationChangedFields($metadata['changed_fields'] ?? null),
+            ];
         }
 
         if (in_array($eventKey, [
@@ -403,6 +416,43 @@ class RecordAuditEvent
         foreach ($fields as $field) {
             if (! is_string($field) || ! in_array($field, $allowed, true)) {
                 throw new InvalidArgumentException('Invalid branch changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function organizationChangedFields(mixed $fields): array
+    {
+        $allowed = [
+            'name',
+            'legal_name',
+            'business_type',
+            'registration_number',
+            'tax_id',
+            'email',
+            'phone',
+            'website',
+            'country_code',
+            'province',
+            'city',
+            'address',
+            'postal_code',
+            'timezone',
+            'currency',
+            'status',
+        ];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid organization changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid organization changed-fields metadata.');
             }
         }
 
