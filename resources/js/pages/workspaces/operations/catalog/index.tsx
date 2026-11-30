@@ -22,7 +22,9 @@ export default function CatalogPage() {
     const [category, setCategory] = useState('کالای مصرفی');
     const [unit, setUnit] = useState('عدد');
     const [price, setPrice] = useState('100');
-    const [notice, setNotice] = useState('');
+    const [pendingProduct, setPendingProduct] = useState<Product | null>(null);
+    const [pendingStatus, setPendingStatus] = useState<Product | null>(null);
+    const [notice, setNotice] = useState('تمام کالاها و قیمت‌ها نمونه‌اند؛ ایجاد و تغییر وضعیت پس از بازبینی محلی اعمال می‌شود.');
     const filtered = useMemo(() => matchesSampleStatus(rows, query, status, (row) => [row.id, row.name, row.category, row.unit].join(' ')), [rows, query, status]);
 
     function saveProduct(event: FormEvent<HTMLFormElement>) {
@@ -30,7 +32,28 @@ export default function CatalogPage() {
         const parsed = Number(price);
         if (!name.trim() || !Number.isFinite(parsed) || parsed < 0) { setNotice('نام و مبلغ نمونه معتبر وارد کنید.'); return; }
         const item: Product = { id: 'SKU-NEW-' + (rows.length + 1), name: name.trim(), category, unit, price: parsed, stock: 0, status: 'فعال', variants: 'بدون تنوع' };
-        setRows((current) => [item, ...current]); setSelected(item); setName(''); setShowForm(false); setNotice('کالا / خدمت به‌صورت محلی به نمونه افزوده شد.');
+        setPendingProduct(item); setName(''); setShowForm(false); setNotice('پیش‌نویس قلم آماده بازبینی است و هنوز به فهرست اضافه نشده است.');
+    }
+
+    function confirmNewProduct() {
+        if (!pendingProduct) return;
+        setRows((current) => [pendingProduct, ...current]);
+        setSelected(pendingProduct);
+        setPendingProduct(null);
+        setNotice('قلم نمونه پس از تأیید به فهرست محلی اضافه شد؛ ذخیره سروری انجام نشد.');
+    }
+
+    function requestStatusChange(product: Product) {
+        setPendingStatus(product);
+    }
+
+    function confirmStatusChange() {
+        if (!pendingStatus) return;
+        const next = { ...pendingStatus, status: pendingStatus.status === 'فعال' ? 'غیرفعال' : 'فعال' };
+        setRows((current) => current.map((row) => row.id === next.id ? next : row));
+        setSelected(next);
+        setPendingStatus(null);
+        setNotice('وضعیت قلم فقط در نمونه محلی تغییر کرد؛ ذخیره سروری انجام نشد.');
     }
 
     return (
@@ -54,8 +77,20 @@ export default function CatalogPage() {
                                 <label className="space-y-1 text-sm">واحد اندازه‌گیری<Input value={unit} onChange={(event) => setUnit(event.target.value)} required /></label>
                                 <label className="space-y-1 text-sm">قیمت نمونه (واحد نامشخص)<Input type="number" min="0" value={price} onChange={(event) => setPrice(event.target.value)} required /></label>
                             </FormSection>
-                            <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setShowForm(false)}>انصراف</Button><Button type="submit"><Save className="ml-2 size-4" />افزودن محلی</Button></div>
+                            <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setShowForm(false)}>انصراف</Button><Button type="submit"><Save className="ml-2 size-4" />بازبینی قلم</Button></div>
                         </form> : null}
+                        {pendingProduct ? <Card className="border-primary/40">
+                            <CardHeader><CardTitle>بازبینی قلم جدید</CardTitle><CardDescription>پیش از افزودن به کاتالوگ نمونه، مشخصات را بررسی کنید.</CardDescription></CardHeader>
+                            <CardContent className="space-y-3">
+                                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 text-sm">
+                                    <div><p className="text-muted-foreground">نام</p><p className="font-medium">{pendingProduct.name}</p></div>
+                                    <div><p className="text-muted-foreground">دسته</p><p className="font-medium">{pendingProduct.category}</p></div>
+                                    <div><p className="text-muted-foreground">واحد</p><p className="font-medium">{pendingProduct.unit}</p></div>
+                                    <div><p className="text-muted-foreground">قیمت نمونه</p><p className="font-medium">{pendingProduct.price.toLocaleString('fa-IR')} · واحد نامشخص</p></div>
+                                </div>
+                                <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => { setPendingProduct(null); setNotice('پیش‌نویس قلم لغو شد.'); }}>انصراف از پیش‌نویس</Button><Button onClick={confirmNewProduct}>تأیید و افزودن محلی</Button></div>
+                            </CardContent>
+                        </Card> : null}
                         <DataTable rows={filtered} onSelect={setSelected} selectedId={selected?.id} columns={[
                             { key: 'id', label: 'SKU / شناسه' }, { key: 'name', label: 'نام' }, { key: 'category', label: 'دسته' }, { key: 'unit', label: 'واحد' },
                             { key: 'price', label: 'قیمت نمونه', render: (row) => Number(row.price).toLocaleString('fa-IR') },
@@ -63,11 +98,15 @@ export default function CatalogPage() {
                         ]} />
                     </CardContent>
                 </Card>
-                <DetailPanel title="جزئیات قلم" open={Boolean(selected)} onClose={() => setSelected(null)}>
+                <DetailPanel title="جزئیات قلم" open={Boolean(selected)} onClose={() => { setSelected(null); setPendingStatus(null); }}>
                     {selected ? <div className="grid gap-3 sm:grid-cols-2 text-sm">
                         <p>نام: <b>{selected.name}</b></p><p>شناسه / SKU: {selected.id}</p><p>دسته‌بندی: {selected.category}</p><p>واحد: {selected.unit}</p>
                         <p>قیمت نمونه: {selected.price.toLocaleString('fa-IR')} واحد نامشخص</p><p>موجودی نمونه: {selected.stock}</p><p>تنوع: {selected.variants}</p><p>بارکد: <span className="font-mono">0000000000</span> (ساختگی)</p>
-                        <div className="sm:col-span-2"><Button size="sm" variant="outline" onClick={() => { const next = { ...selected, status: selected.status === 'فعال' ? 'غیرفعال' : 'فعال' }; setRows((current) => current.map((row) => row.id === selected.id ? next : row)); setSelected(next); setNotice('وضعیت قلم فقط در نمونه تغییر کرد.'); }}>تغییر وضعیت محلی</Button></div>
+                        <div className="sm:col-span-2"><Button size="sm" variant="outline" onClick={() => requestStatusChange(selected)}>درخواست تغییر وضعیت</Button>
+                        {pendingStatus?.id === selected.id ? <div className="rounded-lg border border-primary/30 bg-muted/40 p-3 sm:col-span-2" role="group" aria-label="تأیید تغییر وضعیت قلم">
+                            <p>وضعیت «{selected.name}» از «{selected.status}» به «{selected.status === 'فعال' ? 'غیرفعال' : 'فعال'}» تغییر کند؟</p>
+                            <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={confirmStatusChange}>تأیید تغییر وضعیت</Button><Button size="sm" variant="outline" onClick={() => setPendingStatus(null)}>انصراف</Button></div>
+                        </div> : null}</div>
                     </div> : null}
                 </DetailPanel>
                 <SamplePageNote />
