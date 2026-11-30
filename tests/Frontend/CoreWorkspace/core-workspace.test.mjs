@@ -13,13 +13,13 @@ const pages = {
     branches: 'resources/js/pages/workspaces/branches/index.tsx',
 };
 
-test('all Core Workspace target pages exist', () => {
+await test('all Core Workspace target pages exist', () => {
     for (const path of Object.values(pages)) {
         assert.equal(existsSync(resolve(root, path)), true, path + ' must exist');
     }
 });
 
-test('business onboarding retains the existing nested payload keys', () => {
+await test('business onboarding retains the existing nested payload keys', () => {
     const source = read(pages.onboarding);
     for (const key of [
         'name',
@@ -43,7 +43,7 @@ test('business onboarding retains the existing nested payload keys', () => {
     }
 });
 
-test('Inertia endpoints match the existing web routes', () => {
+await test('Inertia endpoints match the existing web routes', () => {
     const onboarding = read(pages.onboarding);
     const organization = read(pages.organization);
     const branches = read(pages.branches);
@@ -54,7 +54,7 @@ test('Inertia endpoints match the existing web routes', () => {
     assert.match(branches, /router\.delete\('\/branches\/'\s*\+\s*pendingDelete\.id/);
 });
 
-test('pages expose empty and validation-error states', () => {
+await test('pages expose empty and validation-error states', () => {
     const dashboard = read(pages.dashboard);
     const onboarding = read(pages.onboarding);
     const organization = read(pages.organization);
@@ -69,14 +69,14 @@ test('pages expose empty and validation-error states', () => {
     assert.match(branches, /pendingDelete/);
 });
 
-test('UI does not introduce mock API calls or browser persistence', () => {
+await test('UI does not introduce mock API calls or browser persistence', () => {
     for (const path of Object.values(pages)) {
         const source = read(path);
         assert.doesNotMatch(source, /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/);
     }
 });
 
-test('changed paths stay within the Core Workspace UX scope', () => {
+await test('changed paths stay within the Core Workspace UX scope', () => {
     const base = 'f24b12caf42f8f21b4a5e18433544a9df031c5e2';
     const changed = execFileSync('git', ['diff', '--name-only', base + '..HEAD'], { cwd: root, encoding: 'utf8' })
         .split(/\r?\n/)
