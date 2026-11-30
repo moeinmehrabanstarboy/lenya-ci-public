@@ -21,6 +21,8 @@ class ProfileController extends Controller
             'mustVerifyEmail' => config('auth.email_verification_required', true)
                 && $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'canDeleteAccount' => ! $request->user()->tenants()->exists()
+                && ! $request->user()->createdTenants()->exists(),
         ]);
     }
 
