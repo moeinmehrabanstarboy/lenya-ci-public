@@ -131,3 +131,56 @@ void test('catalog creation and status changes use an explicit local review step
     assert.match(content, /تأیید تغییر وضعیت/);
     assert.match(content, /واحد نامشخص/);
 });
+
+void test('purchasing receipt and supplier return require review and confirmation', () => {
+    const content = source('resources/js/pages/workspaces/operations/purchasing/index.tsx');
+    assert.match(content, /pendingAction/);
+    assert.match(content, /confirmPendingAction/);
+    assert.match(content, /receive-full/);
+    assert.match(content, /receive-partial/);
+    assert.match(content, /مرجوعی نمونه/);
+    assert.match(content, /دلیل مرجوعی نمونه/);
+    assert.match(content, /ConfirmDialog/);
+    assert.doesNotMatch(content, /updateOrder\\(selected, 'لغوشده', 'returnReason'/);
+    assert.match(content, /موجودی واقعی تغییر نکرد/);
+});
+
+void test('sales delivery and returns require a valid local transition and confirmation', () => {
+    const content = source('resources/js/pages/workspaces/operations/sales/index.tsx');
+    assert.match(content, /pendingAction/);
+    assert.match(content, /confirmPendingAction/);
+    assert.match(content, /selected\\.status !== 'ثبت‌شده'/);
+    assert.match(content, /selected\\.status !== 'تکمیل‌شده'/);
+    assert.match(content, /علت مرجوعی را بنویسید|دلیل معتبر لازم است/);
+    assert.match(content, /ConfirmDialog/);
+    assert.match(content, /هیچ برگشت وجه یا موجودی واقعی انجام نشد/);
+});
+
+void test('POS supports split payment allocation without performing a transaction', () => {
+    const content = source('resources/js/pages/workspaces/operations/pos/index.tsx');
+    assert.match(content, /type PaymentPart/);
+    assert.match(content, /type PaymentMethod/);
+    assert.match(content, /function addPaymentPart/);
+    assert.match(content, /paymentParts/);
+    assert.match(content, /allocated/);
+    assert.match(content, /remaining/);
+    assert.match(content, /paymentBalanced/);
+    assert.match(content, /نقدی نمونه/);
+    assert.match(content, /کارت‌خوان نمایشی/);
+    assert.match(content, /انتقال نمایشی/);
+    assert.match(content, /هیچ درگاه، کارت‌خوان، بانک یا وجهی فراخوانی نمی‌شود/);
+    assert.match(content, /هیچ فروش، تراکنش یا پرداختی ثبت نشد/);
+});
+
+void test('cash register opening, movements and closing require explicit confirmation', () => {
+    const content = source('resources/js/pages/workspaces/operations/cash-register/index.tsx');
+    assert.match(content, /type PendingCashAction/);
+    assert.match(content, /setPendingAction\\(\\{ type: 'open'/);
+    assert.match(content, /setPendingAction\\(\\{ type: 'movement'/);
+    assert.match(content, /setPendingAction\\(\\{ type: 'close'/);
+    assert.match(content, /function confirmPendingAction/);
+    assert.match(content, /current\\.status !== 'باز'/);
+    assert.match(content, /expectedNow/);
+    assert.match(content, /ConfirmDialog/);
+    assert.match(content, /هیچ صندوق واقعی تغییری نکرد/);
+});
