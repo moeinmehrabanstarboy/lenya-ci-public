@@ -1,0 +1,174 @@
+<?php
+
+namespace Tests\Feature\Subscriptions;
+
+use App\Models\Plan;
+use App\Models\Subscription;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Subscriptions\ManageSubscriptionCancellation;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class SubscriptionLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_tenant_owner_can_schedule_cancellation_at_period_end(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+
+        $updated = app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+
+        $this->assertTrue($updated->cancel_at_period_end);
+        $this->assertSame('active', $updated->status);
+        $this->assertNull($updated->canceled_at);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'event_type' => 'cancellation_scheduled',
+            'actor_user_id' => $owner->id,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->id,
+            'event_key' => 'subscription.cancellation_scheduled',
+            'subject_id' => $subscription->id,
+            'actor_user_id' => $owner->id,
+        ]);
+    }
+
+    public function test_scheduling_cancellation_twice_is_idempotent(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(ManageSubscriptionCancellation::class);
+
+        $service->schedule($tenant, $owner);
+        $service->schedule($tenant, $owner);
+
+        $this->assertSame(
+            1,
+            $subscription->events()->where('event_type', 'cancellation_scheduled')->count(),
+        );
+        $this->assertSame(
+            1,
+            $subscription->fresh()->events()->where('event_type', 'cancellation_scheduled')->count(),
+        );
+    }
+
+    public function test_tenant_owner_can_resume_a_scheduled_cancellation_before_period_end(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(ManageSubscriptionCancellation::class);
+
+        $service->schedule($tenant, $owner);
+        $updated = $service->resume($tenant, $owner);
+
+        $this->assertFalse($updated->cancel_at_period_end);
+        $this->assertSame('active', $updated->status);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'event_type' => 'cancellation_resumed',
+            'actor_user_id' => $owner->id,
+        ]);
+    }
+
+    public function test_non_owner_cannot_manage_subscription_cancellation(): void
+    {
+        [, $tenant] = $this->createFiniteSubscription();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ManageSubscriptionCancellation::class)->schedule($tenant, $member);
+    }
+
+    public function test_subscription_without_a_billing_period_cannot_be_canceled_at_period_end(): void
+    {
+        [$owner, $tenant] = $this->createTenant();
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(ValidationException::class);
+
+        app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+    }
+
+    public function test_expired_subscription_is_marked_expired_once_and_audited(): void
+    {
+        [, $tenant, $subscription] = $this->createFiniteSubscription(endsAt: now()->subMinute());
+
+        $exitCode = Artisan::call('subscriptions:expire');
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame('expired', $subscription->fresh()->status);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'event_type' => 'expired',
+            'actor_user_id' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->id,
+            'event_key' => 'subscription.expired',
+            'subject_id' => $subscription->id,
+            'actor_user_id' => null,
+        ]);
+
+        Artisan::call('subscriptions:expire');
+
+        $this->assertSame(
+            1,
+            $subscription->fresh()->events()->where('event_type', 'expired')->count(),
+        );
+    }
+
+    public function test_expired_subscription_with_scheduled_cancellation_becomes_canceled(): void
+    {
+        [, $tenant, $subscription] = $this->createFiniteSubscription(
+            endsAt: now()->subMinute(),
+            cancelAtPeriodEnd: true,
+        );
+
+        Artisan::call('subscriptions:expire');
+
+        $this->assertSame('canceled', $subscription->fresh()->status);
+        $this->assertNotNull($subscription->fresh()->canceled_at);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'event_type' => 'canceled',
+        ]);
+    }
+
+    private function createTenant(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+
+        return [$owner, $tenant];
+    }
+
+    private function createFiniteSubscription(
+        mixed $endsAt = null,
+        bool $cancelAtPeriodEnd = false,
+    ): array {
+        [$owner, $tenant] = $this->createTenant();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'ends_at' => $endsAt ?? now()->addMonth(),
+            'cancel_at_period_end' => $cancelAtPeriodEnd,
+        ])->save();
+
+        return [$owner, $tenant, $subscription->fresh()];
+    }
+}
