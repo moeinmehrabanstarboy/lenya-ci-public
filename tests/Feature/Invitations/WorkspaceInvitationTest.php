@@ -156,6 +156,7 @@ class WorkspaceInvitationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenancy.currentTenant.id', $tenant->getKey())
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false)
                 ->where('tenancy.workspaces', function ($workspaces) use ($invitedWorkspace, $otherWorkspace): bool {
                     $ids = collect($workspaces)->pluck('id')->all();
 
