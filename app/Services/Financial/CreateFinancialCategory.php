@@ -21,7 +21,7 @@ class CreateFinancialCategory
     public function execute(Workspace $workspace, User $actor, string $type, string $name): FinancialCategory
     {
         $tenant = $this->currentTenant->require();
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $this->authorization->assertCanManage($workspace, $tenant, $actor, true);
 
         $name = trim($name);
 
