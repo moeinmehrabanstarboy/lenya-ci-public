@@ -244,3 +244,19 @@ void test('hospitality housekeeping supports task creation, assignment and confi
     assert.match(source, /اتاق خودکار آماده فروش/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('store sales supports cart composition, delivery transitions and reasoned line returns', () => {
+    const source = read('resources/js/pages/verticals/store/sales/index.tsx');
+    assert.match(source, /const addToCart/);
+    assert.match(source, /const updateCartQuantity/);
+    assert.match(source, /const createSale/);
+    assert.match(source, /const confirmTransition/);
+    assert.match(source, /const prepareReturn/);
+    assert.match(source, /const confirmReturn/);
+    assert.match(source, /activeReturnProductId/);
+    assert.match(source, /در انتظار تحویل/);
+    assert.match(source, /مرجوعی جزئی/);
+    assert.match(source, /تأیید مرجوعی نمونه/);
+    assert.match(source, /هیچ بازپرداخت، برگشت وجه یا تغییر موجودی واقعی انجام نشد/);
+    assert.match(source, /aria-live="polite"/);
+});
