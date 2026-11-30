@@ -450,6 +450,7 @@ class EntitlementTest extends TestCase
     {
         Notification::fake();
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
         $workspace = $this->createBusinessWorkspace($owner, 'دعوت‌نامه مازاد');
 
         app(CurrentTenant::class)->set($tenant);
