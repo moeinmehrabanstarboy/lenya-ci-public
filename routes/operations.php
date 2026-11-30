@@ -21,6 +21,7 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operati
     Route::post('/purchasing/{order}/returns', [SharedOperationsController::class, 'returnPurchase'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.return');
     Route::post('/sales', [SharedOperationsController::class, 'createSale'])->name('workspaces.operations.sales.store');
     Route::post('/sales/{order}/post', [SharedOperationsController::class, 'postSale'])->middleware('throttle:30,1')->name('workspaces.operations.sales.post');
+    Route::post('/pos/sales/{order}/post', [SharedOperationsController::class, 'postPosSale'])->middleware('throttle:30,1')->name('workspaces.operations.pos.post');
     Route::post('/sales/{order}/returns', [SharedOperationsController::class, 'returnSale'])->middleware('throttle:20,1')->name('workspaces.operations.sales.return');
 
     Route::post('/cash-register/shifts', [SharedOperationsController::class, 'openShift'])->name('workspaces.operations.shifts.open');
