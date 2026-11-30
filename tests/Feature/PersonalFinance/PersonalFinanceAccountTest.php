@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature\\PersonalFinance;
+namespace Tests\Feature\PersonalFinance;
 
-use App\\Models\\FinancialAccount;
-use App\\Models\\User;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Inertia\\Testing\\AssertableInertia as Assert;
-use Tests\\TestCase;
+use App\Models\FinancialAccount;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
 
 class PersonalFinanceAccountTest extends TestCase
 {
