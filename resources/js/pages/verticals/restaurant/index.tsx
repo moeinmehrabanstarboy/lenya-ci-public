@@ -65,7 +65,7 @@ export default function RestaurantOverview() {
                         <CardHeader className="flex flex-row items-start justify-between gap-3"><div><CardTitle>نقشه میزها</CardTitle><CardDescription>وضعیت نمونه میزها به تفکیک سالن</CardDescription></div><select aria-label="انتخاب سالن" value={selectedZone} onChange={(event) => setSelectedZone(event.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm"><option>همه سالن‌ها</option><option>سالن اصلی</option><option>تراس</option></select></CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                {tables.map((table, index) => (
+                                {tables.map((table) => (
                                     <button key={table.name} type="button" disabled className={`min-h-24 rounded-xl border p-3 text-right transition-colors disabled:cursor-default ${tableStyle(table.state)}`} aria-label={`${table.name}، ${table.state}، ظرفیت ${table.seats} نفر`}>
                                         <div className="flex items-center justify-between"><Utensils className="size-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">{table.seats} نفر</span></div>
                                         <p className="mt-3 font-semibold">{table.name}</p>
