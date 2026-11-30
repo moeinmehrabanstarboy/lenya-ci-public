@@ -175,7 +175,7 @@ class ManageWorkspaceMembers
 
     private function assertRole(string $role): void
     {
-        if (! in_array($role, ['member', 'manager'])) {
+        if (! in_array($role, ['member', 'manager'], true)) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده معتبر نیست.',
             ]);
@@ -184,7 +184,7 @@ class ManageWorkspaceMembers
 
     private function assertStatus(string $status): void
     {
-        if (! in_array($status, ['active', 'inactive'])) {
+        if (! in_array($status, ['active', 'inactive'], true)) {
             throw ValidationException::withMessages([
                 'status' => 'وضعیت انتخاب‌شده معتبر نیست.',
             ]);
