@@ -168,6 +168,7 @@ class WorkspaceMembersController extends Controller
             'financial.account.status_changed' => 'وضعیت حساب مالی تغییر کرد',
             'financial.budget.created' => 'بودجه مالی ایجاد شد',
             'financial.budget.status_changed' => 'وضعیت بودجه تغییر کرد',
+            'subscription.plan_changed' => 'پلن اشتراک تغییر کرد',
             default => 'فعالیت فضای کاری ثبت شد',
         };
     }
@@ -246,6 +247,14 @@ class WorkspaceMembersController extends Controller
                 .' تا '.($metadata['ends_on'] ?? 'نامشخص')
                 .' · ارز: '.($metadata['currency'] ?? 'نامشخص')
                 .' · شعبه‌محور: '.$this->booleanLabel($metadata['branch_scoped'] ?? null);
+        }
+
+        if ($event->event_key === 'subscription.plan_changed') {
+            $changeType = ($metadata['change_type'] ?? null) === 'upgrade' ? 'ارتقا' : 'کاهش';
+            return $changeType.' پلن: '.($metadata['from_plan'] ?? 'نامشخص')
+                .' ← '.($metadata['to_plan'] ?? 'نامشخص')
+                .' · فضای کسب‌وکار موجود: '.($metadata['existing_business_workspaces'] ?? 0)
+                .' · بیش‌ازسهمیه: '.($metadata['over_quota_business_workspaces'] ?? 0);
         }
 
         if ($event->event_key === 'financial.transaction.recorded') {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Subscriptions;
 
+use App\Models\AuditEvent;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -144,6 +145,18 @@ class EntitlementTest extends TestCase
             'to_plan_id' => $businessPlan->id,
             'actor_user_id' => $user->id,
         ]);
+
+        $auditEvent = AuditEvent::query()
+            ->where('event_key', 'subscription.plan_changed')
+            ->where('subject_id', $subscription->getKey())
+            ->firstOrFail();
+        $this->assertSame($tenant->getKey(), $auditEvent->tenant_id);
+        $this->assertSame('personal', $auditEvent->workspace->type);
+        $this->assertSame($user->getKey(), $auditEvent->actor_user_id);
+        $this->assertSame('personal', $auditEvent->metadata['from_plan']);
+        $this->assertSame('business', $auditEvent->metadata['to_plan']);
+        $this->assertSame('upgrade', $auditEvent->metadata['change_type']);
+        $this->assertSame(0, $auditEvent->metadata['over_quota_business_workspaces']);
     }
 
     public function test_downgrade_preserves_existing_workspaces_and_blocks_new_ones(): void

@@ -30,6 +30,7 @@ class RecordAuditEvent
         'financial.account.status_changed' => 'financial_account',
         'financial.budget.created' => 'financial_budget',
         'financial.budget.status_changed' => 'financial_budget',
+        'subscription.plan_changed' => 'subscription',
     ];
 
     private const METADATA_KEYS = [
@@ -50,6 +51,7 @@ class RecordAuditEvent
         'financial.account.status_changed' => ['before', 'after'],
         'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
         'financial.budget.status_changed' => ['before', 'after'],
+        'subscription.plan_changed' => ['from_plan', 'to_plan', 'change_type', 'existing_business_workspaces', 'over_quota_business_workspaces'],
     ];
 
     /**
@@ -60,7 +62,7 @@ class RecordAuditEvent
     public function execute(
         Tenant $tenant,
         Workspace $workspace,
-        User $actor,
+        ?User $actor,
         string $eventKey,
         int $subjectId,
         array $metadata = [],
@@ -80,7 +82,7 @@ class RecordAuditEvent
             throw new AuthorizationException('The workspace does not belong to this tenant.');
         }
 
-        if (! DB::table('tenant_user')
+        if ($actor !== null && ! DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->exists()) {
@@ -116,6 +118,10 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'subscription' => DB::table('subscriptions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
                 ->exists(),
             default => false,
         };
@@ -161,7 +167,7 @@ class RecordAuditEvent
         DB::table('audit_events')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'actor_user_id' => $actor->getKey(),
+            'actor_user_id' => $actor?->getKey(),
             'event_key' => $eventKey,
             'subject_type' => $subjectType,
             'subject_id' => $subjectId,
@@ -266,6 +272,26 @@ class RecordAuditEvent
                 'starts_on' => $this->date($metadata['starts_on'] ?? null),
                 'ends_on' => $this->date($metadata['ends_on'] ?? null),
                 'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'subscription.plan_changed') {
+            $changeType = $metadata['change_type'] ?? null;
+            $existingCount = $metadata['existing_business_workspaces'] ?? null;
+            $overQuotaCount = $metadata['over_quota_business_workspaces'] ?? null;
+
+            if (! is_string($changeType) || ! in_array($changeType, ['upgrade', 'downgrade'], true)
+                || ! is_int($existingCount) || $existingCount < 0
+                || ! is_int($overQuotaCount) || $overQuotaCount < 0 || $overQuotaCount > $existingCount) {
+                throw new InvalidArgumentException('Invalid subscription audit metadata.');
+            }
+
+            return [
+                'from_plan' => $this->planCode($metadata['from_plan'] ?? null),
+                'to_plan' => $this->planCode($metadata['to_plan'] ?? null),
+                'change_type' => $changeType,
+                'existing_business_workspaces' => $existingCount,
+                'over_quota_business_workspaces' => $overQuotaCount,
             ];
         }
 
@@ -430,6 +456,15 @@ class RecordAuditEvent
         }
 
         return $value;
+    }
+
+    private function planCode(mixed $code): string
+    {
+        if (! is_string($code) || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $code) !== 1) {
+            throw new InvalidArgumentException('Invalid subscription plan audit code.');
+        }
+
+        return $code;
     }
 
     private function financialTransactionType(mixed $type): string

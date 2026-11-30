@@ -6,6 +6,8 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,7 @@ class ChangeSubscriptionPlan
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -78,7 +81,29 @@ class ChangeSubscriptionPlan
             }
 
             if ((int) $subscription->plan_id === (int) $targetPlan->id) {
-                return $subscription->load('plan');
+                $personalWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('type', 'personal')
+                ->firstOrFail();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $personalWorkspace,
+                $actor,
+                'subscription.plan_changed',
+                (int) $subscription->getKey(),
+                [
+                    'from_plan' => $currentPlan->code,
+                    'to_plan' => $targetPlan->code,
+                    'change_type' => $targetPlan->level > $currentPlan->level
+                        ? 'upgrade'
+                        : 'downgrade',
+                    'existing_business_workspaces' => $businessWorkspaceCount,
+                    'over_quota_business_workspaces' => $overQuotaCount,
+                ],
+            );
+
+            return $subscription->load('plan');
             }
 
             $currentPlan = $subscription->plan()->firstOrFail();
