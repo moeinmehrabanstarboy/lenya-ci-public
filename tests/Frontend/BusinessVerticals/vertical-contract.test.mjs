@@ -184,3 +184,20 @@ void test('gaming station maintenance transitions require a reason and preserve 
     assert.match(source, /بازنشانی سناریو/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('restaurant menu supports local item creation, modifier review and availability confirmation', () => {
+    const source = read('resources/js/pages/verticals/restaurant/menu/index.tsx');
+    assert.match(source, /const prepareCreate/);
+    assert.match(source, /const confirmCreate/);
+    assert.match(source, /const prepareModifier/);
+    assert.match(source, /const confirmModifier/);
+    assert.match(source, /const confirmAvailabilityChange/);
+    assert.match(source, /pendingCreate/);
+    assert.match(source, /pendingModifier/);
+    assert.match(source, /pendingAvailability/);
+    assert.match(source, /بازبینی قلم/);
+    assert.match(source, /تأیید افزودنی محلی/);
+    assert.match(source, /تأیید تغییر وضعیت/);
+    assert.match(source, /واحد نامشخص/);
+    assert.match(source, /aria-live="polite"/);
+});
