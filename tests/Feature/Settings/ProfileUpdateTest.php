@@ -83,6 +83,28 @@ class ProfileUpdateTest extends TestCase
         $this->assertNull($user->fresh());
     }
 
+    public function test_account_with_tenant_data_is_not_physically_deleted_or_logged_out(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('account');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
+        $this->assertDatabaseHas('tenants', ['id' => $tenant->getKey()]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $user->getKey(),
+        ]);
+    }
+
     public function test_unverified_user_can_delete_their_account(): void
     {
         $user = User::factory()->unverified()->create();
