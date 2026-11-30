@@ -145,3 +145,16 @@ void test('store purchase draft accepts multiple independently validated lines',
     assert.match(source, /تعداد دریافت باید عدد صحیح مثبت/);
     assert.match(source, /تعداد مرجوعی باید عدد صحیح مثبت/);
 });
+
+void test('hospitality check-in and checkout require explicit local confirmation', () => {
+    const source = read('resources/js/pages/verticals/hospitality/check-in/index.tsx');
+    assert.match(source, /const confirmOperation/);
+    assert.match(source, /canCheckIn/);
+    assert.match(source, /canCheckOut/);
+    assert.match(source, /pending/);
+    assert.match(source, /خروج تکمیل‌شده/);
+    assert.match(source, /تأیید نمونه/);
+    assert.match(source, /بازنشانی سناریو/);
+    assert.match(source, /هیچ اتاقی تخصیص واقعی نگرفت/);
+    assert.match(source, /aria-live="polite"/);
+});
