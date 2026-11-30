@@ -306,7 +306,7 @@ export default function HospitalityReservations() {
                                         ) : null}
 
                                         {pendingCancel === booking.id ? (
-                                            <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3" role="group" aria-label={\`تأیید لغو رزرو \${booking.id}\`}>
+                                            <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3" role="group" aria-label={'تأیید لغو رزرو ' + booking.id}>
                                                 <label className="grid gap-1.5 text-sm font-medium">
                                                     دلیل لغو نمونه
                                                     <input value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={240} placeholder="دلیل را وارد کنید..." className="h-10 rounded-md border bg-background px-3 font-normal" />
