@@ -231,3 +231,21 @@ Every plan-change operation now requires an authenticated actor. The active Tena
 Shared Inertia props no longer enumerate every Workspace in the active Tenant. They are queried through the authenticated user's Workspace memberships and include only memberships marked active in that Tenant. This prevents a user invited to one Workspace from receiving the names, organization labels, or branch counts of other Tenant Workspaces to which they do not belong.
 
 The shared `businessWorkspace.canCreate` affordance is also owner-scoped: only a Tenant owner with an active subscription and remaining entitlement receives `true`. This is a presentation hint; `CreateBusinessWorkspace` still enforces Tenant ownership and plan quota on the server.
+
+### 8.7 Rate limits for sensitive actions
+
+Sensitive Core Platform actions now have explicit route-level limits in addition to authentication, Tenant membership, and authorization checks:
+
+- Tenant switching: 10 requests/minute.
+- Workspace creation: 5 requests/minute.
+- Branch create/update/delete: 20 requests/minute; Organization updates: 15 requests/minute.
+- Workspace invitation create/accept/show/revoke: 5/5/10/10 requests/minute respectively.
+- Membership create/update/remove: 5/20/20 requests/minute.
+- Profile update/delete and password update: 10/6/6 requests/minute.
+- Fortify login and two-factor challenge: 5 requests/minute; passkey operations: 10 requests/minute.
+
+These limits reduce abuse and repeated sensitive attempts; they do not replace the server-side authorization checks. Route-level throttle contracts are covered by `SensitiveRouteRateLimitTest`.
+
+### 8.8 Invitation preview privacy
+
+The invitation token is high entropy and stored as a SHA-256 hash. In addition, an authenticated account whose email does not match the invitation receives only generic Workspace/Tenant/inviter labels and a masked email value. Workspace, Tenant, and inviter details are queried and disclosed only after the email match succeeds. Acceptance independently rechecks the email match inside the transactional invitation service.
