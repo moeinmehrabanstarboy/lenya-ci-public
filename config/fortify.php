@@ -22,7 +22,7 @@ return [
     'home' => '/dashboard',
     'prefix' => '',
     'domain' => null,
-    'middleware' => ['web'],
+    'middleware' => ['web', \\App\\Http\\Middleware\\ThrottleFortifySensitiveRoutes::class],
     'limiters' => [
         'login' => 'login',
         /* @chisel-2fa */
