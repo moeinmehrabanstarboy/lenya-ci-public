@@ -88,6 +88,7 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
             title="حساب‌ها و دارایی‌ها"
             subtitle={`حساب‌های واقعی فضای شخصی «${workspace.name}»؛ مانده‌ها از دفترکل محاسبه می‌شوند.`}
             active="/personal-finance/accounts"
+            live
             actions={<Button onClick={openCreate}><Plus className="size-4" /> افزودن حساب</Button>}
         >
             <section className="grid gap-3 sm:grid-cols-3">
