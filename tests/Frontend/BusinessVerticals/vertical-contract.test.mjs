@@ -121,3 +121,14 @@ void test('store purchasing supports local order creation, partial receipt and s
     assert.match(source, /بازنشانی سناریو/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('store purchase drafts support multiple lines with bounded quantities', () => {
+    const source = read('resources/js/pages/verticals/store/purchases/index.tsx');
+    assert.match(source, /draftLines/);
+    assert.match(source, /افزودن قلم/);
+    assert.match(source, /حذف قلم/);
+    assert.match(source, /draftLines\.map\(line => \(\{ product: line\.product/);
+    assert.match(source, /quantities\[index\] < 1/);
+    assert.match(source, /تعداد دریافت باید عدد صحیح مثبت/);
+    assert.match(source, /تعداد مرجوعی باید عدد صحیح مثبت/);
+});
