@@ -7,8 +7,6 @@ use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Route;
-use Illuminate\Session\Middleware\AuthenticateSession;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -100,14 +98,11 @@ class SecurityTest extends TestCase
             );
     }
 
-    public function test_web_routes_validate_session_password_hashes(): void
+    public function test_web_middleware_validates_session_password_hashes(): void
     {
-        $route = Route::getRoutes()->getByName('dashboard');
+        $middlewareGroups = app('router')->getMiddlewareGroups();
 
-        $this->assertNotNull($route);
-        $middleware = app('router')->gatherRouteMiddleware($route);
-
-        $this->assertContains(AuthenticateSession::class, $middleware);
+        $this->assertContains('auth.session', $middlewareGroups['web']);
     }
 
     public function test_password_can_be_updated()
