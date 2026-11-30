@@ -8,7 +8,8 @@
         "dev": "vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "types:check": "tsc --noEmit"
+        "types:check": "tsc --noEmit",
+        "test:frontend:contracts": "node --test tests/Frontend/PersonalFinance/contract.test.mjs tests/Frontend/SharedOperations/contract.test.mjs tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^3.0.0",

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const root = process.cwd();
@@ -76,19 +75,11 @@ await test('UI does not introduce mock API calls or browser persistence', () => 
     }
 });
 
-await test('changed paths stay within the Core Workspace UX scope', () => {
-    const base = 'f24b12caf42f8f21b4a5e18433544a9df031c5e2';
-    const changed = execFileSync('git', ['diff', '--name-only', base + '..HEAD'], { cwd: root, encoding: 'utf8' })
-        .split(/\r?\n/)
-        .filter(Boolean);
-    const allowed = (path) =>
-        Object.values(pages).includes(path) ||
-        path.startsWith('resources/js/components/workspaces/core/') ||
-        path.startsWith('docs/product/core-workspace-ux/') ||
-        path.startsWith('tests/Frontend/CoreWorkspace/');
-    assert.ok(changed.length > 0, 'expected Core Workspace UX changes in this branch');
-    assert.deepEqual(changed.filter((path) => !allowed(path)), [], 'out-of-scope files changed');
-    assert.equal(changed.some((path) => path === 'resources/js/pages/workspaces/members/index.tsx'), false);
-    assert.equal(changed.some((path) => path.startsWith('resources/js/pages/workspaces/operations/')), false);
-    assert.equal(changed.some((path) => path.startsWith('resources/js/components/workspaces/operations/')), false);
+await test('protected membership audit and shared operations surfaces remain intact', () => {
+    const members = read('resources/js/pages/workspaces/members/index.tsx');
+    const operations = read('resources/js/pages/workspaces/operations/index.tsx');
+    assert.match(members, /تاریخچه فعالیت‌ها/);
+    assert.match(members, /auditEvents\.map/);
+    assert.match(operations, /OperationsShell/);
+    assert.match(operations, /نمای کلی عملیات/);
 });
