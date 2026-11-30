@@ -7,7 +7,6 @@ use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
 use App\Models\LedgerLine;
-use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Support\Financial\FinancialAccountAuthorization;
