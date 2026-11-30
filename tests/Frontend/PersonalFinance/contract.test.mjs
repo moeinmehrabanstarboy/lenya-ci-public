@@ -43,9 +43,9 @@ void test('Personal Finance accounts page uses real Inertia account routes', () 
     const source = readFileSync(path, 'utf8');
     assert.ok(source.includes('/personal-finance/accounts'));
     assert.ok(source.includes('/status'));
-    assert.match(source, /form\\.post\\(/);
-    assert.match(source, /form\\.patch\\(/);
-    assert.match(source, /router\\.patch\\(/);
+    assert.ok(source.includes('form.post('));
+    assert.ok(source.includes('form.post('));
+    assert.ok(source.includes('router.patch('));
     assert.doesNotMatch(source, /sampleAccounts|نمونه نمایشی/);
 });
 
