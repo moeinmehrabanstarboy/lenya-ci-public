@@ -24,14 +24,14 @@ class SharedOperationsController extends Controller
     public function storePage(Request $request, int $workspace, ?string $page = null): Response
     {
         $pages = [
-            'overview' => ['component' => 'verticals/store/index', 'section' => 'catalog'],
-            'products' => ['component' => 'verticals/store/products/index', 'section' => 'catalog'],
-            'inventory' => ['component' => 'verticals/store/inventory/index', 'section' => 'inventory'],
-            'purchases' => ['component' => 'verticals/store/purchases/index', 'section' => 'purchasing'],
-            'sales' => ['component' => 'verticals/store/sales/index', 'section' => 'pos'],
-            'orders' => ['component' => 'verticals/store/orders/index', 'section' => 'sales'],
-            'customers' => ['component' => 'verticals/store/customers/index', 'section' => 'parties'],
-            'suppliers' => ['component' => 'verticals/store/suppliers/index', 'section' => 'parties'],
+            'overview' => ['component' => 'verticals/store/live/index', 'section' => 'catalog'],
+            'products' => ['component' => 'verticals/store/live/products/index', 'section' => 'catalog'],
+            'inventory' => ['component' => 'verticals/store/live/inventory/index', 'section' => 'inventory'],
+            'purchases' => ['component' => 'verticals/store/live/purchases/index', 'section' => 'purchasing'],
+            'sales' => ['component' => 'verticals/store/live/sales/index', 'section' => 'pos'],
+            'orders' => ['component' => 'verticals/store/live/orders/index', 'section' => 'sales'],
+            'customers' => ['component' => 'verticals/store/live/customers/index', 'section' => 'parties'],
+            'suppliers' => ['component' => 'verticals/store/live/suppliers/index', 'section' => 'parties'],
         ];
         $page ??= 'overview';
         abort_unless(isset($pages[$page]), 404);
