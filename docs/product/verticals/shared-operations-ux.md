@@ -99,7 +99,14 @@
 | هتل/اقامتگاه | صورت‌حساب و خدمات مهمان | `resources/js/pages/verticals/hospitality/folio/index.tsx` |
 
 ### محدودیت ناوبری
-این فایل‌ها عمداً به route یا navigation موجود متصل نشده‌اند؛ تعریف route، مجوز، داده اولیه Inertia و اتصال API در مالکیت هسته است. نام‌های پیشنهادی برای بررسی آینده (نه routeهای ثبت‌شده): `/business/store`, `/business/store/products`, `/business/restaurant`, `/business/restaurant/orders`, `/business/gaming`, `/business/gaming/stations`, `/business/hospitality`, `/business/hospitality/rooms`.
+این فایل‌ها عمداً به route یا navigation موجود متصل نشده‌اند؛ تعریف route، مجوز، داده اولیه Inertia و اتصال API در مالکیت هسته است. جدول زیر صرفاً پیشنهاد نام‌گذاری برای بررسی آینده است و هیچ‌یک route ثبت‌شده محسوب نمی‌شوند.
+
+| عمودی | مسیرهای پیشنهادی (غیرواقعی/ثبت‌نشده) |
+|---|---|
+| فروشگاه | `/business/store`, `/business/store/products`, `/business/store/variants`, `/business/store/inventory`, `/business/store/sales`, `/business/store/purchases`, `/business/store/customers`, `/business/store/suppliers`, `/business/store/returns`, `/business/store/reports` |
+| کافه/رستوران | `/business/restaurant`, `/business/restaurant/floor`, `/business/restaurant/menu`, `/business/restaurant/orders`, `/business/restaurant/reservations`, `/business/restaurant/billing`, `/business/restaurant/reports` |
+| گیم‌نت | `/business/gaming`, `/business/gaming/stations`, `/business/gaming/sessions`, `/business/gaming/reservations`, `/business/gaming/tariffs`, `/business/gaming/services`, `/business/gaming/waitlist`, `/business/gaming/reports` |
+| هتل/اقامتگاه | `/business/hospitality`, `/business/hospitality/rooms`, `/business/hospitality/room-types`, `/business/hospitality/rates`, `/business/hospitality/reservations`, `/business/hospitality/check-in`, `/business/hospitality/housekeeping`, `/business/hospitality/folio`, `/business/hospitality/reports` |
 
 ### محدودیت تعاملی
 جست‌وجو، فیلتر، پاک‌کردن فیلتر و حالت‌های empty در صفحات نمونه در مرورگر کار می‌کنند. هر عملیات تغییردهنده داده، export، refresh از سرور، تسویه، رزرو یا کنترل تجهیزات غیرفعال است تا UI هیچ اثر واقعی را القا نکند.
