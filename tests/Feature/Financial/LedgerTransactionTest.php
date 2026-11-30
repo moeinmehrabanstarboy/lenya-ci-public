@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\AuditEvent;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
@@ -131,6 +132,21 @@ class LedgerTransactionTest extends TestCase
         $this->assertSame($workspace->id, $entry->workspace_id);
         $this->assertSame($branch->id, $entry->branch_id);
         $this->assertDatabaseCount('ledger_lines', 2);
+
+        $auditEvent = AuditEvent::query()
+            ->where('event_key', 'financial.transaction.recorded')
+            ->where('subject_id', $entry->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('ledger_entry', $auditEvent->subject_type);
+        $this->assertSame(
+            ['type' => 'income', 'currency' => 'USD'],
+            $auditEvent->metadata,
+        );
+        $this->assertStringNotContainsString(
+            '125.5000',
+            json_encode($auditEvent->metadata, JSON_THROW_ON_ERROR),
+        );
     }
 
     public function test_expense_records_cost_center_on_the_debit_category_line(): void
@@ -343,6 +359,20 @@ class LedgerTransactionTest extends TestCase
         $this->assertSame($originalLines['credit']->amount, $reversalLines['debit']->amount);
         $this->assertDatabaseCount('ledger_entries', 2);
         $this->assertDatabaseCount('ledger_lines', 4);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'financial.transaction.reversed',
+            'subject_type' => 'ledger_entry',
+            'subject_id' => $reversal->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
+        $reversalAudit = AuditEvent::query()
+            ->where('event_key', 'financial.transaction.reversed')
+            ->where('subject_id', $reversal->getKey())
+            ->firstOrFail();
+        $this->assertSame(
+            ['currency' => 'USD', 'reversal_of_id' => $original->getKey()],
+            $reversalAudit->metadata,
+        );
     }
 
     public function test_transaction_can_only_be_reversed_once(): void

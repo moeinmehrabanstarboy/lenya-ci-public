@@ -161,6 +161,8 @@ class WorkspaceMembersController extends Controller
             'workspace.branch.created' => 'شعبه جدید ایجاد شد',
             'workspace.branch.updated' => 'مشخصات شعبه تغییر کرد',
             'workspace.branch.deleted' => 'شعبه حذف شد',
+            'financial.transaction.recorded' => 'تراکنش مالی ثبت شد',
+            'financial.transaction.reversed' => 'تراکنش مالی برگشت داده شد',
             default => 'فعالیت فضای کاری ثبت شد',
         };
     }
@@ -208,6 +210,16 @@ class WorkspaceMembersController extends Controller
                 .' · شعبه اصلی: '.$this->booleanLabel($metadata['is_main'] ?? null);
         }
 
+        if ($event->event_key === 'financial.transaction.recorded') {
+            return 'نوع: '.$this->transactionTypeLabel($metadata['type'] ?? null)
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص');
+        }
+
+        if ($event->event_key === 'financial.transaction.reversed') {
+            return 'ثبت اصلی: #'.($metadata['reversal_of_id'] ?? 'نامشخص')
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص');
+        }
+
         if (in_array($event->event_key, [
             'workspace.member.added',
             'workspace.member.removed',
@@ -234,6 +246,16 @@ class WorkspaceMembersController extends Controller
         }
 
         return null;
+    }
+
+    private function transactionTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            'income' => 'درآمد',
+            'expense' => 'هزینه',
+            'transfer' => 'انتقال',
+            default => 'نامشخص',
+        };
     }
 
     private function roleLabel(?string $role): string

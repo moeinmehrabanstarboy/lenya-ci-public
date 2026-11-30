@@ -23,6 +23,8 @@ class RecordAuditEvent
         'workspace.branch.created' => 'branch',
         'workspace.branch.updated' => 'branch',
         'workspace.branch.deleted' => 'branch',
+        'financial.transaction.recorded' => 'ledger_entry',
+        'financial.transaction.reversed' => 'ledger_entry',
     ];
 
     private const METADATA_KEYS = [
@@ -36,6 +38,8 @@ class RecordAuditEvent
         'workspace.branch.created' => ['status', 'is_main'],
         'workspace.branch.updated' => ['before', 'after', 'changed_fields'],
         'workspace.branch.deleted' => ['status', 'is_main'],
+        'financial.transaction.recorded' => ['type', 'currency'],
+        'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
     ];
 
     /**
@@ -88,6 +92,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             default => false,
         };
 
@@ -102,6 +111,19 @@ class RecordAuditEvent
 
         if ($unknownKeys !== []) {
             throw new InvalidArgumentException('Audit metadata contains unsupported fields.');
+        }
+
+        if ($eventKey === 'financial.transaction.reversed') {
+            $reversalOfId = $metadata['reversal_of_id'] ?? null;
+
+            if (! is_int($reversalOfId) || $reversalOfId < 1
+                || ! DB::table('ledger_entries')
+                    ->where('id', $reversalOfId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw new AuthorizationException('The reversed ledger entry does not belong to this workspace.');
+            }
         }
 
         $safeMetadata = $this->normalizeMetadata($eventKey, $metadata);
@@ -168,6 +190,26 @@ class RecordAuditEvent
                 'before' => $this->branchState($metadata['before'] ?? null),
                 'after' => $this->branchState($metadata['after'] ?? null),
                 'changed_fields' => $this->branchChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.transaction.recorded') {
+            return [
+                'type' => $this->financialTransactionType($metadata['type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.transaction.reversed') {
+            $reversalOfId = $metadata['reversal_of_id'] ?? null;
+
+            if (! is_int($reversalOfId) || $reversalOfId < 1) {
+                throw new InvalidArgumentException('Invalid financial reversal reference.');
+            }
+
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'reversal_of_id' => $reversalOfId,
             ];
         }
 
@@ -261,6 +303,24 @@ class RecordAuditEvent
         }
 
         return $value;
+    }
+
+    private function financialTransactionType(mixed $type): string
+    {
+        if (! is_string($type) || ! in_array($type, ['income', 'expense', 'transfer'], true)) {
+            throw new InvalidArgumentException('Invalid financial transaction audit type.');
+        }
+
+        return $type;
+    }
+
+    private function currency(mixed $currency): string
+    {
+        if (! is_string($currency) || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+            throw new InvalidArgumentException('Invalid financial transaction audit currency.');
+        }
+
+        return $currency;
     }
 
     private function role(mixed $role): string
