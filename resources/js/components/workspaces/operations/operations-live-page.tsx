@@ -84,7 +84,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
 
     const content = (() => {
         if (section === 'parties') return <>
-            {panel('ثبت طرف تجاری', 'مشتری و تأمین‌کننده در محدوده همین فضای کاری.', <form onSubmit={submit('/parties', () => values)} className="grid gap-3 md:grid-cols-3">
+            {panel('ثبت طرف تجاری', 'مشتری و تأمین‌کننده در محدوده همین فضای کاری.', <form onSubmit={submit('/parties', () => ({ ...values, type: val('type', 'customer') }))} className="grid gap-3 md:grid-cols-3">
                 <Field label="نام" value={val('name')} onChange={(v) => set('name', v)} required />
                 <Field label="کد / شناسه" value={val('code')} onChange={(v) => set('code', v)} />
                 <SelectField label="نوع" value={val('type', 'customer')} onChange={(v) => set('type', v)} options={[{ value: 'customer', label: 'مشتری' }, { value: 'supplier', label: 'تأمین‌کننده' }, { value: 'both', label: 'هر دو' }]} />
