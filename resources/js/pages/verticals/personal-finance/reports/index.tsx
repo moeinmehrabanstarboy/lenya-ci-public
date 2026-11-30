@@ -8,6 +8,7 @@ import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/component
 
 type Summary = { currency: string; incomeTotal: string; expenseTotal: string; netTotal: string };
 type Category = { id: number; name: string; type: 'income' | 'expense'; currency: string; total: string };
+type Monthly = { period: string; currency: string; incomeTotal: string; expenseTotal: string; netTotal: string };
 
 function amount(value: string, currency: string): string {
     const number = Number(value);
@@ -21,10 +22,12 @@ function amount(value: string, currency: string): string {
 export default function PersonalFinanceReports({
     summary,
     categories,
+    monthly,
     filters,
 }: {
     summary: Summary[];
     categories: Category[];
+    monthly: Monthly[];
     filters: { from: string; to: string };
 }) {
     const [from, setFrom] = useState(filters.from);
@@ -42,6 +45,17 @@ export default function PersonalFinanceReports({
             share: (Number(item.total) / (totals.get(item.currency) || 1)) * 100,
         }));
     }, [expenseCategories]);
+
+    const monthlyByCurrency = useMemo(() => summary.map(item => {
+        const rows = monthly.filter(row => row.currency === item.currency);
+        const max = Math.max(1, ...rows.flatMap(row => [Number(row.incomeTotal), Number(row.expenseTotal)]));
+        return { currency: item.currency, rows, max };
+    }), [monthly, summary]);
+
+    function monthLabel(period: string): string {
+        const [year, month] = period.split('-').map(Number);
+        return new Intl.DateTimeFormat('fa-IR', { month: 'short' }).format(new Date(year, month - 1, 1));
+    }
 
     const query = new URLSearchParams({ from, to }).toString();
 
@@ -104,6 +118,37 @@ export default function PersonalFinanceReports({
                     در این بازه تراکنش درآمد یا هزینه‌ای ثبت نشده است.
                 </div>
             )}
+
+            <SectionCard title="روند ماهانه" description="مقایسه جریان ورودی و خروجی هر ماه، جداگانه برای هر ارز.">
+                {monthlyByCurrency.length && monthlyByCurrency.some(group => group.rows.length) ? (
+                    <div className="space-y-6">
+                        <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-primary" /> درآمد</span>
+                            <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-amber-500" /> هزینه</span>
+                        </div>
+                        {monthlyByCurrency.map(group => group.rows.length ? (
+                            <div key={group.currency} className="space-y-3">
+                                <p className="text-sm font-medium">{group.currency}</p>
+                                <div className="overflow-x-auto">
+                                    <div className="flex h-40 min-w-full items-end gap-3 border-b px-2" style={{ minWidth: Math.max(320, group.rows.length * 64) }}>
+                                        {group.rows.map(row => (
+                                            <div key={row.period} className="flex h-full min-w-12 flex-1 flex-col items-center justify-end gap-2">
+                                                <div className="flex h-28 w-full items-end justify-center gap-1">
+                                                    <div title={'درآمد: ' + amount(row.incomeTotal, group.currency)} className="w-3 rounded-t bg-primary" style={{ height: Math.max(2, Number(row.incomeTotal) / group.max * 100) + '%' }} />
+                                                    <div title={'هزینه: ' + amount(row.expenseTotal, group.currency)} className="w-3 rounded-t bg-amber-500" style={{ height: Math.max(2, Number(row.expenseTotal) / group.max * 100) + '%' }} />
+                                                </div>
+                                                <span className="pb-2 text-xs text-muted-foreground">{monthLabel(row.period)}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null)}
+                    </div>
+                ) : (
+                    <p className="py-6 text-center text-sm text-muted-foreground">برای این بازه داده ماهانه‌ای وجود ندارد.</p>
+                )}
+            </SectionCard>
 
             <SectionCard title="ترکیب هزینه‌ها" description="سهم هر دسته فقط در میان هزینه‌های همان ارز محاسبه می‌شود.">
                 {shares.length ? (
