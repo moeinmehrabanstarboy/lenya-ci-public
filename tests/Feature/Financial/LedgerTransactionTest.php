@@ -19,11 +19,86 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class LedgerTransactionTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_ledger_page_filters_entries_and_keeps_filter_values_in_the_response(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $expense = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه',
+        );
+
+        $matching = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $cash, $income, $branch),
+                'description' => 'فروش حضوری',
+                'occurred_at' => now()->subDays(2)->toDateTimeString(),
+            ],
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('expense', $cash, $expense, $branch),
+                'description' => 'هزینه نگهداری',
+                'occurred_at' => now()->subDay()->toDateTimeString(),
+            ],
+        );
+
+        $filters = [
+            'from' => now()->subDays(3)->toDateString(),
+            'to' => now()->toDateString(),
+            'type' => 'income',
+            'branch_id' => (string) $branch->id,
+            'account_id' => (string) $cash->id,
+            'search' => 'حضوری',
+        ];
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.ledger.index', $workspace).'?'.http_build_query($filters))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('entries.total', 1)
+                ->where('entries.data.0.id', $matching->getKey())
+                ->where('filters.search', 'حضوری')
+                ->where('filters.type', 'income'));
+    }
+
+    public function test_ledger_filters_cannot_reference_another_workspaces_branch_or_account(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        [, , , $foreignBranch, $foreignAccount] = $this->createFinancialWorkspace();
+
+        $this->actingAs($owner)
+            ->withHeaders(['Accept' => 'application/json'])
+            ->get(route('workspaces.ledger.index', $workspace).'?'.http_build_query([
+                'branch_id' => $foreignBranch->id,
+            ]))
+            ->assertUnprocessable();
+
+        $this->withHeaders(['Accept' => 'application/json'])
+            ->get(route('workspaces.ledger.index', $workspace).'?'.http_build_query([
+                'account_id' => $foreignAccount->id,
+            ]))
+            ->assertUnprocessable();
+    }
 
     public function test_income_creates_balanced_debit_and_credit_lines(): void
     {

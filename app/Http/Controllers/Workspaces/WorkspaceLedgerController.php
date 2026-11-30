@@ -34,6 +34,63 @@ class WorkspaceLedgerController extends Controller
         $tenant = $currentTenant->require();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
 
+        $validatedFilters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'type' => ['nullable', Rule::in(LedgerEntry::TYPES)],
+            'branch_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('branches', 'id')->where('workspace_id', $workspace->getKey()),
+            ],
+            'account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('financial_accounts', 'id')->where('workspace_id', $workspace->getKey()),
+            ],
+            'search' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $entriesQuery = LedgerEntry::query()
+            ->with([
+                'lines.financialAccount:id,name',
+                'lines.category:id,name',
+                'lines.costCenter:id,name',
+                'reversedBy:id,reversal_of_id',
+            ])
+            ->where('workspace_id', $workspace->getKey());
+
+        if (! empty($validatedFilters['from'])) {
+            $entriesQuery->whereDate('occurred_at', '>=', $validatedFilters['from']);
+        }
+
+        if (! empty($validatedFilters['to'])) {
+            $entriesQuery->whereDate('occurred_at', '<=', $validatedFilters['to']);
+        }
+
+        if (! empty($validatedFilters['type'])) {
+            $entriesQuery->where('type', $validatedFilters['type']);
+        }
+
+        if (! empty($validatedFilters['branch_id'])) {
+            $entriesQuery->where('branch_id', (int) $validatedFilters['branch_id']);
+        }
+
+        if (! empty($validatedFilters['account_id'])) {
+            $entriesQuery->whereHas('lines', fn ($query) => $query
+                ->where('financial_account_id', (int) $validatedFilters['account_id']));
+        }
+
+        if (! empty($validatedFilters['search'])) {
+            $term = '%'.$validatedFilters['search'].'%';
+            $entriesQuery->where(function ($query) use ($term): void {
+                $query->where('description', 'like', $term)
+                    ->orWhereHas('lines.financialAccount', fn ($related) => $related->where('name', 'like', $term))
+                    ->orWhereHas('lines.category', fn ($related) => $related->where('name', 'like', $term))
+                    ->orWhereHas('lines.costCenter', fn ($related) => $related->where('name', 'like', $term));
+            });
+        }
+
         return Inertia::render('workspaces/ledger/index', [
             'workspace' => [
                 'id' => $workspace->getKey(),
@@ -59,12 +116,27 @@ class WorkspaceLedgerController extends Controller
                 ->where('status', 'active')
                 ->orderBy('name')
                 ->get(['id', 'name']),
-            'entries' => LedgerEntry::query()
-                ->with(['lines.financialAccount:id,name', 'lines.category:id,name', 'lines.costCenter:id,name', 'reversedBy:id,reversal_of_id'])
+            'filterBranches' => Branch::query()
                 ->where('workspace_id', $workspace->getKey())
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'filterAccounts' => FinancialAccount::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency']),
+            'filters' => [
+                'from' => $validatedFilters['from'] ?? '',
+                'to' => $validatedFilters['to'] ?? '',
+                'type' => $validatedFilters['type'] ?? '',
+                'branch_id' => isset($validatedFilters['branch_id']) ? (string) $validatedFilters['branch_id'] : '',
+                'account_id' => isset($validatedFilters['account_id']) ? (string) $validatedFilters['account_id'] : '',
+                'search' => $validatedFilters['search'] ?? '',
+            ],
+            'entries' => $entriesQuery
                 ->orderByDesc('occurred_at')
                 ->orderByDesc('id')
                 ->paginate(25)
+                ->withQueryString()
                 ->through(fn (LedgerEntry $entry): array => [
                     'id' => $entry->getKey(),
                     'type' => $entry->type,

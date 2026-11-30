@@ -11,6 +11,15 @@ import { Label } from '@/components/ui/label';
 type EntryType = 'income' | 'expense' | 'transfer' | 'reversal';
 type PostableEntryType = Exclude<EntryType, 'reversal'>;
 
+type LedgerFilters = {
+    from: string;
+    to: string;
+    type: string;
+    branch_id: string;
+    account_id: string;
+    search: string;
+};
+
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
 type Category = { id: number; name: string; type: 'income' | 'expense'; is_active: boolean };
 type CostCenter = { id: number; name: string; code: string; branch_id: number | null; is_active: boolean };
@@ -41,6 +50,9 @@ type Props = {
     categories: Category[];
     costCenters: CostCenter[];
     branches: Branch[];
+    filterBranches: Branch[];
+    filterAccounts: { id: number; name: string; currency: string }[];
+    filters: LedgerFilters;
     entries: {
         data: Entry[];
         current_page: number;
@@ -82,9 +94,39 @@ export default function WorkspaceLedger({
     categories,
     costCenters,
     branches,
+    filterBranches,
+    filterAccounts,
+    filters,
     entries,
 }: Props) {
     const [categoryType, setCategoryType] = useState<'income' | 'expense'>('expense');
+    const [ledgerFilters, setLedgerFilters] = useState<LedgerFilters>(filters);
+
+    function submitLedgerFilters(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        router.get('/workspaces/' + workspace.id + '/ledger', ledgerFilters, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    }
+
+    function clearLedgerFilters() {
+        const cleared: LedgerFilters = {
+            from: '',
+            to: '',
+            type: '',
+            branch_id: '',
+            account_id: '',
+            search: '',
+        };
+        setLedgerFilters(cleared);
+        router.get('/workspaces/' + workspace.id + '/ledger', {}, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    }
     const transaction = useForm<TransactionForm>({
         type: 'expense',
         amount: '',
@@ -489,6 +531,82 @@ export default function WorkspaceLedger({
                         <h2 className="font-semibold">گردش دفترکل</h2>
                         <span className="text-sm text-muted-foreground">{entries.total} تراکنش</span>
                     </div>
+                    <form onSubmit={submitLedgerFilters} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="space-y-1">
+                            <Label htmlFor="ledger-search">جست‌وجو در شرح و طرف حساب</Label>
+                            <Input
+                                id="ledger-search"
+                                value={ledgerFilters.search}
+                                onChange={(event) => setLedgerFilters((current) => ({ ...current, search: event.target.value }))}
+                                maxLength={120}
+                                placeholder="عبارت موردنظر"
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="ledger-from">از تاریخ</Label>
+                            <Input
+                                id="ledger-from"
+                                type="date"
+                                value={ledgerFilters.from}
+                                onChange={(event) => setLedgerFilters((current) => ({ ...current, from: event.target.value }))}
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="ledger-to">تا تاریخ</Label>
+                            <Input
+                                id="ledger-to"
+                                type="date"
+                                value={ledgerFilters.to}
+                                onChange={(event) => setLedgerFilters((current) => ({ ...current, to: event.target.value }))}
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="ledger-type">نوع تراکنش</Label>
+                            <select
+                                id="ledger-type"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={ledgerFilters.type}
+                                onChange={(event) => setLedgerFilters((current) => ({ ...current, type: event.target.value }))}
+                            >
+                                <option value="">همه انواع</option>
+                                {Object.entries(typeLabels).map(([value, label]) => (
+                                    <option key={value} value={value}>{label}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="ledger-account">حساب مالی</Label>
+                            <select
+                                id="ledger-account"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={ledgerFilters.account_id}
+                                onChange={(event) => setLedgerFilters((current) => ({ ...current, account_id: event.target.value }))}
+                            >
+                                <option value="">همه حساب‌ها</option>
+                                {filterAccounts.map((account) => (
+                                    <option key={account.id} value={account.id}>{account.name} ـ {account.currency}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="ledger-branch">شعبه</Label>
+                            <select
+                                id="ledger-branch"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={ledgerFilters.branch_id}
+                                onChange={(event) => setLedgerFilters((current) => ({ ...current, branch_id: event.target.value }))}
+                            >
+                                <option value="">همه شعبه‌ها</option>
+                                {filterBranches.map((branch) => (
+                                    <option key={branch.id} value={branch.id}>{branch.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
+                            <Button type="submit">اعمال فیلترها</Button>
+                            <Button type="button" variant="outline" onClick={clearLedgerFilters}>حذف فیلترها</Button>
+                        </div>
+                    </form>
                     {entries.data.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <ReceiptText className="mx-auto mb-3 size-9 text-muted-foreground" />
