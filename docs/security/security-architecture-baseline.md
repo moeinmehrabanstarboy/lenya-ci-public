@@ -183,3 +183,15 @@ The current Core Platform hardening work adds the following implementation evide
 - Tests cover rejected cross-Workspace Branch/Organization references, owner-only Organization updates, ignored Tenant/Workspace reassignment input, privacy-safe Organization audit metadata, and authorized/denied Tenant switches.
 
 These are implementation controls, not a security certification. The database migration still requires validation against the supported MySQL production version and any existing production data before deployment. The complete Core Platform security acceptance remains subject to successful CI, independent review, and a production-focused security assessment.
+
+### 8.1 Enforced workspace role boundaries
+
+The current backend checks implement capability-specific access rather than assuming that a role name grants every capability:
+
+- **Tenant owner:** can create business Workspaces and change the Tenant subscription plan.
+- **Workspace owner:** can manage Workspace membership, invitations, organization details, and branches. The member-management service never permits a manager or member to assign the owner role or modify/remove the owner membership.
+- **Workspace manager:** can perform the operations and financial-account management actions whose backend authorization explicitly allows `owner` or `manager`. Manager status does not grant owner-only Workspace administration or subscription changes.
+- **Active Workspace member:** can read shared operations pages where active membership is required, but the shared operations service rejects member writes.
+- **Inactive Workspace membership:** is rejected by the authorization checks that require an active membership.
+
+This is not a universal permission matrix for every future module. Each new module must declare and test its own capabilities; UI visibility is never treated as authorization.
