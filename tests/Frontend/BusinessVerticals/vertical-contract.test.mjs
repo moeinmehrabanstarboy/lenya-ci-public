@@ -93,3 +93,17 @@ void test('gaming session page supports a safe local start/end lifecycle', () =>
     assert.match(source, /هیچ صورتحسابی محاسبه یا تسویه نشد/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('hospitality reservations support local request, approval, check-in and cancellation', () => {
+    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
+    assert.match(source, /const createBooking/);
+    assert.match(source, /const confirmBooking/);
+    assert.match(source, /const checkInBooking/);
+    assert.match(source, /const cancelBooking/);
+    assert.match(source, /arrival >= departure/);
+    assert.match(source, /دلیل لغو نمونه/);
+    assert.match(source, /در انتظار تأیید/);
+    assert.match(source, /بازنشانی سناریو/);
+    assert.match(source, /aria-live="polite"/);
+    assert.match(source, /دسترس‌پذیری اتاق بررسی نشده است/);
+});
