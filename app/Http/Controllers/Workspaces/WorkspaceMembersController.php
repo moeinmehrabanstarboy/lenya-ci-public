@@ -158,6 +158,9 @@ class WorkspaceMembersController extends Controller
             'workspace.invitation.accepted' => 'دعوت‌نامه پذیرفته شد',
             'workspace.invitation.revoked' => 'دعوت‌نامه لغو شد',
             'workspace.invitation.delivery_failed' => 'ارسال دعوت‌نامه ناموفق بود',
+            'workspace.branch.created' => 'شعبه جدید ایجاد شد',
+            'workspace.branch.updated' => 'مشخصات شعبه تغییر کرد',
+            'workspace.branch.deleted' => 'شعبه حذف شد',
             default => 'فعالیت فضای کاری ثبت شد',
         };
     }
@@ -174,6 +177,35 @@ class WorkspaceMembersController extends Controller
                 .' ← '.$this->roleLabel($after['role'] ?? null)
                 .' · وضعیت: '.$this->statusLabel($before['status'] ?? null)
                 .' ← '.$this->statusLabel($after['status'] ?? null);
+        }
+
+        if ($event->event_key === 'workspace.branch.updated') {
+            $before = $metadata['before'] ?? [];
+            $after = $metadata['after'] ?? [];
+            $changedFields = $metadata['changed_fields'] ?? [];
+            $parts = [
+                'وضعیت: '.$this->statusLabel($before['status'] ?? null)
+                    .' ← '.$this->statusLabel($after['status'] ?? null),
+                'شعبه اصلی: '.$this->booleanLabel($before['is_main'] ?? null)
+                    .' ← '.$this->booleanLabel($after['is_main'] ?? null),
+            ];
+
+            if ($changedFields !== []) {
+                $parts[] = 'فیلدهای تغییرکرده: '.implode('، ', array_map(
+                    fn (string $field): string => $this->branchFieldLabel($field),
+                    $changedFields,
+                ));
+            }
+
+            return implode(' · ', $parts);
+        }
+
+        if (in_array($event->event_key, [
+            'workspace.branch.created',
+            'workspace.branch.deleted',
+        ], true)) {
+            return 'وضعیت: '.$this->statusLabel($metadata['status'] ?? null)
+                .' · شعبه اصلی: '.$this->booleanLabel($metadata['is_main'] ?? null);
         }
 
         if (in_array($event->event_key, [
@@ -220,6 +252,33 @@ class WorkspaceMembersController extends Controller
             'active' => 'فعال',
             'inactive' => 'غیرفعال',
             default => 'نامشخص',
+        };
+    }
+
+    private function booleanLabel(?bool $value): string
+    {
+        return match ($value) {
+            true => 'بله',
+            false => 'خیر',
+            default => 'نامشخص',
+        };
+    }
+
+    private function branchFieldLabel(string $field): string
+    {
+        return match ($field) {
+            'name' => 'نام',
+            'code' => 'کد',
+            'phone' => 'تلفن',
+            'email' => 'ایمیل',
+            'country_code' => 'کشور',
+            'province' => 'استان',
+            'city' => 'شهر',
+            'address' => 'نشانی',
+            'postal_code' => 'کد پستی',
+            'status' => 'وضعیت',
+            'is_main' => 'شعبه اصلی',
+            default => 'سایر',
         };
     }
 }

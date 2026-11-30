@@ -39,3 +39,25 @@ void test('shared kit clearly labels sample data and proposed navigation', () =>
     assert.match(source, /هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود/);
     assert.equal((source.match(/href: '\/personal-finance/g) ?? []).length, 8);
 });
+
+await test('Core Personal Finance experience is available in its assigned frontend scope', () => {
+    const pagePath = resolve(root, 'resources/js/pages/personal-finance/index.tsx');
+    const componentPath = resolve(root, 'resources/js/components/personal-finance/PersonalFinanceDemo.tsx');
+    assert.ok(existsSync(pagePath), 'Core Personal Finance Inertia page must exist');
+    assert.ok(existsSync(componentPath), 'Core Personal Finance experience component must exist');
+    const page = readFileSync(pagePath, 'utf8');
+    const component = readFileSync(componentPath, 'utf8');
+    assert.match(page, /PersonalFinanceDemo/);
+    for (const section of ['overview', 'accounts', 'transactions', 'budgets', 'goals', 'recurring', 'calendar', 'reports']) {
+        assert.ok(component.includes("'" + section + "'"), 'Missing finance section: ' + section);
+    }
+    assert.match(component, /محیط نمونه/);
+    assert.match(component, /هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود/);
+});
+
+await test('Core Personal Finance demo has no network or durable browser persistence', () => {
+    const component = readFileSync(resolve(root, 'resources/js/components/personal-finance/PersonalFinanceDemo.tsx'), 'utf8');
+    assert.doesNotMatch(component, /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/);
+    assert.match(component, /disabled title="تا اتصال Backend فعال نمی‌شود"/);
+    assert.match(component, /مبالغ بدون تعیین ارز/);
+});

@@ -83,3 +83,20 @@ await test('protected membership audit and shared operations surfaces remain int
     assert.match(operations, /OperationsShell/);
     assert.match(operations, /نمای کلی عملیات/);
 });
+
+await test('dashboard uses the existing tenant-switch endpoint rather than inventing workspace switching', () => {
+    const dashboard = read(pages.dashboard);
+    const switcher = read('resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx');
+    assert.match(dashboard, /WorkspaceTenantSwitcher/);
+    assert.match(switcher, /router\.post\('\/tenant\/switch'/);
+    assert.match(switcher, /tenant_id:\s*Number\(nextId\)/);
+    assert.match(switcher, /tenants\.length < 2/);
+});
+
+await test('onboarding prevents skipping required identity steps', () => {
+    const source = read(pages.onboarding);
+    assert.match(source, /function goToStep\(targetStep: number\)/);
+    assert.match(source, /firstMissingStep/);
+    assert.match(source, /localErrors\['organization\.name'\]/);
+    assert.match(source, /onStepChange=\{goToStep\}/);
+});

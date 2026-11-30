@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,8 @@ class UpdateBranch
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-        private readonly WorkspaceAuthorization $authorization
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -24,20 +26,19 @@ class UpdateBranch
     ): Branch {
         $tenant = $this->currentTenant->require();
 
-        abort_unless(
-            (int) $branch->tenant_id === (int) $tenant->id,
-            403,
-            'You cannot modify a branch outside the active tenant.'
-        );
-
         return DB::transaction(function () use (
             $branch,
             $tenant,
             $user,
             $data
         ): Branch {
+            // Lock the parent first so branch creation, promotion and deletion
+            // follow the same lock order and cannot race one another.
             $workspace = Workspace::query()
-                ->findOrFail($branch->workspace_id);
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($branch->workspace_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $this->authorization->assertCanManage(
                 $workspace,
@@ -45,11 +46,23 @@ class UpdateBranch
                 $user
             );
 
+            $lockedBranch = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($branch->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             abort_unless(
-                (int) $branch->organization_id === (int) $workspace->organization?->id,
+                (int) $lockedBranch->organization_id === (int) $workspace->organization?->id,
                 403,
                 'Branch organization does not match its workspace.'
             );
+
+            $before = [
+                'status' => $lockedBranch->status,
+                'is_main' => $lockedBranch->is_main,
+            ];
 
             $allowedFields = [
                 'name',
@@ -76,15 +89,41 @@ class UpdateBranch
 
             if (($updates['is_main'] ?? false) === true) {
                 Branch::query()
-                    ->where('workspace_id', $workspace->id)
-                    ->whereKeyNot($branch->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereKeyNot($lockedBranch->getKey())
                     ->update(['is_main' => false]);
             }
 
-            $branch->fill($updates);
-            $branch->save();
+            $lockedBranch->fill($updates);
+            $changedFields = array_keys($lockedBranch->getDirty());
 
-            return $branch->refresh();
+            if (($updates['is_main'] ?? false) === true
+                && ! in_array('is_main', $changedFields, true)) {
+                $changedFields[] = 'is_main';
+            }
+
+            $lockedBranch->save();
+
+            if ($changedFields !== []) {
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $user,
+                    'workspace.branch.updated',
+                    (int) $lockedBranch->getKey(),
+                    [
+                        'before' => $before,
+                        'after' => [
+                            'status' => $lockedBranch->status,
+                            'is_main' => $lockedBranch->is_main,
+                        ],
+                        'changed_fields' => $changedFields,
+                    ],
+                );
+            }
+
+            return $lockedBranch->refresh();
         });
     }
 }

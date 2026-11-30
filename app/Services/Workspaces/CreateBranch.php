@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,8 @@ class CreateBranch
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-        private readonly WorkspaceAuthorization $authorization
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -25,38 +27,47 @@ class CreateBranch
     ): Branch {
         $tenant = $this->currentTenant->require();
 
-        $this->authorization->assertCanManage(
-            $workspace,
-            $tenant,
-            $user
-        );
-
-        $organization = $workspace->organization;
-
-        if (!$organization) {
-            throw ValidationException::withMessages([
-                'workspace' => 'The workspace does not have an organization.',
-            ]);
-        }
-
         return DB::transaction(function () use (
             $tenant,
             $workspace,
-            $organization,
+            $user,
             $data
         ): Branch {
+            // Serialize all branch mutations for this workspace. This prevents
+            // concurrent requests from creating multiple main branches.
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $user
+            );
+
+            $organization = $lockedWorkspace->organization()->first();
+
+            if (! $organization) {
+                throw ValidationException::withMessages([
+                    'workspace' => 'The workspace does not have an organization.',
+                ]);
+            }
+
             $isMain = (bool) ($data['is_main'] ?? false);
 
             if ($isMain) {
                 Branch::query()
-                    ->where('workspace_id', $workspace->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
                     ->update(['is_main' => false]);
             }
 
-            return Branch::create([
-                'tenant_id' => $tenant->id,
-                'workspace_id' => $workspace->id,
-                'organization_id' => $organization->id,
+            $branch = Branch::create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'organization_id' => $organization->getKey(),
                 'name' => $data['name'],
                 'code' => $data['code'],
                 'phone' => $data['phone'] ?? null,
@@ -69,6 +80,20 @@ class CreateBranch
                 'is_main' => $isMain,
                 'status' => $data['status'] ?? 'active',
             ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $user,
+                'workspace.branch.created',
+                (int) $branch->getKey(),
+                [
+                    'status' => $branch->status,
+                    'is_main' => $branch->is_main,
+                ],
+            );
+
+            return $branch;
         });
     }
 }

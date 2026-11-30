@@ -1,34 +1,21 @@
-# گزارش QA — Personal Finance
+# QA Handoff — Core Personal Finance
 
-## محدوده تحویل
-- ۸ صفحه React مستقل: داشبورد، حساب‌ها، تراکنش‌ها، بودجه‌بندی، اهداف پس‌انداز، تکرارشونده‌ها، تقویم مالی و گزارش‌ها.
-- کیت کامپوننت مستقل، داده‌های نمونه ثابت، ناوبری پیشنهادی و نمودار SVG بدون dependency جدید.
-- مشخصات UX، قراردادهای دامنه و مسیرهای پیشنهادی در `product-ux.md`.
-- تست ایزوله Node.js در `tests/Frontend/PersonalFinance/contract.test.mjs`.
+## مسیرها
+- resources/js/pages/personal-finance/index.tsx
+- resources/js/components/personal-finance/PersonalFinanceDemo.tsx
+- docs/product/personal-finance/core-ux-handoff.md
+- tests/Frontend/PersonalFinance/contract.test.mjs
 
-## مرزها
-- تمام داده‌ها ساختگی و به‌وضوح با برچسب نمونه‌اند.
-- هیچ API، ذخیره‌سازی محلی، عملیات دفترکل، پرداخت، انتقال یا route واقعی اضافه نشده است.
-- فقط مسیرهای اختصاصی Personal Finance و مستندات همین عمودی تغییر کرده‌اند.
-- هیچ migration، model، controller، service، route، middleware، policy، فایل مشترک React، layout، CSS سراسری یا dependency تغییر نکرده است.
+## جریان‌های پوشش داده‌شده
+- ناوبری میان هشت حوزه مالی در یک تجربه RTL واکنش‌گرا.
+- جست‌وجوی تراکنش با شرح، دسته، حساب و شناسه.
+- فیلتر درآمد، هزینه و انتقال.
+- نمایش وضعیت قطعی، در انتظار و برگشت‌خورده.
+- ورود اطلاعات نمونه با فیلدهای نوع، مقدار، تاریخ، شرح، دسته و حساب.
+- مرور حساب‌ها، بودجه، هدف‌های پس‌انداز، قواعد دوره‌ای، تقویم و گزارش نمونه.
 
-## دستورات QA مستقل
-```bash
-node --test tests/Frontend/PersonalFinance/contract.test.mjs
-npm run types:check
-npm run check
-npm run build
-```
-
-## وضعیت اجرا
-- تست Node.js در این محیط remote اجرا نشده؛ فایل تست و دستور اجرای آن ثبت شده است.
-- TypeScript، lint و build محلی از طریق این اتصال GitHub قابل اجرا نیستند.
-- GitHub Actions مربوط به PR برای commit قبلی در حال اجرا گزارش شده بود؛ نتیجه نهایی باید پس از تکمیل workflowها بررسی شود.
-- بازبینی بصری در مرورگر واقعی، آزمون صفحه‌کلید و آزمون کاربردپذیری با کاربران هنوز نیازمند اجرای دستی است.
-
-## موارد باز
-1. مالک هسته باید قرارداد Personal Account، Ledger، Transaction و semantics انتقال را تأیید کند.
-2. ارز، timezone، کشور، تقویم و قواعد گردکردن/مالیات هنوز تصمیم نهایی ندارند.
-3. مسیرهای پیشنهادی باید توسط مالک Backend به routeهای واقعی و امن نگاشت شوند.
-4. دسترسی به حساب‌های بانکی، import، بدهی/طلب و دارایی‌های غیرنقدی خارج از این prototype هستند.
-5. داده‌های نمونه و مقادیر شاخص صرفاً برای ارزیابی UX هستند و نباید مبنای تصمیم مالی قرار گیرند.
+## محدودیت‌ها
+- تمام داده‌ها نمونه‌اند و صفحه هیچ عملیات مالی واقعی یا ذخیره‌سازی دائمی انجام نمی‌دهد.
+- route فعلی /personal-finance در Backend هنوز تعریف نشده؛ برای مشاهده در مرورگر نیاز به اتصال شاخه development است.
+- تست‌های Node فقط قرارداد فایل‌ها و عدم وجود API/storage را بررسی می‌کنند.
+- اجرای npm scripts و تست بصری باید در checkout محلی انجام شود.

@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,8 @@ class DeleteBranch
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-        private readonly WorkspaceAuthorization $authorization
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -22,29 +24,46 @@ class DeleteBranch
     {
         $tenant = $this->currentTenant->require();
 
-        abort_unless(
-            (int) $branch->tenant_id === (int) $tenant->id,
-            403,
-            'You cannot delete a branch outside the active tenant.'
-        );
+        DB::transaction(function () use ($branch, $tenant, $user): void {
+            // Use the same parent-first lock order as create and update.
+            $workspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($branch->workspace_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $workspace = Workspace::query()
-            ->findOrFail($branch->workspace_id);
+            $this->authorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $user
+            );
 
-        $this->authorization->assertCanManage(
-            $workspace,
-            $tenant,
-            $user
-        );
+            $lockedBranch = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($branch->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($branch->is_main) {
-            throw ValidationException::withMessages([
-                'branch' => 'The main branch cannot be deleted.',
-            ]);
-        }
+            if ($lockedBranch->is_main) {
+                throw ValidationException::withMessages([
+                    'branch' => 'The main branch cannot be deleted.',
+                ]);
+            }
 
-        DB::transaction(function () use ($branch): void {
-            $branch->delete();
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $user,
+                'workspace.branch.deleted',
+                (int) $lockedBranch->getKey(),
+                [
+                    'status' => $lockedBranch->status,
+                    'is_main' => $lockedBranch->is_main,
+                ],
+            );
+
+            $lockedBranch->delete();
         });
     }
 }

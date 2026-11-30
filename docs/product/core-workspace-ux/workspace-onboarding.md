@@ -1,40 +1,22 @@
 # Business Workspace Onboarding
 
 ## جریان کاربر
-1. بررسی امکان ایجاد فضای کسب‌وکار و سهمیه اشتراک.
-2. ورود نام Workspace.
-3. ورود اطلاعات هویتی سازمان.
-4. ورود راه‌های تماس.
-5. ورود نشانی و کد کشور.
-6. ورود اختیاری منطقه زمانی و ارز.
-7. بازبینی خلاصه و ارسال نهایی به `POST /workspaces/business`.
+1. بررسی سهمیه فعلی برای ایجاد فضای کسب‌وکار.
+2. ورود نام Workspace و هویت سازمان.
+3. ورود راه‌های تماس، نشانی و تنظیمات محلی اختیاری.
+4. بازبینی خلاصه و ارسال به POST /workspaces/business.
 
 ## قرارداد فرم
-کلیدهای payload حفظ شده‌اند:
-- `name`
-- `organization.name`, `organization.legal_name`, `organization.business_type`
-- `organization.registration_number`, `organization.tax_id`
-- `organization.email`, `organization.phone`, `organization.website`
-- `organization.country_code`, `organization.province`, `organization.city`
-- `organization.address`, `organization.postal_code`
-- `organization.timezone`, `organization.currency`
+کلیدهای payload موجود بدون تغییر حفظ می‌شوند: name، organization.name، organization.legal_name، organization.business_type، organization.registration_number، organization.tax_id، organization.email، organization.phone، organization.website، organization.country_code، organization.province، organization.city، organization.address، organization.postal_code، organization.timezone و organization.currency.
 
-هیچ فیلد یا endpoint جدیدی ایجاد نشده است. مقادیر country_code، timezone و currency از ابتدا خالی هستند تا مقدار نادرست یا منطقه‌ای به‌صورت ضمنی تحمیل نشود.
-
-## Acceptance Criteria
-- گام‌ها با Stepper قابل جابه‌جایی‌اند و state فرم از بین نمی‌رود.
-- ارسال فقط از مرحله بازبینی انجام می‌شود و تا پایان درخواست غیرفعال است.
-- خطاهای Validation سرور بر اساس کلید فیلد به مرحله مرتبط برمی‌گردند.
-- خطای ظرفیت/پلن مسیر `/plans` دارد.
-- فرم فقط با Inertia و endpoint موجود کار می‌کند.
-
-## Empty State و خطا
-- در صورت نداشتن مجوز ساخت، فرم نمایش داده نمی‌شود و توضیح محدودیت و لینک پلن‌ها جایگزین می‌شود.
-- خطای نام Workspace به مرحله اول، خطاهای هویتی به مرحله دوم، خطاهای تماس به مرحله سوم، خطاهای نشانی به مرحله چهارم و خطاهای تنظیمات محلی به مرحله پنجم منتقل می‌شوند.
-- اگر مقدار اختیاری وارد نشده باشد، در بازبینی «وارد نشده» نمایش داده می‌شود.
-- خطاهای Validation زیر فیلد مربوط و پیام خلاصه خطا قابل مشاهده‌اند.
+## رفتار فرم
+- Stepper state فرم را حفظ می‌کند.
+- رفتن به مراحل بعدی یا پرش مستقیم به مرحله‌های بعد، تا زمان تکمیل نام Workspace و نام سازمان به مرحله دارای فیلد ناقص هدایت می‌شود.
+- خطاهای محلی زیر فیلد و خطاهای سرور از طریق Inertia نمایش داده می‌شوند.
+- خطای سرور کاربر را به مرحله متناظر برمی‌گرداند.
+- ثبت فقط در مرحله بازبینی و با دکمه دارای وضعیت processing امکان‌پذیر است.
 
 ## محدودیت‌ها
-- اعتبارسنجی قطعی همچنان در Backend است.
-- مرحله‌بندی صرفاً ارائه بصری فرم واحد است؛ payload و endpoint تغییر نمی‌کنند.
-- هیچ پیش‌فرض جدیدی برای ارز، کشور، مالیات یا منطقه زمانی ساخته نمی‌شود.
+- هیچ endpoint، فیلد یا پیش‌فرض جدیدی اضافه نشده است.
+- timezone، currency و country از روی موقعیت کاربر حدس زده نمی‌شوند.
+- اعتبارسنجی قطعی، سهمیه و مجوزها همچنان با Backend است.

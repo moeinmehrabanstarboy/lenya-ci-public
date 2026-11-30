@@ -1,0 +1,231 @@
+<?php
+
+namespace Tests\Feature\Workspaces;
+
+use App\Models\AuditEvent;
+use App\Models\Branch;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\DeleteBranch;
+use App\Services\Workspaces\UpdateBranch;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class BranchLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_creating_a_new_main_branch_demotes_the_previous_main_branch(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $first = $this->createBranch($workspace, $owner, 'شعبه اول', 'FIRST', true);
+        $second = $this->createBranch($workspace, $owner, 'شعبه دوم', 'SECOND', true);
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $first->getKey(),
+            'is_main' => false,
+        ]);
+        $this->assertDatabaseHas('branches', [
+            'id' => $second->getKey(),
+            'is_main' => true,
+        ]);
+        $this->assertSame(
+            1,
+            Branch::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_main', true)
+                ->count(),
+        );
+
+        $events = AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.branch.created')
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(2, $events);
+        $this->assertSame(
+            ['status' => 'active', 'is_main' => true],
+            $events->first()->metadata,
+        );
+        $this->assertStringNotContainsString(
+            'نشانی خصوصی',
+            json_encode($events->first()->metadata, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function test_promoting_an_existing_branch_demotes_the_previous_main_branch(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $first = $this->createBranch($workspace, $owner, 'شعبه اول', 'FIRST', true);
+        $second = $this->createBranch($workspace, $owner, 'شعبه دوم', 'SECOND', false);
+
+        $updated = app(UpdateBranch::class)->execute(
+            $second,
+            $owner,
+            ['is_main' => true],
+        );
+
+        $this->assertTrue($updated->is_main);
+        $this->assertDatabaseHas('branches', [
+            'id' => $first->getKey(),
+            'is_main' => false,
+        ]);
+        $this->assertSame(
+            1,
+            Branch::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_main', true)
+                ->count(),
+        );
+
+        $updateEvent = AuditEvent::query()
+            ->where('event_key', 'workspace.branch.updated')
+            ->where('subject_id', $second->getKey())
+            ->firstOrFail();
+
+        $this->assertSame(
+            ['status' => 'active', 'is_main' => false],
+            $updateEvent->metadata['before'],
+        );
+        $this->assertSame(
+            ['status' => 'active', 'is_main' => true],
+            $updateEvent->metadata['after'],
+        );
+        $this->assertContains('is_main', $updateEvent->metadata['changed_fields']);
+    }
+
+    public function test_only_the_workspace_owner_can_create_a_branch(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+        $member = User::factory()->create();
+
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+
+        $this->createBranch($workspace, $member, 'شعبه غیرمجاز', 'DENIED', true);
+    }
+
+    public function test_main_branch_cannot_be_deleted(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $mainBranch = $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN', true);
+
+        $this->expectException(ValidationException::class);
+
+        app(DeleteBranch::class)->execute($mainBranch, $owner);
+    }
+
+    public function test_deleting_a_non_main_branch_is_recorded_in_the_workspace_audit_log(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN', true);
+        $branch = $this->createBranch($workspace, $owner, 'شعبه فرعی', 'SUB', false);
+
+        app(DeleteBranch::class)->execute($branch, $owner);
+
+        $this->assertDatabaseMissing('branches', [
+            'id' => $branch->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.branch.deleted',
+            'subject_type' => 'branch',
+            'subject_id' => $branch->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
+    }
+
+    public function test_branch_cannot_be_updated_after_switching_to_another_tenant(): void
+    {
+        [$ownerA, $workspaceA] = $this->createBusinessWorkspace();
+        $branch = $this->createBranch($workspaceA, $ownerA, 'شعبه امن', 'SAFE', true);
+
+        $ownerB = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($ownerB);
+
+        try {
+            app(UpdateBranch::class)->execute(
+                $branch,
+                $ownerA,
+                ['name' => 'تغییر غیرمجاز'],
+            );
+
+            $this->fail('A branch from another tenant must not be updated.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertDatabaseHas('branches', [
+                'id' => $branch->getKey(),
+                'name' => 'شعبه امن',
+            ]);
+        }
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Workspace}
+     */
+    private function createBusinessWorkspace(): array
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspaceWithTenant();
+
+        return [$owner, $workspace];
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Workspace, 2: \App\Models\Tenant}
+     */
+    private function createBusinessWorkspaceWithTenant(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری شعب'],
+            [
+                'name' => 'سازمان شعب',
+                'business_type' => 'retail',
+            ],
+        );
+
+        return [$owner, $workspace, $tenant];
+    }
+
+    private function createBranch(
+        \App\Models\Workspace $workspace,
+        User $user,
+        string $name,
+        string $code,
+        bool $isMain,
+    ): Branch {
+        return app(CreateBranch::class)->execute(
+            $workspace,
+            $user,
+            [
+                'name' => $name,
+                'code' => $code,
+                'is_main' => $isMain,
+                'address' => 'نشانی خصوصی',
+                'phone' => '+49123456789',
+            ],
+        );
+    }
+}
