@@ -140,7 +140,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                     <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} />
                     <Button disabled={!canManage}>ایجاد پیش‌نویس</Button>
                 </form>)}
-                {panel('اسناد', 'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.', <DataTable data={orders} empty="سفارشی وجود ندارد." columns={[
+                {panel('اسناد', 'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.', <><DataTable data={orders} empty="سفارشی وجود ندارد." columns={[
                     { key: 'number', label: 'شماره سند' }, { key: 'party_name', label: 'طرف تجاری' }, { key: 'status', label: 'وضعیت' }, { key: 'total_amount', label: 'جمع سند' }, { key: 'currency', label: 'واحد پول' },
                     { key: 'actions', label: 'عملیات', render: (row) => <div className="flex flex-wrap gap-2">
                         {purchase && ['draft', 'ordered', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.quantity) - Number(line.received_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/purchasing/${row.id}/receipts`, { idempotency_key: key(), items: lines }); else setFeedback('قلمی برای دریافت وجود ندارد.'); }}>دریافت همه اقلام</Button> : null}
@@ -148,7 +148,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                         {purchase && ['received', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.received_quantity ?? 0) - Number(line.returned_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/purchasing/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
                         {!purchase && row.status === 'posted' ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.quantity) - Number(line.returned_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/sales/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
                     </div> },
-                ]} /><Pager value={records.orders} />)}
+                ]} /><Pager value={records.orders} /></>)}
             </>;
         }
         return <>
