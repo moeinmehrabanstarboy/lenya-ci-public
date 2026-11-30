@@ -56,6 +56,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::patch('/workspaces/{workspace}/financial-accounts/{account}', [WorkspaceFinancialAccountController::class, 'update'])->name('workspaces.financial-accounts.update');
     Route::patch('/workspaces/{workspace}/financial-accounts/{account}/status', [WorkspaceFinancialAccountController::class, 'updateStatus'])->name('workspaces.financial-accounts.status');
 
+    Route::get('/workspaces/{workspace}/financial-reports/export', [WorkspaceFinancialReportController::class, 'export'])->name('workspaces.financial-reports.export');
     Route::get('/workspaces/{workspace}/financial-reports', WorkspaceFinancialReportController::class)->name('workspaces.financial-reports.index');
     Route::get('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'index'])->name('workspaces.budgets.index');
     Route::post('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'store'])->name('workspaces.budgets.store');

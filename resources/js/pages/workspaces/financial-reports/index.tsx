@@ -53,6 +53,11 @@ export default function WorkspaceFinancialReport({
     summary,
     categories,
 }: Props) {
+    const exportQuery = new URLSearchParams({
+        from: filters.from,
+        to: filters.to,
+        branch_id: filters.branchId ? String(filters.branchId) : '',
+    }).toString();
     const form = useForm<Filters>({
         from: filters.from,
         to: filters.to,
@@ -151,6 +156,12 @@ export default function WorkspaceFinancialReport({
                             >
                                 پاک‌کردن
                             </Button>
+                            <a
+                                href={'/workspaces/' + workspace.id + '/financial-reports/export?' + exportQuery}
+                                className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
+                            >
+                                دریافت CSV گزارش فعلی
+                            </a>
                         </div>
                     </form>
                 </section>

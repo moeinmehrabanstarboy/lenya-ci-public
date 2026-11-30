@@ -80,6 +80,38 @@ class FinancialReportTest extends TestCase
         $this->assertEquals(40, (float) $categories['expense']['total']);
     }
 
+    public function test_report_csv_export_is_utf8_and_neutralizes_formula_like_category_names(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            '=HYPERLINK("https://example.invalid","open")',
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '42.2500',
+            ],
+        );
+
+        $response = $this->actingAs($owner)
+            ->get(route('workspaces.financial-reports.export', $workspace));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $csv = $response->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringContainsString('42.2500', $csv);
+    }
+
     public function test_report_date_filters_exclude_entries_outside_the_selected_period(): void
     {
         [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
