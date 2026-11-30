@@ -92,7 +92,20 @@ Observed results in the completed job logs:
 - npm audit: **0 vulnerabilities**.
 - Build, Composer CI check and the dedicated MySQL workflow completed successfully.
 
-These results apply to the referenced Core Platform revision. They do not validate the changes on `ai-security-qa`; that branch still requires its own CI run.
+These results apply to the referenced Core Platform revision, not the audit branch.
+
+### Audit branch CI — commit `88c6e9d8025035132346696b7c8b3e027f9a3646`
+
+- Tests workflow run `46489291154`: **success**.
+- Security audit workflow run `46489290982`: **success**.
+- Laravel suite: **149 passed, 828 assertions**.
+- Frontend contract tests: **49 passed, 0 failed, 0 skipped**.
+- Vite production build and `composer ci:check`: successful.
+- Composer audit: no security vulnerability advisories; 3 abandoned packages reported.
+- npm audit: **0 vulnerabilities**.
+- The new `SubscriptionExpirationScheduleTest` passed.
+
+The audit branch is CI-validated at this revision. CI does not replace WAMP/production-runtime verification, production MySQL migration rehearsal, backup restore, monitoring checks or an independent security assessment.
 
 ## 4. Findings
 
