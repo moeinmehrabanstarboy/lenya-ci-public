@@ -71,12 +71,8 @@ class TenantSwitchTest extends TestCase
             ->post(route('tenant.switch'), [
                 'tenant_id' => $otherTenant->getKey(),
             ])
-            ->assertForbidden();
-
-        $this->assertSame(
-            $activeTenant->getKey(),
-            session('current_tenant_id'),
-        );
+            ->assertForbidden()
+            ->assertSessionHas('current_tenant_id', $activeTenant->getKey());
 
         $this->assertDatabaseMissing('audit_events', [
             'tenant_id' => $otherTenant->getKey(),
