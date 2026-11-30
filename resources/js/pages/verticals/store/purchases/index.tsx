@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { ArrowDownToLine, PackageCheck, Plus, RotateCcw, Search, Truck } from 'lucide-react';
+import { ArrowDownToLine, PackageCheck, Plus, RotateCcw, Search } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
