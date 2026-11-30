@@ -65,7 +65,7 @@ export default function HospitalityOverview() {
                         <CardHeader className="space-y-3">
                             <div><CardTitle>وضعیت اتاق‌ها</CardTitle><CardDescription>وضعیت عملیاتی نمونه؛ مستقل از وضعیت رزرو</CardDescription></div>
                             <div className="flex flex-wrap gap-2">
-                                <select aria-label="فیلتر طبقه" value={floorFilter} onChange={(event) => setFloorFilter(event.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm"><option>همه طبقات</option><option>طبقه اول</option><option>طبقه دوم</option><option>طبقه سوم</option></select>
+                                <select aria-label="فیلتر طبقه" value={floorFilter} onChange={(event) => setFloorFilter(event.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option>همه طبقات</option><option>طبقه اول</option><option>طبقه دوم</option><option>طبقه سوم</option></select>
                                 {(['همه', 'آماده', 'اشغال', 'در حال نظافت', 'خارج از سرویس'] as const).map((item) => <Button key={item} type="button" size="sm" variant={roomFilter === item ? 'default' : 'outline'} aria-pressed={roomFilter === item} onClick={() => setRoomFilter(item)}>{item}</Button>)}
                             </div>
                         </CardHeader>
