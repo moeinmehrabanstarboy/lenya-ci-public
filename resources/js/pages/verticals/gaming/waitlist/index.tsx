@@ -28,7 +28,12 @@ const initialEntries: QueueEntry[] = [
 ];
 
 const filters: Array<'همه' | QueueState> = ['همه', 'در صف', 'آماده تخصیص', 'تخصیص‌یافته', 'لغوشده'];
-const stationOptions = ['ایستگاه ۲', 'ایستگاه ۴', 'کنسول ۱'];
+const stationOptions = [
+    { label: 'ایستگاه ۲', device: 'PC' },
+    { label: 'ایستگاه ۴', device: 'PC' },
+    { label: 'کنسول ۱', device: 'کنسول' },
+    { label: 'کنسول گروهی ۱', device: 'کنسول گروهی' },
+] satisfies Array<{ label: string; device: QueueEntry['device'] }>;
 
 export default function GamingWaitlist() {
     const [entries, setEntries] = useState(initialEntries);
@@ -41,7 +46,7 @@ export default function GamingWaitlist() {
     const [note, setNote] = useState('');
     const [nextId, setNextId] = useState(22);
     const [selectedId, setSelectedId] = useState<string | null>('WL-021');
-    const [station, setStation] = useState(stationOptions[0]);
+    const [station, setStation] = useState(stationOptions[0].label);
     const [pendingAction, setPendingAction] = useState<PendingAction>(null);
     const [cancelReason, setCancelReason] = useState('');
     const [notice, setNotice] = useState('صف، زمان انتظار و ایستگاه‌ها ساختگی‌اند؛ هیچ دستگاهی رزرو یا کنترل نمی‌شود.');
@@ -55,7 +60,7 @@ export default function GamingWaitlist() {
 
     const selected = entries.find(item => item.id === selectedId) ?? null;
     const usedStations = entries.filter(item => item.state === 'تخصیص‌یافته').map(item => item.station);
-    const availableStations = stationOptions.filter(item => !usedStations.includes(item));
+    const availableStations = stationOptions.filter(item => item.device === selected?.device && !usedStations.includes(item.label));
     const counts = filters.slice(1).map(value => ({ label: value, count: entries.filter(item => item.state === value).length }));
 
     const createEntry = (event: FormEvent<HTMLFormElement>) => {
@@ -102,7 +107,7 @@ export default function GamingWaitlist() {
                 ? { ...item, state: 'آماده تخصیص', history: [...item.history, 'نوبت نمونه برای تخصیص آماده شد'] }
                 : item));
             setNotice('نوبت نمونه ' + entry.id + ' به وضعیت آماده تخصیص رفت.');
-        } else if (pendingAction.kind === 'assign' && entry.state === 'آماده تخصیص' && availableStations.includes(station)) {
+        } else if (pendingAction.kind === 'assign' && entry.state === 'آماده تخصیص' && availableStations.some(item => item.label === station)) {
             setEntries(current => current.map(item => item.id === entry.id
                 ? { ...item, state: 'تخصیص‌یافته', station, history: [...item.history, 'ایستگاه نمونه ' + station + ' به نوبت متصل شد'] }
                 : item));
@@ -130,7 +135,7 @@ export default function GamingWaitlist() {
         setNote('');
         setNextId(22);
         setSelectedId('WL-021');
-        setStation(stationOptions[0]);
+        setStation(stationOptions[0].label);
         setPendingAction(null);
         setCancelReason('');
         setNotice('صف انتظار به داده نمونه اولیه بازگشت.');
@@ -200,7 +205,7 @@ export default function GamingWaitlist() {
                         {selected.state === 'در صف' ? <Button size="sm" onClick={() => setPendingAction({ id: selected.id, kind: 'promote' })}>آماده تخصیص کردن نوبت</Button> : null}
                         {selected.state === 'آماده تخصیص' ? <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                             <label className="grid gap-1.5 text-sm font-medium">ایستگاه آزاد نمونه
-                                <select value={station} onChange={event => setStation(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{availableStations.map(value => <option key={value}>{value}</option>)}</select>
+                                <select value={station} onChange={event => setStation(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{availableStations.map(item => <option key={item.label} value={item.label}>{item.label}</option>)}</select>
                             </label>
                             <div className="flex items-end"><Button size="sm" disabled={availableStations.length === 0} onClick={() => setPendingAction({ id: selected.id, kind: 'assign' })}><UserCheck className="size-4" /> بازبینی تخصیص</Button></div>
                             {availableStations.length === 0 ? <p className="text-xs text-muted-foreground">در گزینه‌های فعلی ایستگاه آزاد نمونه‌ای وجود ندارد.</p> : null}
