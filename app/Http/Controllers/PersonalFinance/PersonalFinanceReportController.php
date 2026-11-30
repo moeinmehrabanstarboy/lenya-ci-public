@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\PersonalFinance;
+namespace App\Http\Controllers\PersonalFinance;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Services\\Financial\\BuildFinancialReport;
-use App\\Support\\Financial\\FinancialAccountAuthorization;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\ValidationException;
-use Symfony\\Component\\HttpFoundation\\StreamedResponse;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Http\Controllers\Controller;
+use App\Services\Financial\BuildFinancialReport;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PersonalFinanceReportController extends Controller
 {
@@ -20,7 +20,7 @@ class PersonalFinanceReportController extends Controller
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
     ): Response {
-        [$tenant, $workspace, $filters] = $this->context($request, $currentTenant, $authorization);
+        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization);
         $report = $buildReport->execute($workspace, $request->user(), $filters);
 
         return Inertia::render('verticals/personal-finance/reports/index', [
@@ -44,10 +44,10 @@ class PersonalFinanceReportController extends Controller
             $stream = fopen('php://output', 'wb');
 
             if ($stream === false) {
-                throw new \\RuntimeException('Unable to open CSV output stream.');
+                throw new \RuntimeException('Unable to open CSV output stream.');
             }
 
-            fwrite($stream, "\\xEF\\xBB\\xBF");
+            fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, ['بخش', 'عنوان', 'نوع', 'واحد پول', 'مبلغ'], ',', '"', '');
 
             foreach ($report['summary'] as $row) {
@@ -83,13 +83,13 @@ class PersonalFinanceReportController extends Controller
         $workspace = $tenant->personalWorkspace()->firstOrFail();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
 
-        $filters = $request->validate([
+        $validated = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $filters = [
-            'from' => $filters['from'] ?? now()->startOfMonth()->toDateString(),
-            'to' => $filters['to'] ?? now()->toDateString(),
+            'from' => $validated['from'] ?? now()->startOfMonth()->toDateString(),
+            'to' => $validated['to'] ?? now()->toDateString(),
         ];
 
         if ($filters['from'] > $filters['to']) {
@@ -103,7 +103,7 @@ class PersonalFinanceReportController extends Controller
 
     private function safeCsvText(string $value): string
     {
-        return preg_match('/^[\\s\\p{Z}]*[=+\\-@]/u', $value) === 1
+        return preg_match('/^[\s\p{Z}]*[=+\-@]/u', $value) === 1
             ? "'".$value
             : $value;
     }
