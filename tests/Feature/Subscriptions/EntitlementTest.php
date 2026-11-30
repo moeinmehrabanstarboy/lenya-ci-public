@@ -159,6 +159,26 @@ class EntitlementTest extends TestCase
         $this->assertSame(0, $auditEvent->metadata['over_quota_business_workspaces']);
     }
 
+    public function test_system_plan_change_is_audited_without_an_actor(): void
+    {
+        [, $tenant] = $this->provisionTenantWithPlan('personal');
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->getKey(),
+        );
+
+        $event = AuditEvent::query()
+            ->where('event_key', 'subscription.plan_changed')
+            ->where('subject_id', $tenant->subscription()->value('id'))
+            ->firstOrFail();
+
+        $this->assertNull($event->actor_user_id);
+        $this->assertSame('personal', $event->metadata['from_plan']);
+        $this->assertSame('business', $event->metadata['to_plan']);
+    }
+
     public function test_downgrade_preserves_existing_workspaces_and_blocks_new_ones(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('growth');
