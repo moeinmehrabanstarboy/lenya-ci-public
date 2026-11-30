@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ArrowRight, Check, ChevronLeft, Save } from 'lucide-react';
 
@@ -80,24 +80,25 @@ export default function CreateBusinessWorkspace() {
     });
     const [activeStep, setActiveStep] = useState(0);
 
-    useEffect(() => {
-        const keys = Object.keys(errors);
-        if (keys.length === 0) return;
-        const first = keys[0];
-        if (first === 'name') setActiveStep(0);
-        else if (first.includes('legal_name') || first.includes('business_type') || first.includes('registration_number') || first.includes('tax_id')) setActiveStep(1);
-        else if (first.includes('email') || first.includes('phone') || first.includes('website')) setActiveStep(2);
-        else if (first.includes('province') || first.includes('city') || first.includes('address') || first.includes('postal_code') || first.includes('country_code')) setActiveStep(3);
-        else if (first.includes('timezone') || first.includes('currency')) setActiveStep(4);
-    }, [errors]);
-
     function updateOrganization(field: keyof BusinessForm['organization'], value: string) {
         setData('organization', { ...data.organization, [field]: value });
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!processing && canCreate) post('/workspaces/business', { preserveScroll: true });
+        if (!processing && canCreate) {
+            post('/workspaces/business', {
+                preserveScroll: true,
+                onError: (serverErrors) => {
+                    const first = Object.keys(serverErrors)[0] ?? '';
+                    if (first === 'name') setActiveStep(0);
+                    else if (['legal_name', 'business_type', 'registration_number', 'tax_id'].some((key) => first.includes(key))) setActiveStep(1);
+                    else if (['email', 'phone', 'website'].some((key) => first.includes(key))) setActiveStep(2);
+                    else if (['province', 'city', 'address', 'postal_code', 'country_code'].some((key) => first.includes(key))) setActiveStep(3);
+                    else if (['timezone', 'currency'].some((key) => first.includes(key))) setActiveStep(4);
+                },
+            });
+        }
     }
 
     function FieldRow({ children }: { children: ReactNode }) {
