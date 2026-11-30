@@ -79,7 +79,7 @@ export default function StorePurchases() {
             return;
         }
 
-        const id = \`PO-\${nextId}\`;
+        const id = `PO-${nextId}`;
         const order: PurchaseOrder = {
             id,
             supplier,
@@ -94,7 +94,7 @@ export default function StorePurchases() {
         setOrderedQuantity('5');
         setState('همه');
         setQuery('');
-        setNotice(\`سفارش نمونه \${id} فقط به فهرست محلی اضافه شد.\`);
+        setNotice(`سفارش نمونه ${id} فقط به فهرست محلی اضافه شد.`);
     };
 
     const receiveItems = () => {
@@ -110,9 +110,9 @@ export default function StorePurchases() {
         setOrders(current => current.map(order => {
             if (order.id !== selected.id) return order;
             const lines = order.lines.map((item, index) => index === lineIndex ? { ...item, received: item.received + quantity } : item);
-            return { ...order, lines, state: getState(lines), events: [...order.events, \`دریافت نمونه \${quantity} واحد از «\${line.product}» ثبت شد\`] };
+            return { ...order, lines, state: getState(lines), events: [...order.events, `دریافت نمونه ${quantity} واحد از «${line.product}» ثبت شد`] };
         }));
-        setNotice(\`دریافت نمونه برای \${selected.id} فقط در پیش‌نمایش ثبت شد؛ موجودی تغییر نکرد.\`);
+        setNotice(`دریافت نمونه برای ${selected.id} فقط در پیش‌نمایش ثبت شد؛ موجودی تغییر نکرد.`);
         setReceiveQuantity('1');
     };
 
@@ -132,9 +132,9 @@ export default function StorePurchases() {
         setOrders(current => current.map(order => {
             if (order.id !== selected.id) return order;
             const lines = order.lines.map((item, index) => index === lineIndex ? { ...item, returned: item.returned + quantity } : item);
-            return { ...order, lines, events: [...order.events, \`مرجوعی نمونه \${quantity} واحد از «\${line.product}»؛ دلیل: \${returnReason.trim()}\`] };
+            return { ...order, lines, events: [...order.events, `مرجوعی نمونه ${quantity} واحد از «${line.product}»؛ دلیل: ${returnReason.trim()}`] };
         }));
-        setNotice(\`مرجوعی نمونه برای \${selected.id} فقط در تاریخچه محلی ثبت شد؛ هیچ موجودی یا پرداختی تغییر نکرد.\`);
+        setNotice(`مرجوعی نمونه برای ${selected.id} فقط در تاریخچه محلی ثبت شد؛ هیچ موجودی یا پرداختی تغییر نکرد.`);
         setReturnQuantity('1');
         setReturnReason('');
     };
@@ -210,7 +210,7 @@ export default function StorePurchases() {
                                     const received = order.lines.reduce((sum, line) => sum + line.received, 0);
                                     const returned = order.lines.reduce((sum, line) => sum + line.returned, 0);
                                     return (
-                                        <button key={order.id} type="button" onClick={() => setSelectedId(order.id)} aria-pressed={selectedId === order.id} className={\`rounded-xl border p-4 text-right transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring \${selectedId === order.id ? 'border-primary bg-muted/30' : ''}\`}>
+                                        <button key={order.id} type="button" onClick={() => setSelectedId(order.id)} aria-pressed={selectedId === order.id} className={`rounded-xl border p-4 text-right transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selectedId === order.id ? 'border-primary bg-muted/30' : ''}`}>
                                             <div className="flex flex-wrap items-start justify-between gap-2"><div><p dir="ltr" className="text-left text-sm font-semibold">{order.id}</p><p className="mt-1 font-medium">{order.supplier}</p></div><Badge variant="outline">{order.state}</Badge></div>
                                             <p className="mt-3 text-sm text-muted-foreground">{order.lines.map(line => line.product).join('، ')}</p>
                                             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>سفارش: {ordered}</span><span>دریافت: {received}</span><span>مرجوعی: {returned}</span><span>{order.date}</span></div>
