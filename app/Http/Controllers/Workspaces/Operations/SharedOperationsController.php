@@ -28,7 +28,8 @@ class SharedOperationsController extends Controller
             'products' => ['component' => 'verticals/store/products/index', 'section' => 'catalog'],
             'inventory' => ['component' => 'verticals/store/inventory/index', 'section' => 'inventory'],
             'purchases' => ['component' => 'verticals/store/purchases/index', 'section' => 'purchasing'],
-            'sales' => ['component' => 'verticals/store/sales/index', 'section' => 'sales'],
+            'sales' => ['component' => 'verticals/store/sales/index', 'section' => 'pos'],
+            'orders' => ['component' => 'verticals/store/orders/index', 'section' => 'sales'],
             'customers' => ['component' => 'verticals/store/customers/index', 'section' => 'parties'],
             'suppliers' => ['component' => 'verticals/store/suppliers/index', 'section' => 'parties'],
         ];
