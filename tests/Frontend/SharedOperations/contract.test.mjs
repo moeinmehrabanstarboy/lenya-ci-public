@@ -1,4 +1,5 @@
 import test from 'node:test';
+import '../BusinessVerticals/vertical-contract.test.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
