@@ -161,7 +161,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
     return (
         <FinanceShell
             title="تراکنش‌ها"
-            subtitle={\`دفتر ثبت درآمد، هزینه و انتقال‌های فضای شخصی «\${workspace.name}».\`}
+            subtitle={'دفتر ثبت درآمد، هزینه و انتقال‌های فضای شخصی «' + workspace.name + '».'}
             active="/personal-finance/transactions"
             live
             actions={<Button onClick={openCreate}><Plus className="size-4" /> ثبت تراکنش</Button>}
