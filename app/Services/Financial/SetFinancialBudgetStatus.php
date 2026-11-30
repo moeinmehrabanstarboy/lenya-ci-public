@@ -41,7 +41,7 @@ class SetFinancialBudgetStatus
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lockedBudget = FinancialBudget::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
