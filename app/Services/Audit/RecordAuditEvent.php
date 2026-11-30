@@ -13,6 +13,7 @@ use JsonException;
 class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
+        'tenant.switched' => 'tenant',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.removed' => 'user',
@@ -36,6 +37,7 @@ class RecordAuditEvent
     ];
 
     private const METADATA_KEYS = [
+        'tenant.switched' => [],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.removed' => ['role', 'status'],
@@ -94,6 +96,9 @@ class RecordAuditEvent
         }
 
         $subjectExists = match ($subjectType) {
+            'tenant' => DB::table('tenants')
+                ->where('id', $subjectId)
+                ->exists(),
             'user' => DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $subjectId)
@@ -198,6 +203,10 @@ class RecordAuditEvent
      */
     private function normalizeMetadata(string $eventKey, array $metadata): array
     {
+        if ($eventKey === 'tenant.switched') {
+            return [];
+        }
+
         if (in_array($eventKey, [
             'workspace.member.added',
             'workspace.member.removed',
