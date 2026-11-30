@@ -19,7 +19,8 @@ const sections = [
     { href: 'products', title: 'کالا و خدمات', description: 'کاتالوگ، شناسه کالا و وضعیت فعال بودن', icon: Package },
     { href: 'inventory', title: 'انبار و موجودی', description: 'مانده انبار، گردش و انتقال کالا', icon: Warehouse },
     { href: 'purchases', title: 'خرید و دریافت', description: 'سفارش خرید، دریافت جزئی و برگشت', icon: Truck },
-    { href: 'sales', title: 'فروش و برگشت فروش', description: 'ثبت فروش، نهایی‌سازی و مرجوعی', icon: ShoppingCart },
+    { href: 'sales', title: 'فروش سریع و تسویه', description: 'ثبت فروش POS و ایجاد سند درآمد در دفترکل', icon: ShoppingCart },
+    { href: 'orders', title: 'سفارش‌های فروش', description: 'پیش‌نویس، نهایی‌سازی و برگشت فروش', icon: ShoppingCart },
     { href: 'customers', title: 'مشتریان', description: 'فهرست طرف‌های تجاری و مشتریان', icon: Users },
     { href: 'suppliers', title: 'تأمین‌کنندگان', description: 'مدیریت تأمین‌کنندگان در فضای کاری', icon: Boxes },
 ] as const;
