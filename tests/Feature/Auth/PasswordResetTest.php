@@ -65,19 +65,31 @@ class PasswordResetTest extends TestCase
         $user = User::factory()->create();
         $rememberToken = $user->getRememberToken();
         $sessionId = 'stale-session-for-password-reset';
+        $otherUser = User::factory()->create();
+        $otherSessionId = 'unrelated-user-session';
 
         DB::table(config('session.table', 'sessions'))->insert([
-            'id' => $sessionId,
-            'user_id' => $user->getKey(),
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'password-reset-test',
-            'payload' => base64_encode('stale-session'),
-            'last_activity' => now()->timestamp,
+            [
+                'id' => $sessionId,
+                'user_id' => $user->getKey(),
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'password-reset-test',
+                'payload' => base64_encode('stale-session'),
+                'last_activity' => now()->timestamp,
+            ],
+            [
+                'id' => $otherSessionId,
+                'user_id' => $otherUser->getKey(),
+                'ip_address' => '127.0.0.2',
+                'user_agent' => 'unrelated-user',
+                'payload' => base64_encode('unrelated-session'),
+                'last_activity' => now()->timestamp,
+            ],
         ]);
 
         $this->post(route('password.email'), ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user, $rememberToken, $sessionId) {
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user, $rememberToken, $sessionId, $otherUser, $otherSessionId) {
             $response = $this->post(route('password.update'), [
                 'token' => $notification->token,
                 'email' => $user->email,
@@ -93,6 +105,10 @@ class PasswordResetTest extends TestCase
             $this->assertDatabaseMissing(config('session.table', 'sessions'), [
                 'id' => $sessionId,
                 'user_id' => $user->getKey(),
+            ]);
+            $this->assertDatabaseHas(config('session.table', 'sessions'), [
+                'id' => $otherSessionId,
+                'user_id' => $otherUser->getKey(),
             ]);
 
             return true;
