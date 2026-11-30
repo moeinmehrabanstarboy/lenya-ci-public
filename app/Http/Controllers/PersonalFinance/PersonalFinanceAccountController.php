@@ -5,7 +5,6 @@ namespace App\Http\Controllers\PersonalFinance;
 use App\Http\Controllers\Controller;
 use App\Models\FinancialAccount;
 use App\Models\LedgerLine;
-use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\SetFinancialAccountStatus;
 use App\Services\Financial\UpdateFinancialAccount;
