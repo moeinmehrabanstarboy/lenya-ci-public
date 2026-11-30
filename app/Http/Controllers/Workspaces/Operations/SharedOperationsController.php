@@ -65,6 +65,13 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'دسته‌بندی ثبت شد.');
     }
 
+    public function productStatus(Request $request, int $workspace, int $product): RedirectResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
+        $this->operations->setProductStatus($workspace, $product, $request->user(), $data['status']);
+        return back()->with('success', 'وضعیت کالا یا خدمت تغییر کرد.');
+    }
+
     public function storeWarehouse(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
