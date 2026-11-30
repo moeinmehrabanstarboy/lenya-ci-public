@@ -69,10 +69,6 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
         () => activeBudgets.filter((budget) => toUnits(budget.actualAmount) > toUnits(budget.targetAmount)),
         [activeBudgets],
     );
-    const usedCurrencies = useMemo(
-        () => [...new Set(budgets.map((budget) => budget.currency))],
-        [budgets],
-    );
     const form = useForm({
         name: '',
         category_id: '',
