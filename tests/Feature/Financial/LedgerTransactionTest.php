@@ -237,7 +237,13 @@ class LedgerTransactionTest extends TestCase
         $this->assertSame($first->getKey(), $second->getKey());
         $this->assertDatabaseCount('ledger_entries', 1);
         $this->assertDatabaseCount('ledger_lines', 2);
-        $this->assertDatabaseCount('audit_events', 2);
+        $this->assertSame(
+            1,
+            AuditEvent::query()
+                ->where('event_key', 'financial.transaction.recorded')
+                ->where('subject_id', $first->getKey())
+                ->count(),
+        );
         $this->assertSame('ledger-request-2026-0001', $first->idempotency_key);
         $this->assertNotNull($first->idempotency_hash);
     }
