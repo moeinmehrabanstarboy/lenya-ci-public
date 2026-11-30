@@ -255,6 +255,7 @@ void test('gaming waitlist supports intake, queue promotion, station assignment 
     assert.match(source, /const createEntry/);
     assert.match(source, /const confirmAction/);
     assert.match(source, /availableStations/);
+    assert.match(source, /item\.device === selected\?\.device/);
     assert.match(source, /pendingAction/);
     assert.match(source, /ورود به صف/);
     assert.match(source, /آماده تخصیص کردن نوبت/);
