@@ -31,7 +31,6 @@
 ## دستورات QA
 
 ```bash
-node --test tests/Frontend/WorkstreamThree/ux-contract.test.mjs
 node --test tests/Frontend/PersonalFinance/contract.test.mjs
 npm run types:check
 npm run check
@@ -41,7 +40,7 @@ npm run build
 ## وضعیت اجرای تست
 
 - تست‌های Feature مربوط به حساب، تراکنش، بودجه، هدف، تقویم و گزارش در مخزن موجودند؛ این شاخه آن‌ها را تغییر نداده است.
-- GitHub Actions روی مبنای `development` در commit پیش از این workstream موفق بود.
+- GitHub Actions روی مبنای `development` در commit پیش از این workstream موفق بود؛ Workflow تست برای Push به شاخه اختصاصی trigger نمی‌شود و با Pull Request اجرا خواهد شد.
 - برای شاخه اختصاصی این workstream پس از Commitهای جدید، اجرای CI در GitHub ثبت نشده است؛ بنابراین تست Node، TypeScript، lint و build روی HEAD فعلی را موفق اعلام نمی‌کنیم.
 - بازبینی واقعی در مرورگر، RTL در اندازه‌های مختلف، صفحه‌کلید و آزمون کاربردپذیری هنوز باید دستی انجام شود.
 
