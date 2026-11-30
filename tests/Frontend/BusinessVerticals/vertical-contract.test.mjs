@@ -229,3 +229,18 @@ void test('hospitality housekeeping supports task creation, assignment and confi
     assert.match(source, /اتاق خودکار آماده فروش/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('hospitality housekeeping supports task creation, assignment and confirmed inspection lifecycle', () => {
+    const source = read('resources/js/pages/verticals/hospitality/housekeeping/index.tsx');
+    assert.match(source, /const createTask/);
+    assert.match(source, /const confirmAction/);
+    assert.match(source, /const confirmAssignment/);
+    assert.match(source, /pendingAction/);
+    assert.match(source, /pendingAssignment/);
+    assert.match(source, /منتظر بازرسی/);
+    assert.match(source, /تأیید نهایی وظیفه/);
+    assert.match(source, /بازبینی تخصیص/);
+    assert.match(source, /تکمیل کار فقط در سناریوی محلی/);
+    assert.match(source, /اتاق خودکار آماده فروش/);
+    assert.match(source, /aria-live="polite"/);
+});
