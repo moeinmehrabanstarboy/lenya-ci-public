@@ -22,7 +22,7 @@ class CreateCostCenter
     public function execute(Workspace $workspace, User $actor, string $code, string $name, ?int $branchId = null): CostCenter
     {
         $tenant = $this->currentTenant->require();
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $this->authorization->assertCanManage($workspace, $tenant, $actor, true);
 
         $code = Str::upper(trim($code));
         $name = trim($name);
