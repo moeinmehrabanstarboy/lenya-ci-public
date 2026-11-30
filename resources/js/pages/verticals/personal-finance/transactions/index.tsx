@@ -113,7 +113,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
 
     const applyFilters = (event: FormEvent) => {
         event.preventDefault();
-        router.get(route('personal-finance.transactions.index'), {
+        router.get('/personal-finance/transactions', {
             search: query,
             type: kind,
             from,
@@ -134,7 +134,8 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
             destination_account_id: data.destination_account_id || null,
             category_id: data.category_id || null,
             description: data.description.trim() || null,
-        })).post(route('personal-finance.transactions.store'), {
+        }));
+        form.post('/personal-finance/transactions', {
             onSuccess: () => {
                 idempotencyKey.current = '';
                 form.reset();
@@ -145,7 +146,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
 
     const submitCategory = (event: FormEvent) => {
         event.preventDefault();
-        categoryForm.post(route('personal-finance.categories.store'), {
+        categoryForm.post('/personal-finance/categories', {
             onSuccess: () => {
                 categoryForm.reset();
                 setShowCategoryForm(false);
@@ -155,7 +156,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
 
     const submitReverse = (event: FormEvent, entryId: number) => {
         event.preventDefault();
-        reverseForm.post(route('personal-finance.transactions.reverse', entryId), {
+        reverseForm.post('/personal-finance/transactions/' + entryId + '/reverse', {
             onSuccess: () => {
                 reverseForm.reset();
                 setReversingId(null);
