@@ -24,6 +24,16 @@ class FortifyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        //
+    }
+
+    public function boot(): void
+    {
+        $this->configureActions();
+        $this->configureViews();
+        $this->configureRateLimiting();
+
+        // Bind after package providers register their default response classes.
         $this->app->bind(
             SuccessfulPasswordResetLinkRequestResponse::class,
             GenericPasswordResetLinkResponse::class,
@@ -32,14 +42,10 @@ class FortifyServiceProvider extends ServiceProvider
             FailedPasswordResetLinkRequestResponse::class,
             GenericPasswordResetLinkResponse::class,
         );
-    }
 
-    public function boot(): void
-    {
-        $this->configureActions();
-        $this->configureViews();
-        $this->configureRateLimiting();
-        $this->configureSensitiveRouteRateLimits();
+        // Fortify registers its routes during a package provider's boot phase.
+        // Wait until every provider has booted before mutating named routes.
+        $this->app->booted(fn () => $this->configureSensitiveRouteRateLimits());
     }
 
     private function configureActions(): void
