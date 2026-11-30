@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useRef, useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Plus, Search, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, Plus, Search, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
