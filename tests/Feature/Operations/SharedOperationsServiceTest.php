@@ -320,4 +320,23 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
+
+    public function test_product_rejects_category_from_another_workspace(): void
+    {
+        [$owner, $tenant, $workspaceA] = $this->business('کاتالوگ الف');
+        $workspaceB = app(CreateBusinessWorkspace::class)->execute($owner, ['name' => 'کاتالوگ ب'], [
+            'name' => 'سازمان کاتالوگ ب', 'business_type' => 'retail',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(SharedOperationsService::class)->storeCategory($workspaceB->id, $owner, 'دسته خصوصی ب');
+
+        $this->expectException(ValidationException::class);
+        app(SharedOperationsService::class)->storeProduct($workspaceA->id, $owner, [
+            'sku' => 'SKU-CROSS-WORKSPACE',
+            'name' => 'کالای نامعتبر',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'category_id' => $category,
+        ]);
+    }
 }

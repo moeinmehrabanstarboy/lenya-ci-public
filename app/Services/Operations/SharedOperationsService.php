@@ -138,6 +138,14 @@ class SharedOperationsService
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
+            if (! empty($data['category_id']) && ! DB::table('operations_categories')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $data['category_id'])
+                ->where('status', 'active')
+                ->exists()) {
+                throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
+            }
             if (DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sku', trim($data['sku']))->exists()) throw ValidationException::withMessages(['sku' => 'این کد کالا قبلاً ثبت شده است.']);
             $id = DB::table('operations_products')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
