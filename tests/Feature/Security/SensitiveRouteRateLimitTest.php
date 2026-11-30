@@ -14,7 +14,7 @@ class SensitiveRouteRateLimitTest extends TestCase
             'workspaces.business.store' => 'throttle:5,1',
             'workspaces.branches.store' => 'throttle:20,1',
             'branches.update' => 'throttle:20,1',
-            'branches.destroy' => 'throttle:20,1',
+            'branches.destroy' => 'throttle:10,1',
             'organizations.update' => 'throttle:15,1',
             'workspaces.members.store' => 'throttle:5,1',
             'workspaces.invitations.destroy' => 'throttle:10,1',
