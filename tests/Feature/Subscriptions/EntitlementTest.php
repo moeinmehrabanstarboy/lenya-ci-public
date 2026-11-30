@@ -5,7 +5,9 @@ namespace Tests\Feature\Subscriptions;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -120,6 +122,120 @@ class EntitlementTest extends TestCase
         }
 
         $this->assertDatabaseCount('workspaces', 2);
+    }
+
+    public function test_owner_can_change_plan_and_the_change_is_audited(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        $subscription = app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->id,
+            $user
+        );
+
+        $this->assertSame($businessPlan->id, $subscription->plan_id);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'event_type' => 'plan_changed',
+            'from_plan_id' => Plan::query()->where('code', 'personal')->value('id'),
+            'to_plan_id' => $businessPlan->id,
+            'actor_user_id' => $user->id,
+        ]);
+    }
+
+    public function test_downgrade_preserves_existing_workspaces_and_blocks_new_ones(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $first = $this->createBusinessWorkspace($user, 'کسب‌وکار اول');
+        $second = $this->createBusinessWorkspace($user, 'کسب‌وکار دوم');
+        $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $personalPlan->id,
+            $user
+        );
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $first->id,
+            'tenant_id' => $tenant->id,
+            'type' => 'business',
+        ]);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $second->id,
+            'tenant_id' => $tenant->id,
+            'type' => 'business',
+        ]);
+
+        try {
+            $this->createBusinessWorkspace($user, 'کسب‌وکار جدید');
+            $this->fail('A downgraded plan must preserve data but block additional workspaces.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('workspaces', 3);
+    }
+
+    public function test_plan_change_requires_an_active_subscription(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+        $tenant->subscription()->firstOrFail()->update([
+            'status' => 'suspended',
+        ]);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        try {
+            app(ChangeSubscriptionPlan::class)->execute(
+                $tenant,
+                $growthPlan->id,
+                $user
+            );
+            $this->fail('A suspended subscription must not be changed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('subscription', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('subscriptions', [
+            'tenant_id' => $tenant->id,
+            'status' => 'suspended',
+        ]);
+    }
+
+    public function test_only_tenant_owner_can_change_subscription_plan(): void
+    {
+        [, $tenant] = $this->provisionTenantWithPlan('personal');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $growthPlan->id,
+            $member
+        );
+    }
+
+    public function test_changing_to_the_current_plan_does_not_duplicate_history(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+        $subscription = $tenant->subscription()->firstOrFail();
+        $eventCount = $subscription->events()->count();
+        $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $personalPlan->id,
+            $user
+        );
+
+        $this->assertSame($eventCount, $subscription->events()->count());
     }
 
     public function test_suspended_subscription_cannot_create_a_business_workspace(): void
