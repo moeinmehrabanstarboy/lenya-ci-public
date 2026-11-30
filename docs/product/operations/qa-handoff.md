@@ -17,10 +17,13 @@
 - Tenant/Workspace isolation و عضویت بدون مجوز مدیریت
 - موجودی منفی و rollback اصلاح موجودی
 - rollback کامل انتقال در صورت مقصد نامعتبر
+- rollback کامل برگشت خرید در صورت مغایرت مبلغ اثر مالی
+- رد دسته‌بندی و شعبه متعلق به Workspace دیگر
+- جلوگیری از ثبت تکراری گردش صندوق و ایجاد Ledger Entry تکراری
 - دریافت مرحله‌ای، کلید idempotency و برگشت بیش از مقدار دریافت‌شده
 - نهایی‌سازی فروش تکراری و برگشت فروش
 - Audit با metadata حداقلی
-- محاسبات اعشاری چهاررقمی و overflow
+- محاسبات اعشاری چهاررقمی، مقادیر signed برای delta موجودی و overflow
 
 ## دستورات QA
 
@@ -33,6 +36,16 @@ php artisan test tests/Unit/Operations/DecimalTest.php
 ```
 
 این گزارش فقط محدوده تست‌های نوشته‌شده را توصیف می‌کند. تا وقتی GitHub Actions نتیجه موفق برای commit نهایی ندهد، تست‌ها را موفق اعلام نکنید.
+
+## نتیجه آخرین اجرای CI
+
+- Commit: `691bc6242eb101b78ddc9022cb1d15d8a44a0b2b`
+- GitHub Actions tests: موفق، run `46441680492`
+- GitHub Actions security-audit: موفق، run `46441680567`
+- `composer ci:check`: موفق؛ 143 تست PHP و 752 assertion
+- Vite production build: موفق
+- TypeScript، lint و format checks: موفق
+- Frontend contract tests: 18 موفق، صفر ناموفق
 
 ## بررسی‌های باقیمانده پیش از انتشار
 
