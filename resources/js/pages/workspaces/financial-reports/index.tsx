@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Filter, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -138,7 +138,7 @@ export default function WorkspaceFinancialReport({
                                 disabled={form.processing}
                                 onClick={() => {
                                     form.setData({ from: '', to: '', branch_id: '' });
-                                    form.get('/workspaces/' + workspace.id + '/financial-reports', {
+                                    router.get('/workspaces/' + workspace.id + '/financial-reports', {}, {
                                         preserveScroll: true,
                                     });
                                 }}
