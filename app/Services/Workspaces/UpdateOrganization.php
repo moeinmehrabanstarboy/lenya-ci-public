@@ -65,7 +65,6 @@ class UpdateOrganization
             $this->authorization->assertCanManage(
                 $workspace,
                 $tenant,
-                $user
                 $user,
                 true,
             );
