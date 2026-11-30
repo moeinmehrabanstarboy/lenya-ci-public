@@ -203,3 +203,13 @@ A newly registered user is provisioned as the owner of a personal Tenant and Wor
 The profile deletion endpoint now checks both Tenant memberships and created Tenants before logging the user out or attempting physical deletion. If either relationship exists, it returns an account-level validation error and leaves the user session and Tenant data untouched. Users without Tenant relationships retain the existing password-confirmed account deletion path.
 
 **Open product/platform dependency:** complete account deletion for Tenant-linked users requires an explicit lifecycle policy and workflow (for example, ownership transfer, tenant closure/retention, or anonymization). Until that policy exists, the application fails closed rather than returning a database exception or deleting retained workspace data.
+
+### 8.3 Server-enforced plan quota and read-only workspaces
+
+Business workspace write entitlement is evaluated centrally by `EntitlementService`. Existing workspaces are not deleted on downgrade. The service deterministically grants write capability to the oldest business workspaces up to the plan's configured quota (creation timestamp, then ID); remaining business workspaces are read-only.
+
+The entitlement is enforced in backend authorization paths for workspace administration, branch and organization mutation, financial account/ledger/budget/reference writes, and shared operations/inventory/sales/cashbox writes. Shared Inertia props expose the same calculation as `tenancy.workspaces[].isReadOnly` for presentation, but the server-side authorization check remains authoritative.
+
+Workspace membership maintenance and revocation of pending invitations remain available to the Workspace owner while the Workspace is read-only, so access can still be reduced or repaired. New invitations are blocked. Existing valid invitations may be accepted; the newly added member inherits only read access because all subsequent write paths still enforce the workspace entitlement.
+
+The current oldest-first policy is deterministic and intentionally conservative. A future product decision may replace it with an explicit user-selected priority, but any such change must preserve existing data and remain enforced server-side.
