@@ -333,6 +333,9 @@ void test('store inventory movement drafts require a reason and explicit confirm
     const source = read('resources/js/pages/verticals/store/inventory/index.tsx');
     assert.match(source, /const prepareMovement/);
     assert.match(source, /const confirmMovement/);
+    assert.match(source, /movementKind === 'انتقال' \|\| movementKind === 'فروش'/);
+    assert.match(source, /movementKind === 'تعدیل' && adjustmentDirection === 'کاهش'/);
+    assert.match(source, /isOutgoing \? '−' : '\+'/);
     assert.match(source, /Number\.isInteger\(amount\)/);
     assert.match(source, /source === destination/);
     assert.match(source, /adjustmentDirection/);
