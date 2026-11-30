@@ -26,7 +26,8 @@ const initialTables: RestaurantTable[] = [
     { id: 'T-06', name: 'میز ۶', zone: 'سالن اصلی', seats: 6, state: 'خارج از سرویس', order: '—', elapsed: '—' },
 ];
 
-const filters: Array<'همه' | TableState> = ['همه', 'آزاد', 'رزروشده', 'در حال سرویس', 'منتظر تسویه', 'خارج از سرویس'];
+const stationStates: TableState[] = ['آزاد', 'رزروشده', 'در حال سرویس', 'منتظر تسویه', 'خارج از سرویس'];
+const filters: Array<'همه' | TableState> = ['همه', ...stationStates];
 type PendingAction = { id: string; action: 'seat' | 'bill' | 'release' } | null;
 
 export default function RestaurantFloor() {
@@ -104,7 +105,7 @@ export default function RestaurantFloor() {
                 </div>
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="خلاصه میزهای نمونه">
-                    {filters.slice(1).map(option => <Card key={option}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{option}</p><p className="mt-1 text-2xl font-bold tabular-nums">{countFor(option)}</p><p className="text-xs text-muted-foreground">میز نمونه</p></CardContent></Card>)}
+                    {stationStates.map(option => <Card key={option}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{option}</p><p className="mt-1 text-2xl font-bold tabular-nums">{countFor(option)}</p><p className="text-xs text-muted-foreground">میز نمونه</p></CardContent></Card>)}
                 </section>
 
                 <Card>
