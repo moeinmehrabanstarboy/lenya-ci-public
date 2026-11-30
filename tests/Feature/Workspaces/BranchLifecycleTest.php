@@ -22,6 +22,37 @@ class BranchLifecycleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_first_branch_is_automatically_main_when_no_main_branch_exists(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $branch = $this->createBranch($workspace, $owner, 'اولین شعبه', 'FIRST', false);
+
+        $this->assertTrue($branch->fresh()->is_main);
+        $this->assertSame(
+            1,
+            Branch::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_main', true)
+                ->count(),
+        );
+    }
+
+    public function test_current_main_branch_cannot_be_demoted_without_replacement(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $mainBranch = $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN', true);
+
+        try {
+            app(UpdateBranch::class)->execute($mainBranch, $owner, ['is_main' => false]);
+            $this->fail('A workspace must keep a main branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_main', $exception->errors());
+        }
+
+        $this->assertTrue($mainBranch->fresh()->is_main);
+    }
+
     public function test_creating_a_new_main_branch_demotes_the_previous_main_branch(): void
     {
         [$owner, $workspace] = $this->createBusinessWorkspace();
