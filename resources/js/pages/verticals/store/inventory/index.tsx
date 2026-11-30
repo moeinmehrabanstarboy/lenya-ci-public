@@ -57,9 +57,9 @@ export default function StoreInventory() {
             setNotice('انبار مبدأ و مقصد انتقال باید متفاوت باشند.');
             return;
         }
-        const signed = movementKind === 'انتقال' || movementKind === 'فروش'
-            ? '−' + amount
-            : adjustmentDirection === 'کاهش' ? '−' + amount : '+' + amount;
+        const isOutgoing = movementKind === 'انتقال' || movementKind === 'فروش'
+            || (movementKind === 'تعدیل' && adjustmentDirection === 'کاهش');
+        const signed = (isOutgoing ? '−' : '+') + amount;
         const unit = product === 'قهوه آسیاب‌شده' || product === 'چای ممتاز' ? 'بسته' : 'عدد';
         const location = movementKind === 'انتقال' ? source + ' ← ' + destination : movementKind === 'فروش' ? 'شعبه مرکزی' : movementKind === 'ورود خرید' ? destination : source;
         const finalKind: MovementKind = movementKind === 'تعدیل' ? 'تعدیل' : movementKind;
