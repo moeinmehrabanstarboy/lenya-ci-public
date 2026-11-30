@@ -151,7 +151,11 @@ class EntitlementTest extends TestCase
             ->where('subject_id', $subscription->getKey())
             ->firstOrFail();
         $this->assertSame($tenant->getKey(), $auditEvent->tenant_id);
-        $this->assertSame('personal', $auditEvent->workspace->type);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $auditEvent->workspace_id,
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'personal',
+        ]);
         $this->assertSame($user->getKey(), $auditEvent->actor_user_id);
         $this->assertSame('personal', $auditEvent->metadata['from_plan']);
         $this->assertSame('business', $auditEvent->metadata['to_plan']);
