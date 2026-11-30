@@ -22,8 +22,8 @@ export const navItems = [
     { href: '/personal-finance/reports', label: 'گزارش‌ها', icon: ChartNoAxesCombined },
 ];
 
-export function FinanceShell({ title, subtitle, children, active = '/personal-finance', actions }: {
-    title: string; subtitle: string; children: ReactNode; active?: string; actions?: ReactNode;
+export function FinanceShell({ title, subtitle, children, active = '/personal-finance', actions, live = false }: {
+    title: string; subtitle: string; children: ReactNode; active?: string; actions?: ReactNode; live?: boolean;
 }) {
     return <>
         <Head title={title + ' | امور مالی شخصی لنیا'} />
@@ -49,12 +49,12 @@ export function FinanceShell({ title, subtitle, children, active = '/personal-fi
             </aside>
             <section className="min-w-0 space-y-6">
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">{title}</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">{subtitle}</p></div>
+                    <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">{title}</h1><Badge variant="outline">{live ? 'متصل به دفتر مالی' : 'نمونه نمایشی'}</Badge></div><p className="mt-2 text-sm text-muted-foreground">{subtitle}</p></div>
                     {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
                 </header>
-                <div role="note" className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm leading-6 text-muted-foreground">{demoNotice}</div>
+                {!live && <div role="note" className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm leading-6 text-muted-foreground">{demoNotice}</div>}
                 {children}
-                <footer className="border-t pt-4 text-xs leading-6 text-muted-foreground">نسخه نمایشی Personal Finance · مبالغ بدون تعیین ارز · اتصال به هسته مالی هنوز انجام نشده است.</footer>
+                <footer className="border-t pt-4 text-xs leading-6 text-muted-foreground">{live ? 'اطلاعات این صفحه از دفترکل و حساب‌های فضای شخصی شما خوانده می‌شود.' : 'نسخه نمایشی Personal Finance · مبالغ بدون تعیین ارز · اتصال به هسته مالی هنوز انجام نشده است.'}</footer>
             </section>
         </main>
     </>;

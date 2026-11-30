@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
@@ -29,6 +30,7 @@ if (config('auth.email_verification_required', true)) {
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
     Route::post('/tenant/switch', SwitchCurrentTenantController::class)->name('tenant.switch');

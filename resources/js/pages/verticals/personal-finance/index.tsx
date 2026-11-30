@@ -1,36 +1,222 @@
-import { Activity, ArrowDownLeft, ArrowUpRight, CalendarClock, Plus, Wallet } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { CashflowChart, FinanceShell, MetricCard, ProgressLine, sampleTransactions, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
+import { Activity, ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
 
-export default function PersonalFinanceDashboard() {
-    return <FinanceShell title="نمای کلی مالی" subtitle="تصویری روشن از جریان پول، تعهدات و هدف‌های مالی شما." actions={<Button disabled title="ثبت تراکنش پس از اتصال هسته مالی فعال می‌شود"><Plus className="size-4" /> تراکنش جدید</Button>}>
-        <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-            <MetricCard label="موجودی حساب‌ها" value="۸۳٬۴۵۰٬۰۰۰" hint="مجموع snapshot حساب‌های نمونه" icon={<Wallet className="size-5" />} />
-            <MetricCard label="درآمد این ماه" value="۵۲٬۸۰۰٬۰۰۰" hint="۴ رویداد درآمدی نمونه" tone="positive" icon={<ArrowDownLeft className="size-5" />} />
-            <MetricCard label="هزینه این ماه" value="۲۱٬۳۵۰٬۰۰۰" hint="۱۸ رویداد هزینه‌ای نمونه" tone="warning" icon={<ArrowUpRight className="size-5" />} />
-            <MetricCard label="خالص جریان نقدی" value="+۳۱٬۴۵۰٬۰۰۰" hint="درآمد منهای هزینه · نمونه" icon={<Activity className="size-5" />} />
-        </section>
-        <section className="grid gap-4 2xl:grid-cols-[1.5fr_1fr]">
-            <SectionCard title="جریان نقدی" description="مقایسه روند درآمد و هزینه در بازه نمایشی">
-                <CashflowChart />
+import { FinanceShell, MetricCard, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
+
+type Summary = {
+    currency: string;
+    incomeTotal: string;
+    expenseTotal: string;
+    netTotal: string;
+};
+
+type Account = {
+    id: number;
+    name: string;
+    type: string;
+    currency: string;
+    isActive: boolean;
+    balance: string;
+};
+
+type Transaction = {
+    id: number;
+    type: 'income' | 'expense' | 'transfer' | 'reversal';
+    amount: string;
+    currency: string;
+    description: string | null;
+    occurredAt: string;
+    categoryName: string | null;
+    accountName: string | null;
+};
+
+type Budget = {
+    id: number;
+    name: string;
+    categoryName: string;
+    targetAmount: string;
+    actualAmount: string;
+    currency: string;
+    startsOn: string;
+    endsOn: string;
+};
+
+type Props = {
+    workspace: { id: number; name: string };
+    period: { from: string; to: string };
+    summary: Summary[];
+    accounts: Account[];
+    recentTransactions: Transaction[];
+    budgets: Budget[];
+};
+
+const transactionLabels: Record<Transaction['type'], string> = {
+    income: 'درآمد',
+    expense: 'هزینه',
+    transfer: 'انتقال',
+    reversal: 'برگشت',
+};
+
+const accountTypeLabels: Record<string, string> = {
+    cash: 'نقدی',
+    bank: 'بانکی',
+    wallet: 'کیف پول',
+    other: 'سایر',
+};
+
+function amount(value: string, currency: string): string {
+    return value + ' ' + currency;
+}
+
+export default function PersonalFinanceDashboard({
+    workspace,
+    period,
+    summary,
+    accounts,
+    recentTransactions,
+    budgets,
+}: Props) {
+    return (
+        <FinanceShell
+            title="نمای کلی مالی"
+            subtitle={'نمای مالی فضای شخصی «' + workspace.name + '» بر اساس دفترکل ثبت‌شده'}
+            live
+        >
+            <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                {summary.flatMap((row) => [
+                    <MetricCard
+                        key={row.currency + '-income'}
+                        label={'درآمد ماه جاری · ' + row.currency}
+                        value={row.incomeTotal}
+                        hint={period.from + ' تا ' + period.to}
+                        tone="positive"
+                        icon={<ArrowDownLeft className="size-5" />}
+                    />,
+                    <MetricCard
+                        key={row.currency + '-expense'}
+                        label={'هزینه ماه جاری · ' + row.currency}
+                        value={row.expenseTotal}
+                        hint="پس از کسر برگشت‌های ثبت‌شده"
+                        tone="warning"
+                        icon={<ArrowUpRight className="size-5" />}
+                    />,
+                    <MetricCard
+                        key={row.currency + '-net'}
+                        label={'خالص جریان · ' + row.currency}
+                        value={row.netTotal}
+                        hint="درآمد منهای هزینه"
+                        icon={<Activity className="size-5" />}
+                    />,
+                ])}
+                {summary.length === 0 && (
+                    <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground sm:col-span-2 2xl:col-span-3">
+                        هنوز تراکنش مالی در ماه جاری ثبت نشده است.
+                    </div>
+                )}
+            </section>
+
+            <section className="grid gap-4 2xl:grid-cols-2">
+                <SectionCard
+                    title="حساب‌های شخصی"
+                    description="مانده از خطوط دفترکل محاسبه می‌شود؛ ارزها با هم جمع نمی‌شوند."
+                >
+                    {accounts.length ? (
+                        <div className="divide-y">
+                            {accounts.map((account) => (
+                                <div
+                                    key={account.id}
+                                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                                >
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                                            <Wallet className="size-4" />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="truncate font-medium">{account.name}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {accountTypeLabels[account.type] ?? account.type}
+                                                {!account.isActive ? ' · غیرفعال' : ''}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <span className="shrink-0 text-sm font-semibold tabular-nums">
+                                        {amount(account.balance, account.currency)}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                            هنوز حساب مالی ایجاد نشده است.
+                        </p>
+                    )}
+                </SectionCard>
+
+                <SectionCard
+                    title="بودجه‌های فعال"
+                    description="مصرف واقعی از تراکنش‌های دفترکل و در محدوده دوره هر بودجه محاسبه می‌شود."
+                >
+                    {budgets.length ? (
+                        <div className="divide-y">
+                            {budgets.map((budget) => (
+                                <div key={budget.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="truncate font-medium">{budget.name}</p>
+                                            <p className="text-xs text-muted-foreground">{budget.categoryName}</p>
+                                        </div>
+                                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                                            {amount(budget.actualAmount, budget.currency)} / {amount(budget.targetAmount, budget.currency)}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                        {budget.startsOn} تا {budget.endsOn}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                            بودجه فعالی برای نمایش وجود ندارد.
+                        </p>
+                    )}
+                </SectionCard>
+            </section>
+
+            <SectionCard title="تراکنش‌های اخیر" description="آخرین ثبت‌های دفترکل فضای شخصی">
+                {recentTransactions.length ? (
+                    <div className="divide-y">
+                        {recentTransactions.map((transaction) => (
+                            <div
+                                key={transaction.id}
+                                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                            >
+                                <div className="min-w-0">
+                                    <p className="font-medium">
+                                        {transaction.description || transactionLabels[transaction.type]}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {transaction.categoryName ?? transaction.accountName ?? 'بدون دسته'}
+                                        {' · '}
+                                        {new Date(transaction.occurredAt).toLocaleString('fa-IR')}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <span className="font-semibold tabular-nums">
+                                        {amount(transaction.amount, transaction.currency)}
+                                    </span>
+                                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
+                                        {transactionLabels[transaction.type]}
+                                    </span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                        هنوز تراکنشی ثبت نشده است.
+                    </p>
+                )}
             </SectionCard>
-            <SectionCard title="بودجه‌های فعال" description="نمایش مصرف نسبت به سقف بودجه نمونه">
-                <div className="space-y-5">
-                    {[['خوراک', '۷٬۲۰۰٬۰۰۰', 72], ['حمل‌ونقل', '۲٬۴۰۰٬۰۰۰', 48], ['تفریح', '۳٬۸۰۰٬۰۰۰', 84]].map(([name, amount, value]) => <div key={name as string} className="space-y-2"><div className="flex justify-between gap-2 text-sm"><span className="font-medium">{name}</span><span className="tabular-nums text-muted-foreground">{amount} / سقف نمونه</span></div><ProgressLine value={value as number} color={(value as number) > 80 ? 'bg-amber-500' : 'bg-primary'} /><p className="text-xs text-muted-foreground">{value}% از سقف نمایشی</p></div>)}
-                </div>
-            </SectionCard>
-        </section>
-        <section className="grid gap-4 xl:grid-cols-[1.3fr_1fr]">
-            <SectionCard title="تراکنش‌های اخیر" description="آخرین رویدادهای ساختگی در دفتر شخصی">
-                <div className="divide-y">{sampleTransactions.slice(0, 4).map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.category} · {item.date}</p></div><div className="flex items-center gap-3"><span className="font-semibold tabular-nums">{item.amount}</span><TypeBadge type={item.type} /></div></div>)}</div>
-            </SectionCard>
-            <SectionCard title="رویدادهای پیش‌رو" description="تعهدات و یادآوری‌های تقویم نمونه">
-                <div className="space-y-3">
-                    {[['فردا', 'قبض اینترنت', '۶۵۰٬۰۰۰'], ['۰۵ آذر', 'واریز پس‌انداز ماهانه', '۲٬۰۰۰٬۰۰۰'], ['۰۸ آذر', 'دریافت درآمد دوره‌ای', '۱۲٬۰۰۰٬۰۰۰']].map(([date, title, amount]) => <div key={title} className="flex items-center gap-3 rounded-xl border p-3"><div className="rounded-lg bg-muted p-2"><CalendarClock className="size-4" /></div><div className="min-w-0 flex-1"><p className="text-sm font-medium">{title}</p><p className="text-xs text-muted-foreground">{date}</p></div><span className="text-sm tabular-nums">{amount}</span></div>)}
-                </div>
-                <Badge variant="outline" className="mt-4">همه تاریخ‌ها نمونه‌اند</Badge>
-            </SectionCard>
-        </section>
-    </FinanceShell>;
+        </FinanceShell>
+    );
 }
