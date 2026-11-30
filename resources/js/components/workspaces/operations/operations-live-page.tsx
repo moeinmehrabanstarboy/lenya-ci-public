@@ -1,0 +1,178 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+
+type Section = 'parties' | 'catalog' | 'inventory' | 'purchasing' | 'sales' | 'cash-register' | 'pos';
+type Row = Record<string, unknown> & { id?: number | string };
+type Props = {
+    workspace: { id: number; name: string };
+    section: Section;
+    canManage: boolean;
+    records: Record<string, unknown>;
+    errors?: Record<string, string>;
+    flash?: { success?: string };
+};
+type DraftLine = { product_id: string; quantity: string; unit_price: string };
+const titles: Record<Section, string> = {
+    parties: 'طرف‌های تجاری', catalog: 'کالا و خدمات', inventory: 'انبار و موجودی',
+    purchasing: 'خرید و دریافت', sales: 'فروش و برگشت فروش',
+    'cash-register': 'صندوق و شیفت', pos: 'فروش سریع (POS)',
+};
+const key = () => globalThis.crypto?.randomUUID?.() ?? `ops-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const rows = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : value && typeof value === 'object' && 'data' in value && Array.isArray((value as { data: unknown }).data) ? (value as { data: Row[] }).data : [];
+const display = (value: unknown) => value === null || value === undefined || value === '' ? '—' : String(value);
+const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: String(item.name ?? item.product_name ?? item.code ?? item.id) }));
+
+function Field({ label, value, onChange, type = 'text', required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string }) {
+    return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
+}
+function SelectField({ label, value, onChange, options, required = false }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; required?: boolean }) {
+    return <label className="grid gap-1 text-sm"><span>{label}</span><select required={required} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value="">انتخاب کنید</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
+}
+function DataTable({ data, columns, empty }: { data: Row[]; columns: { key: string; label: string; render?: (row: Row) => ReactNode }[]; empty: string }) {
+    if (!data.length) return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
+    return <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[640px] text-right text-sm"><thead className="bg-muted/50"><tr>{columns.map((col) => <th key={col.key} scope="col" className="whitespace-nowrap px-3 py-3 font-medium text-muted-foreground">{col.label}</th>)}</tr></thead><tbody className="divide-y">{data.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map((col) => <td key={col.key} className="whitespace-nowrap px-3 py-3">{col.render ? col.render(row) : display(row[col.key])}</td>)}</tr>)}</tbody></table></div>;
+}
+function Pager({ value }: { value: unknown }) {
+    if (!value || typeof value !== 'object' || !('links' in value) || !Array.isArray((value as { links: unknown }).links)) return null;
+    return <nav aria-label="صفحه‌بندی" className="flex flex-wrap gap-2 pt-3">{((value as { links: { url: string | null; label: string; active: boolean }[] }).links).map((link, i) => link.url
+        ? <a key={i} href={link.url} aria-current={link.active ? 'page' : undefined} className={`rounded-md border px-3 py-1.5 text-xs ${link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`} dangerouslySetInnerHTML={{ __html: link.label }} />
+        : <span key={i} className="rounded-md border px-3 py-1.5 text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: link.label }} />)}</nav>;
+}
+function Lines({ value, onChange, products }: { value: DraftLine[]; onChange: (next: DraftLine[]) => void; products: Row[] }) {
+    const options = toOptions(products);
+    return <div className="space-y-3">{value.map((line, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+        <SelectField label={`کالا / خدمت ${index + 1}`} value={line.product_id} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, product_id: v } : x))} options={options} required />
+        <Field label="تعداد" type="number" value={line.quantity} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, quantity: v } : x))} required />
+        <Field label="قیمت واحد (ورودی)" type="number" value={line.unit_price} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, unit_price: v } : x))} required />
+        <Button type="button" size="sm" variant="outline" className="self-end" disabled={value.length === 1} onClick={() => onChange(value.filter((_, i) => i !== index))}>حذف</Button>
+    </div>)}<Button type="button" size="sm" variant="outline" onClick={() => onChange([...value, { product_id: '', quantity: '1', unit_price: '' }])}>افزودن قلم</Button></div>;
+}
+
+export default function OperationsLivePage({ section }: { section: Section }) {
+    const props = usePage().props as unknown as Props;
+    const records = props.records ?? {};
+    const workspaceId = props.workspace?.id;
+    const base = `/workspaces/${workspaceId}/operations`;
+    const canManage = props.canManage === true;
+    const parties = rows(records.parties), products = rows(records.products), warehouses = rows(records.warehouses);
+    const balances = rows(records.balances), orders = rows(records.orders), orderItems = rows(records.orderItems);
+    const shifts = rows(records.shifts), branches = rows(records.branches), accounts = rows(records.accounts);
+    const categories = rows(records.categories), incomeCategories = rows(records.incomeCategories), expenseCategories = rows(records.expenseCategories);
+    const [values, setValues] = useState<Record<string, string>>({});
+    const [lineItems, setLineItems] = useState<DraftLine[]>([{ product_id: '', quantity: '1', unit_price: '' }]);
+    const [query, setQuery] = useState('');
+    const [feedback, setFeedback] = useState('');
+    const [search, setSearch] = useState('');
+    const val = (name: string, fallback = '') => values[name] ?? fallback;
+    const set = (name: string, value: string) => setValues((old) => ({ ...old, [name]: value }));
+    const filteredParties = useMemo(() => parties.filter((row) => [row.name, row.code, row.phone].some((v) => display(v).toLocaleLowerCase('fa').includes(query.toLocaleLowerCase('fa')))), [parties, query]);
+    const send = (path: string, data: Record<string, unknown>) => {
+        setFeedback('');
+        router.post(base + path, data, { preserveScroll: true, onSuccess: () => { setFeedback('عملیات با موفقیت ثبت شد.'); setValues({}); setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]); }, onError: (errors) => setFeedback(Object.values(errors).join(' · ') || 'اعتبارسنجی انجام نشد.') });
+    };
+    const submit = (path: string, build: () => Record<string, unknown>) => (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); send(path, build()); };
+    const panel = (title: string, description: string, children: ReactNode) => <Card><CardHeader><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader><CardContent className="space-y-4">{children}</CardContent></Card>;
+    const optionRows = (source: Row[]) => toOptions(source);
+    const orderLines = (orderId: unknown) => orderItems.filter((line) => Number(line[section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id']) === Number(orderId));
+
+    const content = (() => {
+        if (section === 'parties') return <>
+            {panel('ثبت طرف تجاری', 'مشتری و تأمین‌کننده در محدوده همین فضای کاری.', <form onSubmit={submit('/parties', () => values)} className="grid gap-3 md:grid-cols-3">
+                <Field label="نام" value={val('name')} onChange={(v) => set('name', v)} required />
+                <Field label="کد / شناسه" value={val('code')} onChange={(v) => set('code', v)} />
+                <SelectField label="نوع" value={val('type', 'customer')} onChange={(v) => set('type', v)} options={[{ value: 'customer', label: 'مشتری' }, { value: 'supplier', label: 'تأمین‌کننده' }, { value: 'both', label: 'هر دو' }]} />
+                <Field label="تلفن" value={val('phone')} onChange={(v) => set('phone', v)} />
+                <Field label="ایمیل" type="email" value={val('email')} onChange={(v) => set('email', v)} />
+                <Button type="submit" className="self-end" disabled={!canManage}>ثبت طرف تجاری</Button>
+            </form>)}
+            {panel('فهرست طرف‌های تجاری', 'جست‌وجو در نتایج صفحه جاری؛ صفحه‌بندی از سرور.', <><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جست‌وجوی نام، کد یا تلفن..." /><DataTable data={filteredParties} empty="طرف تجاری ثبت نشده است." columns={[
+                { key: 'name', label: 'نام' }, { key: 'code', label: 'کد' }, { key: 'type', label: 'نوع' }, { key: 'phone', label: 'تلفن' }, { key: 'email', label: 'ایمیل' },
+                { key: 'status', label: 'وضعیت', render: (row) => <div className="flex items-center gap-2"><Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge><Button size="sm" variant="outline" disabled={!canManage} onClick={() => send(`/parties/${row.id}/status`, { status: row.status === 'active' ? 'inactive' : 'active' })}>تغییر</Button></div> },
+            ]} /><Pager value={records.parties} /></>)}
+        </>;
+        if (section === 'catalog') return <>
+            {panel('دسته‌بندی', 'نام دسته در همین Workspace یکتا است.', <form onSubmit={submit('/catalog/categories', () => ({ name: val('category_name') }))} className="flex flex-wrap items-end gap-3"><div className="min-w-[220px] flex-1"><Field label="نام دسته" value={val('category_name')} onChange={(v) => set('category_name', v)} required /></div><Button disabled={!canManage}>ثبت دسته</Button></form>)}
+            {panel('ثبت کالا یا خدمت', 'قیمت یا ارز پیش‌فرضی اعمال نمی‌شود؛ خدمات بدون موجودی هستند.', <form onSubmit={submit('/catalog/products', () => ({ sku: val('sku'), name: val('name'), type: val('type', 'product'), unit: val('unit', 'عدد'), category_id: val('category_id') ? Number(val('category_id')) : null, track_inventory: val('track_inventory', '1') === '1' }))} className="grid gap-3 md:grid-cols-3">
+                <Field label="کد کالا (SKU)" value={val('sku')} onChange={(v) => set('sku', v)} required /><Field label="نام" value={val('name')} onChange={(v) => set('name', v)} required />
+                <SelectField label="نوع" value={val('type', 'product')} onChange={(v) => { set('type', v); if (v === 'service') set('track_inventory', '0'); }} options={[{ value: 'product', label: 'کالا' }, { value: 'service', label: 'خدمت' }]} />
+                <Field label="واحد" value={val('unit', 'عدد')} onChange={(v) => set('unit', v)} required />
+                <SelectField label="دسته‌بندی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(categories)} />
+                <SelectField label="کنترل موجودی" value={val('track_inventory', '1')} onChange={(v) => set('track_inventory', v)} options={[{ value: '1', label: 'دارد' }, { value: '0', label: 'ندارد' }]} />
+                <Button className="md:col-span-3" disabled={!canManage}>ثبت کالا / خدمت</Button>
+            </form>)}
+            {panel('کاتالوگ', 'اقلام فعال و غیرفعال همین فضا.', <DataTable data={products} empty="کالا یا خدمتی ثبت نشده است." columns={[{ key: 'sku', label: 'کد' }, { key: 'name', label: 'نام' }, { key: 'type', label: 'نوع' }, { key: 'unit', label: 'واحد' }, { key: 'track_inventory', label: 'موجودی', render: (r) => r.track_inventory ? 'کنترل می‌شود' : 'بدون موجودی' }, { key: 'status', label: 'وضعیت' }]} />)}
+        </>;
+        if (section === 'inventory') return <>
+            {panel('ایجاد انبار', 'انبار می‌تواند به یک شعبه فعال همین Workspace متصل شود.', <form onSubmit={submit('/inventory/warehouses', () => ({ code: val('code'), name: val('name'), branch_id: val('branch_id') ? Number(val('branch_id')) : null }))} className="grid gap-3 md:grid-cols-3">
+                <Field label="کد انبار" value={val('code')} onChange={(v) => set('code', v)} required /><Field label="نام انبار" value={val('name')} onChange={(v) => set('name', v)} required />
+                <SelectField label="شعبه" value={val('branch_id')} onChange={(v) => set('branch_id', v)} options={optionRows(branches)} /><Button disabled={!canManage}>ثبت انبار</Button>
+            </form>)}
+            {panel('ثبت گردش موجودی', 'ورود و خروج با قفل ردیف موجودی و جلوگیری از موجودی منفی.', <form onSubmit={submit('/inventory/adjustments', () => ({ product_id: Number(val('product_id')), warehouse_id: Number(val('warehouse_id')), direction: val('direction', 'in'), quantity: val('quantity'), idempotency_key: key() }))} className="grid gap-3 md:grid-cols-4">
+                <SelectField label="کالا" value={val('product_id')} onChange={(v) => set('product_id', v)} options={optionRows(products.filter((p) => p.track_inventory && p.status === 'active'))} required />
+                <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses)} required />
+                <SelectField label="نوع گردش" value={val('direction', 'in')} onChange={(v) => set('direction', v)} options={[{ value: 'in', label: 'ورود' }, { value: 'out', label: 'خروج' }]} />
+                <Field label="مقدار" type="number" value={val('quantity')} onChange={(v) => set('quantity', v)} required /><Button disabled={!canManage}>ثبت گردش</Button>
+            </form>)}
+            {panel('انتقال بین انبارها', 'انتقال خروج و ورود در یک تراکنش اتمیک انجام می‌شود.', <form onSubmit={submit('/inventory/transfers', () => ({ product_id: Number(val('transfer_product_id')), from_warehouse_id: Number(val('from_warehouse_id')), to_warehouse_id: Number(val('to_warehouse_id')), quantity: val('transfer_quantity'), idempotency_key: key() }))} className="grid gap-3 md:grid-cols-4">
+                <SelectField label="کالا" value={val('transfer_product_id')} onChange={(v) => set('transfer_product_id', v)} options={optionRows(products.filter((p) => p.track_inventory))} required />
+                <SelectField label="از انبار" value={val('from_warehouse_id')} onChange={(v) => set('from_warehouse_id', v)} options={optionRows(warehouses)} required />
+                <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={optionRows(warehouses)} required />
+                <Field label="مقدار" type="number" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage}>انتقال موجودی</Button>
+            </form>)}
+            {panel('مانده موجودی', 'موجودی به تفکیک انبار و کالا.', <DataTable data={balances} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'quantity', label: 'موجودی' }]} />)}
+        </>;
+        if (section === 'purchasing' || section === 'sales' || section === 'pos') {
+            const purchase = section === 'purchasing';
+            const createPath = purchase ? '/purchasing' : '/sales';
+            return <>
+                {panel(purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش', 'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.', <form onSubmit={submit(createPath, () => ({ party_id: val('party_id') ? Number(val('party_id')) : null, warehouse_id: Number(val('warehouse_id')), currency: val('currency').toUpperCase(), idempotency_key: key(), items: lineItems.map((line) => ({ product_id: Number(line.product_id), quantity: line.quantity, unit_price: line.unit_price })) }))} className="space-y-4">
+                    <div className="grid gap-3 md:grid-cols-3"><SelectField label={purchase ? 'تأمین‌کننده' : 'مشتری'} value={val('party_id')} onChange={(v) => set('party_id', v)} options={optionRows(parties.filter((p) => p.status === 'active' && (purchase ? p.type !== 'customer' : p.type !== 'supplier')))} />
+                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses)} required />
+                    <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => set('currency', v.toUpperCase())} placeholder="کد مورد توافق" required /></div>
+                    <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} />
+                    <Button disabled={!canManage}>ایجاد پیش‌نویس</Button>
+                </form>)}
+                {panel('اسناد', 'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.', <DataTable data={orders} empty="سفارشی وجود ندارد." columns={[
+                    { key: 'number', label: 'شماره سند' }, { key: 'party_name', label: 'طرف تجاری' }, { key: 'status', label: 'وضعیت' }, { key: 'total_amount', label: 'جمع سند' }, { key: 'currency', label: 'واحد پول' },
+                    { key: 'actions', label: 'عملیات', render: (row) => <div className="flex flex-wrap gap-2">
+                        {purchase && ['draft', 'ordered', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: String(line.quantity) })); if (lines.length) send(`/purchasing/${row.id}/receipts`, { idempotency_key: key(), items: lines }); else setFeedback('قلمی برای دریافت وجود ندارد.'); }}>دریافت همه اقلام</Button> : null}
+                        {!purchase && row.status === 'draft' ? <Button size="sm" disabled={!canManage} onClick={() => send(`/sales/${row.id}/post`, {})}>نهایی‌سازی موجودی</Button> : null}
+                        {purchase && ['received', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: String(line.quantity) })); if (lines.length) send(`/purchasing/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
+                        {!purchase && row.status === 'posted' ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: String(line.quantity) })); if (lines.length) send(`/sales/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
+                    </div> },
+                ]} /><Pager value={records.orders} />)}
+            </>;
+        }
+        return <>
+            {panel('شروع شیفت صندوق', 'حساب مالی و شعبه باید متعلق به همین Workspace باشند.', <form onSubmit={submit('/cash-register/shifts', () => ({ financial_account_id: Number(val('financial_account_id')), branch_id: val('branch_id') ? Number(val('branch_id')) : null, opening_amount: val('opening_amount') }))} className="grid gap-3 md:grid-cols-4">
+                <SelectField label="حساب صندوق" value={val('financial_account_id')} onChange={(v) => set('financial_account_id', v)} options={optionRows(accounts)} required />
+                <SelectField label="شعبه" value={val('branch_id')} onChange={(v) => set('branch_id', v)} options={optionRows(branches)} />
+                <Field label="موجودی آغازین (ورودی)" type="number" value={val('opening_amount')} onChange={(v) => set('opening_amount', v)} required /><Button disabled={!canManage}>شروع شیفت</Button>
+            </form>)}
+            {panel('ثبت دریافت / پرداخت', 'اثر مالی از سرویس دفترکل موجود عبور می‌کند؛ ثبت تکراری با کلید یکتا رد می‌شود.', <form onSubmit={submit(`/cash-register/shifts/${val('shift_id')}/movements`, () => ({ direction: val('direction', 'in'), amount: val('amount'), currency: val('currency').toUpperCase(), category_id: Number(val('category_id')), reason: val('reason'), idempotency_key: key() }))} className="grid gap-3 md:grid-cols-3">
+                <SelectField label="شیفت باز" value={val('shift_id')} onChange={(v) => set('shift_id', v)} options={optionRows(shifts.filter((s) => s.status === 'open'))} required />
+                <SelectField label="نوع" value={val('direction', 'in')} onChange={(v) => set('direction', v)} options={[{ value: 'in', label: 'دریافت' }, { value: 'out', label: 'پرداخت' }]} />
+                <Field label="مبلغ" type="number" value={val('amount')} onChange={(v) => set('amount', v)} required />
+                <Field label="واحد پول" value={val('currency')} onChange={(v) => set('currency', v.toUpperCase())} required />
+                <SelectField label="دسته مالی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(val('direction', 'in') === 'in' ? incomeCategories : expenseCategories)} required />
+                <Field label="شرح" value={val('reason')} onChange={(v) => set('reason', v)} /><Button disabled={!canManage}>ثبت گردش صندوق</Button>
+            </form>)}
+            {panel('شیفت‌ها', 'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.', <DataTable data={shifts} empty="شیفتی ثبت نشده است." columns={[
+                { key: 'id', label: 'شناسه' }, { key: 'financial_account_id', label: 'حساب مالی' }, { key: 'status', label: 'وضعیت' }, { key: 'opening_amount', label: 'موجودی آغازین' }, { key: 'closing_amount', label: 'موجودی پایان' },
+                { key: 'actions', label: 'عملیات', render: (row) => row.status === 'open' ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => send(`/cash-register/shifts/${row.id}/close`, { closing_amount: String(row.opening_amount ?? '0') })}>بستن شیفت</Button> : '—' },
+            ]} />)}
+        </>;
+    })();
+
+    return <><Head title={titles[section]} /><div dir="rtl" className="mx-auto min-w-0 max-w-7xl space-y-6 pb-10">
+        <header className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">{titles[section]}</h1><p className="text-sm text-muted-foreground">{props.workspace?.name} · عملیات مشترک فضای کاری</p></div><Badge variant="outline">داده واقعی فضای کاری</Badge></div>
+            <nav aria-label="ناوبری عملیات" className="flex gap-1 overflow-x-auto rounded-xl border p-1">{(Object.keys(titles) as Section[]).map((item) => <a key={item} href={`/workspaces/${workspaceId}/operations/${item}`} aria-current={section === item ? 'page' : undefined} className={`shrink-0 rounded-lg px-3 py-2 text-sm ${section === item ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{titles[item]}</a>)}</nav></header>
+        {props.flash?.success || feedback || props.errors && Object.keys(props.errors).length ? <div role="status" aria-live="polite" className="rounded-lg border bg-muted/50 px-4 py-3 text-sm">{feedback || props.flash?.success || Object.values(props.errors ?? {}).join(' · ')}</div> : null}
+        {content}
+    </div></>;
+}
