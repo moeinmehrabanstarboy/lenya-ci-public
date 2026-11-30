@@ -2,7 +2,7 @@
 
 **شاخه:** ai-business-ux-completion  
 **دامنه:** Frontend عمودی فروشگاه، رستوران/کافه، Gaming Center و Hospitality؛ به‌علاوه هم‌ترازی UX امور مالی شخصی  
-**وضعیت:** اصلاحات UX ثبت شده‌اند. CI روی HEAD `e8dbb02b5122d5575d6e042854b7d1b061e324b7` موفق است (۶۳ تست قرارداد Frontend، ۱۴۸ تست Laravel با ۸۲۶ assertion و ممیزی امنیت وابستگی‌ها). Build تولید و بازبینی مرورگر واقعی هنوز لازم است.
+**وضعیت:** اصلاحات UX ثبت شده‌اند. CI روی HEAD `edfa7efe33b6453733ed4c8033af54a2ecb50d28` موفق است (۶۳ تست قرارداد Frontend، ۱۴۸ تست Laravel با ۸۲۶ assertion و ممیزی امنیت وابستگی‌ها). Build تولید در CI موفق است؛ بازبینی مرورگر واقعی هنوز لازم است.
 
 ## تغییرات این شاخه
 
@@ -66,7 +66,7 @@ npm run build
 
 ## نتایج تأیید خودکار
 
-- GitHub Actions tests run `46465203028` روی commit `e8dbb02b5122d5575d6e042854b7d1b061e324b7` موفق شد.
+- GitHub Actions tests run `46465203028` روی commit `edfa7efe33b6453733ed4c8033af54a2ecb50d28` موفق شد.
 - Build موفق بود: ۲۴۰۵ ماژول تبدیل و زمان build برابر ۱۲٫۶۵ ثانیه.
 - TypeScript، فرمت و lint بدون خطا بودند.
 - تست‌های Laravel: ۱۴۸ تست و ۸۲۶ assertion موفق؛ قراردادهای Frontend: ۶۳ تست موفق.

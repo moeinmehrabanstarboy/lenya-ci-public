@@ -2,7 +2,7 @@
 
 **شاخه کاری:** `ai-business-ux-completion`  
 **دامنه:** فروشگاه، رستوران/کافه، Gaming Center، Hospitality و Personal Finance  
-**وضعیت:** اصلاحات Frontend و تست‌های قراردادی ثبت شده‌اند. CI روی HEAD `e8dbb02b5122d5575d6e042854b7d1b061e324b7` موفق است: ۶۳ تست قراردادی Frontend و ۱۴۸ تست Laravel با ۸۲۶ assertion؛ ممیزی امنیت وابستگی‌ها نیز موفق است. Build تولید و بازبینی مرورگر هنوز تأیید نشده‌اند.
+**وضعیت:** اصلاحات Frontend و تست‌های قراردادی ثبت شده‌اند. CI روی HEAD `edfa7efe33b6453733ed4c8033af54a2ecb50d28` موفق است: ۶۳ تست قراردادی Frontend و ۱۴۸ تست Laravel با ۸۲۶ assertion؛ ممیزی امنیت وابستگی‌ها نیز موفق است. Build تولید در CI با موفقیت انجام شده است؛ بازبینی مرورگر واقعی هنوز لازم است.
 
 ## وضعیت عملیاتی صفحات
 
@@ -41,10 +41,10 @@ npm run build
 
 - GitHub Actions تست‌ها روی Push به `main` و `development` یا Pull Request اجرا می‌شوند؛ Push مستقیم به شاخه اختصاصی به‌تنهایی trigger نیست.
 - Workflow ممیزی امنیتی روی Push به `development` و Pull Request به `development` اجرا می‌شود.
-- GitHub Actions روی HEAD `e8dbb02b5122d5575d6e042854b7d1b061e324b7` موفق است (Run tests #442 و security-audit #423).
+- GitHub Actions روی HEAD `edfa7efe33b6453733ed4c8033af54a2ecb50d28` موفق است (Run tests #442 و security-audit #423).
 - `composer ci:check` موفق شد: Pint، `npm run check:fix`، `npm run check`، `npm run types:check`، ۱۴۸ تست Laravel با ۸۲۶ assertion و ۶۳ تست قرارداد Frontend.
 - ممیزی وابستگی‌های Composer و npm موفق است.
-- Workflow فعلی `npm run build` را اجرا نمی‌کند؛ Build تولید جداگانه تأیید نشده است.
+- مرحله `composer setup` در GitHub Actions، دستور `npm run build` را اجرا کرده و موفق شده است (18.13 ثانیه).
 - این محیط clone محلی WAMP و مرورگر پروژه را در اختیار ندارد؛ آزمون بصری واقعی، RTL، responsive، keyboard navigation و کاربردپذیری باید روی clone انجام شوند.
 
 ## باقی‌مانده‌های مهم

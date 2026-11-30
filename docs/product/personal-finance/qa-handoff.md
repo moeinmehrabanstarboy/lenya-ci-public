@@ -42,8 +42,8 @@ npm run build
 
 - تست‌های Feature مربوط به حساب، تراکنش، بودجه، هدف، تقویم و گزارش در مخزن موجودند؛ این شاخه آن‌ها را تغییر نداده است.
 - GitHub Actions روی مبنای `development` در commit پیش از این workstream موفق بود؛ Workflow تست برای Push به شاخه اختصاصی trigger نمی‌شود و با Pull Request اجرا خواهد شد.
-- GitHub Actions روی HEAD `e8dbb02b5122d5575d6e042854b7d1b061e324b7` موفق است: ۶۳ تست قرارداد Frontend، ۱۴۸ تست Laravel با ۸۲۶ assertion، بررسی TypeScript/lint و ممیزی امنیت وابستگی‌ها.
-- Workflow فعلی Build تولید (`npm run build`) را اجرا نمی‌کند؛ بنابراین Build جداگانه هنوز تأیید نشده است.
+- GitHub Actions روی HEAD `edfa7efe33b6453733ed4c8033af54a2ecb50d28` موفق است: ۶۳ تست قرارداد Frontend، ۱۴۸ تست Laravel با ۸۲۶ assertion، بررسی TypeScript/lint و ممیزی امنیت وابستگی‌ها.
+- مرحله `composer setup` در GitHub Actions، دستور `npm run build` را اجرا کرده و با موفقیت تکمیل کرده است.
 - بازبینی واقعی در مرورگر، RTL در اندازه‌های مختلف، صفحه‌کلید و آزمون کاربردپذیری هنوز باید دستی انجام شود؛ محیط اجرای این کار clone محلی WAMP و مرورگر نداشت.
 
 ## موارد باقی‌مانده
