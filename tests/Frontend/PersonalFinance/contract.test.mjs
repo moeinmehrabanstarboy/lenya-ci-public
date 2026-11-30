@@ -157,3 +157,13 @@ void test('Personal Finance transaction validation summaries are announced acces
     assert.match(source, /<p role="alert"[^>]*>\{Object\.values\(form\.errors\)/);
     assert.match(source, /<p role="alert"[^>]*>\{Object\.values\(reverseForm\.errors\)/);
 });
+
+
+void test('Personal Finance live form errors are announced accessibly', () => {
+    const accounts = read('resources/js/pages/verticals/personal-finance/accounts/index.tsx');
+    const budgets = read('resources/js/pages/verticals/personal-finance/budgets/index.tsx');
+    const goals = read('resources/js/pages/verticals/personal-finance/goals/index.tsx');
+    for (const [page, source] of [['accounts', accounts], ['budgets', budgets], ['goals', goals]]) {
+        assert.match(source, /Object\.values\(form\.errors\)\.length > 0 && <p role="alert"/, 'Missing accessible form errors in ' + page);
+    }
+});
