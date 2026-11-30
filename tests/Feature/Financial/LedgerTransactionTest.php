@@ -101,6 +101,29 @@ class LedgerTransactionTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_workspace_ledger_endpoint_requires_an_idempotency_key(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        $this->actingAs($owner)
+            ->withHeaders(['Accept' => 'application/json'])
+            ->post(
+                route('workspaces.ledger.store', $workspace),
+                $this->transactionData('income', $cash, $category, $branch),
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('idempotency_key');
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+    }
+
     public function test_income_creates_balanced_debit_and_credit_lines(): void
     {
         [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
