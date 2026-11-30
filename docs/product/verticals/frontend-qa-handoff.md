@@ -2,20 +2,14 @@
 
 **شاخه:** `another-ai`  
 **دامنه:** فقط صفحات React و مستندات عمودی‌های فروشگاه، کافه/رستوران، گیم‌نت و هتل/اقامتگاه  
-**وضعیت:** بازبینی در حال انجام؛ این سند تأیید Production یا اتصال Backend نیست.
+**وضعیت:** بازبینی کد و اصلاحات UX تکمیل شد؛ آزمون بصری مرورگری/کاربر واقعی و تأیید Production خارج از این تحویل‌اند.
 
-## یافته مهم CI
+## وضعیت CI
 
-آخرین اجرای قابل بازیابی در تاریخ 2026-11-30 روی commit `9eef0f89dc85b823cbfa9384bbe28548e2c33f7f`:
-- workflow امنیت وابستگی‌ها موفق بود.
-- workflow تست‌ها در مرحله Setup Application متوقف شد؛ مرحله Run CI Checks اجرا نشد.
-- Build چهار خطای parser در فایل‌های زیر گزارش کرد:
-  - `resources/js/pages/verticals/gaming/waitlist/index.tsx`
-  - `resources/js/pages/verticals/hospitality/folio/index.tsx`
-  - `resources/js/pages/verticals/restaurant/billing/index.tsx`
-  - `resources/js/pages/verticals/store/returns/index.tsx`
-- علت در diff همان commit: فراخوانی فشرده `useMemo(() => items.filter(...), [state, query])` پرانتز بسته‌کننده callback/filter را کم داشت.
-- نسخه فعلی این چهار فایل در HEAD شاخه `another-ai` ساختار چندخطی `filter((row) => { ... })` دارد. اجرای CI شماره ۹۲ روی commit `e12fa79e51d59f025140ed69c0ded5773b0646f9` در تاریخ 2026-11-30 با موفقیت تمام شد؛ مراحل Setup Application و Run CI Checks هر دو موفق بودند. ممیزی امنیتی اجرای شماره ۷۳ نیز موفق بود.
+- اجرای قبلی روی commit `9eef0f89dc85b823cbfa9384bbe28548e2c33f7f` با چهار خطای parser در فایل‌های waitlist، folio، billing و returns متوقف شده بود؛ این سابقه برای توضیح علت اصلاحات نگه داشته شده است.
+- اجرای تست شماره ۹۲ و ممیزی امنیتی شماره ۷۳ روی commit `e12fa79e51d59f025140ed69c0ded5773b0646f9` هر دو موفق شدند.
+- اجرای تست شماره ۹۴ و ممیزی امنیتی شماره ۷۵ روی commit `6b06f3c08e282c4f2afec6a0c6b2e338eabd7e92` نیز هر دو موفق شدند؛ مرحله Setup Application و Run CI Checks در اجرای تست موفق بود.
+- پس از اصلاحات کوچک UX روی چهار صفحه عملیاتی، GitHub برای HEAD جدید workflow runای برنگرداند. بنابراین CI روی آخرین commit را تأییدشده اعلام نمی‌کنیم.
 
 ## کنترل‌های بازبینی
 
@@ -46,7 +40,12 @@
 ## محدودیت‌ها و خارج از محدوده
 این workstream هیچ route، controller، model، service، middleware، policy، migration، type مشترک، layout مشترک، CSS سراسری، package manifest یا lockfile را تغییر نمی‌دهد. این گزارش صرفاً یافته‌ها و پیشنهادهای Frontend را ثبت می‌کند.
 
-## گام بعدی
-- بازبینی RTL، Responsive و Keyboard Navigation در مرورگر واقعی همچنان نیازمند بررسی دستی است؛ CI جایگزین آزمون بصری/کاربردپذیری نیست.
-- استاندارد زیبایی بصری، کاهش بار شناختی، هیک/فیتس، پیشگیری از خطا و معیار پذیرش صفحه در `docs/product/verticals/shared-operations-ux.md` اضافه شد.
-- اجرای CI شماره ۹۲ روی commit `e12fa79e51d59f025140ed69c0ded5773b0646f9` موفق است؛ این نتیجه برای commit بعدیِ مستند UX به‌صورت خودکار تضمین نمی‌شود.
+## اصلاحات تکمیلی UX در صفحات عملیاتی
+- فروشگاه / فروش و مرجوعی: Empty State اکنون توضیح و اقدام پاک‌کردن فیلتر دارد.
+- گیم‌نت / نشست‌ها و صف انتظار: Empty State اکنون توضیح و اقدام پاک‌کردن فیلتر دارد.
+- چهار ورودی جست‌وجوی این صفحات focus-visible واضح‌تری برای ناوبری صفحه‌کلید دارند.
+- کنترل‌های فوق فقط state محلی فیلتر را تغییر می‌دهند و به Backend متصل نیستند.
+
+## موارد خارج از امکان تأیید این تحویل
+- بازبینی RTL، Responsive و Keyboard Navigation در مرورگر واقعی و آزمون کاربردپذیری با کاربران باید دستی انجام شود.
+- CI موفق روی commitهای قبلی، موفقیت خودکار HEAD جدید را ثابت نمی‌کند؛ برای آخرین اصلاحات run تازه‌ای از GitHub در دسترس نبود.
