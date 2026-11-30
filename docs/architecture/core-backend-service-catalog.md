@@ -29,6 +29,8 @@
 | POST | `/workspaces/{workspace}/branches` | `workspaces.branches.store` | ساخت شعبه |
 | PUT | `/branches/{branch}` | `branches.update` | ویرایش شعبه |
 | DELETE | `/branches/{branch}` | `branches.destroy` | حذف شعبه با کنترل وابستگی‌ها و شعبه اصلی |
+| GET | `/invitations/{token}` | `invitations.show` | نمایش امن دعوت‌نامه و اطلاعات پالایش‌شده |
+| POST | `/invitations/{token}/accept` | `invitations.accept` | پذیرش دعوت منطبق با ایمیل؛ محدودیت ۵ درخواست در دقیقه |
 | GET | `/workspaces/{workspace}/members` | `workspaces.members.index` | اعضا، دعوت‌ها و Audit Trail |
 | POST | `/workspaces/{workspace}/members` | `workspaces.members.store` | ایجاد دعوت‌نامه؛ محدودیت ۵ درخواست در دقیقه |
 | DELETE | `/workspaces/{workspace}/invitations/{invitation}` | `workspaces.invitations.destroy` | لغو دعوت‌نامه؛ محدودیت ۱۰ درخواست در دقیقه |
@@ -106,8 +108,12 @@
 | POST | `/personal-finance/transactions` | `personal-finance.transactions.store` |
 | POST | `/personal-finance/transactions/{entry}/reverse` | `personal-finance.transactions.reverse` |
 | POST | `/personal-finance/categories` | `personal-finance.categories.store` |
-| GET/POST/PATCH | `/personal-finance/budgets` | `personal-finance.budgets.*` |
-| GET/POST/PATCH | `/personal-finance/goals` | `personal-finance.goals.*` |
+| GET | `/personal-finance/budgets` | `personal-finance.budgets.index` |
+| POST | `/personal-finance/budgets` | `personal-finance.budgets.store` |
+| PATCH | `/personal-finance/budgets/{budget}/status` | `personal-finance.budgets.status` |
+| GET | `/personal-finance/goals` | `personal-finance.goals.index` |
+| POST | `/personal-finance/goals` | `personal-finance.goals.store` |
+| PATCH | `/personal-finance/goals/{goal}/status` | `personal-finance.goals.status` |
 | GET | `/personal-finance/reports` | `personal-finance.reports.index` |
 | GET | `/personal-finance/reports/export` | `personal-finance.reports.export` |
 | GET | `/personal-finance/calendar` | `personal-finance.calendar.index` |
