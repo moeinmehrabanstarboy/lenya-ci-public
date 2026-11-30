@@ -19,6 +19,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class FinancialBudgetTest extends TestCase
@@ -69,6 +70,38 @@ class FinancialBudgetTest extends TestCase
             'workspace_id' => $workspace->id,
             'branch_id' => $branch->id,
             'category_id' => $category->id,
+        ]);
+    }
+
+    public function test_owner_can_view_and_create_a_budget_through_workspace_routes(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه اینترنت',
+        );
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.budgets.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/budgets/index')
+                ->where('workspace.id', $workspace->id)
+                ->has('categories', 1)
+                ->has('budgets', 0)
+            );
+
+        $this->post(route('workspaces.budgets.store', $workspace), $this->budgetData($category, $branch))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('financial_budgets', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'category_id' => $category->id,
+            'currency' => 'USD',
         ]);
     }
 
