@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
-    DataTable, DetailPanel, FilterBar, FormSection, MetricCard, OperationsShell,
+    ConfirmDialog, DataTable, DetailPanel, FilterBar, FormSection, MetricCard, OperationsShell,
     SamplePageNote, StatusBadge, SummaryPanel, Timeline, matchesSampleStatus, sampleAmount, sampleSales,
 } from '@/components/workspaces/operations/operations-kit';
 
@@ -19,6 +19,7 @@ export default function SalesPage() {
     const [selected, setSelected] = useState<Sale | null>(null);
     const [reason, setReason] = useState('');
     const [showReturn, setShowReturn] = useState(false);
+    const [pendingAction, setPendingAction] = useState<'deliver' | 'return' | null>(null);
     const [notice, setNotice] = useState('');
     const filtered = useMemo(() => matchesSampleStatus(rows, query, status, (row) => [row.id, row.customer, row.date].join(' ')), [rows, query, status]);
 
@@ -28,9 +29,35 @@ export default function SalesPage() {
     }
     function addReturn(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!selected || !reason.trim()) { setNotice('علت مرجوعی را بنویسید.'); return; }
-        updateSale(selected, { status: 'مرجوعی نمونه', returnReason: reason.trim() });
-        setShowReturn(false); setReason(''); setNotice('علت مرجوعی فقط در جزئیات نمونه ثبت شد؛ هیچ برگشت وجه یا موجودی واقعی انجام نشد.');
+        if (!selected || selected.status !== 'تکمیل‌شده' || !reason.trim()) {
+            setNotice('برای مرجوعی نمونه، فروش تکمیل‌شده و دلیل معتبر لازم است.');
+            return;
+        }
+        setShowReturn(false);
+        setPendingAction('return');
+        setNotice('مرجوعی برای بازبینی آماده شد؛ تا تأیید شما تغییری اعمال نمی‌شود.');
+    }
+
+    function confirmPendingAction() {
+        if (!selected || !pendingAction) return;
+        if (pendingAction === 'deliver') {
+            if (selected.status !== 'ثبت‌شده') {
+                setNotice('فقط سفارش نمونه ثبت‌شده قابل تکمیل تحویل است.');
+                setPendingAction(null);
+                return;
+            }
+            updateSale(selected, { status: 'تکمیل‌شده', delivery: 'تحویل‌شده · نمایشی' });
+            setNotice('تحویل نمونه تأیید شد؛ هیچ پیام، پرداخت یا تغییر موجودی واقعی رخ نداد.');
+        } else {
+            if (selected.status !== 'تکمیل‌شده' || !reason.trim()) {
+                setNotice('فروش باید تکمیل‌شده باشد و دلیل مرجوعی وارد شود.');
+                return;
+            }
+            updateSale(selected, { status: 'مرجوعی نمونه', returnReason: reason.trim() });
+            setReason('');
+            setNotice('علت مرجوعی فقط در جزئیات نمونه ثبت شد؛ هیچ برگشت وجه یا موجودی واقعی انجام نشد.');
+        }
+        setPendingAction(null);
     }
 
     return (
@@ -58,7 +85,28 @@ export default function SalesPage() {
                     {selected ? <div className="grid gap-5 xl:grid-cols-3">
                         <div className="xl:col-span-2 space-y-4">
                             <SummaryPanel title={selected.id} rows={[{ label: 'مشتری', value: selected.customer }, { label: 'زمان', value: selected.date }, { label: 'تعداد اقلام', value: selected.items }, { label: 'تخفیف نمونه', value: '۵۰ واحد نمونه' }, { label: 'جمع سفارش', value: sampleAmount(selected.total) }, { label: 'وضعیت', value: <StatusBadge status={selected.status} /> }, { label: 'تحویل', value: selected.delivery ?? 'در انتظار نمونه' }, { label: 'علت مرجوعی', value: selected.returnReason ?? '—' }]} />
-                            <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => { updateSale(selected, { status: 'تکمیل‌شده', delivery: 'تحویل‌شده · نمایشی' }); setNotice('وضعیت تحویل در داده محلی تغییر کرد.'); }}>تکمیل تحویل نمونه</Button><Button size="sm" variant="outline" onClick={() => setShowReturn((value) => !value)}>ثبت علت مرجوعی</Button></div>
+                            <div className="flex flex-wrap gap-2">
+                                {selected.status === 'ثبت‌شده' ? <Button size="sm" onClick={() => setPendingAction('deliver')}>تکمیل تحویل نمونه</Button> : null}
+                                {selected.status === 'تکمیل‌شده' ? <Button size="sm" variant="outline" onClick={() => setShowReturn((value) => !value)}>ثبت علت مرجوعی</Button> : null}
+                                {selected.status === 'مرجوعی نمونه' ? <span className="self-center text-xs text-muted-foreground">مرجوعی نمونه ثبت شده است.</span> : null}
+                                {selected.status === 'لغوشده' ? <span className="self-center text-xs text-muted-foreground">سفارش لغوشده قابل تحویل یا مرجوعی نیست.</span> : null}
+                            </div>
+                            <ConfirmDialog
+                                open={pendingAction === 'deliver'}
+                                title="تأیید تکمیل تحویل"
+                                description="وضعیت سفارش نمونه به تکمیل‌شده تغییر کند؟ این عملیات فقط محلی است."
+                                confirmLabel="تأیید تحویل نمونه"
+                                onConfirm={confirmPendingAction}
+                                onCancel={() => setPendingAction(null)}
+                            />
+                            <ConfirmDialog
+                                open={pendingAction === 'return'}
+                                title="تأیید علت مرجوعی"
+                                description={'علت ثبت‌شده در پیش‌نمایش ذخیره شود؟ دلیل: ' + reason}
+                                confirmLabel="تأیید مرجوعی نمونه"
+                                onConfirm={confirmPendingAction}
+                                onCancel={() => { setPendingAction(null); setReason(''); }}
+                            />
                             {showReturn ? <form onSubmit={addReturn} className="space-y-3 rounded-xl border border-dashed p-4"><FormSection title="علت مرجوعی" description="این اقدام صرفاً وضعیت نمونه را تغییر می‌دهد."><label className="space-y-1 text-sm sm:col-span-2">شرح علت<Input value={reason} onChange={(event) => setReason(event.target.value)} required placeholder="مثلاً کالای اشتباه در نمونه" /></label></FormSection><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setShowReturn(false)}>انصراف</Button><Button type="submit">ثبت علت محلی</Button></div></form> : null}
                         </div>
                         <div><h4 className="mb-3 flex items-center gap-2 text-sm font-semibold"><History className="size-4" />تاریخچه مشتری</h4><Timeline items={[{ title: 'سفارش قبلی', detail: 'SO-5102 · تکمیل‌شده', time: 'دیروز' }, { title: 'تعامل نمونه', detail: 'بازدید از فهرست کالاها', time: '۳ روز قبل' }, { title: 'سفارش جاری', detail: selected.id, time: selected.date }]} /></div>
