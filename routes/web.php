@@ -15,9 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
 
-$dashboardMiddleware = app()->environment('local')
-    ? ['auth']
-    : ['auth', 'verified'];
+$dashboardMiddleware = ['auth'];
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
