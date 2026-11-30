@@ -50,7 +50,7 @@ class WorkspaceInvitationController extends Controller
                 'workspaceName' => $workspace?->name ?? 'فضای کاری دعوتی',
                 'tenantName' => $tenant?->name ?? 'فضای حساب دعوتی',
                 'inviterName' => $inviter?->name ?? 'مدیر فضای کاری',
-                'email' => $invitation->email,
+                'email' => $emailMatches ? $invitation->email : '***',
                 'role' => $invitation->role,
                 'expiresAt' => $invitation->expires_at->toIso8601String(),
             ],
