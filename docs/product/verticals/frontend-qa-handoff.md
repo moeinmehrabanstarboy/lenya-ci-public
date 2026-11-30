@@ -23,7 +23,7 @@
 
 ## مرزهای رعایت‌شده
 
-این workstream فقط صفحات React عمودی‌ها، کامپوننت اختصاصی Personal Finance، تست‌های Frontend و اسناد UX را تغییر می‌دهد. هیچ Controller، Model، Service، Route، Middleware، Policy، Migration، جدول دیتابیس، فایل تنظیمات ایمیل، package manifest یا lockfile برای تکمیل این اصلاحات تغییر نکرده است. هیچ Merge در `main` یا `development` انجام نشده است.
+این workstream فقط صفحات React عمودی‌ها، کامپوننت اختصاصی Personal Finance، تست‌های Frontend و اسناد UX را تغییر می‌دهد. هیچ Controller، Model، Service، Route، Middleware، Policy، Migration، جدول دیتابیس، فایل تنظیمات ایمیل یا lockfile تغییر نکرده است. تنها تغییر خارج از صفحات و تست‌ها، افزودن تست قراردادی `WorkstreamThree` به اسکریپت `test:frontend:contracts` در `package.json` است. هیچ Merge در `main` یا `development` انجام نشده است.
 
 ## دستورات QA
 
