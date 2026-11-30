@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Plus, ReceiptText, RotateCcw, Search, Wallet } from 'lucide-react';
+import { Plus, RotateCcw, Search, Wallet } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
