@@ -225,3 +225,9 @@ The current oldest-first policy is deterministic and intentionally conservative.
 ### 8.5 Subscription plan changes require an identified Tenant owner
 
 Every plan-change operation now requires an authenticated actor. The active Tenant must match the Tenant being changed, and the actor must have an owner membership in that same Tenant. Actor-less plan changes are intentionally not exposed through the application service; a future billing/system integration must introduce a separately authenticated and explicitly scoped system capability rather than bypassing owner authorization.
+
+### 8.6 Workspace summary disclosure follows active membership
+
+Shared Inertia props no longer enumerate every Workspace in the active Tenant. They are queried through the authenticated user's Workspace memberships and include only memberships marked active in that Tenant. This prevents a user invited to one Workspace from receiving the names, organization labels, or branch counts of other Tenant Workspaces to which they do not belong.
+
+The shared `businessWorkspace.canCreate` affordance is also owner-scoped: only a Tenant owner with an active subscription and remaining entitlement receives `true`. This is a presentation hint; `CreateBusinessWorkspace` still enforces Tenant ownership and plan quota on the server.
