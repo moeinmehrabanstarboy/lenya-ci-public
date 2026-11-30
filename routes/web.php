@@ -56,7 +56,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
-    Route::post('/tenant/switch', SwitchCurrentTenantController::class)->name('tenant.switch');
+    Route::post('/tenant/switch', SwitchCurrentTenantController::class)
+        ->middleware('throttle:10,1')
+        ->name('tenant.switch');
     Route::get('/workspaces/business', CreateBusinessWorkspaceController::class)->name('workspaces.business.create');
     Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)->name('workspaces.business.store');
 
