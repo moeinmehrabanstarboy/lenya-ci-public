@@ -106,7 +106,7 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
                         <label className="space-y-1 text-sm">نام مؤسسه (اختیاری)<Input value={form.data.institution_name} onChange={(event) => form.setData('institution_name', event.target.value)} maxLength={120} /></label>
                         <label className="space-y-1 text-sm">شناسه نمایشی (اختیاری)<Input value={form.data.reference_hint} onChange={(event) => form.setData('reference_hint', event.target.value)} maxLength={32} /></label>
                         <div className="flex items-end gap-2"><Button type="submit" disabled={form.processing}>{form.processing ? 'در حال ذخیره…' : 'ذخیره حساب'}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>انصراف</Button></div>
-                        {Object.values(form.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
+                        {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
                         {editing?.hasTransactions && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">پس از ثبت تراکنش، نوع و واحد پول حساب قابل تغییر نیست.</p>}
                     </form>
                 </SectionCard>
