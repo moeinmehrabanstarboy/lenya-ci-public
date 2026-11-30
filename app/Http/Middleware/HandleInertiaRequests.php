@@ -30,10 +30,12 @@ class HandleInertiaRequests extends Middleware
             : [];
 
         $workspaces = $tenant
-            ? $tenant->workspaces()
+            ? $user->workspaces()
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->wherePivot('status', 'active')
                 ->with(['organization:id,workspace_id,name,business_type'])
                 ->withCount('branches')
-                ->get(['id', 'tenant_id', 'type', 'name', 'slug'])
+                ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug'])
                 ->map(fn ($workspace) => [
                     'id' => $workspace->id,
                     'type' => $workspace->type,
