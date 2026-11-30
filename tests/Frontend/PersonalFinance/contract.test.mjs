@@ -41,19 +41,18 @@ void test('shared kit clearly labels sample data and proposed navigation', () =>
 void test('Personal Finance accounts page uses real Inertia account routes', () => {
     const path = resolve(root, 'resources/js/pages/verticals/personal-finance/accounts/index.tsx');
     const source = readFileSync(path, 'utf8');
-    assert.match(source, /personal-finance\.accounts\.store/);
-    assert.match(source, /personal-finance\.accounts\.update/);
-    assert.match(source, /personal-finance\.accounts\.status/);
+    assert.ok(source.includes("'/personal-finance/accounts'"));
+    assert.ok(source.includes("'/personal-finance/accounts/' + editing.id"));
+    assert.ok(source.includes("'/personal-finance/accounts/' + account.id + '/status'"));
     assert.doesNotMatch(source, /sampleAccounts|نمونه نمایشی/);
 });
 
 void test('Personal Finance transactions page uses the live ledger routes and no sample records', () => {
     const path = resolve(root, 'resources/js/pages/verticals/personal-finance/transactions/index.tsx');
     const source = readFileSync(path, 'utf8');
-    assert.match(source, /personal-finance\.transactions\.store/);
-    assert.match(source, /personal-finance\.categories\.store/);
-    assert.match(source, /personal-finance\.transactions\.reverse/);
-    assert.match(source, /personal-finance\.transactions\.index/);
+    assert.ok(source.includes("'/personal-finance/transactions'"));
+    assert.ok(source.includes("'/personal-finance/categories'"));
+    assert.ok(source.includes("'/personal-finance/transactions/' + entryId + '/reverse'"));
     assert.match(source, /live/);
     assert.doesNotMatch(source, /sampleTransactions|DisabledAction|نمونه نمایشی/);
 });
