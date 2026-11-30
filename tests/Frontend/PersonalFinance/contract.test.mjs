@@ -144,6 +144,7 @@ void test('Personal Finance recurring rules support reviewed local creation, sta
     assert.match(source, /setPendingAction/);
     assert.match(source, /statusFilter/);
     assert.match(source, /const resetDemo/);
+    assert.match(source, /formOpen && !pendingRule/);
     assert.match(source, /aria-live="polite"/);
     assert.match(source, /هیچ زمان‌بند/);
     assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
