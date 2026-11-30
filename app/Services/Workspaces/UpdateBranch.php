@@ -85,14 +85,14 @@ class UpdateBranch
                 array_flip($allowedFields)
             );
 
+            if (array_key_exists('is_main', $updates)) {
+                $updates['is_main'] = (bool) $updates['is_main'];
+            }
+
             if (($updates['is_main'] ?? null) === false && $lockedBranch->is_main) {
                 throw ValidationException::withMessages([
                     'is_main' => 'برای حفظ شعبه اصلی، ابتدا شعبه دیگری را به‌عنوان شعبه اصلی انتخاب کنید.',
                 ]);
-            }
-
-            if (array_key_exists('is_main', $updates)) {
-                $updates['is_main'] = (bool) $updates['is_main'];
             }
 
             if (($updates['is_main'] ?? false) === true) {
