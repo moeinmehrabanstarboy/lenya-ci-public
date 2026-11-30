@@ -45,6 +45,7 @@ class PersonalFinanceDashboardTest extends TestCase
             'currency' => 'USD',
             'financial_account_id' => $account->getKey(),
             'category_id' => $incomeCategory->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
         ]);
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
@@ -53,6 +54,7 @@ class PersonalFinanceDashboardTest extends TestCase
             'currency' => 'USD',
             'financial_account_id' => $account->getKey(),
             'category_id' => $expenseCategory->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
         ]);
 
