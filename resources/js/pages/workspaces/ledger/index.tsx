@@ -170,7 +170,7 @@ export default function WorkspaceLedger({
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 value={transaction.data.type}
                                 onChange={(event) => {
-                                    const type = event.target.value as EntryType;
+                                    const type = event.target.value as PostableEntryType;
                                     transaction.setData((data) => ({
                                         ...data,
                                         type,
