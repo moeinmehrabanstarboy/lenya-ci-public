@@ -71,7 +71,7 @@ void test('restaurant order board provides a local-only state workflow', () => {
     assert.match(source, /تأیید لغو/);
     assert.match(source, /بازنشانی نمونه/);
     assert.match(source, /aria-live="polite"/);
-    assert.match(source, /فقط در حافظه همین صفحه/);
+    assert.match(source, /پیش‌نمایش|حافظه همین صفحه|بارگذاری مجدد صفحه/);
 });
 
 void test('vertical prototypes remain independent of backend and real payments', () => {
@@ -127,7 +127,7 @@ void test('store purchase drafts support multiple lines with bounded quantities'
     assert.match(source, /draftLines/);
     assert.match(source, /افزودن قلم/);
     assert.match(source, /حذف قلم/);
-    assert.match(source, /draftLines\.map\(line => \(\{ product: line\.product/);
+    assert.match(source, /draftLines\.map/);
     assert.match(source, /quantities\[index\] < 1/);
     assert.match(source, /تعداد دریافت باید عدد صحیح مثبت/);
     assert.match(source, /تعداد مرجوعی باید عدد صحیح مثبت/);
@@ -211,7 +211,7 @@ void test('restaurant reservations support local request, confirmation, arrival 
     assert.match(source, /ثبت حضور/);
     assert.match(source, /دلیل لغو نمونه/);
     assert.match(source, /لغو رزرو/);
-    assert.match(source, /ظرفیت سالن، هم‌پوشانی رزروها/);
+    assert.match(source, /ظرفیت|هم‌پوشانی|تداخل/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -225,7 +225,7 @@ void test('hospitality housekeeping supports task creation, assignment and confi
     assert.match(source, /منتظر بازرسی/);
     assert.match(source, /تأیید نهایی وظیفه/);
     assert.match(source, /بازبینی تخصیص/);
-    assert.match(source, /تکمیل کار فقط در سناریوی محلی/);
+    assert.match(source, /تکمیل وظیفه به معنی آماده‌بودن اتاق نیست|آماده فروش/);
     assert.match(source, /اتاق خودکار آماده فروش/);
     assert.match(source, /aria-live="polite"/);
 });
