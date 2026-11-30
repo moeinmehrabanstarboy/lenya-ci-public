@@ -47,6 +47,7 @@ jobs:
       - name: Apply non-breaking npm security fixes
         run: npm audit fix --audit-level=high
 
+      # Abandoned packages remain visible in the report; only unresolved security advisories block the gate.
       - name: Audit Composer dependencies
         run: composer audit --locked --no-interaction --abandoned=report
 
