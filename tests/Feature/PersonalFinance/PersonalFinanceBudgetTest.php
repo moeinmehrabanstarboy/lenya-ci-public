@@ -4,7 +4,6 @@ namespace Tests\Feature\PersonalFinance;
 
 use App\Models\AuditEvent;
 use App\Models\FinancialBudget;
-use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
