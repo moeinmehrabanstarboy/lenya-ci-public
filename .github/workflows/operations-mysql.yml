@@ -1,0 +1,84 @@
+name: operations-mysql
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Services/Operations/**'
+      - 'app/Support/Operations/**'
+      - 'app/Http/Controllers/Workspaces/Operations/**'
+      - 'database/migrations/*operations*'
+      - 'routes/operations.php'
+      - 'tests/Feature/Operations/**'
+      - 'tests/Unit/Operations/**'
+      - '.github/workflows/operations-mysql.yml'
+  push:
+    branches:
+      - ai-shared-operations-backend
+    paths:
+      - 'app/Services/Operations/**'
+      - 'app/Support/Operations/**'
+      - 'app/Http/Controllers/Workspaces/Operations/**'
+      - 'database/migrations/*operations*'
+      - 'routes/operations.php'
+      - 'tests/Feature/Operations/**'
+      - 'tests/Unit/Operations/**'
+      - '.github/workflows/operations-mysql.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lenya
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: lenya
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+
+      - name: Install application
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+
+      - name: Run migrations against MySQL 8.4
+        run: php artisan migrate --force
+
+      - name: Run full CI suite against MySQL 8.4
+        run: composer ci:check
