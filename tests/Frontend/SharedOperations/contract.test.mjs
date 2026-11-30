@@ -103,3 +103,30 @@ void test('inventory movements require validation and an explicit local confirma
     assert.match(content, /تأیید و افزودن گردش نمونه/);
     assert.match(content, /aria-live|role="status"/);
 });
+
+void test('party creation and status changes use an explicit local review step', () => {
+    const content = source('resources/js/pages/workspaces/operations/parties/index.tsx');
+    assert.match(content, /const saveParty/);
+    assert.match(content, /const confirmNewParty/);
+    assert.match(content, /const requestStatusChange/);
+    assert.match(content, /const confirmStatusChange/);
+    assert.match(content, /pendingParty/);
+    assert.match(content, /pendingStatus/);
+    assert.match(content, /بازبینی طرف حساب/);
+    assert.match(content, /تأیید و افزودن محلی/);
+    assert.match(content, /تأیید تغییر وضعیت/);
+});
+
+void test('catalog creation and status changes use an explicit local review step', () => {
+    const content = source('resources/js/pages/workspaces/operations/catalog/index.tsx');
+    assert.match(content, /const saveProduct/);
+    assert.match(content, /const confirmNewProduct/);
+    assert.match(content, /const requestStatusChange/);
+    assert.match(content, /const confirmStatusChange/);
+    assert.match(content, /pendingProduct/);
+    assert.match(content, /pendingStatus/);
+    assert.match(content, /بازبینی قلم/);
+    assert.match(content, /تأیید و افزودن محلی/);
+    assert.match(content, /تأیید تغییر وضعیت/);
+    assert.match(content, /واحد نامشخص/);
+});
