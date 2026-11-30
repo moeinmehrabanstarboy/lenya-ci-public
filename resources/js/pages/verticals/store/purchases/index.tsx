@@ -41,8 +41,7 @@ export default function StorePurchases() {
     const [query, setQuery] = useState('');
     const [state, setState] = useState<'همه' | PurchaseState>('همه');
     const [supplier, setSupplier] = useState(suppliers[0]);
-    const [product, setProduct] = useState(products[0]);
-    const [orderedQuantity, setOrderedQuantity] = useState('5');
+    const [draftLines, setDraftLines] = useState([{ product: products[0], quantity: '5' }]);
     const [selectedId, setSelectedId] = useState<string | null>('PO-204');
     const [receiveLineIndex, setReceiveLineIndex] = useState('0');
     const [receiveQuantity, setReceiveQuantity] = useState('1');
@@ -73,9 +72,9 @@ export default function StorePurchases() {
 
     const createOrder = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const quantity = Number(orderedQuantity);
-        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
-            setNotice('تعداد سفارش نمونه باید عدد صحیح مثبت باشد.');
+        const quantities = draftLines.map(line => Number(line.quantity));
+        if (draftLines.length === 0 || draftLines.some((line, index) => !line.product || !Number.isInteger(quantities[index]) || quantities[index] < 1 || quantities[index] > 10000)) {
+            setNotice('برای هر قلم، کالا و تعداد صحیح مثبت وارد کنید.');
             return;
         }
 
@@ -84,14 +83,14 @@ export default function StorePurchases() {
             id,
             supplier,
             date: 'اکنون · نمونه',
-            lines: [{ product, quantity, received: 0, returned: 0 }],
+            lines: draftLines.map(line => ({ product: line.product, quantity: Number(line.quantity), received: 0, returned: 0 })),
             state: 'در انتظار دریافت',
-            events: ['سفارش خرید نمونه در همین صفحه ایجاد شد'],
+            events: [`سفارش نمونه با ${draftLines.length} قلم در همین صفحه ایجاد شد`],
         };
         setOrders(current => [order, ...current]);
         setSelectedId(id);
         setNextId(value => value + 1);
-        setOrderedQuantity('5');
+        setDraftLines([{ product: products[0], quantity: '5' }]);
         setState('همه');
         setQuery('');
         setNotice(`سفارش نمونه ${id} فقط به فهرست محلی اضافه شد.`);
@@ -150,8 +149,7 @@ export default function StorePurchases() {
         setReturnQuantity('1');
         setReturnReason('');
         setSupplier(suppliers[0]);
-        setProduct(products[0]);
-        setOrderedQuantity('5');
+        setDraftLines([{ product: products[0], quantity: '5' }]);
         setNextId(205);
         setNotice('سناریوی خرید به داده نمونه اولیه بازگشت.');
     };
@@ -179,12 +177,20 @@ export default function StorePurchases() {
                             <label className="grid gap-1.5 text-sm font-medium">تأمین‌کننده نمونه
                                 <select value={supplier} onChange={event => setSupplier(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{suppliers.map(option => <option key={option}>{option}</option>)}</select>
                             </label>
-                            <label className="grid gap-1.5 text-sm font-medium">قلم کالا
-                                <select value={product} onChange={event => setProduct(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{products.map(option => <option key={option}>{option}</option>)}</select>
-                            </label>
-                            <label className="grid gap-1.5 text-sm font-medium">تعداد سفارش
-                                <input type="number" min="1" max="10000" step="1" required value={orderedQuantity} onChange={event => setOrderedQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                            </label>
+                            <div className="grid gap-3 sm:col-span-2 xl:col-span-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">اقلام سفارش</p><Button type="button" size="sm" variant="outline" onClick={() => setDraftLines(current => [...current, { product: products[0], quantity: '1' }])}><Plus className="size-4" /> افزودن قلم</Button></div>
+                                {draftLines.map((line, index) => (
+                                    <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_150px_auto]">
+                                        <label className="grid gap-1.5 text-sm font-medium">کالا
+                                            <select value={line.product} onChange={event => setDraftLines(current => current.map((item, lineIndex) => lineIndex === index ? { ...item, product: event.target.value } : item))} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{products.map(option => <option key={option}>{option}</option>)}</select>
+                                        </label>
+                                        <label className="grid gap-1.5 text-sm font-medium">تعداد
+                                            <input type="number" min="1" max="10000" step="1" required value={line.quantity} onChange={event => setDraftLines(current => current.map((item, lineIndex) => lineIndex === index ? { ...item, quantity: event.target.value } : item))} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </label>
+                                        <div className="flex items-end"><Button type="button" size="sm" variant="ghost" disabled={draftLines.length === 1} onClick={() => setDraftLines(current => current.filter((_, lineIndex) => lineIndex !== index))}>حذف قلم</Button></div>
+                                    </div>
+                                ))}
+                            </div>
                             <div className="flex items-end"><Button type="submit" className="w-full"><Plus className="size-4" /> ایجاد سفارش نمونه</Button></div>
                         </form>
                     </CardContent>
