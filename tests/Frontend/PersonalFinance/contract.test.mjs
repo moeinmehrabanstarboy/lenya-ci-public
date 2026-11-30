@@ -72,3 +72,18 @@ void test('Personal Finance budgets page is connected to real budget and ledger 
     assert.match(source, /live/);
     assert.doesNotMatch(source, /const budgets = \[/);
 });
+
+
+void test('Personal Finance saving goals are connected to real account balances', () => {
+    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/goals/index.tsx');
+    const source = readFileSync(path, 'utf8');
+    assert.ok(source.includes('/personal-finance/goals'));
+    assert.ok(source.includes("'/personal-finance/goals/' + goal.id + '/status'"));
+    assert.match(source, /form\.post\(/);
+    assert.match(source, /router\.patch\(/);
+    assert.match(source, /savedAmount/);
+    assert.match(source, /targetAmount/);
+    assert.match(source, /decimalFromUnits/);
+    assert.match(source, /live/);
+    assert.doesNotMatch(source, /const goals = \[/);
+});
