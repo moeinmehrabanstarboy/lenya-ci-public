@@ -19,7 +19,7 @@ type Props = {
 };
 
 export default function ShowWorkspaceInvitation({ token, invitation, emailMatches }: Props) {
-    const form = useForm({});
+    const form = useForm<{ invitation?: string }>({});
 
     function accept() {
         form.post(`/invitations/${token}/accept`, {
