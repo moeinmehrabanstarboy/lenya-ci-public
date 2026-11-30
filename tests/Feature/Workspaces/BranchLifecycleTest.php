@@ -58,6 +58,13 @@ class BranchLifecycleTest extends TestCase
             'نشانی خصوصی',
             json_encode($events->first()->metadata, JSON_THROW_ON_ERROR),
         );
+
+        $demotionEvent = AuditEvent::query()
+            ->where('event_key', 'workspace.branch.updated')
+            ->where('subject_id', $first->getKey())
+            ->firstOrFail();
+        $this->assertSame(true, $demotionEvent->metadata['before']['is_main']);
+        $this->assertSame(false, $demotionEvent->metadata['after']['is_main']);
     }
 
     public function test_promoting_an_existing_branch_demotes_the_previous_main_branch(): void
@@ -100,6 +107,13 @@ class BranchLifecycleTest extends TestCase
             $updateEvent->metadata['after'],
         );
         $this->assertContains('is_main', $updateEvent->metadata['changed_fields']);
+
+        $demotedEvent = AuditEvent::query()
+            ->where('event_key', 'workspace.branch.updated')
+            ->where('subject_id', $first->getKey())
+            ->firstOrFail();
+        $this->assertSame(true, $demotedEvent->metadata['before']['is_main']);
+        $this->assertSame(false, $demotedEvent->metadata['after']['is_main']);
     }
 
     public function test_only_the_workspace_owner_can_create_a_branch(): void

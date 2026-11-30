@@ -88,11 +88,41 @@ class UpdateBranch
             }
 
             if (($updates['is_main'] ?? false) === true) {
+                $previousMainBranches = Branch::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereKeyNot($lockedBranch->getKey())
+                    ->where('is_main', true)
+                    ->lockForUpdate()
+                    ->get();
+
                 Branch::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->whereKeyNot($lockedBranch->getKey())
+                    ->where('is_main', true)
                     ->update(['is_main' => false]);
+
+                foreach ($previousMainBranches as $previousMainBranch) {
+                    $this->auditEvents->execute(
+                        $tenant,
+                        $workspace,
+                        $user,
+                        'workspace.branch.updated',
+                        (int) $previousMainBranch->getKey(),
+                        [
+                            'before' => [
+                                'status' => $previousMainBranch->status,
+                                'is_main' => true,
+                            ],
+                            'after' => [
+                                'status' => $previousMainBranch->status,
+                                'is_main' => false,
+                            ],
+                            'changed_fields' => ['is_main'],
+                        ],
+                    );
+                }
             }
 
             $lockedBranch->fill($updates);
