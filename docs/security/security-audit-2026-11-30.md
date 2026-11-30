@@ -297,6 +297,7 @@ The documentation-only revision `2822d64d070784d035c4229bc3cdcc725ecd6845` also 
 | Workflow | Run ID | Result |
 |---|---:|---|
 | Laravel / frontend CI | `46494558564` | Success |
+| MySQL 8.4 Operations | `46494558496` | Success |
 | Dependency vulnerability audit | `46494560572` | Success |
 
-The completed job logs reconfirmed **155 Laravel tests passed (958 assertions)**, **49 frontend contract tests passed (0 failed, 0 skipped)**, Composer audit with no vulnerability advisories and npm audit with **0 vulnerabilities**. The latest MySQL 8.4 run remains `46493445470` on the immediately preceding documentation-only revision `45cc80b678a247f55338bbe53e793511e10b8df8`; the application code was unchanged between those revisions. These are CI checks only and do not close the production/runtime gates listed above.
+The completed job logs reconfirmed **155 Laravel tests passed (958 assertions)**, **49 frontend contract tests passed (0 failed, 0 skipped)**, Composer audit with no vulnerability advisories and npm audit with **0 vulnerabilities**. The MySQL job on `2822d64d070784d035c4229bc3cdcc725ecd6845` completed successfully: all migrations passed, Shared Operations + Decimal tests reported **20 passed (50 assertions)**, and MySQL frontend contract tests reported **5 passed (0 failed, 0 skipped)**. The application code did not change between the tested documentation revisions. These are CI checks only and do not close the production/runtime gates listed above.
