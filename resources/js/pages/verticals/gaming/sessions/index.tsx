@@ -59,7 +59,7 @@ export default function GamingSessions() {
             return;
         }
 
-        const id = \`S-\${nextId}\`;
+        const id = `S-${nextId}`;
         setSessions(current => [{
             id,
             station,
@@ -71,7 +71,7 @@ export default function GamingSessions() {
         }, ...current]);
         setNextId(value => value + 1);
         setCustomer('');
-        setNotice(\`نشست نمونه \${id} در همین پیش‌نمایش آغاز شد؛ هیچ دستگاهی کنترل نشد.\`);
+        setNotice(`نشست نمونه ${id} در همین پیش‌نمایش آغاز شد؛ هیچ دستگاهی کنترل نشد.`);
     };
 
     const endSession = (sessionId: string) => {
@@ -81,7 +81,7 @@ export default function GamingSessions() {
                 : session,
         ));
         setPendingEnd(null);
-        setNotice(\`پایان نشست نمونه \${sessionId} فقط در پیش‌نمایش ثبت شد؛ هیچ صورتحسابی محاسبه یا تسویه نشد.\`);
+        setNotice(`پایان نشست نمونه ${sessionId} فقط در پیش‌نمایش ثبت شد؛ هیچ صورتحسابی محاسبه یا تسویه نشد.`);
     };
 
     const resetDemo = () => {
