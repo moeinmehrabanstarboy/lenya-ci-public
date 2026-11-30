@@ -31,6 +31,7 @@
 ## دستورات QA
 
 ```bash
+node --test tests/Frontend/WorkstreamThree/ux-contract.test.mjs
 node --test tests/Frontend/PersonalFinance/contract.test.mjs
 npm run types:check
 npm run check
