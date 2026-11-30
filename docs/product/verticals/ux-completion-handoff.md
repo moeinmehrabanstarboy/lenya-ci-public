@@ -47,6 +47,7 @@
 
 دستورهای اجرا:
 ```bash
+node --test tests/Frontend/WorkstreamThree/ux-contract.test.mjs
 npm run test:frontend:contracts
 npm run types:check
 npm run check
