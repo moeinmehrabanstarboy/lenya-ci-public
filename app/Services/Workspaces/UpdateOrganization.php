@@ -4,15 +4,18 @@ namespace App\Services\Workspaces;
 
 use App\Models\Organization;
 use App\Models\User;
-use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 
 class UpdateOrganization
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-        private readonly WorkspaceAuthorization $authorization
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -22,21 +25,6 @@ class UpdateOrganization
         array $data
     ): Organization {
         $tenant = $this->currentTenant->require();
-
-        $workspace = $organization->workspace;
-        abort_unless($workspace, 404);
-
-        $this->authorization->assertCanManage(
-            $workspace,
-            $tenant,
-            $user
-        );
-
-        abort_unless(
-            (int) $organization->tenant_id === (int) $tenant->id,
-            403,
-            'You cannot modify an organization outside the active tenant.'
-        );
 
         $allowedFields = [
             'name',
@@ -64,12 +52,48 @@ class UpdateOrganization
 
         return DB::transaction(function () use (
             $organization,
-            $updates
+            $tenant,
+            $user,
+            $updates,
         ): Organization {
-            $organization->fill($updates);
-            $organization->save();
+            $workspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($organization->workspace_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            return $organization->refresh();
+            $this->authorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $user
+            );
+
+            $lockedOrganization = Organization::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($organization->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedOrganization->fill($updates);
+            $changedFields = array_keys($lockedOrganization->getDirty());
+
+            if ($changedFields === []) {
+                return $lockedOrganization;
+            }
+
+            $lockedOrganization->save();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $user,
+                'workspace.organization.updated',
+                (int) $lockedOrganization->getKey(),
+                ['changed_fields' => $changedFields],
+            );
+
+            return $lockedOrganization->refresh();
         });
     }
 }
