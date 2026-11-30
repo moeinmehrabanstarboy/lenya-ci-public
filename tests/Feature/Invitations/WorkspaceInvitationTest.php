@@ -13,6 +13,7 @@ use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -116,6 +117,52 @@ class WorkspaceInvitationTest extends TestCase
             'event_key' => 'workspace.invitation.accepted',
             'subject_id' => $created['invitation']->getKey(),
         ]);
+    }
+
+    public function test_inertia_workspace_summaries_only_include_active_workspace_memberships(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $invitedWorkspace] = $this->createWorkspace();
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری محرمانه دیگر'],
+            [
+                'name' => 'سازمان محرمانه دیگر',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $invitedWorkspace,
+            $tenant,
+            $owner,
+            'scoped.member@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee = User::factory()->create([
+            'email' => 'scoped.member@example.com',
+        ]);
+        $inviteeTenant = app(ProvisionPersonalTenant::class)->execute($invitee);
+
+        $this->actingAs($invitee)
+            ->withSession(['current_tenant_id' => $inviteeTenant->getKey()])
+            ->post(route('invitations.accept', ['token' => $token]))
+            ->assertRedirect(route('dashboard'));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.currentTenant.id', $tenant->getKey())
+                ->where('tenancy.workspaces', function ($workspaces) use ($invitedWorkspace, $otherWorkspace): bool {
+                    $ids = collect($workspaces)->pluck('id')->all();
+
+                    return $ids === [$invitedWorkspace->getKey()]
+                        && ! in_array($otherWorkspace->getKey(), $ids, true);
+                }),
+            );
     }
 
     public function test_invitation_cannot_be_accepted_by_another_email(): void
