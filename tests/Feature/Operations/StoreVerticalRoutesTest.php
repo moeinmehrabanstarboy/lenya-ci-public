@@ -39,7 +39,7 @@ class StoreVerticalRoutesTest extends TestCase
             ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id, 'page' => 'products']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('verticals/store/products/index')
+                ->component('verticals/store/live/products/index')
                 ->where('workspace.id', $workspace->id)
                 ->where('section', 'catalog')
                 ->where('canManage', true)
@@ -52,13 +52,13 @@ class StoreVerticalRoutesTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business();
         $pages = [
-            ['products', 'verticals/store/products/index', 'catalog'],
-            ['inventory', 'verticals/store/inventory/index', 'inventory'],
-            ['purchases', 'verticals/store/purchases/index', 'purchasing'],
-            ['sales', 'verticals/store/sales/index', 'pos'],
-            ['orders', 'verticals/store/orders/index', 'sales'],
-            ['customers', 'verticals/store/customers/index', 'parties'],
-            ['suppliers', 'verticals/store/suppliers/index', 'parties'],
+            ['products', 'verticals/store/live/products/index', 'catalog'],
+            ['inventory', 'verticals/store/live/inventory/index', 'inventory'],
+            ['purchases', 'verticals/store/live/purchases/index', 'purchasing'],
+            ['sales', 'verticals/store/live/sales/index', 'pos'],
+            ['orders', 'verticals/store/live/orders/index', 'sales'],
+            ['customers', 'verticals/store/live/customers/index', 'parties'],
+            ['suppliers', 'verticals/store/live/suppliers/index', 'parties'],
         ];
 
         foreach ($pages as [$slug, $component, $section]) {
@@ -100,7 +100,7 @@ class StoreVerticalRoutesTest extends TestCase
             ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id, 'page' => 'inventory']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('verticals/store/inventory/index')
+                ->component('verticals/store/live/inventory/index')
                 ->where('canManage', false)
             );
 
@@ -136,7 +136,7 @@ class StoreVerticalRoutesTest extends TestCase
             ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('verticals/store/index')
+                ->component('verticals/store/live/index')
                 ->where('workspace.id', $workspace->id)
                 ->where('section', 'catalog')
             );
