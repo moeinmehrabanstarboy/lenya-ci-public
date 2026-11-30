@@ -74,6 +74,38 @@ class PersonalFinanceTransactionTest extends TestCase
                 ->where('entries.data.0.type', 'income'));
     }
 
+
+    public function test_owner_can_create_personal_income_and_expense_categories(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+
+        $this->actingAs($owner)
+            ->post(route('personal-finance.categories.store'), [
+                'type' => 'expense',
+                'name' => 'خوراک',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('financial_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $tenant->personalWorkspace()->value('id'),
+            'type' => 'expense',
+            'name' => 'خوراک',
+            'is_active' => true,
+        ]);
+
+        $this->post(route('personal-finance.categories.store'), [
+            'type' => 'expense',
+            'name' => 'خوراک',
+        ])->assertSessionHasErrors('name');
+
+        $this->get(route('personal-finance.transactions.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('categories.0.name', 'خوراک')
+                ->where('categories.0.type', 'expense'));
+    }
+
     public function test_personal_transaction_can_be_reversed_once_without_mutating_the_original(): void
     {
         [$owner, , $cash, , $income] = $this->createPersonalFinance();
