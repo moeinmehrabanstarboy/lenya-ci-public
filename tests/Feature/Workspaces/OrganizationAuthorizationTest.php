@@ -22,6 +22,8 @@ class OrganizationAuthorizationTest extends TestCase
             ->put(route('organizations.update', $workspace->organization), [
                 'name' => 'سازمان به‌روزشده',
                 'city' => 'Berlin',
+                'tenant_id' => 99999,
+                'workspace_id' => 99999,
             ])
             ->assertRedirect(route('workspaces.organization.edit', $workspace))
             ->assertSessionHasNoErrors();
@@ -33,6 +35,22 @@ class OrganizationAuthorizationTest extends TestCase
             'name' => 'سازمان به‌روزشده',
             'city' => 'Berlin',
         ]);
+
+        $auditEvent = AuditEvent::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.organization.updated')
+            ->where('subject_id', $workspace->organization->getKey())
+            ->firstOrFail();
+
+        $this->assertSame(
+            ['changed_fields' => ['name', 'city']],
+            $auditEvent->metadata,
+        );
+
+        $metadata = json_encode($auditEvent->metadata, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('سازمان به‌روزشده', $metadata);
+        $this->assertStringNotContainsString('Berlin', $metadata);
     }
 
     public function test_non_owner_workspace_member_cannot_update_the_organization(): void
