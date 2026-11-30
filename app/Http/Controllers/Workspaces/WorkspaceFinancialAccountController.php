@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\FinancialAccount;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class WorkspaceFinancialAccountController extends Controller
+{
+    public function index(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response {
+        $tenant = $currentTenant->require();
+        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $organization = $workspace->organization;
+
+        return Inertia::render('workspaces/financial-accounts/index', [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'type' => $workspace->type,
+                'defaultCurrency' => $organization?->currency,
+            ],
+            'accounts' => FinancialAccount::query()
+                ->with('branch:id,name')
+                ->where('workspace_id', $workspace->getKey())
+                ->orderBy('name')
+                ->get([
+                    'id',
+                    'branch_id',
+                    'name',
+                    'type',
+                    'currency',
+                    'institution_name',
+                    'reference_hint',
+                    'is_active',
+                ])
+                ->map(fn (FinancialAccount $account): array => [
+                    'id' => $account->getKey(),
+                    'name' => $account->name,
+                    'type' => $account->type,
+                    'currency' => $account->currency,
+                    'institutionName' => $account->institution_name,
+                    'referenceHint' => $account->reference_hint,
+                    'branchName' => $account->branch?->name,
+                    'isActive' => $account->is_active,
+                ]),
+            'branches' => Branch::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']),
+        ]);
+    }
+
+    public function store(
+        Request $request,
+        Workspace $workspace,
+        CreateFinancialAccount $createAccount,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'type' => ['required', Rule::in(FinancialAccount::TYPES)],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'institution_name' => ['nullable', 'string', 'max:120'],
+            'reference_hint' => ['nullable', 'string', 'max:32'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $createAccount->execute($workspace, $request->user(), $validated);
+
+        return back()->with('status', 'financial-account-created');
+    }
+}

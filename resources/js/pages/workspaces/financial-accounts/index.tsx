@@ -1,0 +1,234 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowRight, Plus, Wallet } from 'lucide-react';
+import type { FormEvent } from 'react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+type AccountType = 'cash' | 'bank' | 'wallet' | 'other';
+
+type Account = {
+    id: number;
+    name: string;
+    type: AccountType;
+    currency: string;
+    institutionName: string | null;
+    referenceHint: string | null;
+    branchName: string | null;
+    isActive: boolean;
+};
+
+type Branch = { id: number; name: string };
+
+type Props = {
+    workspace: {
+        id: number;
+        name: string;
+        type: 'personal' | 'business';
+        defaultCurrency: string | null;
+    };
+    accounts: Account[];
+    branches: Branch[];
+};
+
+type AccountForm = {
+    name: string;
+    type: AccountType;
+    currency: string;
+    institution_name: string;
+    reference_hint: string;
+    branch_id: string;
+};
+
+const typeLabels: Record<AccountType, string> = {
+    cash: 'صندوق نقدی',
+    bank: 'حساب بانکی',
+    wallet: 'کیف پول',
+    other: 'سایر',
+};
+
+export default function WorkspaceFinancialAccounts({
+    workspace,
+    accounts,
+    branches,
+}: Props) {
+    const form = useForm<AccountForm>({
+        name: '',
+        type: 'cash',
+        currency: workspace.defaultCurrency ?? '',
+        institution_name: '',
+        reference_hint: '',
+        branch_id: '',
+    });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post('/workspaces/' + workspace.id + '/financial-accounts', {
+            preserveScroll: true,
+            onSuccess: () => form.reset(
+                'name',
+                'institution_name',
+                'reference_hint',
+                'branch_id',
+            ),
+        });
+    }
+
+    return (
+        <>
+            <Head title={'حساب‌های مالی ـ ' + workspace.name} />
+
+            <main dir="rtl" className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+                <header>
+                    <Link
+                        href="/dashboard"
+                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                    >
+                        <ArrowRight className="size-4" />
+                        بازگشت به داشبورد
+                    </Link>
+                    <h1 className="text-2xl font-bold">حساب‌های مالی</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        {workspace.name} ـ مدیریت صندوق‌ها، حساب‌ها و کیف پول‌ها
+                    </p>
+                </header>
+
+                <section className="rounded-xl border p-5">
+                    <h2 className="mb-4 font-semibold">تعریف حساب جدید</h2>
+                    <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label htmlFor="name">نام حساب</Label>
+                            <Input
+                                id="name"
+                                value={form.data.name}
+                                onChange={(event) => form.setData('name', event.target.value)}
+                                maxLength={120}
+                                required
+                            />
+                            <InputError message={form.errors.name} />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="type">نوع حساب</Label>
+                            <select
+                                id="type"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={form.data.type}
+                                onChange={(event) => form.setData('type', event.target.value as AccountType)}
+                            >
+                                {Object.entries(typeLabels).map(([value, label]) => (
+                                    <option key={value} value={value}>{label}</option>
+                                ))}
+                            </select>
+                            <InputError message={form.errors.type} />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="currency">کد ارز (سه حرف انگلیسی)</Label>
+                            <Input
+                                id="currency"
+                                value={form.data.currency}
+                                onChange={(event) => form.setData(
+                                    'currency',
+                                    event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
+                                )}
+                                maxLength={3}
+                                placeholder="مانند USD یا IRR"
+                                required
+                            />
+                            <InputError message={form.errors.currency} />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="institution_name">نام بانک یا مؤسسه (اختیاری)</Label>
+                            <Input
+                                id="institution_name"
+                                value={form.data.institution_name}
+                                onChange={(event) => form.setData('institution_name', event.target.value)}
+                                maxLength={120}
+                            />
+                            <InputError message={form.errors.institution_name} />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="reference_hint">شناسه نمایشی یا چهار رقم پایانی (اختیاری)</Label>
+                            <Input
+                                id="reference_hint"
+                                value={form.data.reference_hint}
+                                onChange={(event) => form.setData('reference_hint', event.target.value)}
+                                maxLength={32}
+                            />
+                            <InputError message={form.errors.reference_hint} />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="branch_id">شعبه</Label>
+                            <select
+                                id="branch_id"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={form.data.branch_id}
+                                onChange={(event) => form.setData('branch_id', event.target.value)}
+                            >
+                                <option value="">مشترک در کل فضای کاری</option>
+                                {branches.map((branch) => (
+                                    <option key={branch.id} value={branch.id}>{branch.name}</option>
+                                ))}
+                            </select>
+                            <InputError message={form.errors.branch_id} />
+                        </div>
+
+                        <div className="flex items-center gap-3 md:col-span-2">
+                            <Button type="submit" disabled={form.processing}>
+                                <Plus className="ml-2 size-4" />
+                                ثبت حساب
+                            </Button>
+                            <InputError message={form.errors.general} />
+                        </div>
+                    </form>
+                </section>
+
+                <section className="space-y-3">
+                    <h2 className="font-semibold">فهرست حساب‌ها ({accounts.length})</h2>
+                    {accounts.length === 0 ? (
+                        <div className="rounded-xl border p-8 text-center">
+                            <Wallet className="mx-auto mb-3 size-9 text-muted-foreground" />
+                            <p className="font-medium">هنوز حسابی تعریف نشده است.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                اولین صندوق یا حساب مالی این فضای کاری را ثبت کنید.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="grid gap-3 md:grid-cols-2">
+                            {accounts.map((account) => (
+                                <article key={account.id} className="rounded-xl border p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <h3 className="font-semibold">{account.name}</h3>
+                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                {typeLabels[account.type]} · {account.currency}
+                                            </p>
+                                        </div>
+                                        <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                                            {account.isActive ? 'فعال' : 'غیرفعال'}
+                                        </span>
+                                    </div>
+                                    <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                                        <p>شعبه: {account.branchName ?? 'مشترک در فضای کاری'}</p>
+                                        {account.institutionName && <p>مؤسسه: {account.institutionName}</p>}
+                                        {account.referenceHint && <p>شناسه: {account.referenceHint}</p>}
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                <p className="text-xs text-muted-foreground">
+                    در این مرحله فقط مشخصات حساب ثبت می‌شود؛ موجودی و گردش مالی پس از راه‌اندازی دفترکل محاسبه خواهد شد.
+                </p>
+            </main>
+        </>
+    );
+}

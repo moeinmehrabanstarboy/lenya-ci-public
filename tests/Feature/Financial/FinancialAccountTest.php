@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature\Financial;
+
+use App\Models\Branch;
+use App\Models\FinancialAccount;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class FinancialAccountTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_workspace_owner_can_create_a_branch_financial_account(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('حساب آزمایشی');
+
+        $account = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق اصلی',
+                'type' => 'cash',
+                'currency' => 'azn',
+                'branch_id' => $branch->id,
+                'institution_name' => null,
+                'reference_hint' => '4821',
+            ],
+        );
+
+        $this->assertInstanceOf(FinancialAccount::class, $account);
+        $this->assertSame('AZN', $account->currency);
+        $this->assertSame($tenant->id, $account->tenant_id);
+        $this->assertSame($workspace->id, $account->workspace_id);
+        $this->assertSame($branch->id, $account->branch_id);
+        $this->assertArrayNotHasKey('balance', $account->getAttributes());
+
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $account->id,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branch->id,
+            'name' => 'صندوق اصلی',
+            'currency' => 'AZN',
+        ]);
+    }
+
+    public function test_account_cannot_be_attached_to_a_branch_from_another_workspace(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('فضای اول');
+        [, , , $otherBranch] = $this->createBusinessWorkspace('فضای دوم');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(CreateFinancialAccount::class)->execute(
+                $workspace,
+                $owner,
+                [
+                    'name' => 'حساب نامعتبر',
+                    'type' => 'bank',
+                    'currency' => 'USD',
+                    'branch_id' => $otherBranch->id,
+                ],
+            );
+
+            $this->fail('A financial account must not reference another workspace branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_accounts', 0);
+    }
+
+    public function test_regular_workspace_member_cannot_manage_financial_accounts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('فضای اعضا');
+        $member = User::factory()->create();
+
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+        $workspace->users()->attach($member->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $member,
+            [
+                'name' => 'حساب غیرمجاز',
+                'type' => 'cash',
+                'currency' => 'USD',
+            ],
+        );
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
+     */
+    private function createBusinessWorkspace(string $name): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->id,
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            [
+                'name' => $name.' سازمان',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $branch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه مرکزی',
+                'code' => 'MAIN',
+                'is_main' => true,
+            ],
+        );
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+}

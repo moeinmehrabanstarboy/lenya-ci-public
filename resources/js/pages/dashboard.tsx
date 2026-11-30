@@ -7,6 +7,7 @@ import {
     Plus,
     Store,
     Users,
+    Wallet,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,13 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceSummary }) {
             </CardHeader>
 
             <CardContent className="space-y-4">
+                <Button asChild variant="outline" className="w-full">
+                    <Link href={'/workspaces/' + workspace.id + '/financial-accounts'}>
+                        حساب‌های مالی
+                        <Wallet className="mr-2 size-4" />
+                    </Link>
+                </Button>
+
                 {!isPersonal && (
                     <div className="text-sm text-muted-foreground">
                         تعداد شعب: {workspace.branches_count}

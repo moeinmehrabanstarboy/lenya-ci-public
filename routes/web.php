@@ -13,6 +13,7 @@ use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
 use App\Http\Controllers\Workspaces\WorkspaceMembersController;
+use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -46,6 +47,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::put('/branches/{branch}', UpdateBranchController::class)->name('branches.update');
     Route::delete('/branches/{branch}', DeleteBranchController::class)->name('branches.destroy');
     Route::put('/organizations/{organization}', UpdateOrganizationController::class)->name('organizations.update');
+
+    Route::get('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'index'])->name('workspaces.financial-accounts.index');
+    Route::post('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'store'])->name('workspaces.financial-accounts.store');
 
     Route::get('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'index'])->name('workspaces.members.index');
     Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])
