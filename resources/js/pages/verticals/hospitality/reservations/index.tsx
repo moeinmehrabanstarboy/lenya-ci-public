@@ -264,8 +264,49 @@ export default function HospitalityReservations() {
                                             <div><p className="text-xs text-muted-foreground">کانال ثبت</p><p className="mt-1">{booking.source}</p></div>
                                         </div>
 
+                                        {editor?.id === booking.id ? (
+                                            <form onSubmit={prepareBookingChange} className="mt-4 space-y-3 rounded-lg border border-dashed p-3">
+                                                <p className="text-sm font-semibold">{editor.mode === 'extend' ? 'تمدید اقامت نمونه' : 'تغییر بازه رزرو نمونه'}</p>
+                                                <div className="grid gap-3 sm:grid-cols-2">
+                                                    <label className="grid gap-1.5 text-xs font-medium">تاریخ ورود
+                                                        <input type="date" required disabled={editor.mode === 'extend'} value={editArrival} onChange={event => setEditArrival(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-60" />
+                                                    </label>
+                                                    <label className="grid gap-1.5 text-xs font-medium">تاریخ خروج جدید
+                                                        <input type="date" required min={editArrival || undefined} value={editDeparture} onChange={event => setEditDeparture(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm" />
+                                                    </label>
+                                                </div>
+                                                <div className="flex flex-wrap justify-end gap-2">
+                                                    <Button size="sm" type="button" variant="outline" onClick={() => setEditor(null)}>انصراف</Button>
+                                                    <Button size="sm" type="submit">بازبینی تغییر</Button>
+                                                </div>
+                                            </form>
+                                        ) : null}
+
+                                        {pendingEdit?.id === booking.id ? (
+                                            <div className="mt-4 rounded-lg border border-primary/30 bg-muted/40 p-3" role="group" aria-label="تأیید تغییر بازه رزرو">
+                                                <p className="text-sm font-semibold">{pendingEdit.mode === 'extend' ? 'تمدید اقامت' : 'تغییر تاریخ رزرو'} تأیید شود؟</p>
+                                                <p className="mt-1 text-xs text-muted-foreground">{pendingEdit.arrival} تا {pendingEdit.departure}</p>
+                                                <p className="mt-1 text-xs text-muted-foreground">ظرفیت، نرخ و تعارض زمانی هنوز بررسی نشده‌اند.</p>
+                                                <div className="mt-3 flex flex-wrap gap-2">
+                                                    <Button size="sm" onClick={confirmBookingChange}>تأیید تغییر نمونه</Button>
+                                                    <Button size="sm" variant="outline" onClick={() => setPendingEdit(null)}>انصراف</Button>
+                                                </div>
+                                            </div>
+                                        ) : null}
+
+                                        {pendingAction?.id === booking.id ? (
+                                            <div className="mt-4 rounded-lg border border-primary/30 bg-muted/40 p-3" role="group" aria-label="تأیید عملیات رزرو">
+                                                <p className="text-sm font-semibold">{pendingAction.action === 'approve' ? 'تأیید درخواست رزرو' : 'ثبت ورود مهمان'} انجام شود؟</p>
+                                                <p className="mt-1 text-xs text-muted-foreground">عملیات فقط در پیش‌نمایش ثبت می‌شود و اتاق یا هویت مهمان بررسی واقعی نمی‌شود.</p>
+                                                <div className="mt-3 flex flex-wrap gap-2">
+                                                    <Button size="sm" onClick={applyPendingAction}>تأیید عملیات نمونه</Button>
+                                                    <Button size="sm" variant="outline" onClick={() => setPendingAction(null)}>انصراف</Button>
+                                                </div>
+                                            </div>
+                                        ) : null}
+
                                         {pendingCancel === booking.id ? (
-                                            <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3" role="group" aria-label={`تأیید لغو رزرو ${booking.id}`}>
+                                            <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3" role="group" aria-label={\`تأیید لغو رزرو \${booking.id}\`}>
                                                 <label className="grid gap-1.5 text-sm font-medium">
                                                     دلیل لغو نمونه
                                                     <input value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={240} placeholder="دلیل را وارد کنید..." className="h-10 rounded-md border bg-background px-3 font-normal" />
@@ -279,8 +320,10 @@ export default function HospitalityReservations() {
                                             <div className="mt-4 flex flex-wrap gap-2">
                                                 {booking.state === 'در انتظار تأیید' && <Button size="sm" onClick={() => confirmBooking(booking.id)}><Check className="size-4" /> تأیید نمونه</Button>}
                                                 {booking.state === 'تأییدشده' && <Button size="sm" onClick={() => checkInBooking(booking.id)}>ثبت ورود نمونه</Button>}
+                                                {(booking.state === 'در انتظار تأیید' || booking.state === 'تأییدشده') && <Button size="sm" variant="outline" onClick={() => beginEdit(booking, 'change')}>تغییر بازه</Button>}
+                                                {booking.state === 'در حال اقامت' && <Button size="sm" variant="outline" onClick={() => beginEdit(booking, 'extend')}>تمدید اقامت</Button>}
                                                 {(booking.state === 'در انتظار تأیید' || booking.state === 'تأییدشده') && <Button size="sm" variant="outline" onClick={() => { setPendingCancel(booking.id); setCancelReason(''); }}>لغو رزرو</Button>}
-                                                {booking.state === 'در حال اقامت' && <span className="self-center text-xs text-muted-foreground">ادامه عملیات اقامت در صفحه ورود و خروج</span>}
+                                                {booking.state === 'در حال اقامت' && <span className="self-center text-xs text-muted-foreground">خروج مهمان در صفحه ورود و خروج پیگیری می‌شود.</span>}
                                                 {booking.state === 'لغوشده' && <span className="self-center text-xs text-muted-foreground">رزرو لغو شده است</span>}
                                             </div>
                                         )}
