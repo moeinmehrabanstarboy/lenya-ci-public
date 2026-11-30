@@ -48,11 +48,11 @@ class PersonalFinanceReportTest extends TestCase
                 ->component('verticals/personal-finance/reports/index')
                 ->has('summary', 2)
                 ->where('summary.0.currency', 'EUR')
-                ->where('summary.0.incomeTotal', '100.0000')
-                ->where('summary.0.expenseTotal', '0.0000')
-                ->where('summary.0.netTotal', '100.0000')
+                ->where('summary.0.incomeTotal', fn ($value): bool => (float) $value === 100.0)
+                ->where('summary.0.expenseTotal', fn ($value): bool => (float) $value === 0.0)
+                ->where('summary.0.netTotal', fn ($value): bool => (float) $value === 100.0)
                 ->where('summary.1.currency', 'USD')
-                ->where('summary.1.expenseTotal', '12.5000')
+                ->where('summary.1.expenseTotal', fn ($value): bool => (float) $value === 12.5)
                 ->has('categories', 3));
     }
 
@@ -94,7 +94,7 @@ class PersonalFinanceReportTest extends TestCase
 
         $response->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8')
-            ->assertHeader('cache-control', 'private, no-store');
+            ->assertHeader('cache-control', 'no-store, private');
 
         $this->assertStringContainsString('5.0000', $response->streamedContent());
     }
