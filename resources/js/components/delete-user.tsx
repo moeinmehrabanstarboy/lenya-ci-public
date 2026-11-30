@@ -16,7 +16,11 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 
-export default function DeleteUser() {
+type Props = {
+    canDeleteAccount: boolean;
+};
+
+export default function DeleteUser({ canDeleteAccount }: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
@@ -24,9 +28,12 @@ export default function DeleteUser() {
             <Heading
                 variant="small"
                 title="Delete account"
-                description="Delete your account and all of its resources"
+                description={canDeleteAccount
+                    ? "Delete your account after confirming your password"
+                    : "Account deletion is unavailable while your account is linked to a workspace" }
             />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
+            {canDeleteAccount ? (
+                <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
                     <p className="font-medium">Warning</p>
                     <p className="text-sm">
@@ -116,6 +123,16 @@ export default function DeleteUser() {
                     </DialogContent>
                 </Dialog>
             </div>
+                </div>
+            ) : (
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+                    <p className="font-medium">Account deletion is currently unavailable</p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                        Your account is linked to one or more workspaces. To protect their records,
+                        transfer any ownership and resolve your workspace memberships before deleting this account.
+                    </p>
+                </div>
+            )}
         </div>
     );
 }
