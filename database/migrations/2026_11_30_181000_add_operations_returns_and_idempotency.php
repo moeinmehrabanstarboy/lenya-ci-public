@@ -8,11 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        foreach (['operations_purchase_order_items', 'operations_sales_order_items'] as $itemsTable) {
-            Schema::table($itemsTable, function (Blueprint $table) use ($itemsTable): void {
-                $table->dropUnique($itemsTable.'_scope_id_unique');
-            });
-        }
         foreach (['operations_purchase_orders', 'operations_sales_orders'] as $tableName) {
             Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
                 $table->string('idempotency_key', 100)->nullable();
@@ -67,6 +62,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        foreach (['operations_purchase_order_items', 'operations_sales_order_items'] as $itemsTable) {
+            Schema::table($itemsTable, function (Blueprint $table) use ($itemsTable): void {
+                $table->dropUnique($itemsTable.'_scope_id_unique');
+            });
+        }
         Schema::dropIfExists('operations_sales_return_items');
         Schema::dropIfExists('operations_sales_returns');
         Schema::dropIfExists('operations_purchase_return_items');
