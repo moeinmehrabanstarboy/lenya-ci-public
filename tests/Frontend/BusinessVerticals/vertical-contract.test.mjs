@@ -264,3 +264,20 @@ void test('gaming waitlist supports intake, queue promotion, station assignment 
     assert.match(source, /هیچ دستگاهی رزرو یا کنترل نمی‌شود/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('hospitality reservations support confirmed date changes and stay extensions', () => {
+    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
+    assert.match(source, /arrivalDate/);
+    assert.match(source, /departureDate/);
+    assert.match(source, /const beginEdit/);
+    assert.match(source, /const prepareBookingChange/);
+    assert.match(source, /const confirmBookingChange/);
+    assert.match(source, /const applyPendingAction/);
+    assert.match(source, /pendingEdit/);
+    assert.match(source, /mode === 'extend'/);
+    assert.match(source, /تغییر بازه/);
+    assert.match(source, /تمدید اقامت/);
+    assert.match(source, /تأیید تغییر نمونه/);
+    assert.match(source, /ظرفیت، نرخ و تعارض زمانی هنوز بررسی نشده‌اند/);
+    assert.match(source, /aria-live="polite"/);
+});
