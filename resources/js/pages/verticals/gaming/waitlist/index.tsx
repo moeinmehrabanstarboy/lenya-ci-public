@@ -13,7 +13,15 @@ const entries=[
 ];
 export default function GamingWaitlist(){
  const [state,setState]=useState('همه'); const [query,setQuery]=useState('');
- const rows=useMemo(()=>entries.filter(x=>(state==='همه'||x.state===state)&&(!query.trim()||[x.id,x.guest,x.device].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))),[state,query]);
+ const rows = useMemo(
+  () => entries.filter((row) => {
+   const matchesState = state === 'همه' || row.state === state;
+   const search = query.trim().toLowerCase();
+   const matchesQuery = !search || [row.id, row.guest, row.device].some((value) => value.toLowerCase().includes(search));
+   return matchesState && matchesQuery;
+  }),
+  [state, query],
+ );
  return <><Head title="صف انتظار گیم‌نت | لنیا"/><main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
  <header><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف انتظار حضوری</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">مراجعه‌کنندگان بدون رزرو و ترتیب تخصیص ایستگاه</p></header>
  <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">صف و زمان‌ها ساختگی‌اند؛ جایگاه واقعی رزرو یا نوبت قطعی ایجاد نمی‌شود.</div>
