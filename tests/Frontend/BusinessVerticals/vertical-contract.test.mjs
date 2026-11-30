@@ -437,3 +437,23 @@ void test('gaming sessions support confirmed ancillary services without price or
     assert.match(source, /services: \[\]/);
     assert.match(source, /aria-live="polite"/);
 });
+
+
+void test('industry report period controls update their matching local sample scenarios', () => {
+    const reports = [
+        'resources/js/pages/verticals/store/reports/index.tsx',
+        'resources/js/pages/verticals/restaurant/reports/index.tsx',
+        'resources/js/pages/verticals/gaming/reports/index.tsx',
+        'resources/js/pages/verticals/hospitality/reports/index.tsx',
+    ];
+
+    for (const path of reports) {
+        const source = read(path);
+        assert.match(source, /const snapshots: Record<Period, Snapshot>/, 'Missing period snapshots: ' + path);
+        assert.match(source, /const report = snapshots\[period\]/, 'Selected period must drive report data: ' + path);
+        assert.match(source, /aria-pressed/, 'Period selection must expose accessible pressed state: ' + path);
+        assert.match(source, /نمونه نمایشی/, 'Missing sample disclosure: ' + path);
+        assert.match(source, /سناریوی نمونه/, 'Period changes must remain clearly sample-only: ' + path);
+        assert.doesNotMatch(source, /\b(fetch|axios)\s*\(|localStorage|sessionStorage/, 'Report page must not claim or perform live operations: ' + path);
+    }
+});
