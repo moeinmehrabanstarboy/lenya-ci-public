@@ -36,7 +36,7 @@ class RecordFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $type = $data['type'] ?? '';
             $amount = trim((string) ($data['amount'] ?? ''));
