@@ -125,10 +125,10 @@ export default function HospitalityReservations() {
         event.preventDefault();
         if (!editor) return;
         const booking = bookings.find(item => item.id === editor.id);
-        const canEditDates = booking && (editor.mode === 'extend'
-            ? booking.state === 'در حال اقامت'
-            : booking.state === 'در انتظار تأیید' || booking.state === 'تأییدشده');
-        if (!canEditDates || !editArrival || !editDeparture || editArrival >= editDeparture
+        if (!booking
+            || (editor.mode === 'extend' && booking.state !== 'در حال اقامت')
+            || (editor.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده')
+            || !editArrival || !editDeparture || editArrival >= editDeparture
             || (editor.mode === 'extend' && (editArrival !== booking.arrivalDate || editDeparture <= booking.departureDate))) {
             setNotice(editor.mode === 'extend'
                 ? 'برای تمدید، اقامت باید فعال باشد؛ تاریخ ورود ثابت بماند و تاریخ خروج بعد از خروج فعلی باشد.'
@@ -142,10 +142,10 @@ export default function HospitalityReservations() {
     const confirmBookingChange = () => {
         if (!pendingEdit) return;
         const booking = bookings.find(item => item.id === pendingEdit.id);
-        const canApplyEdit = booking && (pendingEdit.mode === 'extend'
-            ? booking.state === 'در حال اقامت'
-            : booking.state === 'در انتظار تأیید' || booking.state === 'تأییدشده');
-        if (!canApplyEdit || !pendingEdit.arrival || !pendingEdit.departure || pendingEdit.arrival >= pendingEdit.departure
+        if (!booking
+            || (pendingEdit.mode === 'extend' && booking.state !== 'در حال اقامت')
+            || (pendingEdit.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده')
+            || !pendingEdit.arrival || !pendingEdit.departure || pendingEdit.arrival >= pendingEdit.departure
             || (pendingEdit.mode === 'extend' && (pendingEdit.arrival !== booking.arrivalDate || pendingEdit.departure <= booking.departureDate))) {
             setNotice('وضعیت یا بازه رزرو در فاصله بازبینی تغییر کرده است؛ دوباره بررسی کنید.');
             setPendingEdit(null);
