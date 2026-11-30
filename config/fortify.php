@@ -170,11 +170,6 @@ return [
     Features::registration(),
     Features::resetPasswords(),
 
-    ...(env('APP_ENV', 'production') === 'local'
-        ? []
-        : [Features::emailVerification()]
-    ),
-
     Features::twoFactorAuthentication([
         'confirm' => true,
     ]),
