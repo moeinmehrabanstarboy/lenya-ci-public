@@ -15,14 +15,16 @@ type Booking = {
     guests: string;
     state: BookingState;
     source: string;
+    arrivalDate: string;
+    departureDate: string;
 };
 
 const initialBookings: Booking[] = [
-    { id: 'BK-402', guest: 'مهمان نمونه A', room: '۱۰۱', dates: '۲۹ آبان تا ۱ آذر', guests: '۲ بزرگسال', state: 'در حال اقامت', source: 'پذیرش' },
-    { id: 'BK-403', guest: 'مهمان نمونه C', room: '۱۰۲', dates: '۳۰ آبان تا ۲ آذر', guests: '۱ بزرگسال', state: 'تأییدشده', source: 'مستقیم' },
-    { id: 'BK-404', guest: 'مهمان نمونه D', room: '۲۰۲', dates: '۲۹ آبان تا ۲ آذر', guests: '۲ بزرگسال، ۱ کودک', state: 'در حال اقامت', source: 'پذیرش' },
-    { id: 'BK-405', guest: 'مهمان نمونه E', room: '۲۰۱', dates: '۱ تا ۳ آذر', guests: '۳ بزرگسال', state: 'در انتظار تأیید', source: 'تلفنی' },
-    { id: 'BK-406', guest: 'مهمان نمونه F', room: '۳۰۲', dates: '۲ تا ۴ آذر', guests: '۲ بزرگسال', state: 'لغوشده', source: 'مستقیم' },
+    { id: 'BK-402', guest: 'مهمان نمونه A', room: '۱۰۱', dates: '۲۹ آبان تا ۱ آذر', guests: '۲ بزرگسال', state: 'در حال اقامت', source: 'پذیرش', arrivalDate: '2026-11-29', departureDate: '2026-12-01' },
+    { id: 'BK-403', guest: 'مهمان نمونه C', room: '۱۰۲', dates: '۳۰ آبان تا ۲ آذر', guests: '۱ بزرگسال', state: 'تأییدشده', source: 'مستقیم', arrivalDate: '2026-11-30', departureDate: '2026-12-02' },
+    { id: 'BK-404', guest: 'مهمان نمونه D', room: '۲۰۲', dates: '۲۹ آبان تا ۲ آذر', guests: '۲ بزرگسال، ۱ کودک', state: 'در حال اقامت', source: 'پذیرش', arrivalDate: '2026-11-29', departureDate: '2026-12-02' },
+    { id: 'BK-405', guest: 'مهمان نمونه E', room: '۲۰۱', dates: '۱ تا ۳ آذر', guests: '۳ بزرگسال', state: 'در انتظار تأیید', source: 'تلفنی', arrivalDate: '2026-12-01', departureDate: '2026-12-03' },
+    { id: 'BK-406', guest: 'مهمان نمونه F', room: '۳۰۲', dates: '۲ تا ۴ آذر', guests: '۲ بزرگسال', state: 'لغوشده', source: 'مستقیم', arrivalDate: '2026-12-02', departureDate: '2026-12-04' },
 ];
 
 const states: Array<'همه' | BookingState> = ['همه', 'تأییدشده', 'در حال اقامت', 'در انتظار تأیید', 'لغوشده'];
@@ -38,6 +40,11 @@ export default function HospitalityReservations() {
     const [nextId, setNextId] = useState(407);
     const [pendingCancel, setPendingCancel] = useState<string | null>(null);
     const [cancelReason, setCancelReason] = useState('');
+    const [pendingAction, setPendingAction] = useState<{ id: string; action: 'approve' | 'check-in' } | null>(null);
+    const [editor, setEditor] = useState<{ id: string; mode: 'change' | 'extend' } | null>(null);
+    const [editArrival, setEditArrival] = useState('');
+    const [editDeparture, setEditDeparture] = useState('');
+    const [pendingEdit, setPendingEdit] = useState<{ id: string; mode: 'change' | 'extend'; arrival: string; departure: string } | null>(null);
     const [notice, setNotice] = useState('رزروها نمونه‌اند؛ هیچ اتاقی واقعاً رزرو یا تخصیص داده نمی‌شود.');
 
     const visible = useMemo(
@@ -66,6 +73,8 @@ export default function HospitalityReservations() {
             guests: `${guestCount} نفر`,
             state: 'در انتظار تأیید',
             source: 'پیش‌نمایش',
+            arrivalDate: arrival,
+            departureDate: departure,
         };
         setBookings(current => [booking, ...current]);
         setNextId(value => value + 1);
@@ -79,21 +88,66 @@ export default function HospitalityReservations() {
     };
 
     const confirmBooking = (bookingId: string) => {
-        setBookings(current => current.map(booking =>
-            booking.id === bookingId && booking.state === 'در انتظار تأیید'
-                ? { ...booking, state: 'تأییدشده' }
-                : booking,
-        ));
-        setNotice(`رزرو نمونه ${bookingId} در پیش‌نمایش تأیید شد؛ اتاقی رزرو قطعی نشده است.`);
+        setPendingAction({ id: bookingId, action: 'approve' });
     };
 
     const checkInBooking = (bookingId: string) => {
-        setBookings(current => current.map(booking =>
-            booking.id === bookingId && booking.state === 'تأییدشده'
-                ? { ...booking, state: 'در حال اقامت' }
-                : booking,
-        ));
-        setNotice(`ورود نمونه ${bookingId} در همین صفحه نمایش داده شد؛ پذیرش واقعی انجام نشد.`);
+        setPendingAction({ id: bookingId, action: 'check-in' });
+    };
+
+    const applyPendingAction = () => {
+        if (!pendingAction) return;
+        const booking = bookings.find(item => item.id === pendingAction.id);
+        const expectedState = pendingAction.action === 'approve' ? 'در انتظار تأیید' : 'تأییدشده';
+        if (!booking || booking.state !== expectedState) {
+            setNotice('وضعیت رزرو تغییر کرده است؛ فهرست را دوباره بررسی کنید.');
+            setPendingAction(null);
+            return;
+        }
+        const nextState: BookingState = pendingAction.action === 'approve' ? 'تأییدشده' : 'در حال اقامت';
+        setBookings(current => current.map(item => item.id === booking.id ? { ...item, state: nextState } : item));
+        setNotice(pendingAction.action === 'approve'
+            ? 'رزرو نمونه تأیید شد؛ ظرفیت و تخصیص اتاق هنوز بررسی نشده‌اند.'
+            : 'ورود مهمان نمونه فقط در این صفحه ثبت شد؛ پذیرش واقعی انجام نشد.');
+        setPendingAction(null);
+    };
+
+    const beginEdit = (booking: Booking, mode: 'change' | 'extend') => {
+        setEditor({ id: booking.id, mode });
+        setEditArrival(booking.arrivalDate);
+        setEditDeparture(booking.departureDate);
+        setPendingEdit(null);
+    };
+
+    const prepareBookingChange = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!editor) return;
+        const booking = bookings.find(item => item.id === editor.id);
+        if (!booking || editArrival >= editDeparture || (editor.mode === 'extend' && (editArrival !== booking.arrivalDate || editDeparture <= booking.departureDate))) {
+            setNotice(editor.mode === 'extend'
+                ? 'برای تمدید، تاریخ ورود ثابت بماند و تاریخ خروج بعد از خروج فعلی باشد.'
+                : 'تاریخ خروج باید بعد از تاریخ ورود باشد.');
+            return;
+        }
+        setPendingEdit({ id: editor.id, mode: editor.mode, arrival: editArrival, departure: editDeparture });
+        setEditor(null);
+    };
+
+    const confirmBookingChange = () => {
+        if (!pendingEdit) return;
+        const booking = bookings.find(item => item.id === pendingEdit.id);
+        if (!booking || (pendingEdit.mode === 'extend' && (pendingEdit.arrival !== booking.arrivalDate || pendingEdit.departure <= booking.departureDate))) {
+            setNotice('رزرو در فاصله بازبینی تغییر کرده است؛ دوباره بررسی کنید.');
+            setPendingEdit(null);
+            return;
+        }
+        setBookings(current => current.map(item => item.id === pendingEdit.id
+            ? { ...item, arrivalDate: pendingEdit.arrival, departureDate: pendingEdit.departure, dates: pendingEdit.arrival + ' تا ' + pendingEdit.departure }
+            : item));
+        setNotice(pendingEdit.mode === 'extend'
+            ? 'تمدید اقامت فقط در نمونه ثبت شد؛ ظرفیت تاریخ جدید بررسی نشده است.'
+            : 'تغییر بازه رزرو فقط در نمونه ثبت شد؛ تعارض و دسترس‌پذیری بررسی نشده است.');
+        setPendingEdit(null);
     };
 
     const cancelBooking = (bookingId: string) => {
@@ -122,6 +176,11 @@ export default function HospitalityReservations() {
         setNextId(407);
         setPendingCancel(null);
         setCancelReason('');
+        setPendingAction(null);
+        setEditor(null);
+        setEditArrival('');
+        setEditDeparture('');
+        setPendingEdit(null);
         setNotice('سناریوی رزروها به داده نمونه اولیه بازگشت.');
     };
 
