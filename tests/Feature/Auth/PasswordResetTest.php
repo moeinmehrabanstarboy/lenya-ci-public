@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -59,12 +60,24 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
+        config(['session.driver' => 'database']);
+
         $user = User::factory()->create();
         $rememberToken = $user->getRememberToken();
+        $sessionId = 'stale-session-for-password-reset';
+
+        DB::table(config('session.table', 'sessions'))->insert([
+            'id' => $sessionId,
+            'user_id' => $user->getKey(),
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'password-reset-test',
+            'payload' => base64_encode('stale-session'),
+            'last_activity' => now()->timestamp,
+        ]);
 
         $this->post(route('password.email'), ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user, $rememberToken) {
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user, $rememberToken, $sessionId) {
             $response = $this->post(route('password.update'), [
                 'token' => $notification->token,
                 'email' => $user->email,
@@ -77,6 +90,10 @@ class PasswordResetTest extends TestCase
                 ->assertRedirect(route('login'));
 
             $this->assertNotSame($rememberToken, $user->fresh()->getRememberToken());
+            $this->assertDatabaseMissing(config('session.table', 'sessions'), [
+                'id' => $sessionId,
+                'user_id' => $user->getKey(),
+            ]);
 
             return true;
         });
