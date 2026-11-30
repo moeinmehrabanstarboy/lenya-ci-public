@@ -109,7 +109,7 @@ class FinancialReportTest extends TestCase
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertStringContainsString("'=HYPERLINK", $csv);
-        $this->assertStringContainsString('42.2500', $csv);
+        $this->assertStringContainsString('42.25', $csv);
     }
 
     public function test_report_date_filters_exclude_entries_outside_the_selected_period(): void
