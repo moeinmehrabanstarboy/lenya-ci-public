@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,9 +20,11 @@ class WorkspaceFinancialReportController extends Controller
         Request $request,
         Workspace $workspace,
         CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
     ): Response {
         $tenant = $currentTenant->require();
+        $authorization->assertCanManage($workspace, $tenant, $request->user());
 
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
