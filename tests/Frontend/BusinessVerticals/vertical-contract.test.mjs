@@ -37,10 +37,10 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 void test('business vertical prototype entry points exist', () => {
     for (const path of pages) {
-        assert.ok(existsSync(resolve(root, path)), `Missing vertical page: ${path}`);
+        assert.ok(existsSync(resolve(root, path)), \`Missing vertical page: \${path}\`);
         const source = read(path);
-        assert.match(source, /<Head\\b/, `Missing document title: ${path}`);
-        assert.match(source, /نمونه نمایشی|نمونه|نمایشی/, `Missing prototype disclosure: ${path}`);
+        assert.match(source, /<Head\\b/, \`Missing document title: \${path}\`);
+        assert.match(source, /نمونه نمایشی|نمونه|نمایشی/, \`Missing prototype disclosure: \${path}\`);
     }
 });
 
@@ -57,7 +57,7 @@ void test('vertical pages do not perform network or browser persistence operatio
     for (const path of pages) {
         const source = read(path);
         for (const pattern of forbidden) {
-            assert.doesNotMatch(source, pattern, `Unexpected external operation in ${path}: ${pattern}`);
+            assert.doesNotMatch(source, pattern, \`Unexpected external operation in \${path}: \${pattern}\`);
         }
     }
 });
