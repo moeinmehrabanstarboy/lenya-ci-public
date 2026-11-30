@@ -14,6 +14,7 @@ use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -46,15 +47,13 @@ class WorkspaceLedgerController extends Controller
                 ->get(['id', 'name', 'currency', 'branch_id']),
             'categories' => FinancialCategory::query()
                 ->where('workspace_id', $workspace->getKey())
-                ->where('is_active', true)
                 ->orderBy('type')
                 ->orderBy('name')
-                ->get(['id', 'name', 'type']),
+                ->get(['id', 'name', 'type', 'is_active']),
             'costCenters' => CostCenter::query()
                 ->where('workspace_id', $workspace->getKey())
-                ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['id', 'name', 'code', 'branch_id']),
+                ->get(['id', 'name', 'code', 'branch_id', 'is_active']),
             'branches' => Branch::query()
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
@@ -150,6 +149,46 @@ class WorkspaceLedgerController extends Controller
         );
 
         return back()->with('status', 'financial-category-created');
+    }
+
+    public function updateCategoryStatus(
+        Request $request,
+        Workspace $workspace,
+        FinancialCategory $category,
+        SetFinancialReferenceStatus $setStatus,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $setStatus->setCategoryStatus(
+            $workspace,
+            $category,
+            $request->user(),
+            (bool) $validated['is_active'],
+        );
+
+        return back()->with('status', 'financial-category-status-updated');
+    }
+
+    public function updateCostCenterStatus(
+        Request $request,
+        Workspace $workspace,
+        CostCenter $costCenter,
+        SetFinancialReferenceStatus $setStatus,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $setStatus->setCostCenterStatus(
+            $workspace,
+            $costCenter,
+            $request->user(),
+            (bool) $validated['is_active'],
+        );
+
+        return back()->with('status', 'cost-center-status-updated');
     }
 
     public function storeCostCenter(

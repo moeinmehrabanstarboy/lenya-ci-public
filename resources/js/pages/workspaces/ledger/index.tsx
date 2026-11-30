@@ -12,8 +12,8 @@ type EntryType = 'income' | 'expense' | 'transfer' | 'reversal';
 type PostableEntryType = Exclude<EntryType, 'reversal'>;
 
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
-type Category = { id: number; name: string; type: 'income' | 'expense' };
-type CostCenter = { id: number; name: string; code: string; branch_id: number | null };
+type Category = { id: number; name: string; type: 'income' | 'expense'; is_active: boolean };
+type CostCenter = { id: number; name: string; code: string; branch_id: number | null; is_active: boolean };
 type Branch = { id: number; name: string };
 
 type LedgerLine = {
@@ -100,7 +100,7 @@ export default function WorkspaceLedger({
     const category = useForm({ type: 'expense' as 'income' | 'expense', name: '' });
     const costCenter = useForm({ code: '', name: '', branch_id: '' });
 
-    const visibleCategories = categories.filter((item) => item.type === transaction.data.type);
+    const visibleCategories = categories.filter((item) => item.is_active && item.type === transaction.data.type);
     const sourceAccount = accounts.find((account) => String(account.id) === transaction.data.financial_account_id);
     const currencyAccounts = transaction.data.type === 'transfer'
         ? accounts.filter((account) => account.currency === sourceAccount?.currency && account.id !== sourceAccount?.id)
@@ -319,7 +319,7 @@ export default function WorkspaceLedger({
                                     onChange={(event) => transaction.setData('cost_center_id', event.target.value)}
                                 >
                                     <option value="">بدون مرکز هزینه</option>
-                                    {costCenters.map((center) => (
+                                    {costCenters.filter((center) => center.is_active).map((center) => (
                                         <option key={center.id} value={center.id}>{center.code} ـ {center.name}</option>
                                     ))}
                                 </select>
@@ -394,11 +394,25 @@ export default function WorkspaceLedger({
                                 <Button type="submit" disabled={category.processing}>افزودن</Button>
                             </div>
                         </form>
-                        <div className="mt-4 flex flex-wrap gap-2">
+                        <div className="mt-4 space-y-2">
                             {categories.map((item) => (
-                                <span key={item.id} className="rounded-full bg-muted px-3 py-1 text-xs">
-                                    {item.type === 'income' ? 'درآمد' : 'هزینه'}: {item.name}
-                                </span>
+                                <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+                                    <span className={item.is_active ? 'text-sm' : 'text-sm text-muted-foreground line-through'}>
+                                        {item.type === 'income' ? 'درآمد' : 'هزینه'}: {item.name}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => router.patch(
+                                            '/workspaces/' + workspace.id + '/financial-categories/' + item.id,
+                                            { is_active: !item.is_active },
+                                            { preserveScroll: true },
+                                        )}
+                                    >
+                                        {item.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                                    </Button>
+                                </div>
                             ))}
                         </div>
                     </div>
@@ -446,11 +460,25 @@ export default function WorkspaceLedger({
                                 <Button type="submit" variant="outline" disabled={costCenter.processing}>ثبت مرکز هزینه</Button>
                             </div>
                         </form>
-                        <div className="mt-4 flex flex-wrap gap-2">
+                        <div className="mt-4 space-y-2">
                             {costCenters.map((center) => (
-                                <span key={center.id} className="rounded-full bg-muted px-3 py-1 text-xs">
-                                    {center.code}: {center.name}
-                                </span>
+                                <div key={center.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+                                    <span className={center.is_active ? 'text-sm' : 'text-sm text-muted-foreground line-through'}>
+                                        {center.code}: {center.name}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => router.patch(
+                                            '/workspaces/' + workspace.id + '/cost-centers/' + center.id,
+                                            { is_active: !center.is_active },
+                                            { preserveScroll: true },
+                                        )}
+                                    >
+                                        {center.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                                    </Button>
+                                </div>
                             ))}
                         </div>
                     </div>
