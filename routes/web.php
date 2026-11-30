@@ -4,6 +4,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
@@ -41,6 +42,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'store'])->name('personal-finance.transactions.store');
     Route::post('/personal-finance/categories', [PersonalFinanceTransactionController::class, 'storeCategory'])->name('personal-finance.categories.store');
     Route::post('/personal-finance/transactions/{entry}/reverse', [PersonalFinanceTransactionController::class, 'reverse'])->name('personal-finance.transactions.reverse');
+    Route::get('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'index'])->name('personal-finance.budgets.index');
+    Route::post('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'store'])->name('personal-finance.budgets.store');
+    Route::patch('/personal-finance/budgets/{budget}/status', [PersonalFinanceBudgetController::class, 'updateStatus'])->name('personal-finance.budgets.status');
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
     Route::post('/tenant/switch', SwitchCurrentTenantController::class)->name('tenant.switch');
