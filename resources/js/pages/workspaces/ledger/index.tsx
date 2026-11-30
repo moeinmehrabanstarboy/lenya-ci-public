@@ -158,6 +158,12 @@ export default function WorkspaceLedger({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
                     </p>
+                    <Link
+                        href={'/workspaces/' + workspace.id + '/financial-reports'}
+                        className="mt-3 inline-flex text-sm text-primary hover:underline"
+                    >
+                        مشاهده گزارش مالی
+                    </Link>
                 </header>
 
                 <section className="rounded-xl border p-5">

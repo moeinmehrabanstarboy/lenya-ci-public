@@ -15,6 +15,7 @@ use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
 use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
+use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -53,6 +54,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'store'])->name('workspaces.financial-accounts.store');
     Route::patch('/workspaces/{workspace}/financial-accounts/{account}', [WorkspaceFinancialAccountController::class, 'updateStatus'])->name('workspaces.financial-accounts.status');
 
+    Route::get('/workspaces/{workspace}/financial-reports', WorkspaceFinancialReportController::class)->name('workspaces.financial-reports.index');
     Route::get('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'index'])->name('workspaces.ledger.index');
     Route::post('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'store'])->name('workspaces.ledger.store');
     Route::post('/workspaces/{workspace}/ledger/{entry}/reverse', [WorkspaceLedgerController::class, 'reverse'])->name('workspaces.ledger.reverse');

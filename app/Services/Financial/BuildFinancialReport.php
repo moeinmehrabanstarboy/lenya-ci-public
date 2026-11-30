@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Services\Financial;
+
+use App\Models\Workspace;
+use App\Models\User;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+
+class BuildFinancialReport
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly FinancialAccountAuthorization $authorization,
+    ) {
+    }
+
+    public function execute(Workspace $workspace, User $actor, array $filters = []): array
+    {
+        $tenant = $this->currentTenant->require();
+        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+
+        $applyFilters = static function ($query) use ($filters): void {
+            if (! empty($filters['from'])) {
+                $query->whereDate('entries.occurred_at', '>=', $filters['from']);
+            }
+
+            if (! empty($filters['to'])) {
+                $query->whereDate('entries.occurred_at', '<=', $filters['to']);
+            }
+
+            if (! empty($filters['branch_id'])) {
+                $query->where('entries.branch_id', (int) $filters['branch_id']);
+            }
+        };
+
+        $summaryQuery = DB::table('ledger_entries as entries')
+            ->leftJoin('ledger_entries as original', function ($join): void {
+                $join->on('original.tenant_id', '=', 'entries.tenant_id')
+                    ->on('original.workspace_id', '=', 'entries.workspace_id')
+                    ->on('original.id', '=', 'entries.reversal_of_id');
+            })
+            ->where('entries.tenant_id', $tenant->getKey())
+            ->where('entries.workspace_id', $workspace->getKey());
+
+        $applyFilters($summaryQuery);
+
+        $summary = $summaryQuery
+            ->select('entries.currency')
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.type = 'income' THEN entries.amount
+                        WHEN entries.type = 'reversal' AND original.type = 'income' THEN -entries.amount
+                        ELSE 0
+                    END
+                ) AS income_total
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.type = 'expense' THEN entries.amount
+                        WHEN entries.type = 'reversal' AND original.type = 'expense' THEN -entries.amount
+                        ELSE 0
+                    END
+                ) AS expense_total
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.type = 'income' THEN entries.amount
+                        WHEN entries.type = 'reversal' AND original.type = 'income' THEN -entries.amount
+                        WHEN entries.type = 'expense' THEN -entries.amount
+                        WHEN entries.type = 'reversal' AND original.type = 'expense' THEN entries.amount
+                        ELSE 0
+                    END
+                ) AS net_total
+            ")
+            ->groupBy('entries.currency')
+            ->orderBy('entries.currency')
+            ->get()
+            ->map(fn ($row): array => [
+                'currency' => $row->currency,
+                'incomeTotal' => (string) $row->income_total,
+                'expenseTotal' => (string) $row->expense_total,
+                'netTotal' => (string) $row->net_total,
+            ])
+            ->values()
+            ->all();
+
+        $categoryQuery = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id')
+                    ->on('entries.id', '=', 'lines.ledger_entry_id');
+            })
+            ->join('financial_categories as categories', function ($join): void {
+                $join->on('categories.tenant_id', '=', 'lines.tenant_id')
+                    ->on('categories.workspace_id', '=', 'lines.workspace_id')
+                    ->on('categories.id', '=', 'lines.category_id');
+            })
+            ->leftJoin('ledger_entries as original', function ($join): void {
+                $join->on('original.tenant_id', '=', 'entries.tenant_id')
+                    ->on('original.workspace_id', '=', 'entries.workspace_id')
+                    ->on('original.id', '=', 'entries.reversal_of_id');
+            })
+            ->where('entries.tenant_id', $tenant->getKey())
+            ->where('entries.workspace_id', $workspace->getKey())
+            ->whereIn('entries.type', ['income', 'expense', 'reversal']);
+
+        $applyFilters($categoryQuery);
+
+        $categories = $categoryQuery
+            ->select([
+                'categories.id',
+                'categories.name',
+                'categories.type',
+                'entries.currency',
+            ])
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN entries.type = 'income'
+                            AND categories.type = 'income'
+                            AND lines.side = 'credit' THEN lines.amount
+                        WHEN entries.type = 'expense'
+                            AND categories.type = 'expense'
+                            AND lines.side = 'debit' THEN lines.amount
+                        WHEN entries.type = 'reversal'
+                            AND original.type = 'income'
+                            AND categories.type = 'income'
+                            AND lines.side = 'debit' THEN -lines.amount
+                        WHEN entries.type = 'reversal'
+                            AND original.type = 'expense'
+                            AND categories.type = 'expense'
+                            AND lines.side = 'credit' THEN -lines.amount
+                        ELSE 0
+                    END
+                ) AS total
+            ")
+            ->groupBy('categories.id', 'categories.name', 'categories.type', 'entries.currency')
+            ->orderBy('categories.type')
+            ->orderBy('categories.name')
+            ->get()
+            ->map(fn ($row): array => [
+                'id' => (int) $row->id,
+                'name' => $row->name,
+                'type' => $row->type,
+                'currency' => $row->currency,
+                'total' => (string) $row->total,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'summary' => $summary,
+            'categories' => $categories,
+        ];
+    }
+}

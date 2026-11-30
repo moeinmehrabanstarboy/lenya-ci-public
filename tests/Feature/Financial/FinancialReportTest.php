@@ -1,0 +1,180 @@
+<?php
+
+namespace Tests\Feature\Financial;
+
+use App\Models\FinancialAccount;
+use App\Models\FinancialCategory;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\BuildFinancialReport;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class FinancialReportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_report_applies_reversals_and_keeps_currencies_separate(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'فروش',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه جاری',
+        );
+
+        $income = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $incomeCategory, $branch),
+                'amount' => '100.0000',
+            ],
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('expense', $account, $expenseCategory, $branch),
+                'amount' => '40.0000',
+            ],
+        );
+
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $income,
+            $owner,
+            'آزمون برگشت درآمد',
+        );
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->id],
+        );
+
+        $this->assertCount(1, $report['summary']);
+        $this->assertSame('USD', $report['summary'][0]['currency']);
+        $this->assertEquals(0, (float) $report['summary'][0]['incomeTotal']);
+        $this->assertEquals(40, (float) $report['summary'][0]['expenseTotal']);
+        $this->assertEquals(-40, (float) $report['summary'][0]['netTotal']);
+
+        $categories = collect($report['categories'])->keyBy('type');
+        $this->assertEquals(0, (float) $categories['income']['total']);
+        $this->assertEquals(40, (float) $categories['expense']['total']);
+    }
+
+    public function test_report_date_filters_exclude_entries_outside_the_selected_period(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'occurred_at' => now()->subDays(10)->toDateTimeString(),
+            ],
+        );
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'from' => now()->toDateString(),
+                'to' => now()->addDay()->toDateString(),
+            ],
+        );
+
+        $this->assertSame([], $report['summary']);
+        $this->assertSame([], $report['categories']);
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     */
+    private function createFinancialWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->id,
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'کسب‌وکار گزارش'],
+            [
+                'name' => 'سازمان گزارش',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $branch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه گزارش',
+                'code' => 'REPORT',
+                'is_main' => true,
+            ],
+        );
+
+        $account = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق گزارش',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->id,
+            ],
+        );
+
+        return [$owner, $tenant, $workspace, $branch, $account];
+    }
+
+    private function transactionData(
+        string $type,
+        FinancialAccount $account,
+        FinancialCategory $category,
+        \App\Models\Branch $branch,
+    ): array {
+        return [
+            'type' => $type,
+            'amount' => '25.0000',
+            'currency' => $account->currency,
+            'financial_account_id' => $account->id,
+            'destination_account_id' => null,
+            'category_id' => $category->id,
+            'cost_center_id' => null,
+            'branch_id' => $branch->id,
+            'description' => 'گزارش آزمایشی',
+            'occurred_at' => now()->toDateTimeString(),
+        ];
+    }
+}
