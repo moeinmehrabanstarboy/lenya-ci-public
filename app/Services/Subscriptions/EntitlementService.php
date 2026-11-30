@@ -65,4 +65,71 @@ class EntitlementService
             ]);
         }
     }
+
+    /**
+     * Enforce read-only behavior for business workspaces outside the current
+     * plan quota. The oldest workspaces retain write access deterministically.
+     *
+     * Call inside the caller's transaction after locking the target workspace.
+     */
+    public function assertCanWriteBusinessWorkspace(Tenant $tenant, \App\Models\Workspace $workspace): void
+    {
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(
+                'Workspace does not belong to the active tenant.'
+            );
+        }
+
+        if (! $workspace->isBusiness()) {
+            return;
+        }
+
+        $subscription = Subscription::query()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->lockForUpdate()
+            ->first();
+
+        $entitlement = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'business_workspaces')?->value;
+
+        if (! is_array($entitlement)) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(
+                'Business workspace writes are disabled because no active workspace entitlement is available.'
+            );
+        }
+
+        if (($entitlement['mode'] ?? null) === 'multi') {
+            return;
+        }
+
+        $limit = $entitlement['limit'] ?? null;
+
+        if (! is_int($limit) || $limit < 0) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(
+                'Business workspace writes are disabled because the plan quota is invalid.'
+            );
+        }
+
+        $writableWorkspaceIds = $tenant->workspaces()
+            ->where('type', 'business')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->limit($limit)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id);
+
+        if (! $writableWorkspaceIds->contains((int) $workspace->getKey())) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(
+                'This business workspace is read-only because the active plan quota has been exceeded.'
+            );
+        }
+    }
+
 }
