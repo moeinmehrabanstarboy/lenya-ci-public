@@ -74,6 +74,14 @@ Reviewed composite Tenant/Workspace foreign keys for branches, organizations, ac
 
 The Core Platform migration adds a composite constraint tying each Branch to the Organization belonging to the same Tenant and Workspace. The pre-existing Branch schema already constrains the Tenant/Organization pair, while the new migration preflights the Workspace mismatch before adding the stronger constraint.
 
+### Environment, storage and queue configuration
+
+Additional read-only checks:
+- `.gitignore` excludes `.env` and `.env.production`; `.env.example` contains empty/placeholders rather than production credentials. This is a useful repository-level safeguard, but the live deployment secret store was not inspected.
+- The configured default local filesystem disk points to `storage/app/private`; a separate `public` disk exists and is exposed through the public storage symlink. No application upload route was found in the reviewed route set. Any future tenant file upload must explicitly choose private storage, authorize reads/downloads by Tenant/Workspace, validate MIME/size, and avoid using the public disk for private records.
+- Queue configuration defaults to the database driver and records failed jobs in `failed_jobs`. The repository does not establish a production worker/supervisor service. The database queue connection currently has `after_commit=false`; before introducing jobs dispatched inside database transactions, review this setting or require explicit `afterCommit()` to avoid a worker observing uncommitted state.
+- Logging defaults are environment-controlled; the example environment uses `LOG_LEVEL=debug`. Production must override this, configure retention and access controls, and prevent sensitive payloads from entering logs. The presence of local log channels is not proof of centralized monitoring.
+
 ## 3. Verified CI evidence — Core Platform branch only
 
 The following GitHub Actions runs were associated with Core Platform commit `cc056f76687f2c32e337963ee37eed162d339ee3`:
@@ -226,8 +234,9 @@ These CI results apply to the code at `a9b35dab7ad9f7fbcb3df6bbd57a664cb31bfa39`
 | Audit logging | Append-only model and allow-listed metadata reviewed; system actor support exists for subscription lifecycle events |
 | Mutation abuse controls | Explicit throttles added to 40 named financial/operations routes; Fortify registration/reset routes also throttled and tested |
 | Password-reset privacy | Same web/JSON response for known/unknown emails verified by feature test; timing equivalence not proven |
+| Filesystem / private uploads | Default local disk is private; public disk also exists; no upload routes found in reviewed routes. Future tenant uploads require private authorization tests |
 | Backups / restore | Not evidenced; release blocker until infrastructure proof and restore drill |
-| Queue / Scheduler | Subscription expiration now registered; server cron and worker supervision not verified |
+| Queue / Scheduler | Database queue configured; subscription expiration now registered; worker supervision/host cron unverified; current DB queue `after_commit=false` needs review before transactional jobs |
 | Monitoring / alerting | Not evidenced; release blocker |
 | Payment / webhooks | Not implemented; release dependency |
 | Performance / production database | CI MySQL checks exist; production-scale profiling and migration rehearsal pending |
