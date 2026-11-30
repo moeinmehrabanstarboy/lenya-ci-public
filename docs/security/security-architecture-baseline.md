@@ -253,3 +253,7 @@ The invitation token is high entropy and stored as a SHA-256 hash. In addition, 
 ### 8.7 Tenant-owner and subscription lock ordering
 
 Business Workspace creation and subscription-plan changes both acquire locks in the same order: the actor's `tenant_user` membership row first, then the active `subscriptions` row. Workspace creation re-checks the Tenant owner role under that lock and performs the entitlement/quota check in the same transaction. This closes the gap between a pre-transaction role check and the write, and serializes concurrent quota consumption without relying on the Inertia `canCreate` hint.
+
+### 8.8 Password reset revokes database-backed sessions
+
+After a successful Fortify password reset, the user's remember token is rotated and all rows for that user are deleted from the configured database session table, using the configured session connection and table name. This invalidates previously authenticated database-backed sessions rather than relying on remember-token rotation alone. Other session drivers require their own revocation mechanism and are not represented as covered by this database cleanup.
