@@ -2,6 +2,8 @@
 
 namespace App\Actions\Fortify;
 
+use App\Concerns\PasswordValidationRules;
+use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +12,8 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
+    use PasswordValidationRules, ProfileValidationRules;
+
     public function __construct(
         private readonly ProvisionPersonalTenant $provisionPersonalTenant
     ) {
@@ -39,6 +43,4 @@ class CreateNewUser implements CreatesNewUsers
             return $user;
         });
     }
-
-    use PasswordValidationRules, ProfileValidationRules;
 }
