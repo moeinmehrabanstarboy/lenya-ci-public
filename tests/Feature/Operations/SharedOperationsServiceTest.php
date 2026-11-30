@@ -12,6 +12,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\CreateBranch;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -246,14 +247,18 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_warehouse_rejects_a_branch_from_another_workspace(): void
     {
-        [$owner, $tenantA, $workspaceA] = $this->business('انبار الف');
-        [, , $workspaceB] = $this->business('انبار ب');
-        app(CurrentTenant::class)->set($tenantA);
-        $branch = \Illuminate\Support\Facades\DB::table('branches')->where('workspace_id', $workspaceB->id)->value('id');
+        [$owner, $tenant, $workspaceA] = $this->business('انبار الف');
+        $workspaceB = app(CreateBusinessWorkspace::class)->execute($owner, ['name' => 'انبار ب'], [
+            'name' => 'سازمان انبار ب', 'business_type' => 'retail',
+        ]);
+        $branch = app(CreateBranch::class)->execute($workspaceB, $owner, [
+            'name' => 'شعبه انبار ب', 'code' => 'BR-WH-B',
+        ]);
 
+        app(CurrentTenant::class)->set($tenant);
         $this->expectException(ValidationException::class);
         app(SharedOperationsService::class)->storeWarehouse($workspaceA->id, $owner, [
-            'code' => 'BAD-BRANCH', 'name' => 'انبار نامعتبر', 'branch_id' => $branch,
+            'code' => 'BAD-BRANCH', 'name' => 'انبار نامعتبر', 'branch_id' => $branch->id,
         ]);
     }
 
