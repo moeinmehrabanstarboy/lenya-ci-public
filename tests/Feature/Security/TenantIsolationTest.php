@@ -116,6 +116,43 @@ class TenantIsolationTest extends TestCase
         }
     }
 
+    public function test_bulk_updates_cannot_modify_another_tenants_workspace(): void
+    {
+        [, , $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantB);
+
+        $updated = Workspace::query()
+            ->whereKey($workspaceA->getKey())
+            ->update(['name' => 'Bulk tenant spoof']);
+
+        $this->assertSame(0, $updated);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceA->getKey(),
+            'tenant_id' => $workspaceA->tenant_id,
+            'name' => 'فضای شخصی',
+        ]);
+    }
+
+    public function test_bulk_deletes_cannot_remove_another_tenants_workspace(): void
+    {
+        [, , $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantB);
+
+        $deleted = Workspace::query()
+            ->whereKey($workspaceA->getKey())
+            ->delete();
+
+        $this->assertSame(0, $deleted);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceA->getKey(),
+            'tenant_id' => $workspaceA->tenant_id,
+        ]);
+    }
+
     private function createTenantWithPersonalWorkspace(string $name): array
     {
         $user = User::factory()->create();
