@@ -25,7 +25,7 @@ class ManageWorkspaceMembers
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
 
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
@@ -77,7 +77,7 @@ class ManageWorkspaceMembers
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership, 404);
@@ -126,7 +126,7 @@ class ManageWorkspaceMembers
     {
         DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership, 404);
@@ -175,7 +175,7 @@ class ManageWorkspaceMembers
 
     private function assertRole(string $role): void
     {
-        if (! in_array($role, ['member', 'manager'], true)) {
+        if (! in_array($role, ['member', 'manager'])) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده معتبر نیست.',
             ]);
@@ -184,7 +184,7 @@ class ManageWorkspaceMembers
 
     private function assertStatus(string $status): void
     {
-        if (! in_array($status, ['active', 'inactive'], true)) {
+        if (! in_array($status, ['active', 'inactive'])) {
             throw ValidationException::withMessages([
                 'status' => 'وضعیت انتخاب‌شده معتبر نیست.',
             ]);
