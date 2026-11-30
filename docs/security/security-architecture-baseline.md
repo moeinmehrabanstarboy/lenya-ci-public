@@ -249,3 +249,7 @@ These limits reduce abuse and repeated sensitive attempts; they do not replace t
 ### 8.8 Invitation preview privacy
 
 The invitation token is high entropy and stored as a SHA-256 hash. In addition, an authenticated account whose email does not match the invitation receives only generic Workspace/Tenant/inviter labels and a masked email value. Workspace, Tenant, and inviter details are queried and disclosed only after the email match succeeds. Acceptance independently rechecks the email match inside the transactional invitation service.
+
+### 8.7 Tenant-owner and subscription lock ordering
+
+Business Workspace creation and subscription-plan changes both acquire locks in the same order: the actor's `tenant_user` membership row first, then the active `subscriptions` row. Workspace creation re-checks the Tenant owner role under that lock and performs the entitlement/quota check in the same transaction. This closes the gap between a pre-transaction role check and the write, and serializes concurrent quota consumption without relying on the Inertia `canCreate` hint.
