@@ -8,7 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 type ReservationState = 'در انتظار' | 'تأییدشده' | 'حاضر' | 'لغوشده';
 type Reservation = { id: string; guest: string; station: string; device: 'PC' | 'کنسول' | 'کنسول گروهی'; date: string; duration: number; party: number; state: ReservationState; history: string[] };
-type PendingAction = { id: string; action: 'approve' | 'arrive' | 'cancel'; reason?: string } | null;
+type ReservationAction = 'approve' | 'arrive' | 'cancel';
+type PendingAction = { id: string; action: ReservationAction; reason?: string } | null;
 
 const initialReservations: Reservation[] = [
     { id: 'GR-018', guest: 'مشتری نمونه A', station: 'کنسول ۱', device: 'کنسول', date: 'امروز · ۱۸:۳۰', duration: 90, party: 2, state: 'تأییدشده', history: ['رزرو نمونه تأیید شد'] },
@@ -85,7 +86,7 @@ export default function GamingReservations() {
             setPendingAction(null);
             return;
         }
-        const transitions: Record<PendingAction extends null ? never : 'approve' | 'arrive' | 'cancel', ReservationState> = {
+        const transitions: Record<ReservationAction, ReservationState> = {
             approve: 'تأییدشده',
             arrive: 'حاضر',
             cancel: 'لغوشده',
