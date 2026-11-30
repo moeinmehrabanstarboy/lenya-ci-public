@@ -268,4 +268,56 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(['type' => 'supplier'], $event->metadata);
         $this->assertStringNotContainsString('1234567', json_encode($event->metadata, JSON_THROW_ON_ERROR));
     }
+
+    public function test_purchase_return_financial_mismatch_rolls_back_stock_and_return_records(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'تأمین‌کننده برگشت', 'type' => 'supplier',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->id, $owner, [
+            'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD',
+            'idempotency_key' => 'purchase-return-rollback-order',
+            'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '2.0000']],
+        ]);
+        $itemId = (int) \Illuminate\Support\Facades\DB::table('operations_purchase_order_items')
+            ->where('purchase_order_id', $orderId)->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, [
+            'idempotency_key' => 'purchase-return-rollback-receipt',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '2.0000']],
+        ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب برگشت خرید', 'type' => 'cash', 'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت از تأمین‌کننده');
+
+        try {
+            app(SharedOperationsService::class)->returnPurchase($workspace->id, $orderId, $owner, [
+                'idempotency_key' => 'purchase-return-rollback',
+                'refund_amount' => '3.0000',
+                'financial_account_id' => $account->id,
+                'category_id' => $income->id,
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ]);
+            $this->fail('A mismatched refund amount must abort the complete return.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('refund_amount', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $workspace->tenant_id, 'workspace_id' => $workspace->id,
+            'product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'id' => $itemId, 'returned_quantity' => '0.0000',
+        ]);
+        $this->assertDatabaseMissing('operations_purchase_returns', [
+            'idempotency_key' => 'purchase-return-rollback',
+        ]);
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
+    }
 }
