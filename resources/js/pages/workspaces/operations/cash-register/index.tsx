@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
-    DataTable, DetailPanel, FormSection, MetricCard, OperationsShell, SamplePageNote,
+    ConfirmDialog, DataTable, DetailPanel, FormSection, MetricCard, OperationsShell, SamplePageNote,
     StatusBadge, SummaryPanel, Timeline, sampleAmount, sampleShifts,
 } from '@/components/workspaces/operations/operations-kit';
 
 type Shift = { id: string; operator: string; opened: string; opening: number; incoming: number; outgoing: number; status: string; counted?: number; variance?: number };
+type PendingCashAction = { type: 'open'; opening: number } | { type: 'movement'; shiftId: string; amount: number; movementType: 'ورود نقدی' | 'خروج نقدی' } | { type: 'close'; shiftId: string; counted: number } | null;
 
 export default function CashRegisterPage() {
     const [rows, setRows] = useState<Shift[]>(sampleShifts);
@@ -22,6 +23,7 @@ export default function CashRegisterPage() {
     const [movementType, setMovementType] = useState<'ورود نقدی' | 'خروج نقدی'>('ورود نقدی');
     const [counted, setCounted] = useState('740');
     const [notice, setNotice] = useState('');
+    const [pendingAction, setPendingAction] = useState<PendingCashAction>(null);
     const openShifts = rows.filter((row) => row.status === 'باز');
     const expected = selected ? selected.opening + selected.incoming - selected.outgoing : 0;
     const variance = selected?.counted === undefined ? null : selected.counted - expected;
@@ -35,27 +37,52 @@ export default function CashRegisterPage() {
         event.preventDefault();
         const value = Number(opening);
         if (!Number.isFinite(value) || value < 0) { setNotice('وجه ابتدای شیفت نمونه معتبر نیست.'); return; }
-        const row: Shift = { id: 'SH-NEW-' + (rows.length + 1), operator: 'کاربر نمونه', opened: 'همین لحظه', opening: value, incoming: 0, outgoing: 0, status: 'باز' };
-        setRows((current) => [row, ...current]);
-        setSelected(row); setShowOpen(false);
-        setNotice('شیفت فقط در نمونه باز شد؛ صندوق واقعی تغییری نکرد.');
+        setPendingAction({ type: 'open', opening: value });
     }
     function addMovement(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!selected || selected.status !== 'باز') { setNotice('برای گردش نمونه، یک شیفت باز انتخاب کنید.'); return; }
         const value = Number(amount);
         if (!Number.isFinite(value) || value <= 0) { setNotice('مبلغ نمونه باید بیشتر از صفر باشد.'); return; }
-        updateShift(selected, movementType === 'ورود نقدی' ? { incoming: selected.incoming + value } : { outgoing: selected.outgoing + value });
-        setShowMovement(false); setNotice('گردش نقدی فقط به محاسبه نمونه اضافه شد.');
+        setPendingAction({ type: 'movement', shiftId: selected.id, amount: value, movementType });
     }
     function closeShift(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!selected || selected.status !== 'باز') { setNotice('فقط شیفت باز در این نمونه قابل بستن است.'); return; }
         const value = Number(counted);
         if (!Number.isFinite(value) || value < 0) { setNotice('وجه شمارش‌شده نمونه معتبر نیست.'); return; }
-        const delta = value - expected;
-        updateShift(selected, { status: 'بسته', counted: value, variance: delta });
-        setNotice(delta === 0 ? 'تطبیق نمونه بدون اختلاف است.' : delta > 0 ? 'در نمونه، اضافه صندوق محاسبه شد.' : 'در نمونه، کسری صندوق محاسبه شد.');
+        setPendingAction({ type: 'close', shiftId: selected.id, counted: value });
+    }
+
+    function confirmPendingAction() {
+        if (!pendingAction) return;
+        if (pendingAction.type === 'open') {
+            const row: Shift = { id: 'SH-NEW-' + (rows.length + 1), operator: 'کاربر نمونه', opened: 'همین لحظه', opening: pendingAction.opening, incoming: 0, outgoing: 0, status: 'باز' };
+            setRows((current) => [row, ...current]);
+            setSelected(row);
+            setShowOpen(false);
+            setNotice('شیفت نمونه پس از تأیید باز شد؛ صندوق واقعی تغییری نکرد.');
+        } else {
+            const current = rows.find((row) => row.id === pendingAction.shiftId);
+            if (!current || current.status !== 'باز') {
+                setNotice('شیفت در این فاصله تغییر کرده است؛ فهرست را دوباره بررسی کنید.');
+                setPendingAction(null);
+                return;
+            }
+            if (pendingAction.type === 'movement') {
+                updateShift(current, pendingAction.movementType === 'ورود نقدی'
+                    ? { incoming: current.incoming + pendingAction.amount }
+                    : { outgoing: current.outgoing + pendingAction.amount });
+                setShowMovement(false);
+                setNotice('گردش نقدی نمونه پس از تأیید به محاسبه محلی افزوده شد.');
+            } else {
+                const expectedNow = current.opening + current.incoming - current.outgoing;
+                const delta = pendingAction.counted - expectedNow;
+                updateShift(current, { status: 'بسته', counted: pendingAction.counted, variance: delta });
+                setNotice(delta === 0 ? 'تطبیق نمونه بدون اختلاف است.' : delta > 0 ? 'در نمونه، اضافه صندوق محاسبه شد.' : 'در نمونه، کسری صندوق محاسبه شد.');
+            }
+        }
+        setPendingAction(null);
     }
 
     return (
@@ -120,6 +147,20 @@ export default function CashRegisterPage() {
                         ]} /></CardContent></Card>
                     </div>
                 </section>
+                <ConfirmDialog
+                    open={Boolean(pendingAction)}
+                    title={pendingAction?.type === 'open' ? 'تأیید افتتاح شیفت' : pendingAction?.type === 'movement' ? 'تأیید گردش نقدی نمونه' : 'تأیید بستن شیفت'}
+                    description={pendingAction?.type === 'open'
+                        ? 'شیفت با وجه ابتدای نمونه ' + sampleAmount(pendingAction.opening) + ' به‌صورت محلی ایجاد شود؟'
+                        : pendingAction?.type === 'movement'
+                            ? '«' + pendingAction.movementType + '» به مبلغ ' + sampleAmount(pendingAction.amount) + ' به شیفت نمونه افزوده شود؟'
+                            : pendingAction
+                                ? 'شیفت نمونه با وجه شمارش‌شده ' + sampleAmount(pendingAction.counted) + ' بسته و اختلاف نمایشی محاسبه شود؟'
+                                : ''}
+                    confirmLabel="تأیید عملیات نمونه"
+                    onConfirm={confirmPendingAction}
+                    onCancel={() => setPendingAction(null)}
+                />
                 <SamplePageNote />
             </OperationsShell>
         </>
