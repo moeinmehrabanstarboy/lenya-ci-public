@@ -18,7 +18,7 @@ class SharedOperationsController extends Controller
     {
         abort_unless(in_array($section, ['parties', 'catalog', 'inventory', 'purchasing', 'sales', 'cash-register', 'pos'], true), 404);
         return Inertia::render('workspaces/operations/'.$section.'/index',
-            $this->operations->pageData($workspace, $request->user(), $section, $request->only('search')));
+            $this->operations->pageData($workspace, $request->user(), $section, $request->only('search', 'status')));
     }
 
     public function storeParty(Request $request, int $workspace): RedirectResponse
