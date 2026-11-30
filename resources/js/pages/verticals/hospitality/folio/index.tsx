@@ -12,7 +12,15 @@ const folios=[
 ];
 export default function HospitalityFolio(){
  const [state,setState]=useState('همه'); const [query,setQuery]=useState('');
- const rows=useMemo(()=>folios.filter(x=>(state==='همه'||x.state===state)&&(!query.trim()||[x.id,x.guest,x.room].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))),[state,query]);
+ const rows = useMemo(
+  () => folios.filter((row) => {
+   const matchesState = state === 'همه' || row.state === state;
+   const search = query.trim().toLowerCase();
+   const matchesQuery = !search || [row.id, row.guest, row.room].some((value) => value.toLowerCase().includes(search));
+   return matchesState && matchesQuery;
+  }),
+  [state, query],
+ );
  return <><Head title="صورت‌حساب مهمان | لنیا"/><main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
  <header><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صورت‌حساب و خدمات مهمان</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">نمای اقلام اقامت و خدمات جانبی در پرونده مهمان</p></header>
  <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">پرونده‌ها و اقلام ساختگی‌اند. هزینه واقعی محاسبه، وجهی دریافت یا تسویه‌ای ثبت نمی‌شود.</div>
