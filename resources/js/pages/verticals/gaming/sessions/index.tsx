@@ -1,33 +1,210 @@
 import { Head } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { Clock3, Gamepad2, Search, Timer, Wallet } from 'lucide-react';
+import { Clock3, Gamepad2, Play, RotateCcw, Search, Square, Timer, Wallet } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type SessionState = 'در حال اجرا' | 'پایان‌یافته' | 'لغوشده';
-const sessions = [
-    { id: 'S-204', station: 'ایستگاه ۳', customer: 'مشتری نمونه A', tariff: 'بسته زمانی نمونه', started: '۱۶:۱۰', elapsed: '۰۰:۴۲', estimate: 'نمایش داده نمی‌شود', state: 'در حال اجرا' as SessionState },
-    { id: 'S-201', station: 'ایستگاه ۱', customer: 'مشتری نمونه B', tariff: 'تعرفه نمونه PC', started: '۱۵:۲۸', elapsed: '۰۱:۲۴', estimate: 'نمایش داده نمی‌شود', state: 'در حال اجرا' as SessionState },
-    { id: 'S-198', station: 'کنسول ۲', customer: 'مشتری نمونه C', tariff: 'بسته نمونه کنسول', started: '۱۴:۰۵', elapsed: '۰۱:۰۰', estimate: 'محاسبه سمت سرور', state: 'پایان‌یافته' as SessionState },
-    { id: 'S-194', station: 'ایستگاه ۵', customer: '—', tariff: '—', started: '۱۳:۱۰', elapsed: '—', estimate: '—', state: 'لغوشده' as SessionState },
+type Session = {
+    id: string;
+    station: string;
+    customer: string;
+    tariff: string;
+    started: string;
+    elapsed: string;
+    state: SessionState;
+};
+
+const initialSessions: Session[] = [
+    { id: 'S-204', station: 'ایستگاه ۳', customer: 'مشتری نمونه A', tariff: 'بسته زمانی نمونه', started: '۱۶:۱۰', elapsed: '۰۰:۴۲', state: 'در حال اجرا' },
+    { id: 'S-201', station: 'ایستگاه ۱', customer: 'مشتری نمونه B', tariff: 'تعرفه نمونه PC', started: '۱۵:۲۸', elapsed: '۰۱:۲۴', state: 'در حال اجرا' },
+    { id: 'S-198', station: 'کنسول ۲', customer: 'مشتری نمونه C', tariff: 'بسته نمونه کنسول', started: '۱۴:۰۵', elapsed: '۰۱:۰۰', state: 'پایان‌یافته' },
+    { id: 'S-194', station: 'ایستگاه ۵', customer: '—', tariff: '—', started: '۱۳:۱۰', elapsed: '—', state: 'لغوشده' },
 ];
+
+const stationOptions = ['ایستگاه ۲', 'ایستگاه ۴', 'کنسول ۱'];
+const tariffOptions = ['بسته زمانی نمونه', 'تعرفه نمونه PC', 'بسته نمونه کنسول'];
 const states: Array<'همه' | SessionState> = ['همه', 'در حال اجرا', 'پایان‌یافته', 'لغوشده'];
 
 export default function GamingSessions() {
+    const [sessions, setSessions] = useState(initialSessions);
     const [state, setState] = useState<'همه' | SessionState>('همه');
     const [query, setQuery] = useState('');
-    const visible = useMemo(() => sessions.filter(s => (state === 'همه' || s.state === state) && (!query.trim() || [s.id, s.station, s.customer].some(v => v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())))), [state, query]);
+    const [station, setStation] = useState(stationOptions[0]);
+    const [tariff, setTariff] = useState(tariffOptions[0]);
+    const [customer, setCustomer] = useState('');
+    const [pendingEnd, setPendingEnd] = useState<string | null>(null);
+    const [nextId, setNextId] = useState(205);
+    const [notice, setNotice] = useState('همه نشست‌ها نمونه‌اند و هیچ کنترل یا ثبت واقعی انجام نمی‌شود.');
+
+    const visible = useMemo(
+        () => sessions.filter(session =>
+            (state === 'همه' || session.state === state) &&
+            (!query.trim() || [session.id, session.station, session.customer].some(value =>
+                value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+            )),
+        ),
+        [sessions, state, query],
+    );
+
+    const usedStations = sessions.filter(session => session.state === 'در حال اجرا').map(session => session.station);
+    const availableStations = stationOptions.filter(option => !usedStations.includes(option));
+
+    const startSession = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (usedStations.includes(station)) {
+            setNotice('این ایستگاه در داده نمونه مشغول است؛ ایستگاه دیگری انتخاب کنید.');
+            return;
+        }
+
+        const id = \`S-\${nextId}\`;
+        setSessions(current => [{
+            id,
+            station,
+            customer: customer.trim() || 'مشتری نمونه جدید',
+            tariff,
+            started: 'اکنون · نمونه',
+            elapsed: 'زمان سرور پس از اتصال',
+            state: 'در حال اجرا',
+        }, ...current]);
+        setNextId(value => value + 1);
+        setCustomer('');
+        setNotice(\`نشست نمونه \${id} در همین پیش‌نمایش آغاز شد؛ هیچ دستگاهی کنترل نشد.\`);
+    };
+
+    const endSession = (sessionId: string) => {
+        setSessions(current => current.map(session =>
+            session.id === sessionId && session.state === 'در حال اجرا'
+                ? { ...session, state: 'پایان‌یافته' }
+                : session,
+        ));
+        setPendingEnd(null);
+        setNotice(\`پایان نشست نمونه \${sessionId} فقط در پیش‌نمایش ثبت شد؛ هیچ صورتحسابی محاسبه یا تسویه نشد.\`);
+    };
+
+    const resetDemo = () => {
+        setSessions(initialSessions);
+        setState('همه');
+        setQuery('');
+        setStation(stationOptions[0]);
+        setTariff(tariffOptions[0]);
+        setCustomer('');
+        setPendingEnd(null);
+        setNextId(205);
+        setNotice('سناریوی نشست‌ها به داده نمونه اولیه بازگشت.');
+    };
 
     return (
         <>
             <Head title="نشست‌های گیم‌نت | لنیا" />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">نشست‌ها</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">پایش نشست‌های نمونه و زمان سپری‌شده نمایشی</p></div><Button disabled title="شروع نشست واقعی در این prototype انجام نمی‌شود"><Gamepad2 className="size-4" /> شروع نشست</Button></header>
-                <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">نشست‌ها و زمان‌ها ساختگی‌اند. تایمر مرورگر مبنای هزینه نیست و هیچ نشست یا صورتحسابی ایجاد یا تسویه نمی‌شود.</div>
-                <section className="grid gap-3 sm:grid-cols-3"><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">نشست جاری</p><p className="mt-1 text-2xl font-bold">۲</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">پایان‌یافته امروز</p><p className="mt-1 text-2xl font-bold">۱۴</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">در انتظار تسویه</p><p className="mt-1 text-2xl font-bold">۲</p></CardContent></Card></section>
-                <Card><CardHeader><CardTitle>فهرست نشست‌ها</CardTitle><CardDescription>جست‌وجو با شناسه نشست، ایستگاه یا مشتری نمونه</CardDescription></CardHeader><CardContent className="space-y-3"><div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="جست‌وجوی نشست" value={query} onChange={e => setQuery(e.target.value)} placeholder="شناسه، ایستگاه یا مشتری..." className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div><div className="flex flex-wrap gap-2">{states.map(s => <Button key={s} size="sm" variant={state === s ? 'default' : 'outline'} aria-pressed={state === s} onClick={() => setState(s)}>{s}</Button>)}</div>{visible.length ? <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[760px] text-sm"><thead className="bg-muted/60 text-right text-muted-foreground"><tr>{['شناسه', 'ایستگاه', 'مشتری', 'تعرفه نمونه', 'شروع', 'زمان سپری‌شده', 'وضعیت'].map(x => <th key={x} className="px-4 py-3 font-medium">{x}</th>)}</tr></thead><tbody className="divide-y">{visible.map(s => <tr key={s.id}><td dir="ltr" className="px-4 py-3 text-right font-medium">{s.id}</td><td className="px-4 py-3">{s.station}</td><td className="px-4 py-3">{s.customer}</td><td className="px-4 py-3">{s.tariff}</td><td className="px-4 py-3">{s.started}</td><td className="px-4 py-3"><span className="inline-flex items-center gap-1"><Clock3 className="size-4" />{s.elapsed}</span></td><td className="px-4 py-3"><Badge variant="outline">{s.state}</Badge></td></tr>)}</tbody></table></div> : <div className="rounded-lg border border-dashed p-8 text-center"><p className="font-medium">نشستی مطابق جست‌وجو پیدا نشد.</p><p className="mt-1 text-sm text-muted-foreground">عبارت جست‌وجو یا وضعیت را تغییر دهید.</p><Button className="mt-4" size="sm" variant="outline" onClick={() => { setQuery(''); setState('همه'); }}>پاک‌کردن فیلترها</Button></div>}</CardContent></Card>
+                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl font-bold">نشست‌ها</h1>
+                            <Badge variant="outline">نمونه نمایشی</Badge>
+                        </div>
+                        <p className="mt-2 text-sm text-muted-foreground">انتخاب ایستگاه، شروع نشست و پایان کنترل‌شده در سناریوی نمونه</p>
+                    </div>
+                    <Button variant="outline" onClick={resetDemo}><RotateCcw className="size-4" /> بازنشانی نمونه</Button>
+                </header>
+
+                <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
+                    نشست‌ها، زمان‌ها و بسته‌ها ساختگی‌اند. تایمر مرجع یا هزینه در مرورگر محاسبه نمی‌شود؛ شروع/پایان فقط state محلی را تغییر می‌دهد و هیچ دستگاه، سرویس یا صورتحساب واقعی تحت تأثیر قرار نمی‌گیرد.
+                </div>
+
+                <section className="grid gap-3 sm:grid-cols-3" aria-label="خلاصه نشست‌های نمونه">
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">نشست‌های جاری</p><p className="mt-1 text-2xl font-bold tabular-nums">{sessions.filter(session => session.state === 'در حال اجرا').length}</p><p className="text-xs text-muted-foreground">از داده نمونه محلی</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">پایان‌یافته</p><p className="mt-1 text-2xl font-bold tabular-nums">{sessions.filter(session => session.state === 'پایان‌یافته').length}</p><p className="text-xs text-muted-foreground">بدون تسویه واقعی</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">ایستگاه آزاد در سناریو</p><p className="mt-1 text-2xl font-bold tabular-nums">{availableStations.length}</p><p className="text-xs text-muted-foreground">از گزینه‌های قابل انتخاب نمونه</p></CardContent></Card>
+                </section>
+
+                <Card>
+                    <CardHeader><CardTitle>شروع نشست نمونه</CardTitle><CardDescription>یک ایستگاه آزاد و بسته نمایشی انتخاب کنید؛ ثبت فقط محلی است.</CardDescription></CardHeader>
+                    <CardContent>
+                        <form onSubmit={startSession} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <label className="grid gap-1.5 text-sm font-medium">
+                                ایستگاه
+                                <select value={station} onChange={event => setStation(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                    {stationOptions.map(option => <option key={option} value={option} disabled={usedStations.includes(option)}>{option}{usedStations.includes(option) ? ' · مشغول در نمونه' : ''}</option>)}
+                                </select>
+                            </label>
+                            <label className="grid gap-1.5 text-sm font-medium">
+                                بسته یا تعرفه
+                                <select value={tariff} onChange={event => setTariff(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                    {tariffOptions.map(option => <option key={option}>{option}</option>)}
+                                </select>
+                            </label>
+                            <label className="grid gap-1.5 text-sm font-medium">
+                                شناسه نمایشی مشتری (اختیاری)
+                                <input value={customer} onChange={event => setCustomer(event.target.value)} maxLength={60} placeholder="مثلاً مشتری نمونه D" className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                            </label>
+                            <div className="flex items-end">
+                                <Button type="submit" className="w-full" disabled={availableStations.length === 0}><Play className="size-4" /> شروع نشست نمونه</Button>
+                            </div>
+                        </form>
+                        {availableStations.length === 0 && <p className="mt-3 text-xs text-muted-foreground">در گزینه‌های فعلی ایستگاه آزاد باقی نمانده است.</p>}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader><CardTitle>فهرست نشست‌ها</CardTitle><CardDescription>جست‌وجو با شناسه نشست، ایستگاه یا مشتری نمونه</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                        <div className="relative">
+                            <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <input aria-label="جست‌وجوی نشست" value={query} onChange={event => setQuery(event.target.value)} placeholder="شناسه، ایستگاه یا مشتری..." className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {states.map(option => <Button key={option} size="sm" variant={state === option ? 'default' : 'outline'} aria-pressed={state === option} onClick={() => setState(option)}>{option}</Button>)}
+                        </div>
+                        {visible.length ? (
+                            <div className="overflow-x-auto rounded-lg border">
+                                <table className="w-full min-w-[820px] text-sm">
+                                    <thead className="bg-muted/60 text-right text-muted-foreground"><tr>{['شناسه', 'ایستگاه', 'مشتری', 'بسته نمونه', 'شروع', 'زمان', 'وضعیت', 'عملیات'].map(label => <th key={label} className="px-4 py-3 font-medium">{label}</th>)}</tr></thead>
+                                    <tbody className="divide-y">
+                                        {visible.map(session => (
+                                            <tr key={session.id}>
+                                                <td dir="ltr" className="px-4 py-3 text-right font-medium">{session.id}</td>
+                                                <td className="px-4 py-3">{session.station}</td>
+                                                <td className="px-4 py-3">{session.customer}</td>
+                                                <td className="px-4 py-3">{session.tariff}</td>
+                                                <td className="px-4 py-3">{session.started}</td>
+                                                <td className="px-4 py-3"><span className="inline-flex items-center gap-1"><Clock3 className="size-4" />{session.elapsed}</span></td>
+                                                <td className="px-4 py-3"><Badge variant="outline">{session.state}</Badge></td>
+                                                <td className="px-4 py-3">
+                                                    {session.state === 'در حال اجرا'
+                                                        ? <Button size="sm" variant="outline" onClick={() => setPendingEnd(session.id)}><Square className="size-3.5" /> پایان نشست</Button>
+                                                        : <span className="text-xs text-muted-foreground">بدون عملیات</span>}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <div className="rounded-lg border border-dashed p-8 text-center">
+                                <Gamepad2 className="mx-auto size-8 text-muted-foreground" />
+                                <p className="mt-3 font-medium">نشستی مطابق جست‌وجو پیدا نشد.</p>
+                                <p className="mt-1 text-sm text-muted-foreground">عبارت جست‌وجو یا وضعیت را تغییر دهید.</p>
+                                <Button className="mt-4" size="sm" variant="outline" onClick={() => { setQuery(''); setState('همه'); }}>پاک‌کردن فیلترها</Button>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {pendingEnd && (
+                    <Card className="border-destructive/40">
+                        <CardHeader><CardTitle>تأیید پایان نشست نمونه</CardTitle><CardDescription>پایان نشست {pendingEnd} فقط در سناریوی فعلی نمایش داده می‌شود. هیچ هزینه یا پرداختی انجام نمی‌شود.</CardDescription></CardHeader>
+                        <CardContent className="flex flex-wrap gap-2">
+                            <Button variant="destructive" onClick={() => endSession(pendingEnd)}>تأیید پایان نمونه</Button>
+                            <Button variant="outline" onClick={() => setPendingEnd(null)}>انصراف</Button>
+                        </CardContent>
+                    </Card>
+                )}
+
+                <p className="rounded-lg bg-muted/40 p-3 text-sm leading-6 text-muted-foreground" role="status" aria-live="polite">{notice}</p>
                 <div className="flex items-start gap-2 rounded-xl border p-4 text-sm text-muted-foreground"><Timer className="mt-0.5 size-4 shrink-0" /><Wallet className="mt-0.5 size-4 shrink-0" /><span>زمان مرجع، نرخ، هزینه و تسویه باید از سرویس سرور دریافت شوند؛ محاسبه مالی در مرورگر انجام نمی‌شود.</span></div>
             </main>
         </>
