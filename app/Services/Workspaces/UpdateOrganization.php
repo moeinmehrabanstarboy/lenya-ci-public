@@ -18,6 +18,7 @@ class UpdateOrganization
 
     public function execute(
         Organization $organization,
+        User $user,
         array $data
     ): Organization {
         $tenant = $this->currentTenant->require();
