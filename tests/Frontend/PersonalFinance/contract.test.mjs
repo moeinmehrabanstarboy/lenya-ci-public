@@ -6,7 +6,6 @@ import test from 'node:test';
 const root = process.cwd();
 const pages = [
     'index.tsx',
-    'accounts/index.tsx',
     'transactions/index.tsx',
     'budgets/index.tsx',
     'goals/index.tsx',
@@ -24,7 +23,7 @@ void test('all eight Personal Finance entry pages exist and use the isolated she
     }
 });
 
-void test('prototype pages do not make network or persistence calls', () => {
+void test('remaining prototype pages do not make network or persistence calls', () => {
     for (const path of pages) {
         const source = readFileSync(path, 'utf8');
         assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/, `Unexpected persistence/network call: ${path}`);
@@ -38,4 +37,14 @@ void test('shared kit clearly labels sample data and proposed navigation', () =>
     assert.match(source, /نمونه نمایشی/);
     assert.match(source, /هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود/);
     assert.equal((source.match(/href: '\/personal-finance/g) ?? []).length, 8);
+});
+
+void test('Personal Finance accounts page uses real Inertia account routes', () => {
+    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/accounts/index.tsx');
+    const source = readFileSync(path, 'utf8');
+    assert.match(source, /personal-finance\.accounts\.index/);
+    assert.match(source, /personal-finance\.accounts\.store/);
+    assert.match(source, /personal-finance\.accounts\.update/);
+    assert.match(source, /personal-finance\.accounts\.status/);
+    assert.doesNotMatch(source, /sampleAccounts|نمونه نمایشی/);
 });
