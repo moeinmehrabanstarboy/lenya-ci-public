@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, Building2, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
+import type { Tenancy } from '@/types';
 
 type BusinessForm = {
     name: string;
@@ -29,7 +30,16 @@ type BusinessForm = {
     };
 };
 
+type CreatePageProps = {
+    tenancy: Tenancy;
+};
+
 export default function CreateBusinessWorkspace() {
+    const { tenancy } = usePage<CreatePageProps>().props;
+    const subscription = tenancy.subscription;
+    const canCreateBusinessWorkspace =
+        subscription?.businessWorkspace.canCreate ?? false;
+
     const { data, setData, post, processing, errors } = useForm<BusinessForm>({
         name: '',
         organization: {
@@ -89,7 +99,8 @@ export default function CreateBusinessWorkspace() {
                     </p>
                 </div>
 
-                <form onSubmit={submit} className="space-y-6">
+                {canCreateBusinessWorkspace ? (
+                    <form onSubmit={submit} className="space-y-6">
                     <section className="rounded-xl border bg-card p-5">
                         <div className="mb-5 flex items-center gap-3">
                             <Building2 className="size-5 text-primary" />
@@ -387,7 +398,29 @@ export default function CreateBusinessWorkspace() {
                             {processing ? 'در حال ذخیره...' : 'ایجاد کسبوکار'}
                         </Button>
                     </div>
-                </form>
+                    </form>
+                ) : (
+                    <section className="space-y-4 rounded-xl border bg-card p-6">
+                        <div>
+                            <h2 className="font-semibold">
+                                ایجاد فضای کسب‌وکار فعلاً در دسترس نیست
+                            </h2>
+                            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                                ظرفیت پلن فعلی ممکن است تکمیل شده باشد یا اشتراک
+                                این فضای حساب فعال نباشد. برای مشاهده امکانات و
+                                مقایسه سطح‌های اشتراک، صفحه پلن‌ها را بررسی کنید.
+                            </p>
+                            {subscription && (
+                                <p className="mt-2 text-sm">
+                                    پلن فعلی: {subscription.plan.name}
+                                </p>
+                            )}
+                        </div>
+                        <Button asChild>
+                            <Link href="/plans">مشاهده و مقایسه پلن‌ها</Link>
+                        </Button>
+                    </section>
+                )}
             </div>
         </>
     );

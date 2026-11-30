@@ -122,6 +122,8 @@ export default function Dashboard() {
     const { tenancy } = usePage<DashboardProps>().props;
 
     const workspaces = tenancy.workspaces ?? [];
+    const canCreateBusinessWorkspace =
+        tenancy.subscription?.businessWorkspace.canCreate ?? false;
 
     const personalWorkspaces = workspaces.filter(
         (workspace) => workspace.type === 'personal',
@@ -207,9 +209,17 @@ export default function Dashboard() {
                         </div>
 
                         <Button asChild>
-                            <Link href="/workspaces/business">
+                            <Link
+                                href={
+                                    canCreateBusinessWorkspace
+                                        ? '/workspaces/business'
+                                        : '/plans'
+                                }
+                            >
                                 <Plus className="ml-2 size-4" />
-                                ایجاد کسب‌وکار
+                                {canCreateBusinessWorkspace
+                                    ? 'ایجاد کسب‌وکار'
+                                    : 'مشاهده پلن‌ها'}
                             </Link>
                         </Button>
                     </div>
@@ -224,13 +234,23 @@ export default function Dashboard() {
                                 </h3>
 
                                 <p className="mt-2 text-sm text-muted-foreground">
-                                    برای شروع، اولین کسب‌وکار خود را ایجاد کنید.
+                                    {canCreateBusinessWorkspace
+                                        ? 'برای شروع، اولین کسب‌وکار خود را ایجاد کنید.'
+                                        : 'برای ایجاد فضای کسب‌وکار، ابتدا پلن‌های موجود را بررسی کنید.'}
                                 </p>
 
                                 <Button asChild className="mt-5">
-                                    <Link href="/workspaces/business">
+                                    <Link
+                                        href={
+                                            canCreateBusinessWorkspace
+                                                ? '/workspaces/business'
+                                                : '/plans'
+                                        }
+                                    >
                                         <Plus className="ml-2 size-4" />
-                                        ایجاد کسب‌وکار
+                                        {canCreateBusinessWorkspace
+                                            ? 'ایجاد کسب‌وکار'
+                                            : 'مشاهده پلن‌ها'}
                                     </Link>
                                 </Button>
                             </CardContent>

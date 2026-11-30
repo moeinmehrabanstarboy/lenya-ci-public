@@ -29,6 +29,7 @@ class PlansPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('plans/index')
                 ->where('currentPlanCode', 'personal')
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false)
                 ->has('plans', 3)
                 ->where('plans.0.code', 'personal')
                 ->where('plans.1.code', 'business')

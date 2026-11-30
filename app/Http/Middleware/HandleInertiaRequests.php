@@ -69,6 +69,16 @@ class HandleInertiaRequests extends Middleware
             ? $tenant->workspaces()->where('type', 'business')->count()
             : 0;
 
+        $businessWorkspaceCanCreate = ($subscription?->isActive() ?? false)
+            && (
+                $businessWorkspaceMode === 'multi'
+                || (
+                    $businessWorkspaceMode === 'limited'
+                    && $businessWorkspaceLimit !== null
+                    && $businessWorkspaceCount < $businessWorkspaceLimit
+                )
+            );
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -92,6 +102,7 @@ class HandleInertiaRequests extends Middleware
                             'mode' => $businessWorkspaceMode,
                             'limit' => $businessWorkspaceLimit,
                             'used' => $businessWorkspaceCount,
+                            'canCreate' => $businessWorkspaceCanCreate,
                         ],
                     ]
                     : null,

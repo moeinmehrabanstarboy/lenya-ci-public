@@ -34,6 +34,40 @@ class EntitlementTest extends TestCase
         ]);
     }
 
+    public function test_personal_plan_is_enforced_through_the_http_endpoint(): void
+    {
+        [$user] = $this->provisionTenantWithPlan('personal');
+
+        $this->actingAs($user)
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), $this->businessWorkspacePayload('فروشگاه از طریق API'))
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('plan');
+
+        $this->assertDatabaseCount('workspaces', 1);
+    }
+
+    public function test_business_plan_quota_is_enforced_through_the_http_endpoint(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('business');
+
+        $this->actingAs($user)
+            ->post(route('workspaces.business.store'), $this->businessWorkspacePayload('فروشگاه مجاز'))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), $this->businessWorkspacePayload('فروشگاه دوم از API'))
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('plan');
+
+        $this->assertDatabaseCount('workspaces', 2);
+        $this->assertDatabaseHas('subscriptions', [
+            'tenant_id' => $tenant->id,
+            'status' => 'active',
+        ]);
+    }
+
     public function test_business_plan_allows_one_business_workspace_and_blocks_the_next(): void
     {
         [$user] = $this->provisionTenantWithPlan('business');
@@ -137,6 +171,20 @@ class EntitlementTest extends TestCase
         ]);
 
         return [$user, $tenant];
+    }
+
+    /**
+     * @return array{name: string, organization: array{name: string, business_type: string}}
+     */
+    private function businessWorkspacePayload(string $name): array
+    {
+        return [
+            'name' => $name,
+            'organization' => [
+                'name' => "سازمان {$name}",
+                'business_type' => 'retail',
+            ],
+        ];
     }
 
     private function createBusinessWorkspace(User $user, string $name)

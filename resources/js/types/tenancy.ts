@@ -29,6 +29,7 @@ export type SubscriptionSummary = {
         mode: 'none' | 'limited' | 'multi';
         limit: number | null;
         used: number;
+        canCreate: boolean;
     };
 };
 
