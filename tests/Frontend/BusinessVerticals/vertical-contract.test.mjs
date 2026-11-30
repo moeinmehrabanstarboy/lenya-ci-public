@@ -331,7 +331,7 @@ void test('store catalog supports reviewed product creation, variants and status
 
 void test('store inventory movement drafts require a reason and explicit confirmation', () => {
     const source = read('resources/js/pages/verticals/store/inventory/index.tsx');
-    const normalizedSource = source.replace(/\\s+/g, ' ');
+    const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(source, /const prepareMovement/);
     assert.match(source, /const confirmMovement/);
     assert.match(normalizedSource, /const isOutgoing = movementKind === 'انتقال'/);
@@ -374,7 +374,7 @@ void test('restaurant billing supports local bill detail and guest item splittin
 
 void test('gaming reservations support reviewed intake, approval, arrival and cancellation', () => {
     const source = read('resources/js/pages/verticals/gaming/reservations/index.tsx');
-    const normalizedSource = source.replace(/\\s+/g, ' ');
+    const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(source, /const createReservation/);
     assert.match(source, /const confirmAction/);
     assert.match(source, /pendingAction/);
@@ -388,7 +388,7 @@ void test('gaming reservations support reviewed intake, approval, arrival and ca
 
 void test('gaming tariffs support reviewed creation and confirmed status changes without inventing prices', () => {
     const source = read('resources/js/pages/verticals/gaming/tariffs/index.tsx');
-    const normalizedSource = source.replace(/\\s+/g, ' ');
+    const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(source, /const prepareTariff/);
     assert.match(source, /const confirmTariff/);
     assert.match(source, /const confirmStatus/);
@@ -414,7 +414,7 @@ void test('hospitality room types support reviewed creation and confirmed activa
 
 void test('hospitality folio supports local detail and reviewed ancillary entries without monetary totals', () => {
     const source = read('resources/js/pages/verticals/hospitality/folio/index.tsx');
-    const normalizedSource = source.replace(/\\s+/g, ' ');
+    const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(source, /const prepareEntry/);
     assert.match(source, /const confirmEntry/);
     assert.match(source, /pendingEntry/);
