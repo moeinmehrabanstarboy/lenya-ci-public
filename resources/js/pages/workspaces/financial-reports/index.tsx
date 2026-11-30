@@ -83,6 +83,12 @@ export default function WorkspaceFinancialReport({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ گزارش درآمد و هزینه بر پایه ثبت‌های دفترکل
                     </p>
+                    <Link
+                        href={'/workspaces/' + workspace.id + '/budgets'}
+                        className="mt-3 inline-flex text-sm text-primary hover:underline"
+                    >
+                        مدیریت بودجه‌ها
+                    </Link>
                 </header>
 
                 <section className="rounded-xl border p-5">
