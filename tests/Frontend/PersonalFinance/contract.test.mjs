@@ -6,7 +6,6 @@ import test from 'node:test';
 const root = process.cwd();
 const pages = [
     'index.tsx',
-    'transactions/index.tsx',
     'budgets/index.tsx',
     'goals/index.tsx',
     'recurring/index.tsx',
@@ -14,7 +13,7 @@ const pages = [
     'reports/index.tsx',
 ].map(path => resolve(root, 'resources/js/pages/verticals/personal-finance', path));
 
-void test('all eight Personal Finance entry pages exist and use the isolated shell', () => {
+void test('remaining Personal Finance prototype pages exist and use the isolated shell', () => {
     for (const path of pages) {
         assert.ok(existsSync(path), `Missing page: ${path}`);
         const source = readFileSync(path, 'utf8');
@@ -46,4 +45,14 @@ void test('Personal Finance accounts page uses real Inertia account routes', () 
     assert.match(source, /personal-finance\.accounts\.update/);
     assert.match(source, /personal-finance\.accounts\.status/);
     assert.doesNotMatch(source, /sampleAccounts|نمونه نمایشی/);
+});
+
+void test('Personal Finance transactions page uses the live ledger routes and no sample records', () => {
+    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/transactions/index.tsx');
+    const source = readFileSync(path, 'utf8');
+    assert.match(source, /personal-finance\.transactions\.store/);
+    assert.match(source, /personal-finance\.transactions\.reverse/);
+    assert.match(source, /personal-finance\.transactions\.index/);
+    assert.match(source, /live/);
+    assert.doesNotMatch(source, /sampleTransactions|DisabledAction|نمونه نمایشی/);
 });
