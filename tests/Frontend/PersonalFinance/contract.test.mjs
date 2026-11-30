@@ -63,7 +63,7 @@ void test('Personal Finance budgets page is connected to real budget and ledger 
     const path = resolve(root, 'resources/js/pages/verticals/personal-finance/budgets/index.tsx');
     const source = readFileSync(path, 'utf8');
     assert.ok(source.includes('/personal-finance/budgets'));
-    assert.ok(source.includes('/personal-finance/budgets/' + ' + budget.id'));
+    assert.ok(source.includes("'/personal-finance/budgets/' + budget.id + '/status'"));
     assert.match(source, /form\.post\(/);
     assert.match(source, /router\.patch\(/);
     assert.match(source, /actualAmount/);
