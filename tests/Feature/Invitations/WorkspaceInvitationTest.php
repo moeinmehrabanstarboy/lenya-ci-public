@@ -14,6 +14,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Inertia\Testing\AssertableInertia as Assert;
+use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -163,6 +164,37 @@ class WorkspaceInvitationTest extends TestCase
                     return $ids === [$invitedWorkspace->getKey()]
                         && ! in_array($otherWorkspace->getKey(), $ids, true);
                 }),
+            );
+    }
+
+    public function test_invitation_does_not_disclose_workspace_details_to_another_email_account(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'intended@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $otherUser = User::factory()->create([
+            'email' => 'different.account@example.com',
+        ]);
+
+        $this->actingAs($otherUser)
+            ->get(route('invitations.show', ['token' => $token]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('emailMatches', false)
+                ->where('invitation.workspaceName', 'فضای کاری دعوتی')
+                ->where('invitation.tenantName', 'فضای حساب دعوتی')
+                ->where('invitation.inviterName', 'مدیر فضای کاری')
+                ->where('invitation.email', 'intended@example.com')
+                ->where('invitation.role', 'manager'),
             );
     }
 
