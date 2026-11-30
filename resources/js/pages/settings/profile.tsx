@@ -1,4 +1,5 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
@@ -11,10 +12,18 @@ import type { Auth } from '@/types';
 
 type PageProps = {
     auth: Auth;
+    mustVerifyEmail: boolean;
+    status?: string | null;
 };
 
 export default function Profile() {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, mustVerifyEmail, status } = usePage<PageProps>().props;
+    const verificationForm = useForm({});
+
+    function resendVerification(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        verificationForm.post('/email/verification-notification');
+    }
 
     return (
         <>
@@ -28,6 +37,26 @@ export default function Profile() {
                     title="Profile"
                     description="Update your name and email address"
                 />
+
+                {mustVerifyEmail && !auth.user.email_verified_at && (
+                    <section className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+                        <h2 className="font-medium">ایمیل حساب هنوز تأیید نشده است</h2>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            برای دسترسی به فضای کاری، پیوند تأیید را از ایمیل خود باز کنید.
+                            در صورت نیاز می‌توانید پیوند تازه‌ای ارسال کنید.
+                        </p>
+                        {status === 'verification-link-sent' && (
+                            <p role="status" className="text-sm text-primary">
+                                پیوند تأیید تازه ارسال شد.
+                            </p>
+                        )}
+                        <form onSubmit={resendVerification}>
+                            <Button type="submit" variant="outline" disabled={verificationForm.processing}>
+                                ارسال دوباره پیوند تأیید
+                            </Button>
+                        </form>
+                    </section>
+                )}
 
                 <Form
                     {...ProfileController.update.form()}
