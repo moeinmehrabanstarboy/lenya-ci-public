@@ -1,6 +1,6 @@
 # Security Audit & Quality Assurance — 2026-11-30
 
-**Status:** PARTIALLY COMPLETED — static review and independent hardening branch prepared; new branch CI and production verification remain pending.
+**Status:** PARTIALLY COMPLETED — independent hardening and CI validation completed; production and external assurance gates remain open.
 
 ## 1. Scope and evidence boundaries
 
@@ -94,18 +94,21 @@ Observed results in the completed job logs:
 
 These results apply to the referenced Core Platform revision, not the audit branch.
 
-### Audit branch CI — commit `88c6e9d8025035132346696b7c8b3e027f9a3646`
+### Audit branch CI — latest code commit `d9446a13573000b3e56c7aef900f8b1206870c92`
 
-- Tests workflow run `46489291154`: **success**.
-- Security audit workflow run `46489290982`: **success**.
-- Laravel suite: **149 passed, 828 assertions**.
+- Tests workflow run `46490216795`: **success**.
+- MySQL 8.4 Operations workflow run `46490216789`: **success**.
+- Dependency audit workflow run `46490216768`: **success**.
+- Laravel suite: **151 passed, 909 assertions**.
 - Frontend contract tests: **49 passed, 0 failed, 0 skipped**.
 - Vite production build and `composer ci:check`: successful.
+- The new `ProductionSessionCookieConfigurationTest`, `SensitiveMutationRouteRateLimitTest` and `SubscriptionExpirationScheduleTest` all passed.
+- MySQL 8.4 migration run: successful; Shared Operations and Decimal suites: **20 passed, 50 assertions**.
+- The MySQL workflow's frontend contract check: **5 passed, 0 failed**.
 - Composer audit: no security vulnerability advisories; 3 abandoned packages reported.
 - npm audit: **0 vulnerabilities**.
-- The new `SubscriptionExpirationScheduleTest` passed.
 
-The audit branch is CI-validated at this revision. CI does not replace WAMP/production-runtime verification, production MySQL migration rehearsal, backup restore, monitoring checks or an independent security assessment.
+This validates the audit branch's current code on GitHub Actions, SQLite-based Laravel CI and a MySQL 8.4 workflow. It does not replace WAMP/production-runtime verification, production-data migration rehearsal, backup restore, monitoring checks or an independent security assessment.
 
 ## 4. Findings
 
@@ -116,7 +119,16 @@ The audit branch is CI-validated at this revision. CI does not replace WAMP/prod
 - Before: `secure` was read only from `SESSION_SECURE_COOKIE`; the variable was absent from `.env.example`. If production deployment omitted it, the session cookie was not guaranteed to carry the Secure attribute.
 - Impact: A session cookie could be exposed over an HTTP request if the production host remained reachable over plaintext HTTP and no upstream HTTPS/HSTS protection prevented that path.
 - Correction on `ai-security-qa`: production now always enables Secure cookies; non-production environments can opt in using `SESSION_SECURE_COOKIE`.
-- Verification: code change committed on the audit branch; CI is pending. Production response-header verification remains required.
+- Verification: `ProductionSessionCookieConfigurationTest` passed in CI with `APP_ENV=production` and `SESSION_SECURE_COOKIE=false`. The deployed host's actual `Set-Cookie` response header still needs verification.
+
+### SEC-002 — Financial and Shared Operations mutation routes lacked explicit per-route throttles
+
+- Severity: **Medium**
+- Locations: `routes/web.php`, `routes/operations.php`
+- The source review found financial account, ledger, budget, personal-finance and a number of shared operations mutations without explicit route-level throttles. Some other sensitive routes already had limits.
+- Impact: an authenticated member or compromised account could generate a high volume of write requests or expensive exports. Rate limiting is an abuse-control layer; it does not replace authorization, transaction boundaries or database idempotency.
+- Correction on `ai-security-qa`: added route-level throttles to financial and personal-finance writes, reversals, exports, Workspace member/branch/organization changes, and Shared Operations party/catalog/warehouse/order/cash-shift writes. Existing limits on inventory adjustments/transfers, receipts, returns, POS/sales posting and cash movements were retained.
+- Verification: `SensitiveMutationRouteRateLimitTest` checks the expected middleware on **40 named routes** and passed in the full Laravel suite.
 
 ### PROD-001 — Production environment values are not proven
 
@@ -182,10 +194,11 @@ The audit branch is CI-validated at this revision. CI does not replace WAMP/prod
 |---|---|
 | Tenant isolation / IDOR | Core controls and negative tests reviewed; independent external assessment pending |
 | Authorization / role boundaries | Core service checks and CI tests reviewed |
-| Authentication / sessions | Core CI evidence present; Secure cookie default hardened on this branch, pending CI |
+| Authentication / sessions | Secure cookie default and production override test passed in CI; deployed HTTPS cookie/header verification pending |
 | Input validation / mass assignment | Reviewed at principal controller/service boundaries; full application-wide dynamic testing pending |
 | CSRF / XSS / SQL injection | Laravel web middleware and parameterized query patterns reviewed; dynamic testing and full client-side sink scan pending |
 | Audit logging | Append-only model and allow-listed metadata reviewed; system actor support exists for subscription lifecycle events |
+| Mutation abuse controls | Explicit throttles added to 40 named financial/operations routes and verified by contract test |
 | Backups / restore | Not evidenced; release blocker until infrastructure proof and restore drill |
 | Queue / Scheduler | Subscription expiration now registered; server cron and worker supervision not verified |
 | Monitoring / alerting | Not evidenced; release blocker |
@@ -197,13 +210,16 @@ The audit branch is CI-validated at this revision. CI does not replace WAMP/prod
 
 - `config/session.php`: make the session cookie Secure by default in production.
 - `routes/console.php`: schedule subscription expiration hourly with overlap protection.
+- `routes/web.php` and `routes/operations.php`: add explicit throttling for financial, Workspace-management, export and Shared Operations mutation routes.
 - `tests/Feature/Subscriptions/SubscriptionExpirationScheduleTest.php`: assert that the expiration command is registered hourly.
+- `tests/Feature/Security/ProductionSessionCookieConfigurationTest.php`: assert that production forces the Secure cookie attribute even when the explicit environment flag is false.
+- `tests/Feature/Security/SensitiveMutationRouteRateLimitTest.php`: assert route-level throttle coverage for 40 sensitive endpoints.
 - This branch does not modify `ai-core-platform`, `ai-shared-operations-backend`, `ai-shared-operations-ux`, `ai-core-workspace-ux`, `another-ai`, `development` or `main`.
 
 ## 7. Final disposition
 
 **PARTIALLY COMPLETED**
 
-Static review and the independent changes above are recorded. The mission cannot be marked COMPLETED until the audit branch's CI passes, production runtime settings are inspected, restore/monitoring operations are demonstrated, outstanding concurrency checks are performed, and an independent pre-production security assessment is completed.
+Static review, independent fixes and CI validation are recorded. The mission cannot be marked COMPLETED until production runtime settings are inspected, restore/monitoring operations are demonstrated, outstanding concurrency checks are performed, a production-data migration rehearsal is completed, and an independent pre-production security assessment is completed.
 
 No branch was merged and no Production deployment was performed.
