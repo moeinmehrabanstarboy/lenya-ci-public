@@ -133,6 +133,30 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'دریافت کالا ثبت شد.');
     }
 
+
+    private function returnRules(): array
+    {
+        return [
+            'idempotency_key' => ['required', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'max:180'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.order_item_id' => ['required', 'integer'],
+            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ];
+    }
+
+    public function returnPurchase(Request $request, int $workspace, int $order): RedirectResponse
+    {
+        $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->returnRules()));
+        return back()->with('success', 'برگشت خرید ثبت شد.');
+    }
+
+    public function returnSale(Request $request, int $workspace, int $order): RedirectResponse
+    {
+        $this->operations->returnSale($workspace, $order, $request->user(), $request->validate($this->returnRules()));
+        return back()->with('success', 'برگشت فروش ثبت شد.');
+    }
+
     public function createSale(Request $request, int $workspace): RedirectResponse
     {
         $this->operations->createSale($workspace, $request->user(), $request->validate($this->orderRules()));
