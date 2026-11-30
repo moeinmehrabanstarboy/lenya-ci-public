@@ -10,14 +10,25 @@ return new class extends Migration
 
     public function up(): void
     {
+        $missingColumns = [];
+
         if (! Schema::hasColumn('ledger_entries', 'idempotency_key')) {
-            Schema::table('ledger_entries', function (Blueprint $table): void {
-                $table->string('idempotency_key', 64)->nullable();
-                $table->char('idempotency_hash', 64)->nullable();
-            });
-        } elseif (! Schema::hasColumn('ledger_entries', 'idempotency_hash')) {
-            Schema::table('ledger_entries', function (Blueprint $table): void {
-                $table->char('idempotency_hash', 64)->nullable();
+            $missingColumns[] = 'idempotency_key';
+        }
+
+        if (! Schema::hasColumn('ledger_entries', 'idempotency_hash')) {
+            $missingColumns[] = 'idempotency_hash';
+        }
+
+        if ($missingColumns !== []) {
+            Schema::table('ledger_entries', function (Blueprint $table) use ($missingColumns): void {
+                if (in_array('idempotency_key', $missingColumns, true)) {
+                    $table->string('idempotency_key', 64)->nullable();
+                }
+
+                if (in_array('idempotency_hash', $missingColumns, true)) {
+                    $table->char('idempotency_hash', 64)->nullable();
+                }
             });
         }
 
@@ -39,9 +50,17 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasColumn('ledger_entries', 'idempotency_key')) {
-            Schema::table('ledger_entries', function (Blueprint $table): void {
-                $table->dropColumn(['idempotency_key', 'idempotency_hash']);
+        $existingColumns = [];
+
+        foreach (['idempotency_key', 'idempotency_hash'] as $column) {
+            if (Schema::hasColumn('ledger_entries', $column)) {
+                $existingColumns[] = $column;
+            }
+        }
+
+        if ($existingColumns !== []) {
+            Schema::table('ledger_entries', function (Blueprint $table) use ($existingColumns): void {
+                $table->dropColumn($existingColumns);
             });
         }
     }
