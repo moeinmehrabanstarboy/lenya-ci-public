@@ -287,7 +287,7 @@ Latest-run evidence:
 
 The three abandoned packages are transitive dependencies in the current lockfile: `dragon-code/contracts` is required by `dragon-code/support`; that package is required by `laravel-lang/locales`, `laravel-lang/native-country-names` and `laravel-lang/routes`; `laravel-lang/native-currency-names` is required by `laravel-lang/locales`. They are not direct requirements in the root `composer.json`. No dependency was removed because doing so safely requires tracing the Laravel Lang feature usage and compatibility impact; track this as a deliberate dependency-maintenance task rather than blindly replacing transitive packages.
 
-The audit branch still compares as **26 commits ahead / 0 behind** `development`, with **15 changed paths**. These latest CI results supersede the earlier documentation-only CI status above. They do not close the production and external-assurance gates in this report.
+At the `45cc80b` snapshot, the audit branch compared as **26 commits ahead / 0 behind** `development`, with **15 changed paths**. The later compare is tracked in the PR metadata. These CI results supersede the earlier documentation-only CI status above. They do not close the production and external-assurance gates in this report.
 
 
 ### Documentation-head rerun after the prior evidence update
