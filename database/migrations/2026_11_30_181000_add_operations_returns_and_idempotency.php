@@ -62,15 +62,15 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('operations_sales_return_items');
+        Schema::dropIfExists('operations_sales_returns');
+        Schema::dropIfExists('operations_purchase_return_items');
+        Schema::dropIfExists('operations_purchase_returns');
         foreach (['operations_purchase_order_items', 'operations_sales_order_items'] as $itemsTable) {
             Schema::table($itemsTable, function (Blueprint $table) use ($itemsTable): void {
                 $table->dropUnique($itemsTable.'_scope_id_unique');
             });
         }
-        Schema::dropIfExists('operations_sales_return_items');
-        Schema::dropIfExists('operations_sales_returns');
-        Schema::dropIfExists('operations_purchase_return_items');
-        Schema::dropIfExists('operations_purchase_returns');
         foreach (['operations_purchase_orders', 'operations_sales_orders'] as $tableName) {
             Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
                 $table->dropUnique($tableName.'_idempotency_unique');
