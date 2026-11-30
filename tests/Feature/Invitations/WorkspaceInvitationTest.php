@@ -192,7 +192,7 @@ class WorkspaceInvitationTest extends TestCase
                 ->where('invitation.workspaceName', 'فضای کاری دعوتی')
                 ->where('invitation.tenantName', 'فضای حساب دعوتی')
                 ->where('invitation.inviterName', 'مدیر فضای کاری')
-                ->where('invitation.email', 'intended@example.com')
+                ->where('invitation.email', '***')
                 ->where('invitation.role', 'manager'),
             );
     }
