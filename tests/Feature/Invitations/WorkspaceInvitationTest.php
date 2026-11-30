@@ -11,6 +11,7 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,6 +67,55 @@ class WorkspaceInvitationTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+    }
+
+    public function test_accepting_an_invitation_switches_tenant_and_rotates_the_session(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'new.member@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee = User::factory()->create([
+            'email' => 'new.member@example.com',
+        ]);
+        $inviteeTenant = app(ProvisionPersonalTenant::class)->execute($invitee);
+
+        $this->actingAs($invitee)
+            ->withSession(['current_tenant_id' => $inviteeTenant->getKey()]);
+
+        $originalSessionId = session()->getId();
+
+        $this->post(route('invitations.accept', ['token' => $token]))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('current_tenant_id', $tenant->getKey())
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotSame($originalSessionId, session()->getId());
+        $this->assertSame($tenant->getKey(), app(CurrentTenant::class)->id());
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $invitee->getKey(),
+            'event_key' => 'workspace.invitation.accepted',
+            'subject_id' => $created['invitation']->getKey(),
+        ]);
     }
 
     public function test_invitation_cannot_be_accepted_by_another_email(): void
