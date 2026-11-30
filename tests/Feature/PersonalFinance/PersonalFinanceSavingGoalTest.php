@@ -52,6 +52,7 @@ class PersonalFinanceSavingGoalTest extends TestCase
             'currency' => 'EUR',
             'financial_account_id' => $account->getKey(),
             'category_id' => $incomeCategory->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
             'description' => 'واریز پس‌انداز',
         ]);
@@ -62,6 +63,7 @@ class PersonalFinanceSavingGoalTest extends TestCase
             'currency' => 'EUR',
             'financial_account_id' => $account->getKey(),
             'category_id' => $expenseCategory->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
             'description' => 'برداشت از پس‌انداز',
         ]);

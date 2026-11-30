@@ -3,6 +3,12 @@
 use App\Http\Controllers\Workspaces\Operations\SharedOperationsController;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/store')->group(function (): void {
+    Route::get('/{page?}', [SharedOperationsController::class, 'storePage'])
+        ->where('page', 'overview|products|inventory|purchases|sales|orders|customers|suppliers')
+        ->name('workspaces.store.vertical');
+});
+
 Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operations')->group(function (): void {
     Route::get('/{section}', [SharedOperationsController::class, 'index'])
         ->where('section', 'parties|catalog|inventory|purchasing|sales|cash-register|pos')

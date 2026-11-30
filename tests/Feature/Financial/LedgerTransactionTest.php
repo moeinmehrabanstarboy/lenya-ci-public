@@ -101,6 +101,55 @@ class LedgerTransactionTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_workspace_ledger_endpoint_requires_an_idempotency_key(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        $payload = $this->transactionData('income', $cash, $category, $branch);
+        unset($payload['idempotency_key']);
+
+        $this->actingAs($owner)
+            ->withHeaders(['Accept' => 'application/json'])
+            ->post(
+                route('workspaces.ledger.store', $workspace),
+                $payload,
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('idempotency_key');
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+    }
+
+    public function test_financial_transaction_service_rejects_missing_idempotency_key(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $payload = $this->transactionData('income', $cash, $category, $branch);
+        unset($payload['idempotency_key']);
+
+        try {
+            app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+            $this->fail('Financial writes must require an idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+    }
+
     public function test_income_creates_balanced_debit_and_credit_lines(): void
     {
         [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
@@ -558,6 +607,7 @@ class LedgerTransactionTest extends TestCase
             'cost_center_id' => null,
             'branch_id' => $branch->id,
             'description' => 'آزمون دفترکل',
+            'idempotency_key' => bin2hex(random_bytes(16)),
             'occurred_at' => now()->toDateTimeString(),
         ];
     }

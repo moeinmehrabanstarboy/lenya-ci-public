@@ -10,6 +10,7 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\DeleteBranchController;
@@ -55,10 +56,20 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('/personal-finance/reports', PersonalFinanceReportController::class)->name('personal-finance.reports.index');
     Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
+    Route::post('/subscription/cancellation', [SubscriptionCancellationController::class, 'schedule'])
+        ->middleware('throttle:5,1')
+        ->name('subscription.cancellation.schedule');
+    Route::post('/subscription/cancellation/resume', [SubscriptionCancellationController::class, 'resume'])
+        ->middleware('throttle:5,1')
+        ->name('subscription.cancellation.resume');
 
-    Route::post('/tenant/switch', SwitchCurrentTenantController::class)->middleware('throttle:10,1')->name('tenant.switch');
+    Route::post('/tenant/switch', SwitchCurrentTenantController::class)
+        ->middleware('throttle:10,1')
+        ->name('tenant.switch');
     Route::get('/workspaces/business', CreateBusinessWorkspaceController::class)->name('workspaces.business.create');
-    Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)->middleware('throttle:5,1')->name('workspaces.business.store');
+    Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)
+        ->middleware('throttle:5,1')
+        ->name('workspaces.business.store');
 
     Route::get('/invitations/{token}', [WorkspaceInvitationController::class, 'show'])
         ->where('token', '[A-Za-z0-9]{64}')
@@ -71,10 +82,18 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
     Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
-    Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)->middleware('throttle:20,1')->name('workspaces.branches.store');
-    Route::put('/branches/{branch}', UpdateBranchController::class)->middleware('throttle:20,1')->name('branches.update');
-    Route::delete('/branches/{branch}', DeleteBranchController::class)->middleware('throttle:10,1')->name('branches.destroy');
-    Route::put('/organizations/{organization}', UpdateOrganizationController::class)->middleware('throttle:15,1')->name('organizations.update');
+    Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)
+        ->middleware('throttle:20,1')
+        ->name('workspaces.branches.store');
+    Route::put('/branches/{branch}', UpdateBranchController::class)
+        ->middleware('throttle:20,1')
+        ->name('branches.update');
+    Route::delete('/branches/{branch}', DeleteBranchController::class)
+        ->middleware('throttle:10,1')
+        ->name('branches.destroy');
+    Route::put('/organizations/{organization}', UpdateOrganizationController::class)
+        ->middleware('throttle:15,1')
+        ->name('organizations.update');
 
     Route::get('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'index'])->name('workspaces.financial-accounts.index');
     Route::post('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'store'])->middleware('throttle:20,1')->name('workspaces.financial-accounts.store');
@@ -101,8 +120,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::delete('/workspaces/{workspace}/invitations/{invitation}', [WorkspaceMembersController::class, 'revokeInvitation'])
         ->middleware('throttle:10,1')
         ->name('workspaces.invitations.destroy');
-    Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])->middleware('throttle:20,1')->name('workspaces.members.update');
-    Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('workspaces.members.destroy');
+    Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])
+        ->middleware('throttle:20,1')
+        ->name('workspaces.members.update');
+    Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])
+        ->middleware('throttle:20,1')
+        ->name('workspaces.members.destroy');
 });
 
 require __DIR__.'/operations.php';

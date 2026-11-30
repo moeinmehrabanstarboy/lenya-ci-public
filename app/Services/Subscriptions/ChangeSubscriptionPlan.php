@@ -30,7 +30,7 @@ class ChangeSubscriptionPlan
     public function execute(
         Tenant $tenant,
         int $targetPlanId,
-        ?User $actor = null,
+        User $actor,
     ): Subscription {
         if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
@@ -43,18 +43,16 @@ class ChangeSubscriptionPlan
             $targetPlanId,
             $actor,
         ): Subscription {
-            if ($actor !== null) {
-                $membership = DB::table('tenant_user')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('user_id', $actor->getKey())
-                    ->lockForUpdate()
-                    ->first();
+            $membership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->lockForUpdate()
+                ->first();
 
-                if (! $membership || $membership->role !== 'owner') {
-                    throw new AuthorizationException(
-                        'Only a tenant owner can change the subscription plan.'
-                    );
-                }
+            if (! $membership || $membership->role !== 'owner') {
+                throw new AuthorizationException(
+                    'Only a tenant owner can change the subscription plan.'
+                );
             }
 
             $subscription = Subscription::query()
@@ -123,7 +121,7 @@ class ChangeSubscriptionPlan
                 'event_type' => 'plan_changed',
                 'from_plan_id' => $currentPlan->id,
                 'to_plan_id' => $targetPlan->id,
-                'actor_user_id' => $actor?->id,
+                'actor_user_id' => $actor->id,
                 'metadata' => [
                     'change_type' => $targetPlan->level > $currentPlan->level
                         ? 'upgrade'

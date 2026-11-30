@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -29,10 +30,12 @@ class HandleInertiaRequests extends Middleware
             : [];
 
         $workspaces = $tenant
-            ? $tenant->workspaces()
+            ? $user->workspaces()
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->wherePivot('status', 'active')
                 ->with(['organization:id,workspace_id,name,business_type'])
                 ->withCount('branches')
-                ->get(['id', 'tenant_id', 'type', 'name', 'slug'])
+                ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug'])
                 ->map(fn ($workspace) => [
                     'id' => $workspace->id,
                     'type' => $workspace->type,
@@ -69,7 +72,13 @@ class HandleInertiaRequests extends Middleware
             ? $tenant->workspaces()->where('type', 'business')->count()
             : 0;
 
-        $businessWorkspaceCanCreate = ($subscription?->isActive() ?? false)
+        $isTenantOwner = $tenant && $user->tenants()
+            ->whereKey($tenant->getKey())
+            ->wherePivot('role', 'owner')
+            ->exists();
+
+        $businessWorkspaceCanCreate = $isTenantOwner
+            && ($subscription?->isActive() ?? false)
             && (
                 $businessWorkspaceMode === 'multi'
                 || (
@@ -78,6 +87,19 @@ class HandleInertiaRequests extends Middleware
                     && $businessWorkspaceCount < $businessWorkspaceLimit
                 )
             );
+
+        $writableBusinessWorkspaceIds = $tenant
+            ? app(EntitlementService::class)->writableBusinessWorkspaceIds($tenant)
+            : collect();
+
+        $workspaces = collect($workspaces)
+            ->map(function (array $workspace) use ($writableBusinessWorkspaceIds): array {
+                $workspace['isReadOnly'] = $workspace['type'] === 'business'
+                    && ! $writableBusinessWorkspaceIds->contains((int) $workspace['id']);
+
+                return $workspace;
+            })
+            ->values();
 
         return [
             ...parent::share($request),

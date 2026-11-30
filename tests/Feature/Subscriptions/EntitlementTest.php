@@ -7,17 +7,70 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class EntitlementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_only_tenant_owners_receive_workspace_creation_entitlement(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $this->actingAs($owner)
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.businessWorkspace.canCreate', true),
+            );
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), [
+            'role' => 'member',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false),
+            );
+    }
+
+    public function test_only_tenant_owner_can_open_business_workspace_creation_page(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertOk();
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), [
+            'role' => 'member',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertForbidden();
+    }
 
     public function test_personal_plan_cannot_create_a_business_workspace(): void
     {
@@ -163,26 +216,6 @@ class EntitlementTest extends TestCase
         $this->assertSame(0, $auditEvent->metadata['over_quota_business_workspaces']);
     }
 
-    public function test_system_plan_change_is_audited_without_an_actor(): void
-    {
-        [, $tenant] = $this->provisionTenantWithPlan('personal');
-        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
-
-        app(ChangeSubscriptionPlan::class)->execute(
-            $tenant,
-            $businessPlan->getKey(),
-        );
-
-        $event = AuditEvent::query()
-            ->where('event_key', 'subscription.plan_changed')
-            ->where('subject_id', $tenant->subscription()->value('id'))
-            ->firstOrFail();
-
-        $this->assertNull($event->actor_user_id);
-        $this->assertSame('personal', $event->metadata['from_plan']);
-        $this->assertSame('business', $event->metadata['to_plan']);
-    }
-
     public function test_downgrade_preserves_existing_workspaces_and_blocks_new_ones(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('growth');
@@ -276,6 +309,23 @@ class EntitlementTest extends TestCase
         ]);
     }
 
+    public function test_tenant_owner_cannot_change_another_tenants_subscription(): void
+    {
+        [, $tenantA] = $this->provisionTenantWithPlan('personal');
+        [$ownerB] = $this->provisionTenantWithPlan('personal');
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenantA,
+            $businessPlan->getKey(),
+            $ownerB,
+        );
+    }
+
     public function test_only_tenant_owner_can_change_subscription_plan(): void
     {
         [, $tenant] = $this->provisionTenantWithPlan('personal');
@@ -341,6 +391,288 @@ class EntitlementTest extends TestCase
         }
 
         $this->assertDatabaseCount('workspaces', 1);
+    }
+
+    public function test_downgraded_over_quota_workspaces_are_read_only_across_core_finance_and_operations(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $oldestWorkspace = $this->createBusinessWorkspace($user, 'کسب‌وکار قدیمی');
+        $newerWorkspace = $this->createBusinessWorkspace($user, 'کسب‌وکار مازاد');
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->getKey(),
+            $user,
+        );
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false)
+                ->where('tenancy.workspaces', function ($workspaces) use ($oldestWorkspace, $newerWorkspace): bool {
+                    $oldest = collect($workspaces)->firstWhere('id', $oldestWorkspace->getKey());
+                    $newer = collect($workspaces)->firstWhere('id', $newerWorkspace->getKey());
+
+                    return $oldest !== null
+                        && $newer !== null
+                        && $oldest['isReadOnly'] === false
+                        && $newer['isReadOnly'] === true;
+                }),
+            );
+
+        // Both existing workspaces remain available for reading.
+        $this->assertSame(2, $tenant->workspaces()->where('type', 'business')->count());
+
+        // The oldest workspace remains writable.
+        app(CreateBranch::class)->execute($oldestWorkspace, $user, [
+            'name' => 'شعبه مجاز',
+            'code' => 'BR-ALLOWED',
+        ]);
+        app(CreateFinancialAccount::class)->execute($oldestWorkspace, $user, [
+            'name' => 'حساب مجاز',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        app(SharedOperationsService::class)->storeParty($oldestWorkspace->getKey(), $user, [
+            'name' => 'طرف مجاز',
+            'type' => 'customer',
+        ]);
+
+        // The over-quota workspace stays readable but rejects every write layer.
+        try {
+            app(CreateBranch::class)->execute($newerWorkspace, $user, [
+                'name' => 'شعبه غیرمجاز',
+                'code' => 'BR-DENIED',
+            ]);
+            $this->fail('Over-quota workspaces must reject branch mutations.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('branches', ['code' => 'BR-DENIED']);
+        }
+
+        try {
+            app(CreateFinancialAccount::class)->execute($newerWorkspace, $user, [
+                'name' => 'حساب غیرمجاز',
+                'type' => 'cash',
+                'currency' => 'USD',
+            ]);
+            $this->fail('Over-quota workspaces must reject financial mutations.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('financial_accounts', [
+                'workspace_id' => $newerWorkspace->getKey(),
+                'name' => 'حساب غیرمجاز',
+            ]);
+        }
+
+        try {
+            app(SharedOperationsService::class)->storeParty($newerWorkspace->getKey(), $user, [
+                'name' => 'طرف غیرمجاز',
+                'type' => 'customer',
+            ]);
+            $this->fail('Over-quota workspaces must reject shared operations writes.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('operations_parties', [
+                'workspace_id' => $newerWorkspace->getKey(),
+                'name' => 'طرف غیرمجاز',
+            ]);
+        }
+
+        $this->assertDatabaseCount('branches', 1);
+        $this->assertDatabaseCount('financial_accounts', 1);
+        $this->assertDatabaseCount('operations_parties', 1);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $newerWorkspace->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+        ]);
+    }
+
+    public function test_read_only_workspace_allows_membership_reduction_but_blocks_access_increases(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $readOnlyWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار فقط‌خواندنی');
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $existingMember = User::factory()->create();
+        $tenant->users()->attach($existingMember->getKey(), ['role' => 'member']);
+        $readOnlyWorkspace->users()->attach($existingMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $promotableMember = User::factory()->create();
+        $tenant->users()->attach($promotableMember->getKey(), ['role' => 'member']);
+        $readOnlyWorkspace->users()->attach($promotableMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $newMember = User::factory()->create();
+        $tenant->users()->attach($newMember->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $newMember->email,
+                'member',
+            );
+            $this->fail('A read-only workspace must not add a direct workspace member.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $newMember->getKey(),
+            ]);
+        }
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $promotableMember,
+                'manager',
+                'active',
+            );
+            $this->fail('A read-only workspace must not increase a member role.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $promotableMember->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
+
+        // Reducing a manager to member and deactivating them remain available.
+        app(ManageWorkspaceMembers::class)->update(
+            $readOnlyWorkspace,
+            $tenant,
+            $owner,
+            $existingMember,
+            'member',
+            'active',
+        );
+        app(ManageWorkspaceMembers::class)->update(
+            $readOnlyWorkspace,
+            $tenant,
+            $owner,
+            $existingMember,
+            'member',
+            'inactive',
+        );
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $readOnlyWorkspace->getKey(),
+            'user_id' => $existingMember->getKey(),
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $existingMember,
+                'member',
+                'active',
+            );
+            $this->fail('A read-only workspace must not reactivate an inactive member.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $existingMember->getKey(),
+                'role' => 'member',
+                'status' => 'inactive',
+            ]);
+        }
+    }
+
+    public function test_pending_invitation_can_be_accepted_after_downgrade_but_grants_read_only_access(): void
+    {
+        Notification::fake();
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $workspace = $this->createBusinessWorkspace($owner, 'دعوت‌نامه مازاد');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $existingInvitation = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'over.quota@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($existingInvitation['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee = User::factory()->create([
+            'email' => 'over.quota@example.com',
+        ]);
+        app(ProvisionPersonalTenant::class)->execute($invitee);
+
+        app(CurrentTenant::class)->set($tenant);
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->getKey(),
+            $owner,
+        );
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                'new.invitation@example.com',
+                'member',
+            );
+            $this->fail('A read-only workspace must not accept new invitations.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_invitations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'email' => 'new.invitation@example.com',
+            ]);
+        }
+
+        app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        try {
+            app(FinancialAccountAuthorization::class)->assertCanManage(
+                $workspace,
+                $tenant,
+                $invitee,
+                true,
+            );
+            $this->fail('A manager invited before downgrade must remain read-only in an over-quota workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('financial_accounts', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+            ]);
+        }
     }
 
     /**

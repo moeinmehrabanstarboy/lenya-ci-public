@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,29 +24,33 @@ class WorkspaceInvitationController extends Controller
 
         abort_unless($invitation && $invitation->isPending(), 404);
 
-        // The high-entropy token is the access credential for this read.
-        // Bypass the active-tenant scope only for this token-bound lookup.
-        $workspace = Workspace::withoutGlobalScopes()
-            ->where('tenant_id', $invitation->tenant_id)
-            ->whereKey($invitation->workspace_id)
-            ->firstOrFail();
-        $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
-        $inviter = $invitation->invited_by
-            ? User::query()->find($invitation->invited_by)
-            : null;
-
         $emailMatches = hash_equals(
             $invitation->email,
             mb_strtolower(trim($request->user()->email))
         );
 
+        // Only the intended email account receives workspace and inviter details.
+        // The high-entropy token alone is not enough to disclose Tenant metadata.
+        $workspace = $emailMatches
+            ? Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $invitation->tenant_id)
+                ->whereKey($invitation->workspace_id)
+                ->firstOrFail()
+            : null;
+        $tenant = $emailMatches
+            ? Tenant::query()->findOrFail($invitation->tenant_id)
+            : null;
+        $inviter = $emailMatches && $invitation->invited_by
+            ? User::query()->find($invitation->invited_by)
+            : null;
+
         return Inertia::render('invitations/show', [
             'token' => $token,
             'invitation' => [
-                'workspaceName' => $workspace->name,
-                'tenantName' => $tenant->name,
+                'workspaceName' => $workspace?->name ?? 'فضای کاری دعوتی',
+                'tenantName' => $tenant?->name ?? 'فضای حساب دعوتی',
                 'inviterName' => $inviter?->name ?? 'مدیر فضای کاری',
-                'email' => $invitation->email,
+                'email' => $emailMatches ? $invitation->email : '***',
                 'role' => $invitation->role,
                 'expiresAt' => $invitation->expires_at->toIso8601String(),
             ],
@@ -57,10 +62,16 @@ class WorkspaceInvitationController extends Controller
         Request $request,
         string $token,
         AcceptWorkspaceInvitation $acceptInvitation,
+        CurrentTenant $currentTenant,
     ): RedirectResponse {
         $invitation = $acceptInvitation->execute($token, $request->user());
 
         $request->session()->put('current_tenant_id', $invitation->tenant_id);
+        $request->session()->regenerate();
+
+        $currentTenant->set(
+            Tenant::query()->findOrFail($invitation->tenant_id)
+        );
 
         return to_route('dashboard')->with('status', 'workspace-invitation-accepted');
     }

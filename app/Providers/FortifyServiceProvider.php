@@ -110,5 +110,4 @@ class FortifyServiceProvider extends ServiceProvider
         });
         /* @end-chisel-passkeys */
     }
-
 }

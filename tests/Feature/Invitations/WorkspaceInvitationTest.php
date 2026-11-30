@@ -11,7 +11,9 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -66,6 +68,133 @@ class WorkspaceInvitationTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+    }
+
+    public function test_accepting_an_invitation_switches_tenant_and_rotates_the_session(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'new.member@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee = User::factory()->create([
+            'email' => 'new.member@example.com',
+        ]);
+        $inviteeTenant = app(ProvisionPersonalTenant::class)->execute($invitee);
+
+        $this->actingAs($invitee)
+            ->withSession(['current_tenant_id' => $inviteeTenant->getKey()]);
+
+        $originalSessionId = session()->getId();
+
+        $this->post(route('invitations.accept', ['token' => $token]))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('current_tenant_id', $tenant->getKey())
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotSame($originalSessionId, session()->getId());
+        $this->assertSame($tenant->getKey(), app(CurrentTenant::class)->id());
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $invitee->getKey(),
+            'event_key' => 'workspace.invitation.accepted',
+            'subject_id' => $created['invitation']->getKey(),
+        ]);
+    }
+
+    public function test_inertia_workspace_summaries_only_include_active_workspace_memberships(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $invitedWorkspace] = $this->createWorkspace();
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری محرمانه دیگر'],
+            [
+                'name' => 'سازمان محرمانه دیگر',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $invitedWorkspace,
+            $tenant,
+            $owner,
+            'scoped.member@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee = User::factory()->create([
+            'email' => 'scoped.member@example.com',
+        ]);
+        $inviteeTenant = app(ProvisionPersonalTenant::class)->execute($invitee);
+
+        $this->actingAs($invitee)
+            ->withSession(['current_tenant_id' => $inviteeTenant->getKey()])
+            ->post(route('invitations.accept', ['token' => $token]))
+            ->assertRedirect(route('dashboard'));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.currentTenant.id', $tenant->getKey())
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false)
+                ->where('tenancy.workspaces', function ($workspaces) use ($invitedWorkspace, $otherWorkspace): bool {
+                    $ids = collect($workspaces)->pluck('id')->all();
+
+                    return $ids === [$invitedWorkspace->getKey()]
+                        && ! in_array($otherWorkspace->getKey(), $ids, true);
+                }),
+            );
+    }
+
+    public function test_invitation_does_not_disclose_workspace_details_to_another_email_account(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'intended@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $otherUser = User::factory()->create([
+            'email' => 'different.account@example.com',
+        ]);
+
+        $this->actingAs($otherUser)
+            ->get(route('invitations.show', ['token' => $token]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('emailMatches', false)
+                ->where('invitation.workspaceName', 'فضای کاری دعوتی')
+                ->where('invitation.tenantName', 'فضای حساب دعوتی')
+                ->where('invitation.inviterName', 'مدیر فضای کاری')
+                ->where('invitation.email', '***')
+                ->where('invitation.role', 'manager'),
+            );
     }
 
     public function test_invitation_cannot_be_accepted_by_another_email(): void

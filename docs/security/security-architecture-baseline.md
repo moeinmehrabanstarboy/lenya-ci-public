@@ -171,3 +171,97 @@ Every module must document:
 | Operations | Monitoring, backup/restore, incident and recovery behavior |
 
 A module is not complete merely because its happy-path tests pass. Security acceptance is part of its definition of done.
+
+## 8. Core implementation evidence and remaining verification
+
+The current Core Platform hardening work adds the following implementation evidence:
+
+- A composite database foreign key binds each Branch to the Organization belonging to the same Tenant **and** Workspace. The migration checks for existing mismatches first and fails with an actionable message; it does not rewrite or delete existing data.
+- Organization updates re-resolve and lock the active Workspace and Organization inside a database transaction, use an explicit field allow-list, and require the active Workspace owner.
+- Organization update audit events record only the changed field names. They do not copy organization values such as address, tax identifiers, email, or phone into audit metadata.
+- Successful Tenant switches are audited in the target Tenant's personal Workspace. The authenticated user's membership in the target Tenant is checked before the switch, the session identifier is regenerated after a successful change, and the endpoint is rate-limited.
+- Tests cover rejected cross-Workspace Branch/Organization references, owner-only Organization updates, ignored Tenant/Workspace reassignment input, privacy-safe Organization audit metadata, and authorized/denied Tenant switches.
+
+These are implementation controls, not a security certification. The database migration still requires validation against the supported MySQL production version and any existing production data before deployment. The complete Core Platform security acceptance remains subject to successful CI, independent review, and a production-focused security assessment.
+
+### 8.1 Enforced workspace role boundaries
+
+The current backend checks implement capability-specific access rather than assuming that a role name grants every capability:
+
+- **Tenant owner:** can create business Workspaces and change the Tenant subscription plan.
+- **Workspace owner:** can manage Workspace membership, invitations, organization details, and branches. The member-management service never permits a manager or member to assign the owner role or modify/remove the owner membership.
+- **Workspace manager:** can perform the operations and financial-account management actions whose backend authorization explicitly allows `owner` or `manager`. Manager status does not grant owner-only Workspace administration or subscription changes.
+- **Active Workspace member:** can read shared operations pages where active membership is required, but the shared operations service rejects member writes.
+- **Inactive Workspace membership:** is rejected by the authorization checks that require an active membership.
+
+This is not a universal permission matrix for every future module. Each new module must declare and test its own capabilities; UI visibility is never treated as authorization.
+
+### 8.2 Account deletion and retained tenant data
+
+A newly registered user is provisioned as the owner of a personal Tenant and Workspace. The current schema intentionally uses restrictive foreign keys for Tenant creators and Tenant membership so user deletion cannot cascade into retained business/personal records.
+
+The profile deletion endpoint now checks both Tenant memberships and created Tenants before logging the user out or attempting physical deletion. If either relationship exists, it returns an account-level validation error and leaves the user session and Tenant data untouched. Users without Tenant relationships retain the existing password-confirmed account deletion path.
+
+**Open product/platform dependency:** complete account deletion for Tenant-linked users requires an explicit lifecycle policy and workflow (for example, ownership transfer, tenant closure/retention, or anonymization). Until that policy exists, the application fails closed rather than returning a database exception or deleting retained workspace data.
+
+### 8.3 Server-enforced plan quota and read-only workspaces
+
+Business workspace write entitlement is evaluated centrally by `EntitlementService`. Existing workspaces are not deleted on downgrade. The service deterministically grants write capability to the oldest business workspaces up to the plan's configured quota (creation timestamp, then ID); remaining business workspaces are read-only.
+
+The entitlement is enforced in backend authorization paths for workspace administration, branch and organization mutation, financial account/ledger/budget/reference writes, and shared operations/inventory/sales/cashbox writes. Shared Inertia props expose the same calculation as `tenancy.workspaces[].isReadOnly` for presentation, but the server-side authorization check remains authoritative.
+
+Workspace membership maintenance and revocation of pending invitations remain available to the Workspace owner while the Workspace is read-only, so access can still be reduced or repaired. New invitations are blocked. Existing valid invitations may be accepted; the newly added member inherits only read access because all subsequent write paths still enforce the workspace entitlement.
+
+The current oldest-first policy is deterministic and intentionally conservative. A future product decision may replace it with an explicit user-selected priority, but any such change must preserve existing data and remain enforced server-side.
+
+### 8.4 Password changes and authenticated session invalidation
+
+- The web middleware stack includes Laravel's session authentication middleware. Each authenticated web session is bound to the user's current password hash.
+- Password changes require the current password and call Laravel's other-device logout mechanism before replacing the password. The current request refreshes its session password hash at the end of the request; stale sessions are rejected on their next web request.
+- Password reset rotates the user's remember token. Stale sessions are also rejected by the same password-hash check.
+- Two-factor management and passkey enrollment/management require recent password confirmation.
+- Tests cover stale-session rejection after a password change, dispatch of the other-device logout event, remember-token rotation after password reset, and password-confirmation guards for 2FA/passkey routes.
+
+### 8.5 Subscription plan changes require an identified Tenant owner
+
+Every plan-change operation now requires an authenticated actor. The active Tenant must match the Tenant being changed, and the actor must have an owner membership in that same Tenant. Actor-less plan changes are intentionally not exposed through the application service; a future billing/system integration must introduce a separately authenticated and explicitly scoped system capability rather than bypassing owner authorization.
+
+### 8.6 Workspace summary disclosure follows active membership
+
+Shared Inertia props no longer enumerate every Workspace in the active Tenant. They are queried through the authenticated user's Workspace memberships and include only memberships marked active in that Tenant. This prevents a user invited to one Workspace from receiving the names, organization labels, or branch counts of other Tenant Workspaces to which they do not belong.
+
+The shared `businessWorkspace.canCreate` affordance is also owner-scoped: only a Tenant owner with an active subscription and remaining entitlement receives `true`. This is a presentation hint; `CreateBusinessWorkspace` still enforces Tenant ownership and plan quota on the server.
+
+### 8.7 Rate limits for sensitive actions
+
+Sensitive Core Platform actions now have explicit route-level limits in addition to authentication, Tenant membership, and authorization checks:
+
+- Tenant switching: 10 requests/minute.
+- Workspace creation: 5 requests/minute.
+- Branch create/update/delete: 20 requests/minute; Organization updates: 15 requests/minute.
+- Workspace invitation create/accept/show/revoke: 5/5/10/10 requests/minute respectively.
+- Membership create/update/remove: 5/20/20 requests/minute.
+- Profile update/delete and password update: 10/6/6 requests/minute.
+- Fortify login and two-factor challenge: 5 requests/minute; passkey operations: 10 requests/minute.
+
+These limits reduce abuse and repeated sensitive attempts; they do not replace the server-side authorization checks. Route-level throttle contracts are covered by `SensitiveRouteRateLimitTest`.
+
+### 8.8 Invitation preview privacy
+
+The invitation token is high entropy and stored as a SHA-256 hash. In addition, an authenticated account whose email does not match the invitation receives only generic Workspace/Tenant/inviter labels and a masked email value. Workspace, Tenant, and inviter details are queried and disclosed only after the email match succeeds. Acceptance independently rechecks the email match inside the transactional invitation service.
+
+### 8.7 Tenant-owner and subscription lock ordering
+
+Business Workspace creation and subscription-plan changes both acquire locks in the same order: the actor's `tenant_user` membership row first, then the active `subscriptions` row. Workspace creation re-checks the Tenant owner role under that lock and performs the entitlement/quota check in the same transaction. This closes the gap between a pre-transaction role check and the write, and serializes concurrent quota consumption without relying on the Inertia `canCreate` hint.
+
+### 8.8 Password reset revokes database-backed sessions
+
+After a successful Fortify password reset, the user's remember token is rotated and all rows for that user are deleted from the configured database session table, using the configured session connection and table name. This invalidates previously authenticated database-backed sessions rather than relying on remember-token rotation alone. Other session drivers require their own revocation mechanism and are not represented as covered by this database cleanup.
+
+### 8.9 Tenant isolation also applies to bulk Eloquent writes
+
+Tenant-scoped Eloquent builders must remain safe for bulk `update` and `delete` operations, which do not execute per-model saving/deleting hooks. Regression tests assert that a user operating in Tenant B cannot bulk-update or bulk-delete a Workspace belonging to Tenant A. Cross-tenant and cross-workspace Branch-to-Organization references are also rejected by the composite database foreign key, not only by application validation.
+
+### 8.10 Account deletion preserves Tenant-owned records
+
+The profile page and destructive endpoint use the same `canDeleteAccount` predicate. Physical account deletion is blocked while the user has any Tenant membership or has created a Tenant, preventing cascade-freeze or loss of workspace ownership through an account deletion attempt. The profile UI explains the restriction and hides the destructive action. Ownership transfer and membership-resolution workflows remain a product follow-up; this guard does not claim those workflows exist.

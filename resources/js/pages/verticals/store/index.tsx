@@ -62,13 +62,13 @@ export default function StoreOverview() {
                         <p className="mt-2 text-sm text-muted-foreground">نمای عملیاتی کالا، موجودی و فروش روزانه</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" disabled title="اتصال به API هنوز انجام نشده است"><ArrowDownToLine className="size-4" /> دریافت گزارش</Button>
-                        <Button disabled title="ثبت واقعی کالا پس از اتصال Backend فعال می‌شود"><Package className="size-4" /> افزودن کالا</Button>
+                        <Button variant="outline" disabled aria-describedby="vertical-prototype-notice" title="اتصال به API هنوز انجام نشده است"><ArrowDownToLine className="size-4" /> دریافت گزارش</Button>
+                        <Button disabled aria-describedby="vertical-prototype-notice" title="ثبت واقعی کالا پس از اتصال Backend فعال می‌شود"><Package className="size-4" /> افزودن کالا</Button>
                     </div>
                 </header>
 
-                <section className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
-                    تمام اطلاعات این صفحه ساختگی و صرفاً برای ارزیابی تجربه کاربری هستند. هیچ موجودی، سفارش یا مبلغی ذخیره نمی‌شود.
+                <section id="vertical-prototype-notice" className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
+                    تمام اطلاعات این صفحه ساختگی و صرفاً برای ارزیابی تجربه کاربری هستند. هیچ موجودی، سفارش یا مبلغی ذخیره نمی‌شود. دکمه‌های دریافت گزارش، افزودن کالا و مشاهده همه کارها تا اتصال API مربوط غیرفعال‌اند.
                 </section>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="شاخص‌های نمونه فروشگاه">
@@ -132,7 +132,7 @@ export default function StoreOverview() {
                                 const Icon = task.icon;
                                 return <div key={task.title} className="flex gap-3 rounded-lg border p-3"><div className="mt-0.5 rounded-lg bg-muted p-2"><Icon className="size-4" /></div><div className="min-w-0"><p className="text-sm font-medium">{task.title}</p><p className="mt-1 text-xs text-muted-foreground">{task.detail}</p></div></div>;
                             })}
-                            <Button variant="outline" className="w-full" disabled title="این عملیات پس از اتصال Backend فعال می‌شود">مشاهده همه کارها</Button>
+                            <Button variant="outline" className="w-full" disabled aria-describedby="vertical-prototype-notice" title="این عملیات پس از اتصال Backend فعال می‌شود">مشاهده همه کارها</Button>
                         </CardContent>
                     </Card>
                 </section>

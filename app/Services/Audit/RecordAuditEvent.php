@@ -13,6 +13,8 @@ use JsonException;
 class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
+        'tenant.switched' => 'tenant',
+        'workspace.organization.updated' => 'organization',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.removed' => 'user',
@@ -33,9 +35,15 @@ class RecordAuditEvent
         'financial.saving_goal.created' => 'personal_saving_goal',
         'financial.saving_goal.status_changed' => 'personal_saving_goal',
         'subscription.plan_changed' => 'subscription',
+        'subscription.cancellation_scheduled' => 'subscription',
+        'subscription.cancellation_resumed' => 'subscription',
+        'subscription.expired' => 'subscription',
+        'subscription.canceled' => 'subscription',
     ];
 
     private const METADATA_KEYS = [
+        'tenant.switched' => [],
+        'workspace.organization.updated' => ['changed_fields'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.removed' => ['role', 'status'],
@@ -56,6 +64,10 @@ class RecordAuditEvent
         'financial.saving_goal.created' => ['currency', 'has_target_date'],
         'financial.saving_goal.status_changed' => ['before', 'after'],
         'subscription.plan_changed' => ['from_plan', 'to_plan', 'change_type', 'existing_business_workspaces', 'over_quota_business_workspaces'],
+        'subscription.cancellation_scheduled' => ['effective_at'],
+        'subscription.cancellation_resumed' => ['effective_at'],
+        'subscription.expired' => ['from_status', 'to_status', 'effective_at'],
+        'subscription.canceled' => ['from_status', 'to_status', 'effective_at'],
     ];
 
     /**
@@ -94,6 +106,15 @@ class RecordAuditEvent
         }
 
         $subjectExists = match ($subjectType) {
+            'tenant' => DB::table('tenants')
+                ->where('id', $subjectId)
+                ->where('id', $tenant->getKey())
+                ->exists(),
+            'organization' => DB::table('organizations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'user' => DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $subjectId)
@@ -198,6 +219,16 @@ class RecordAuditEvent
      */
     private function normalizeMetadata(string $eventKey, array $metadata): array
     {
+        if ($eventKey === 'tenant.switched') {
+            return [];
+        }
+
+        if ($eventKey === 'workspace.organization.updated') {
+            return [
+                'changed_fields' => $this->organizationChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
         if (in_array($eventKey, [
             'workspace.member.added',
             'workspace.member.removed',
@@ -294,6 +325,33 @@ class RecordAuditEvent
                 'starts_on' => $this->date($metadata['starts_on'] ?? null),
                 'ends_on' => $this->date($metadata['ends_on'] ?? null),
                 'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'subscription.cancellation_scheduled',
+            'subscription.cancellation_resumed',
+        ], true)) {
+            return [
+                'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'subscription.expired',
+            'subscription.canceled',
+        ], true)) {
+            $expectedStatus = $eventKey === 'subscription.canceled' ? 'canceled' : 'expired';
+
+            if (($metadata['from_status'] ?? null) !== 'active'
+                || ($metadata['to_status'] ?? null) !== $expectedStatus) {
+                throw new InvalidArgumentException('Invalid subscription lifecycle audit metadata.');
+            }
+
+            return [
+                'from_status' => 'active',
+                'to_status' => $expectedStatus,
+                'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
             ];
         }
 
@@ -400,6 +458,43 @@ class RecordAuditEvent
         return array_values(array_unique($fields));
     }
 
+    /**
+     * @return list<string>
+     */
+    private function organizationChangedFields(mixed $fields): array
+    {
+        $allowed = [
+            'name',
+            'legal_name',
+            'business_type',
+            'registration_number',
+            'tax_id',
+            'email',
+            'phone',
+            'website',
+            'country_code',
+            'province',
+            'city',
+            'address',
+            'postal_code',
+            'timezone',
+            'currency',
+            'status',
+        ];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid organization changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid organization changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
     private function branchFlag(mixed $value): bool
     {
         if (! is_bool($value)) {
@@ -475,6 +570,17 @@ class RecordAuditEvent
     {
         if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
             throw new InvalidArgumentException('Invalid date audit metadata.');
+        }
+
+        return $value;
+    }
+
+    private function isoTimestamp(mixed $value): string
+    {
+        if (! is_string($value)
+            || strlen($value) > 40
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})$/', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid subscription lifecycle timestamp.');
         }
 
         return $value;

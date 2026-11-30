@@ -26,22 +26,26 @@ class CreateBusinessWorkspace
     ): Workspace {
         $tenant = $this->currentTenant->require();
 
-        $membership = $tenant->users()
-            ->whereKey($owner->id)
-            ->first();
-
-        abort_unless(
-            $membership && $membership->pivot->role === 'owner',
-            403,
-            'Only a tenant owner can create a business workspace.'
-        );
-
         return DB::transaction(function () use (
             $tenant,
             $owner,
             $workspaceData,
             $organizationData
         ): Workspace {
+            // Match the subscription-change lock order: membership, then subscription.
+            // This prevents a concurrent role change from racing workspace creation.
+            $membership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $owner->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless(
+                $membership && $membership->role === 'owner',
+                403,
+                'Only a tenant owner can create a business workspace.'
+            );
+
             $this->entitlements->assertCanCreateBusinessWorkspace($tenant);
 
             $name = trim($workspaceData['name']);

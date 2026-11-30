@@ -60,7 +60,7 @@ class CreateWorkspaceInvitation
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $existingUser = User::query()
                 ->whereRaw('LOWER(email) = ?', [$email])

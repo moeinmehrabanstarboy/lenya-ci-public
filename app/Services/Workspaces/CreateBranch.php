@@ -44,7 +44,8 @@ class CreateBranch
             $this->authorization->assertCanManage(
                 $lockedWorkspace,
                 $tenant,
-                $user
+                $user,
+                true,
             );
 
             $organization = $lockedWorkspace->organization()->first();
@@ -55,7 +56,15 @@ class CreateBranch
                 ]);
             }
 
-            $isMain = (bool) ($data['is_main'] ?? false);
+            $hasMainBranch = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('is_main', true)
+                ->exists();
+
+            // The first branch is always the main branch, even if the client
+            // omits the flag or submits false.
+            $isMain = ! $hasMainBranch || (bool) ($data['is_main'] ?? false);
 
             if ($isMain) {
                 $previousMainBranches = Branch::query()

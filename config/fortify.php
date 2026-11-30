@@ -6,7 +6,7 @@ use Laravel\Fortify\Features;
 $features = [
     Features::registration(),
     Features::resetPasswords(),
-    Features::twoFactorAuthentication(['confirm' => true]),
+    Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true]),
     Features::passkeys(['confirmPassword' => true]),
 ];
 
