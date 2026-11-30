@@ -99,16 +99,24 @@ node --test tests/Frontend/SharedOperations/contract.test.mjs
 
 ## وضعیت واقعی بررسی خودکار — 2026-11-30
 
-- Security Audit: آخرین اجرای موفق مشاهده‌شده در commit قبلی شاخه موفق بود؛ پس از تغییرات جدید باید اجرای جدید بررسی شود.
-- Build در آخرین اجرای قابل مشاهده به مرحله تولید Wayfinder رسید اما فرمان php artisan wayfinder:generate --with-form ناموفق شد. در همان اجرای Composer یک هشدار PSR-4 برای PersonalFinanceAccountController در مسیر خارج از محدوده این مأموریت نیز چاپ کرد. علت نهایی از لاگ Vite/Wayfinder به‌صورت کامل استخراج نشد.
-- چون Build در مرحله Setup شکست می‌خورد، آخرین Commit هنوز اجرای موفق قطعی npm run types:check، npm run check و Build را ندارد.
-- تست‌های قراردادی عمودی و عملیات مشترک روی آخرین Commit هنوز اجرای موفق ثبت‌شده ندارند. یک اجرای قدیمی‌تر، پیش از اصلاح matcherهای تست، 29 تست موفق و 5 تست ناموفق گزارش کرد؛ matcherها اصلاح شدند اما به‌علت توقف Setup هنوز مجدداً تأیید نشده‌اند.
-- تست Feature مربوط به Personal Finance در یک اجرای قبلی خارج از محدوده این مأموریت با اختلاف قالب رشته عددی شکست خورد. این کد و تست تغییر نکرده‌اند.
-- بررسی مرورگر واقعی، موبایل، صفحه‌کلید، screen reader و Contrast هنوز انجام نشده و نباید Passed علامت بخورد.
+آخرین اجرای CI قابل مشاهده برای commit شاخه، مرحله Setup را با موفقیت گذراند و نتایج زیر را ثبت کرد:
+
+- **Build:** موفق؛ Wayfinder route/action types تولید شدند و Vite build تکمیل شد.
+- **Pint و Check:** مراحل قبل از Type Check موفق شدند؛ npm run check:fix و npm run check اجرا شدند.
+- **Type Check:** ناموفق، اما خطاهای گزارش‌شده فقط در فایل‌های خارج از محدوده این مأموریت هستند:
+  - resources/js/pages/verticals/personal-finance/accounts/index.tsx در خطوط 102، 106 و 344: نام route تعریف نشده است.
+  - resources/js/pages/verticals/personal-finance/transactions/index.tsx در خطوط 144، 168، 179، 190 و 552: route تعریف نشده است و یک فراخوانی post روی مقدار void انجام می‌شود.
+- در خروجی TypeScript برای صفحات Shared Operations و Business Verticals این مأموریت خطایی گزارش نشد.
+- چون Type Check با خطا متوقف شد، اجرای php artisan test و npm run test:frontend:contracts در همین CI به مرحله اجرا نرسیدند. تست Node مستقل نیز روی آخرین commit هنوز نتیجه Passed ثبت‌شده ندارد.
+- یک اجرای پیشین Node، پیش از اصلاح matcherهای تست، 29 تست موفق و 5 تست ناموفق گزارش کرد. matcherها اصلاح شده‌اند، اما اجرای مجدد آن‌ها روی نسخه فعلی هنوز لازم است.
+- **Security Audit:** آخرین اجرای ثبت‌شده برای commit جاری موفق است.
+- بررسی مرورگر واقعی، موبایل، صفحه‌کلید، screen reader و Contrast هنوز انجام نشده است.
 
 ### اقدام لازم از مالک/مسئول هسته
 
-برای سبز شدن CI، مسئول Core باید خطای Wayfinder و هشدار PSR-4 کنترلر Personal Finance را در شاخه مرجع بررسی کند. این موارد به فایل‌های خارج از محدوده مجاز این مأموریت مربوط‌اند و از این شاخه اصلاح نمی‌شوند. پس از رفع مانع، اجرای کامل CI و اجرای مستقل دو دستور Node بالا لازم است.
+مسئول Core باید خطاهای route helper در صفحات Personal Finance و نوع‌بندی فراخوانی router.post را در مسیرهای متعلق به همان workstream اصلاح کند. این فایل‌ها خارج از محدوده مجاز دستیار ۲ هستند و از این شاخه تغییر نمی‌کنند. پس از رفع خطا، CI کامل را دوباره اجرا کنید تا تست‌های PHP و قراردادهای Frontend نیز اجرا شوند.
+
+Pull Request شماره ۵ هنوز Draft است. شاخه ai-shared-operations-ux نسبت به development در حال حاضر عقب‌ماندگی قابل توجهی دارد؛ هیچ merge یا rebase خودکاری انجام نشده و همگام‌سازی/ادغام نیازمند اجازه مالک محصول است.
 
 ## کنترل نهایی محدوده این مأموریت
 
