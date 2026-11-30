@@ -136,12 +136,12 @@ export default function PersonalFinanceRecurring() {
                             <Input value={draft.title} maxLength={120} required onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="مثلاً اشتراک ماهانه" />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">نوع
-                            <select className="h-10 rounded-md border bg-background px-3 font-normal" value={draft.kind} onChange={(event) => setDraft((current) => ({ ...current, kind: event.target.value as RuleKind }))}>
+                            <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={draft.kind} onChange={(event) => setDraft((current) => ({ ...current, kind: event.target.value as RuleKind }))}>
                                 <option value="هزینه">هزینه</option><option value="درآمد">درآمد</option><option value="انتقال">انتقال</option>
                             </select>
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">تناوب
-                            <select className="h-10 rounded-md border bg-background px-3 font-normal" value={draft.cadence} onChange={(event) => setDraft((current) => ({ ...current, cadence: event.target.value as Cadence }))}>
+                            <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={draft.cadence} onChange={(event) => setDraft((current) => ({ ...current, cadence: event.target.value as Cadence }))}>
                                 <option value="هفتگی">هفتگی</option><option value="هر دو هفته">هر دو هفته</option><option value="ماهانه">ماهانه</option><option value="سالانه">سالانه</option>
                             </select>
                         </label>
@@ -185,7 +185,7 @@ export default function PersonalFinanceRecurring() {
             <SectionCard title="قواعد دوره‌ای" description="جست‌وجو و فیلتر فقط روی داده‌های نمونه همین صفحه اعمال می‌شود.">
                 <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
                     <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="جست‌وجوی قانون تکرارشونده" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="عنوان، شناسه، نوع یا تناوب..." className="pr-9" /></div>
-                    <select aria-label="فیلتر وضعیت قانون" className="h-10 rounded-md border bg-background px-3 text-sm" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'همه' | RuleStatus)}>
+                    <select aria-label="فیلتر وضعیت قانون" className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'همه' | RuleStatus)}>
                         <option value="همه">همه وضعیت‌ها</option><option value="فعال">فعال</option><option value="مکث‌شده">مکث‌شده</option><option value="نیازمند بررسی">نیازمند بررسی</option>
                     </select>
                 </div>
