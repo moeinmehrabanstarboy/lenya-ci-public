@@ -169,6 +169,64 @@ class WorkspaceAccessAuditTest extends TestCase
         );
     }
 
+    public function test_subscription_audit_is_limited_to_its_tenant_personal_workspace(): void
+    {
+        [$ownerA, $tenantA, $businessWorkspaceA] = $this->createWorkspace();
+        [$ownerB, $tenantB] = $this->createWorkspace();
+
+        app(CurrentTenant::class)->set($tenantA);
+        $personalWorkspaceA = Workspace::query()
+            ->where('tenant_id', $tenantA->getKey())
+            ->where('type', 'personal')
+            ->firstOrFail();
+        $subscriptionAId = (int) DB::table('subscriptions')
+            ->where('tenant_id', $tenantA->getKey())
+            ->value('id');
+        $subscriptionBId = (int) DB::table('subscriptions')
+            ->where('tenant_id', $tenantB->getKey())
+            ->value('id');
+
+        try {
+            app(RecordAuditEvent::class)->execute(
+                $tenantA,
+                $businessWorkspaceA,
+                $ownerA,
+                'subscription.plan_changed',
+                $subscriptionAId,
+                [
+                    'from_plan' => 'personal',
+                    'to_plan' => 'growth',
+                    'change_type' => 'upgrade',
+                    'existing_business_workspaces' => 1,
+                    'over_quota_business_workspaces' => 0,
+                ],
+            );
+            $this->fail('Subscription audit events must use the personal workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('audit_events', [
+                'event_key' => 'subscription.plan_changed',
+                'subject_id' => $subscriptionAId,
+                'workspace_id' => $businessWorkspaceA->getKey(),
+            ]);
+        }
+
+        $this->expectException(AuthorizationException::class);
+        app(RecordAuditEvent::class)->execute(
+            $tenantA,
+            $personalWorkspaceA,
+            $ownerA,
+            'subscription.plan_changed',
+            $subscriptionBId,
+            [
+                'from_plan' => 'personal',
+                'to_plan' => 'growth',
+                'change_type' => 'upgrade',
+                'existing_business_workspaces' => 1,
+                'over_quota_business_workspaces' => 0,
+            ],
+        );
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
