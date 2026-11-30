@@ -16,6 +16,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class EntitlementTest extends TestCase
@@ -359,6 +360,20 @@ class EntitlementTest extends TestCase
             $businessPlan->getKey(),
             $user,
         );
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces', function ($workspaces) use ($oldestWorkspace, $newerWorkspace): bool {
+                    $oldest = collect($workspaces)->firstWhere('id', $oldestWorkspace->getKey());
+                    $newer = collect($workspaces)->firstWhere('id', $newerWorkspace->getKey());
+
+                    return $oldest !== null
+                        && $newer !== null
+                        && $oldest['isReadOnly'] === false
+                        && $newer['isReadOnly'] === true;
+                }),
+            );
 
         // Both existing workspaces remain available for reading.
         $this->assertSame(2, $tenant->workspaces()->where('type', 'business')->count());
