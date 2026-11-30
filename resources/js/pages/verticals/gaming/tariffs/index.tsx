@@ -39,8 +39,6 @@ export default function GamingTariffs() {
             value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
         )),
     ), [tariffs, query, deviceFilter, stateFilter]);
-    const selected = tariffs.find(item => item.id === selectedId) ?? null;
-
     const prepareTariff = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const minutes = Number(duration);
