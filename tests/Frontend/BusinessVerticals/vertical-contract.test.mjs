@@ -331,9 +331,10 @@ void test('store catalog supports reviewed product creation, variants and status
 
 void test('store inventory movement drafts require a reason and explicit confirmation', () => {
     const source = read('resources/js/pages/verticals/store/inventory/index.tsx');
+    const normalizedSource = source.replace(/\\s+/g, ' ');
     assert.match(source, /const prepareMovement/);
     assert.match(source, /const confirmMovement/);
-    assert.match(source, /const isOutgoing = movementKind === 'انتقال'/);
+    assert.match(normalizedSource, /const isOutgoing = movementKind === 'انتقال'/);
     assert.match(source, /adjustmentDirection === 'کاهش'/);
     assert.match(source, /isOutgoing \? '−' : '\+'/);
     assert.match(source, /Number\.isInteger\(amount\)/);
@@ -373,6 +374,7 @@ void test('restaurant billing supports local bill detail and guest item splittin
 
 void test('gaming reservations support reviewed intake, approval, arrival and cancellation', () => {
     const source = read('resources/js/pages/verticals/gaming/reservations/index.tsx');
+    const normalizedSource = source.replace(/\\s+/g, ' ');
     assert.match(source, /const createReservation/);
     assert.match(source, /const confirmAction/);
     assert.match(source, /pendingAction/);
@@ -380,18 +382,19 @@ void test('gaming reservations support reviewed intake, approval, arrival and ca
     assert.match(source, /تأیید نهایی/);
     assert.match(source, /دلیل لغو نمونه/);
     assert.match(source, /history/);
-    assert.match(source, /هیچ ایستگاهی قفل یا رزرو قطعی/);
+    assert.match(normalizedSource, /هیچ ایستگاهی قفل یا رزرو قطعی/);
     assert.match(source, /aria-live="polite"/);
 });
 
 void test('gaming tariffs support reviewed creation and confirmed status changes without inventing prices', () => {
     const source = read('resources/js/pages/verticals/gaming/tariffs/index.tsx');
+    const normalizedSource = source.replace(/\\s+/g, ' ');
     assert.match(source, /const prepareTariff/);
     assert.match(source, /const confirmTariff/);
     assert.match(source, /const confirmStatus/);
     assert.match(source, /duration/);
     assert.match(source, /device/);
-    assert.match(source, /قیمت: فقط از سرویس مصوب/);
+    assert.match(normalizedSource, /قیمت: فقط از سرویس مصوب/);
     assert.match(source, /هیچ قیمت، مالیات یا قاعده گردکردنی تعریف نشده است/);
     assert.match(source, /aria-live="polite"/);
 });
@@ -411,13 +414,14 @@ void test('hospitality room types support reviewed creation and confirmed activa
 
 void test('hospitality folio supports local detail and reviewed ancillary entries without monetary totals', () => {
     const source = read('resources/js/pages/verticals/hospitality/folio/index.tsx');
+    const normalizedSource = source.replace(/\\s+/g, ' ');
     assert.match(source, /const prepareEntry/);
     assert.match(source, /const confirmEntry/);
     assert.match(source, /pendingEntry/);
     assert.match(source, /خدمت جانبی نمونه/);
     assert.match(source, /تأیید افزودن محلی/);
     assert.match(source, /هیچ مبلغی محاسبه/);
-    assert.match(source, /هیچ مبلغ، بدهی، مالیات، ودیعه یا تسویه محاسبه و ثبت نمی‌شود/);
+    assert.match(normalizedSource, /هیچ مبلغ، بدهی، مالیات، ودیعه یا تسویه محاسبه و ثبت نمی‌شود/);
     assert.match(source, /aria-live="polite"/);
 });
 
