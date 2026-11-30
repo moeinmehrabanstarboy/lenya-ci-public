@@ -140,6 +140,9 @@ class SharedOperationsController extends Controller
         return [
             'idempotency_key' => ['required', 'string', 'max:100'],
             'reason' => ['nullable', 'string', 'max:180'],
+            'refund_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['nullable', 'integer', 'required_with:refund_amount'],
+            'category_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.order_item_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
