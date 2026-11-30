@@ -168,6 +168,8 @@ class WorkspaceMembersController extends Controller
             'financial.account.status_changed' => 'وضعیت حساب مالی تغییر کرد',
             'financial.budget.created' => 'بودجه مالی ایجاد شد',
             'financial.budget.status_changed' => 'وضعیت بودجه تغییر کرد',
+            'financial.saving_goal.created' => 'هدف پس‌انداز ایجاد شد',
+            'financial.saving_goal.status_changed' => 'وضعیت هدف پس‌انداز تغییر کرد',
             'subscription.plan_changed' => 'پلن اشتراک تغییر کرد',
             default => 'فعالیت فضای کاری ثبت شد',
         };
@@ -237,9 +239,15 @@ class WorkspaceMembersController extends Controller
         }
 
         if ($event->event_key === 'financial.account.status_changed'
-            || $event->event_key === 'financial.budget.status_changed') {
+            || $event->event_key === 'financial.budget.status_changed'
+            || $event->event_key === 'financial.saving_goal.status_changed') {
             return 'وضعیت: '.$this->booleanLabel($metadata['before'] ?? null)
                 .' ← '.$this->booleanLabel($metadata['after'] ?? null);
+        }
+
+        if ($event->event_key === 'financial.saving_goal.created') {
+            return 'ارز: '.($metadata['currency'] ?? 'نامشخص')
+                .' · موعد تعیین‌شده: '.$this->booleanLabel($metadata['has_target_date'] ?? null);
         }
 
         if ($event->event_key === 'financial.budget.created') {
