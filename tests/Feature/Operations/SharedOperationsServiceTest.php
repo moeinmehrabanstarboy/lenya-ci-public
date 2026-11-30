@@ -344,4 +344,39 @@ class SharedOperationsServiceTest extends TestCase
             'category_id' => $category,
         ]);
     }
+
+    public function test_cash_movement_idempotency_prevents_duplicate_ledger_entries(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق یکتا', 'type' => 'cash', 'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت نقدی');
+        $service = app(SharedOperationsService::class);
+        $shiftId = $service->openShift($workspace->id, $owner, [
+            'financial_account_id' => $account->id,
+            'opening_amount' => '0.0000',
+        ]);
+        $movement = [
+            'direction' => 'in',
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'category_id' => $income->id,
+            'reason' => 'دریافت آزمایشی',
+            'idempotency_key' => 'cash-movement-once',
+        ];
+
+        $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
+
+        try {
+            $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
+            $this->fail('A repeated cash movement must not create another ledger entry.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_cash_movements', 1);
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.cash_movement.recorded')->count());
+    }
 }
