@@ -17,6 +17,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -485,6 +486,103 @@ class EntitlementTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'type' => 'business',
         ]);
+    }
+
+    public function test_read_only_workspace_allows_membership_reduction_but_blocks_access_increases(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $readOnlyWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار فقط‌خواندنی');
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $existingMember = User::factory()->create();
+        $tenant->users()->attach($existingMember->getKey(), ['role' => 'member']);
+        $readOnlyWorkspace->users()->attach($existingMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $newMember = User::factory()->create();
+        $tenant->users()->attach($newMember->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $newMember->email,
+                'member',
+            );
+            $this->fail('A read-only workspace must not add a direct workspace member.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $newMember->getKey(),
+            ]);
+        }
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $existingMember,
+                'manager',
+                'active',
+            );
+            $this->fail('A read-only workspace must not increase a member role.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $existingMember->getKey(),
+                'role' => 'manager',
+                'status' => 'active',
+            ]);
+        }
+
+        // Reducing the role and deactivating membership remain available.
+        app(ManageWorkspaceMembers::class)->update(
+            $readOnlyWorkspace,
+            $tenant,
+            $owner,
+            $existingMember,
+            'member',
+            'inactive',
+        );
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $readOnlyWorkspace->getKey(),
+            'user_id' => $existingMember->getKey(),
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $existingMember,
+                'member',
+                'active',
+            );
+            $this->fail('A read-only workspace must not reactivate an inactive member.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $existingMember->getKey(),
+                'role' => 'member',
+                'status' => 'inactive',
+            ]);
+        }
     }
 
     public function test_pending_invitation_can_be_accepted_after_downgrade_but_grants_read_only_access(): void
