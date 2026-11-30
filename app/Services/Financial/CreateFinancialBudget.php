@@ -33,7 +33,7 @@ class CreateFinancialBudget
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $category = FinancialCategory::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
