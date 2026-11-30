@@ -51,6 +51,7 @@ void test('Personal Finance transactions page uses the live ledger routes and no
     const path = resolve(root, 'resources/js/pages/verticals/personal-finance/transactions/index.tsx');
     const source = readFileSync(path, 'utf8');
     assert.match(source, /personal-finance\.transactions\.store/);
+    assert.match(source, /personal-finance\.categories\.store/);
     assert.match(source, /personal-finance\.transactions\.reverse/);
     assert.match(source, /personal-finance\.transactions\.index/);
     assert.match(source, /live/);
