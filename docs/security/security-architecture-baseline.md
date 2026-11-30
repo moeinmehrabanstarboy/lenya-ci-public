@@ -87,6 +87,7 @@ A reference is not a certification. A control is considered met only when its im
 
 - Store monetary values with exact decimal/fixed-point types and explicit currency. Never use binary floating point for amounts.
 - Posted ledger entries should be immutable; corrections should use reversals/adjustments with an audit trail.
+- Ledger posting accepts a caller-generated idempotency key scoped to Tenant and Workspace. The server binds the key to the authenticated actor and canonical request payload; an identical retry returns the original entry, while reuse with a different payload is rejected. Callers must retain a key for retries and issue a new key for a distinct operation.
 - Use database transactions, unique idempotency keys, and appropriate locking for payments, balance-affecting operations, and quota checks.
 - A plan entitlement must be enforced in the backend on every relevant action. Frontend checks are only user experience.
 - Plan changes, quota changes, cancellations, and entitlement overrides must be auditable.
