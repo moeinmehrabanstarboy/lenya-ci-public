@@ -200,7 +200,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                                             <p className="text-xs text-muted-foreground">{budget.isActive ? 'مصرف بودجه' : 'آخرین مصرف ثبت‌شده'}</p>
                                         </div>
                                     </div>
-                                    <ProgressLine value={percent} color={exceeded ? 'bg-destructive' : percent >= 80 ? 'bg-amber-500' : 'bg-primary'} />
+                                    <ProgressLine value={percent} label={'مصرف بودجه ' + budget.name} color={exceeded ? 'bg-destructive' : percent >= 80 ? 'bg-amber-500' : 'bg-primary'} />
                                     <div className="grid gap-2 text-sm sm:grid-cols-3">
                                         <div><p className="text-xs text-muted-foreground">مصرف واقعی</p><p className="mt-1 font-semibold tabular-nums">{formatMoney(budget.actualAmount, budget.currency)}</p></div>
                                         <div><p className="text-xs text-muted-foreground">سقف تعیین‌شده</p><p className="mt-1 font-semibold tabular-nums">{formatMoney(budget.targetAmount, budget.currency)}</p></div>

@@ -176,7 +176,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                                         <div><p className="text-xs text-muted-foreground">مانده حساب</p><p className="mt-1 text-xl font-bold tabular-nums">{money(goal.savedAmount, goal.currency)}</p></div>
                                         <div className="text-left"><p className="text-xs text-muted-foreground">مبلغ هدف</p><p className="mt-1 font-semibold tabular-nums">{money(goal.targetAmount, goal.currency)}</p></div>
                                     </div>
-                                    <ProgressLine value={Math.max(0, Math.min(100, progress))} color={reached ? 'bg-emerald-500' : progress >= 80 ? 'bg-amber-500' : 'bg-primary'} />
+                                    <ProgressLine value={Math.max(0, Math.min(100, progress))} label={'پیشرفت هدف ' + goal.name} color={reached ? 'bg-emerald-500' : progress >= 80 ? 'bg-amber-500' : 'bg-primary'} />
                                     <div className="flex justify-between gap-2 text-xs text-muted-foreground">
                                         <span>{new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(Math.max(0, progress))}٪ تکمیل</span>
                                         <span>{reached ? 'به هدف رسیده‌اید' : 'باقی‌مانده: ' + remainingText}</span>

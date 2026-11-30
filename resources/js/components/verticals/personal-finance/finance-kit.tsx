@@ -83,9 +83,9 @@ export function SampleTable({ headers, rows, empty = 'موردی برای نما
     return rows.length ? <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[650px] text-right text-sm"><thead className="bg-muted/60 text-muted-foreground"><tr>{headers.map(h => <th key={h} scope="col" className="px-4 py-3 font-medium">{h}</th>)}</tr></thead><tbody className="divide-y">{rows.map((row, i) => <tr key={i} className="hover:bg-muted/30">{row.map((cell, j) => <td key={j} className="px-4 py-3 align-middle">{cell}</td>)}</tr>)}</tbody></table></div> : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
 }
 
-export function ProgressLine({ value, color = 'bg-primary' }: { value: number; color?: string }) {
+export function ProgressLine({ value, color = 'bg-primary', label = 'پیشرفت' }: { value: number; color?: string; label?: string }) {
     const bounded = Math.max(0, Math.min(100, value));
-    return <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="پیشرفت" aria-valuenow={bounded} aria-valuemin={0} aria-valuemax={100}><div className={'h-full rounded-full ' + color} style={{ width: bounded + '%' }} /></div>;
+    return <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuenow={bounded} aria-valuemin={0} aria-valuemax={100}><div className={'h-full rounded-full ' + color} style={{ width: bounded + '%' }} /></div>;
 }
 
 export function CashflowChart() {
