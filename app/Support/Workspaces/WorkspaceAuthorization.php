@@ -5,14 +5,21 @@ namespace App\Support\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 
 class WorkspaceAuthorization
 {
+    public function __construct(
+        private readonly EntitlementService $entitlements,
+    ) {
+    }
+
     public function assertCanManage(
         Workspace $workspace,
         Tenant $tenant,
-        User $user
+        User $user,
+        bool $forWrite = false,
     ): void {
         if ((int) $workspace->tenant_id !== (int) $tenant->id) {
             throw new AuthorizationException(
@@ -38,5 +45,9 @@ class WorkspaceAuthorization
             422,
             'This operation is only available for business workspaces.'
         );
+
+        if ($forWrite) {
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+        }
     }
 }
