@@ -25,7 +25,7 @@ type LedgerLine = {
 
 type Entry = {
     id: number;
-    type: PostableEntryType;
+    type: EntryType;
     amount: string;
     currency: string;
     description: string | null;
@@ -51,7 +51,7 @@ type Props = {
 };
 
 type TransactionForm = {
-    type: EntryType;
+    type: PostableEntryType;
     amount: string;
     currency: string;
     financial_account_id: string;
