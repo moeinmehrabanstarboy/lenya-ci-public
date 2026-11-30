@@ -427,6 +427,6 @@ void test('gaming sessions support confirmed ancillary services without price or
     assert.match(source, /pendingService/);
     assert.match(source, /تأیید افزودن خدمت نمونه/);
     assert.match(source, /هیچ هزینه، بدهی یا تراکنشی ایجاد نمی‌کند/);
-    assert.match(source, /services: \\[\\]/);
+    assert.match(source, /services: \[\]/);
     assert.match(source, /aria-live="polite"/);
 });
