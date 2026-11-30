@@ -35,23 +35,25 @@ class ChangeSubscriptionPlan
             );
         }
 
-        if (
-            $actor !== null
-            && ! $tenant->users()
-                ->whereKey($actor->getKey())
-                ->wherePivot('role', 'owner')
-                ->exists()
-        ) {
-            throw new AuthorizationException(
-                'Only a tenant owner can change the subscription plan.'
-            );
-        }
-
         return DB::transaction(function () use (
             $tenant,
             $targetPlanId,
             $actor,
         ): Subscription {
+            if ($actor !== null) {
+                $membership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $membership || $membership->role !== 'owner') {
+                    throw new AuthorizationException(
+                        'Only a tenant owner can change the subscription plan.'
+                    );
+                }
+            }
+
             $subscription = Subscription::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->lockForUpdate()
