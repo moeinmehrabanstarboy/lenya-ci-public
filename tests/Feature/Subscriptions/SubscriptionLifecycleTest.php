@@ -110,7 +110,7 @@ class SubscriptionLifecycleTest extends TestCase
         $exitCode = Artisan::call('subscriptions:expire');
 
         $this->assertSame(0, $exitCode);
-        $this->assertSame('expired', $subscription->fresh()->status);
+        $this->assertSame('expired', DB::table('subscriptions')->where('id', $subscription->id)->value('status'));
         $this->assertDatabaseHas('subscription_events', [
             'tenant_id' => $tenant->id,
             'subscription_id' => $subscription->id,
@@ -128,7 +128,7 @@ class SubscriptionLifecycleTest extends TestCase
 
         $this->assertSame(
             1,
-            $subscription->fresh()->events()->where('event_type', 'expired')->count(),
+            DB::table('subscription_events')->where('subscription_id', $subscription->id)->where('event_type', 'expired')->count(),
         );
     }
 
@@ -141,8 +141,8 @@ class SubscriptionLifecycleTest extends TestCase
 
         Artisan::call('subscriptions:expire');
 
-        $this->assertSame('canceled', $subscription->fresh()->status);
-        $this->assertNotNull($subscription->fresh()->canceled_at);
+        $this->assertSame('canceled', DB::table('subscriptions')->where('id', $subscription->id)->value('status'));
+        $this->assertNotNull(DB::table('subscriptions')->where('id', $subscription->id)->value('canceled_at'));
         $this->assertDatabaseHas('subscription_events', [
             'tenant_id' => $tenant->id,
             'subscription_id' => $subscription->id,
