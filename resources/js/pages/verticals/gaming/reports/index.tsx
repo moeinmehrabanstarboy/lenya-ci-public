@@ -54,7 +54,7 @@ export default function GamingReports() {
                     همه داده‌ها ساختگی‌اند و فقط با انتخاب بازه، سناریوی نمونه عوض می‌شود. ساعت استفاده و اشغال واقعی مرکز یا درآمد قطعی را نشان نمی‌دهند؛ تعرفه و تسویه نیز محاسبه نمی‌شود.
                 </div>
 
-                <div className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">
+                <div role="group" className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">
                     {periods.map((item) => <Button key={item} type="button" size="sm" variant={period === item ? 'default' : 'outline'} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</Button>)}
                 </div>
 

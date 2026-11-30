@@ -39,3 +39,11 @@ void test('recurring finance rules use reviewed local state only', () => {
     assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
     assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/);
 });
+
+
+void test('business report period selectors are labelled control groups', () => {
+    for (const path of reportPages) {
+        const source = read(path);
+        assert.match(source, /<div role="group" className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">/);
+    }
+});

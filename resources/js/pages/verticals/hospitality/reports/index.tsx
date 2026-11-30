@@ -54,7 +54,7 @@ export default function HospitalityReports() {
                     همه اتاق‌ها، مهمانان و شاخص‌ها ساختگی‌اند. انتخاب بازه فقط سناریوی نمونه را تغییر می‌دهد و اشغال واقعی، درآمد یا نرخ قطعی را نشان نمی‌دهد.
                 </div>
 
-                <div className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">
+                <div role="group" className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">
                     {periods.map((item) => <Button key={item} type="button" size="sm" variant={period === item ? 'default' : 'outline'} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</Button>)}
                 </div>
 

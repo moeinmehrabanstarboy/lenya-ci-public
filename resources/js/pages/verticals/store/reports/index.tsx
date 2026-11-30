@@ -69,7 +69,7 @@ export default function StoreReports() {
                     همه شاخص‌ها و نمودارها ساختگی‌اند و فقط با انتخاب بازه، سناریوی نمونه عوض می‌شود. هیچ داده فروش، موجودی، مالیات یا مبلغ قطعی از این صفحه قابل استنتاج نیست.
                 </div>
 
-                <div className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">
+                <div role="group" className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">
                     {periods.map((item) => <Button key={item} type="button" size="sm" variant={period === item ? 'default' : 'outline'} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</Button>)}
                 </div>
 
