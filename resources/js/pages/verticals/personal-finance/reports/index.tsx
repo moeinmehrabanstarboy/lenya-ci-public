@@ -1,14 +1,128 @@
-import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, Download, PieChart } from 'lucide-react';
-import { FinanceShell, MetricCard, CashflowChart, SectionCard, ProgressLine, DisabledAction } from '@/components/verticals/personal-finance/finance-kit';
+import { useMemo, useState, type FormEvent } from 'react';
+import { router } from '@inertiajs/react';
+import { ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, Download, Wallet } from 'lucide-react';
 
-const categories = [['خوراک و خرید روزانه', '۷٬۲۰۰٬۰۰۰', 34], ['حمل‌ونقل', '۲٬۴۰۰٬۰۰۰', 18], ['قبوض و خدمات', '۱٬۸۰۰٬۰۰۰', 13], ['تفریح و سرگرمی', '۳٬۸۰۰٬۰۰۰', 22], ['سایر', '۲٬۱۵۰٬۰۰۰', 13]] as const;
-export default function PersonalFinanceReports() {
-    const [range, setRange] = useState('ماه جاری');
-    return <FinanceShell title="گزارش‌ها و تحلیل" subtitle="الگوی ورود و خروج پول را در یک بازه قابل مقایسه بررسی کنید." active="/personal-finance/reports" actions={<DisabledAction><Download className="size-4" /> خروجی گزارش</DisabledAction>}>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-medium">بازه گزارش</p><p className="text-xs text-muted-foreground">فقط برای داده‌های نمونه</p></div><select value={range} onChange={e => setRange(e.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option>ماه جاری</option><option>ماه قبل</option><option>سه ماه اخیر</option><option>سال جاری</option></select></div>
-        <section className="grid gap-3 sm:grid-cols-3"><MetricCard label="درآمد کل" value="۵۲٬۸۰۰٬۰۰۰" hint={range + ' · نمونه'} tone="positive" icon={<ArrowDownLeft className="size-5" />} /><MetricCard label="هزینه کل" value="۲۱٬۳۵۰٬۰۰۰" hint={range + ' · نمونه'} tone="warning" icon={<ArrowUpRight className="size-5" />} /><MetricCard label="نرخ پس‌انداز" value="۵۹٫۶٪" hint="شاخص محاسبه‌شده از داده نمونه" icon={<ChartNoAxesCombined className="size-5" />} /></section>
-        <SectionCard title="روند جریان نقدی" description="مقایسه درآمد و هزینه در بازه انتخابی"><CashflowChart /></SectionCard>
-        <SectionCard title="ترکیب هزینه‌ها" description="سهم دسته‌ها از مجموع هزینه نمونه"><div className="space-y-4">{categories.map(([name, amount, share]) => <div key={name} className="space-y-2"><div className="flex justify-between gap-2 text-sm"><span>{name}</span><span className="font-medium tabular-nums">{amount}</span></div><ProgressLine value={share} color="bg-primary" /><p className="text-xs text-muted-foreground">{share}% از هزینه‌های نمونه</p></div>)}</div><div className="mt-5 flex items-center gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground"><PieChart className="size-4" /> نمودار دسته‌بندی بر اساس سهم نمونه نمایش داده شده است، نه داده حساب واقعی.</div></SectionCard>
-    </FinanceShell>;
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
+
+type Summary = { currency: string; incomeTotal: string; expenseTotal: string; netTotal: string };
+type Category = { id: number; name: string; type: 'income' | 'expense'; currency: string; total: string };
+
+function amount(value: string, currency: string): string {
+    const number = Number(value);
+    return new Intl.NumberFormat('fa-IR', {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 2,
+    }).format(Number.isFinite(number) ? number : 0);
+}
+
+export default function PersonalFinanceReports({
+    summary,
+    categories,
+    filters,
+}: {
+    summary: Summary[];
+    categories: Category[];
+    filters: { from: string; to: string };
+}) {
+    const [from, setFrom] = useState(filters.from);
+    const [to, setTo] = useState(filters.to);
+    const [errors, setErrors] = useState<string | null>(null);
+
+    const expenseCategories = useMemo(() => categories.filter(item => item.type === 'expense'), [categories]);
+    const shares = useMemo(() => {
+        const totals = new Map<string, number>();
+        for (const item of expenseCategories) {
+            totals.set(item.currency, (totals.get(item.currency) ?? 0) + Number(item.total));
+        }
+        return expenseCategories.map(item => ({
+            ...item,
+            share: (Number(item.total) / (totals.get(item.currency) || 1)) * 100,
+        }));
+    }, [expenseCategories]);
+
+    const query = new URLSearchParams({ from, to }).toString();
+
+    function applyFilters(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!from || !to || from > to) {
+            setErrors('بازه زمانی معتبر نیست؛ تاریخ شروع و پایان را بررسی کنید.');
+            return;
+        }
+        setErrors(null);
+        router.get('/personal-finance/reports', { from, to }, {
+            preserveScroll: true,
+            replace: true,
+            onError: () => setErrors('امکان دریافت گزارش وجود نداشت. دوباره تلاش کنید.'),
+        });
+    }
+
+    return (
+        <FinanceShell
+            title="گزارش‌ها و تحلیل"
+            subtitle="درآمد، هزینه و ترکیب مخارج را از روی دفترکل واقعی بررسی کنید."
+            active="/personal-finance/reports"
+            live
+            actions={
+                <Button asChild variant="outline">
+                    <a href={'/personal-finance/reports/export?' + query}>
+                        <Download className="ms-2 size-4" /> خروجی CSV
+                    </a>
+                </Button>
+            }
+        >
+            <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
+                <label className="grid gap-1.5 text-sm">
+                    <span>از تاریخ</span>
+                    <Input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} required />
+                </label>
+                <label className="grid gap-1.5 text-sm">
+                    <span>تا تاریخ</span>
+                    <Input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} required />
+                </label>
+                <Button type="submit">اعمال بازه</Button>
+                {errors && <p role="alert" className="w-full text-sm text-destructive">{errors}</p>}
+            </form>
+
+            {summary.length ? (
+                <div className="space-y-4">
+                    {summary.map(item => (
+                        <section key={item.currency} className="space-y-3">
+                            <div className="flex items-center gap-2 text-sm font-semibold"><Wallet className="size-4" /> گزارش به ارز {item.currency}</div>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <MetricCard label="درآمد کل" value={amount(item.incomeTotal, item.currency)} hint="پس از محاسبه اصلاح و برگشت‌ها" tone="positive" icon={<ArrowDownLeft className="size-5" />} />
+                                <MetricCard label="هزینه کل" value={amount(item.expenseTotal, item.currency)} hint="پس از محاسبه اصلاح و برگشت‌ها" tone="warning" icon={<ArrowUpRight className="size-5" />} />
+                                <MetricCard label="خالص جریان مالی" value={amount(item.netTotal, item.currency)} hint="درآمد منهای هزینه" icon={<ChartNoAxesCombined className="size-5" />} />
+                            </div>
+                        </section>
+                    ))}
+                </div>
+            ) : (
+                <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    در این بازه تراکنش درآمد یا هزینه‌ای ثبت نشده است.
+                </div>
+            )}
+
+            <SectionCard title="ترکیب هزینه‌ها" description="سهم هر دسته فقط در میان هزینه‌های همان ارز محاسبه می‌شود.">
+                {shares.length ? (
+                    <div className="space-y-5">
+                        {shares.map(item => (
+                            <div key={item.id + '-' + item.currency} className="space-y-2">
+                                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                                    <span>{item.name} · {item.currency}</span>
+                                    <span className="font-medium tabular-nums">{amount(item.total, item.currency)}</span>
+                                </div>
+                                <ProgressLine value={item.share} />
+                                <p className="text-xs text-muted-foreground">{new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(item.share)}٪ از هزینه‌های همین ارز</p>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="py-6 text-center text-sm text-muted-foreground">دسته هزینه‌ای در این بازه وجود ندارد.</p>
+                )}
+            </SectionCard>
+        </FinanceShell>
+    );
 }
