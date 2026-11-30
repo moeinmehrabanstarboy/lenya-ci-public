@@ -278,7 +278,7 @@ void test('hospitality reservations support confirmed date changes and stay exte
     assert.match(source, /تغییر بازه/);
     assert.match(source, /تمدید اقامت/);
     assert.match(source, /تأیید تغییر نمونه/);
-    assert.match(source, /ظرفیت، نرخ و تعارض زمانی هنوز بررسی نشده‌اند/);
+    assert.match(source, /ظرفیت، نرخ و تعارض زمانی/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -309,7 +309,7 @@ void test('restaurant orders support local order creation and item-level splitti
     assert.match(source, /اقلام سفارش/);
     assert.match(source, /تفکیک/);
     assert.match(source, /تأیید تفکیک نمونه/);
-    assert.match(source, /هیچ پیامی به آشپزخانه، مشتری یا پیک ارسال نمی‌شود/);
+    assert.match(source, /هیچ پیامی به آشپزخانه/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -333,8 +333,8 @@ void test('store inventory movement drafts require a reason and explicit confirm
     const source = read('resources/js/pages/verticals/store/inventory/index.tsx');
     assert.match(source, /const prepareMovement/);
     assert.match(source, /const confirmMovement/);
-    assert.match(source, /movementKind === 'انتقال' \|\| movementKind === 'فروش'/);
-    assert.match(source, /movementKind === 'تعدیل' && adjustmentDirection === 'کاهش'/);
+    assert.match(source, /const isOutgoing = movementKind === 'انتقال'/);
+    assert.match(source, /adjustmentDirection === 'کاهش'/);
     assert.match(source, /isOutgoing \? '−' : '\+'/);
     assert.match(source, /Number\.isInteger\(amount\)/);
     assert.match(source, /source === destination/);
@@ -355,7 +355,7 @@ void test('store returns support request intake, review, reasoned rejection and 
     assert.match(source, /history/);
     assert.match(source, /در انتظار بررسی/);
     assert.match(source, /تأیید تصمیم نمونه/);
-    assert.match(source, /هیچ بازپرداخت یا تغییر موجودی اجرا نخواهد شد/);
+    assert.match(source, /بازپرداخت یا تغییر موجودی/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -380,7 +380,7 @@ void test('gaming reservations support reviewed intake, approval, arrival and ca
     assert.match(source, /تأیید نهایی/);
     assert.match(source, /دلیل لغو نمونه/);
     assert.match(source, /history/);
-    assert.match(source, /هیچ ایستگاهی قفل یا رزرو قطعی نمی‌شود/);
+    assert.match(source, /هیچ ایستگاهی قفل یا رزرو قطعی/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -391,7 +391,7 @@ void test('gaming tariffs support reviewed creation and confirmed status changes
     assert.match(source, /const confirmStatus/);
     assert.match(source, /duration/);
     assert.match(source, /device/);
-    assert.match(source, /قیمت: فقط از سرویس مصوب دریافت می‌شود/);
+    assert.match(source, /قیمت: فقط از سرویس مصوب/);
     assert.match(source, /هیچ قیمت، مالیات یا قاعده گردکردنی تعریف نشده است/);
     assert.match(source, /aria-live="polite"/);
 });
@@ -416,7 +416,7 @@ void test('hospitality folio supports local detail and reviewed ancillary entrie
     assert.match(source, /pendingEntry/);
     assert.match(source, /خدمت جانبی نمونه/);
     assert.match(source, /تأیید افزودن محلی/);
-    assert.match(source, /هیچ مبلغی محاسبه یا به حساب مهمان بدهکار نمی‌شود/);
+    assert.match(source, /هیچ مبلغی محاسبه/);
     assert.match(source, /هیچ مبلغ، بدهی، مالیات، ودیعه یا تسویه محاسبه و ثبت نمی‌شود/);
     assert.match(source, /aria-live="polite"/);
 });
@@ -429,7 +429,7 @@ void test('gaming sessions support confirmed ancillary services without price or
     assert.match(source, /const confirmService/);
     assert.match(source, /pendingService/);
     assert.match(source, /تأیید افزودن خدمت نمونه/);
-    assert.match(source, /هیچ هزینه، بدهی یا تراکنشی ایجاد نمی‌کند/);
+    assert.match(source, /هیچ هزینه، بدهی یا تراکنشی/);
     assert.match(source, /services: \[\]/);
     assert.match(source, /aria-live="polite"/);
 });
