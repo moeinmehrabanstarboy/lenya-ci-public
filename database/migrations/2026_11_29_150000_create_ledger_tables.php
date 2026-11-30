@@ -8,49 +8,71 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('financial_accounts', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                'financial_accounts_tenant_workspace_id_unique'
-            );
-        });
+        if (! Schema::hasIndex('financial_accounts', 'financial_accounts_tenant_workspace_id_unique')) {
+            Schema::table('financial_accounts', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'id'],
+                    'financial_accounts_tenant_workspace_id_unique'
+                );
+            });
+        }
 
-        Schema::create('financial_categories', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('tenant_id');
-            $table->unsignedBigInteger('workspace_id');
-            $table->unsignedBigInteger('parent_id')->nullable();
-            $table->string('type', 20);
-            $table->string('name', 120);
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
+        if (! Schema::hasTable('financial_categories')) {
+            Schema::create('financial_categories', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('tenant_id');
+                $table->unsignedBigInteger('workspace_id');
+                $table->unsignedBigInteger('parent_id')->nullable();
+                $table->string('type', 20);
+                $table->string('name', 120);
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
 
-            $table->foreign(['tenant_id', 'workspace_id'], 'financial_categories_workspace_fk')
-                ->references(['tenant_id', 'id'])
-                ->on('workspaces')
-                ->restrictOnDelete();
+                $table->foreign(['tenant_id', 'workspace_id'], 'financial_categories_workspace_fk')
+                    ->references(['tenant_id', 'id'])
+                    ->on('workspaces')
+                    ->restrictOnDelete();
+            });
+        }
 
-            $table->foreign(
-                ['tenant_id', 'workspace_id', 'parent_id'],
-                'financial_categories_parent_fk'
-            )
-                ->references(['tenant_id', 'workspace_id', 'id'])
-                ->on('financial_categories')
-                ->restrictOnDelete();
+        if (! Schema::hasIndex('financial_categories', 'financial_categories_tenant_workspace_id_unique')) {
+            Schema::table('financial_categories', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'id'],
+                    'financial_categories_tenant_workspace_id_unique'
+                );
+            });
+        }
 
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                'financial_categories_tenant_workspace_id_unique'
-            );
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'type', 'name'],
-                'financial_categories_name_unique'
-            );
-            $table->index(
-                ['tenant_id', 'workspace_id', 'type', 'is_active'],
-                'financial_categories_type_status_index'
-            );
-        });
+        if (! Schema::hasIndex('financial_categories', 'financial_categories_name_unique')) {
+            Schema::table('financial_categories', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'type', 'name'],
+                    'financial_categories_name_unique'
+                );
+            });
+        }
+
+        if (! Schema::hasIndex('financial_categories', 'financial_categories_type_status_index')) {
+            Schema::table('financial_categories', function (Blueprint $table): void {
+                $table->index(
+                    ['tenant_id', 'workspace_id', 'type', 'is_active'],
+                    'financial_categories_type_status_index'
+                );
+            });
+        }
+
+        if (! Schema::hasForeignKey('financial_categories', 'financial_categories_parent_fk')) {
+            Schema::table('financial_categories', function (Blueprint $table): void {
+                $table->foreign(
+                    ['tenant_id', 'workspace_id', 'parent_id'],
+                    'financial_categories_parent_fk'
+                )
+                    ->references(['tenant_id', 'workspace_id', 'id'])
+                    ->on('financial_categories')
+                    ->restrictOnDelete();
+            });
+        }
 
         Schema::create('cost_centers', function (Blueprint $table): void {
             $table->id();
