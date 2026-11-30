@@ -2,14 +2,22 @@
 
 namespace App\Services\Invitations;
 
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Services\Audit\RecordAuditEvent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AcceptWorkspaceInvitation
 {
+    public function __construct(
+        private readonly RecordAuditEvent $auditEvents,
+    ) {
+    }
+
     public function execute(string $token, User $user): WorkspaceInvitation
     {
         return DB::transaction(function () use ($token, $user): WorkspaceInvitation {
@@ -66,6 +74,21 @@ class AcceptWorkspaceInvitation
                 'accepted_at' => $timestamp,
                 'accepted_by' => $user->getKey(),
             ])->save();
+
+            $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
+            $workspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($invitation->workspace_id)
+                ->firstOrFail();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $user,
+                'workspace.invitation.accepted',
+                (int) $invitation->getKey(),
+                ['role' => $invitation->role],
+            );
 
             return $invitation;
         });

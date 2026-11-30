@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -18,6 +19,7 @@ class CreateWorkspaceInvitation
 {
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -93,6 +95,7 @@ class CreateWorkspaceInvitation
             }
 
             $token = Str::random(64);
+            $expiresAt = now()->addHours(72);
             $invitation = WorkspaceInvitation::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
@@ -100,8 +103,21 @@ class CreateWorkspaceInvitation
                 'role' => $role,
                 'token_hash' => hash('sha256', $token),
                 'invited_by' => $actor->getKey(),
-                'expires_at' => now()->addHours(72),
+                'expires_at' => $expiresAt,
             ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'workspace.invitation.created',
+                (int) $invitation->getKey(),
+                [
+                    'email' => $email,
+                    'role' => $role,
+                    'expires_at' => $expiresAt->toDateTimeString(),
+                ],
+            );
 
             return [$invitation, $token];
         });
@@ -119,7 +135,28 @@ class CreateWorkspaceInvitation
                 )
             );
         } catch (Throwable $exception) {
-            $invitation->forceFill(['revoked_at' => now()])->save();
+            DB::transaction(function () use ($invitation, $workspace, $tenant, $actor): void {
+                $failedInvitation = WorkspaceInvitation::query()
+                    ->whereKey($invitation->getKey())
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $failedInvitation->forceFill(['revoked_at' => now()])->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'workspace.invitation.delivery_failed',
+                    (int) $failedInvitation->getKey(),
+                    [
+                        'email' => $failedInvitation->email,
+                        'role' => $failedInvitation->role,
+                    ],
+                );
+            });
 
             throw $exception;
         }

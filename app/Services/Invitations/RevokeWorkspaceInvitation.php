@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +15,7 @@ class RevokeWorkspaceInvitation
 {
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -53,6 +55,18 @@ class RevokeWorkspaceInvitation
             $lockedInvitation->forceFill([
                 'revoked_at' => now(),
             ])->save();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'workspace.invitation.revoked',
+                (int) $lockedInvitation->getKey(),
+                [
+                    'email' => $lockedInvitation->email,
+                    'role' => $lockedInvitation->role,
+                ],
+            );
         });
     }
 }

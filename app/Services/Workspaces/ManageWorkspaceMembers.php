@@ -5,88 +5,189 @@ namespace App\Services\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ManageWorkspaceMembers
 {
     public function __construct(
-        private readonly WorkspaceAuthorization $authorization
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
     public function add(Workspace $workspace, Tenant $tenant, User $actor, string $email, string $role): void
     {
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $this->assertRole($role);
 
-        $member = $tenant->users()
-            ->where('users.email', $email)
-            ->first();
+        DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
+            $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
 
-        if (! $member) {
-            throw ValidationException::withMessages([
-                'email' => 'این کاربر عضو فضای حساب فعال نیست.',
+            $normalizedEmail = Str::lower(trim($email));
+            $member = $tenant->users()
+                ->whereRaw('LOWER(users.email) = ?', [$normalizedEmail])
+                ->first();
+
+            if (! $member) {
+                throw ValidationException::withMessages([
+                    'email' => 'این کاربر عضو فضای حساب فعال نیست.',
+                ]);
+            }
+
+            if ($lockedWorkspace->users()
+                ->whereKey($member->getKey())
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => 'این کاربر از قبل عضو این فضای کاری است.',
+                ]);
+            }
+
+            $lockedWorkspace->users()->attach($member->getKey(), [
+                'tenant_id' => $tenant->getKey(),
+                'role' => $role,
+                'status' => 'active',
             ]);
-        }
 
-        if ($workspace->users()->whereKey($member->id)->wherePivot('tenant_id', $tenant->id)->exists()) {
-            throw ValidationException::withMessages([
-                'email' => 'این کاربر از قبل عضو این فضای کاری است.',
-            ]);
-        }
-
-        $workspace->users()->attach($member->id, [
-            'tenant_id' => $tenant->id,
-            'role' => $role,
-            'status' => 'active',
-        ]);
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'workspace.member.added',
+                (int) $member->getKey(),
+                ['role' => $role, 'status' => 'active'],
+            );
+        });
     }
 
-    public function update(Workspace $workspace, Tenant $tenant, User $actor, User $member, string $role, string $status): void
-    {
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
-        $membership = $this->membership($workspace, $tenant, $member);
+    public function update(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $actor,
+        User $member,
+        string $role,
+        string $status,
+    ): void {
+        $this->assertRole($role);
+        $this->assertStatus($status);
 
-        abort_unless($membership, 404);
+        DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
+            $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
-        if ($membership->role === 'owner') {
-            throw ValidationException::withMessages([
-                'role' => 'نقش و وضعیت مالک فضای کاری قابل تغییر نیست.',
-            ]);
-        }
+            abort_unless($membership, 404);
 
-        DB::table('workspace_user')
-            ->where('id', $membership->id)
-            ->update([
+            if ($membership->role === 'owner') {
+                throw ValidationException::withMessages([
+                    'role' => 'نقش و وضعیت مالک فضای کاری قابل تغییر نیست.',
+                ]);
+            }
+
+            $before = [
+                'role' => $membership->role,
+                'status' => $membership->status,
+            ];
+            $after = [
                 'role' => $role,
                 'status' => $status,
-                'updated_at' => now(),
-            ]);
+            ];
+
+            if ($before === $after) {
+                return;
+            }
+
+            DB::table('workspace_user')
+                ->where('id', $membership->id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->update([
+                    'role' => $role,
+                    'status' => $status,
+                    'updated_at' => now(),
+                ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'workspace.member.updated',
+                (int) $member->getKey(),
+                ['before' => $before, 'after' => $after],
+            );
+        });
     }
 
     public function remove(Workspace $workspace, Tenant $tenant, User $actor, User $member): void
     {
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
-        $membership = $this->membership($workspace, $tenant, $member);
+        DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
+            $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
-        abort_unless($membership, 404);
+            abort_unless($membership, 404);
 
-        if ($membership->role === 'owner') {
-            throw ValidationException::withMessages([
-                'member' => 'مالک فضای کاری قابل حذف نیست.',
-            ]);
-        }
+            if ($membership->role === 'owner') {
+                throw ValidationException::withMessages([
+                    'member' => 'مالک فضای کاری قابل حذف نیست.',
+                ]);
+            }
 
-        DB::table('workspace_user')->where('id', $membership->id)->delete();
+            DB::table('workspace_user')
+                ->where('id', $membership->id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->delete();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'workspace.member.removed',
+                (int) $member->getKey(),
+                ['role' => $membership->role, 'status' => $membership->status],
+            );
+        });
+    }
+
+    private function lockWorkspace(Workspace $workspace, Tenant $tenant): Workspace
+    {
+        return Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
     }
 
     private function membership(Workspace $workspace, Tenant $tenant, User $member): ?object
     {
         return DB::table('workspace_user')
-            ->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)
-            ->where('user_id', $member->id)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->lockForUpdate()
             ->first();
+    }
+
+    private function assertRole(string $role): void
+    {
+        if (! in_array($role, ['member', 'manager'], true)) {
+            throw ValidationException::withMessages([
+                'role' => 'نقش انتخاب‌شده معتبر نیست.',
+            ]);
+        }
+    }
+
+    private function assertStatus(string $status): void
+    {
+        if (! in_array($status, ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'وضعیت انتخاب‌شده معتبر نیست.',
+            ]);
+        }
     }
 }

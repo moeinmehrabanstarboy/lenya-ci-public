@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Workspaces\ManageWorkspaceMembers;
@@ -23,7 +25,8 @@ class WorkspaceMembersController extends Controller
         Request $request,
         Workspace $workspace,
         CurrentTenant $currentTenant,
-        WorkspaceAuthorization $authorization
+        WorkspaceAuthorization $authorization,
+        ListWorkspaceAuditEvents $auditEvents,
     ): Response {
         $tenant = $currentTenant->require();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
@@ -53,6 +56,14 @@ class WorkspaceMembersController extends Controller
                     'email' => $invitation->email,
                     'role' => $invitation->role,
                     'expiresAt' => $invitation->expires_at->toIso8601String(),
+                ]),
+            'auditEvents' => $auditEvents->execute($workspace, $tenant, $request->user())
+                ->map(fn (AuditEvent $event) => [
+                    'id' => $event->id,
+                    'title' => $this->auditTitle($event->event_key),
+                    'details' => $this->auditDetails($event),
+                    'actorName' => $event->actor?->name,
+                    'occurredAt' => $event->occurred_at->toIso8601String(),
                 ]),
         ]);
     }
@@ -135,5 +146,80 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-member-removed');
+    }
+
+    private function auditTitle(string $eventKey): string
+    {
+        return match ($eventKey) {
+            'workspace.member.added' => 'عضو جدید اضافه شد',
+            'workspace.member.updated' => 'دسترسی یک عضو تغییر کرد',
+            'workspace.member.removed' => 'عضویت یک عضو حذف شد',
+            'workspace.invitation.created' => 'دعوت‌نامه ایجاد شد',
+            'workspace.invitation.accepted' => 'دعوت‌نامه پذیرفته شد',
+            'workspace.invitation.revoked' => 'دعوت‌نامه لغو شد',
+            'workspace.invitation.delivery_failed' => 'ارسال دعوت‌نامه ناموفق بود',
+            default => 'فعالیت فضای کاری ثبت شد',
+        };
+    }
+
+    private function auditDetails(AuditEvent $event): ?string
+    {
+        $metadata = $event->metadata ?? [];
+
+        if ($event->event_key === 'workspace.member.updated') {
+            $before = $metadata['before'] ?? [];
+            $after = $metadata['after'] ?? [];
+
+            return 'نقش: '.$this->roleLabel($before['role'] ?? null)
+                .' ← '.$this->roleLabel($after['role'] ?? null)
+                .' · وضعیت: '.$this->statusLabel($before['status'] ?? null)
+                .' ← '.$this->statusLabel($after['status'] ?? null);
+        }
+
+        if (in_array($event->event_key, [
+            'workspace.member.added',
+            'workspace.member.removed',
+            'workspace.invitation.created',
+            'workspace.invitation.accepted',
+            'workspace.invitation.revoked',
+            'workspace.invitation.delivery_failed',
+        ], true)) {
+            $parts = [];
+
+            if (isset($metadata['email'])) {
+                $parts[] = $metadata['email'];
+            }
+
+            if (isset($metadata['role'])) {
+                $parts[] = 'نقش: '.$this->roleLabel($metadata['role']);
+            }
+
+            if (isset($metadata['status'])) {
+                $parts[] = 'وضعیت: '.$this->statusLabel($metadata['status']);
+            }
+
+            return $parts === [] ? null : implode(' · ', $parts);
+        }
+
+        return null;
+    }
+
+    private function roleLabel(?string $role): string
+    {
+        return match ($role) {
+            'owner' => 'مالک',
+            'manager' => 'مدیر',
+            'member' => 'عضو',
+            default => 'نامشخص',
+        };
+    }
+
+    private function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            'active' => 'فعال',
+            'inactive' => 'غیرفعال',
+            default => 'نامشخص',
+        };
     }
 }

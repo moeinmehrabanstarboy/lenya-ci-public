@@ -1,0 +1,196 @@
+<?php
+
+namespace Tests\Feature\Audit;
+
+use App\Models\AuditEvent;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Notifications\WorkspaceInvitationNotification;
+use App\Services\Audit\RecordAuditEvent;
+use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Invitations\RevokeWorkspaceInvitation;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use LogicException;
+use Tests\TestCase;
+
+class WorkspaceAccessAuditTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_member_add_update_and_remove_are_recorded_with_before_and_after_state(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+
+        $service = app(ManageWorkspaceMembers::class);
+        $service->add($workspace, $tenant, $owner, $member->email, 'member');
+        $service->update($workspace, $tenant, $owner, $member, 'manager', 'inactive');
+        $service->remove($workspace, $tenant, $owner, $member);
+
+        $events = AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->orderBy('id')
+            ->get();
+
+        $this->assertSame([
+            'workspace.member.added',
+            'workspace.member.updated',
+            'workspace.member.removed',
+        ], $events->pluck('event_key')->all());
+
+        $updated = $events->get(1);
+        $this->assertSame(
+            ['role' => 'member', 'status' => 'active'],
+            $updated->metadata['before'],
+        );
+        $this->assertSame(
+            ['role' => 'manager', 'status' => 'inactive'],
+            $updated->metadata['after'],
+        );
+
+        $removed = $events->get(2);
+        $this->assertSame($member->getKey(), $removed->subject_id);
+        $this->assertSame('manager', $removed->metadata['role']);
+        $this->assertSame('inactive', $removed->metadata['status']);
+    }
+
+    public function test_invitation_create_accept_and_revoke_are_recorded_without_token_material(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'New.Member@example.com',
+            'manager',
+        );
+
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $createdEvent = AuditEvent::query()
+            ->where('event_key', 'workspace.invitation.created')
+            ->firstOrFail();
+
+        $encodedMetadata = json_encode($createdEvent->metadata);
+        $this->assertStringNotContainsString($token, $encodedMetadata);
+        $this->assertStringNotContainsString($created['invitation']->token_hash, $encodedMetadata);
+        $this->assertSame('n***@example.com', $createdEvent->metadata['email']);
+
+        $invitee = User::factory()->create(['email' => 'new.member@example.com']);
+        app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.invitation.accepted',
+            'actor_user_id' => $invitee->getKey(),
+            'subject_id' => $created['invitation']->getKey(),
+        ]);
+
+        $second = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'another.member@example.com',
+            'member',
+        );
+
+        app(RevokeWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $second['invitation'],
+        );
+
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.invitation.revoked',
+            'actor_user_id' => $owner->getKey(),
+            'subject_id' => $second['invitation']->getKey(),
+        ]);
+    }
+
+    public function test_audit_queries_are_tenant_scoped_and_events_cannot_be_changed_through_the_model(): void
+    {
+        [$ownerA, $tenantA, $workspaceA] = $this->createWorkspace();
+        app(RecordAuditEvent::class)->execute(
+            $tenantA,
+            $workspaceA,
+            $ownerA,
+            'workspace.member.added',
+            (int) $ownerA->getKey(),
+            ['role' => 'owner', 'status' => 'active'],
+        );
+
+        [$ownerB, $tenantB, $workspaceB] = $this->createWorkspace();
+        app(RecordAuditEvent::class)->execute(
+            $tenantB,
+            $workspaceB,
+            $ownerB,
+            'workspace.member.added',
+            (int) $ownerB->getKey(),
+            ['role' => 'owner', 'status' => 'active'],
+        );
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        $visibleEvents = AuditEvent::query()->get();
+
+        $this->assertCount(1, $visibleEvents);
+        $this->assertSame($workspaceA->getKey(), $visibleEvents->first()->workspace_id);
+
+        $event = $visibleEvents->first();
+        $this->expectException(LogicException::class);
+        $event->update(['event_key' => 'tampered']);
+    }
+
+    public function test_audit_writer_rejects_a_workspace_from_another_tenant(): void
+    {
+        [$ownerA, $tenantA, $workspaceA] = $this->createWorkspace();
+        [$ownerB, $tenantB] = $this->createWorkspace();
+
+        $this->expectException(AuthorizationException::class);
+        app(RecordAuditEvent::class)->execute(
+            $tenantB,
+            $workspaceA,
+            $ownerB,
+            'workspace.member.added',
+            (int) $ownerB->getKey(),
+            ['role' => 'owner', 'status' => 'active'],
+        );
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function createWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای آزمایشی'],
+            [
+                'name' => 'سازمان آزمایشی',
+                'business_type' => 'retail',
+            ],
+        );
+
+        return [$owner, $tenant, $workspace];
+    }
+}

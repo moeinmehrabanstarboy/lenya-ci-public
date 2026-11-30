@@ -22,18 +22,27 @@ type Invitation = {
     expiresAt: string;
 };
 
+type AuditActivity = {
+    id: number;
+    title: string;
+    details: string | null;
+    actorName: string | null;
+    occurredAt: string;
+};
+
 type Props = {
     workspace: { id: number; name: string };
     members: Member[];
     invitations: Invitation[];
+    auditEvents: AuditActivity[];
 };
 
-export default function WorkspaceMembers({ workspace, members, invitations }: Props) {
+export default function WorkspaceMembers({ workspace, members, invitations, auditEvents }: Props) {
     const form = useForm({ email: '', role: 'member' });
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post(`/workspaces/${workspace.id}/members`, {
+        form.post('/workspaces/' + workspace.id + '/members', {
             preserveScroll: true,
             onSuccess: () => form.reset('email'),
         });
@@ -41,7 +50,7 @@ export default function WorkspaceMembers({ workspace, members, invitations }: Pr
 
     function update(member: Member, field: 'role' | 'status', value: string) {
         router.patch(
-            `/workspaces/${workspace.id}/members/${member.id}`,
+            '/workspaces/' + workspace.id + '/members/' + member.id,
             {
                 role: field === 'role' ? value : member.role,
                 status: field === 'status' ? value : member.status,
@@ -51,23 +60,23 @@ export default function WorkspaceMembers({ workspace, members, invitations }: Pr
     }
 
     function remove(member: Member) {
-        if (!window.confirm(`عضویت «${member.name}» از این فضای کاری حذف شود؟`)) return;
-        router.delete(`/workspaces/${workspace.id}/members/${member.id}`, {
+        if (!window.confirm('عضویت «' + member.name + '» از این فضای کاری حذف شود؟')) return;
+        router.delete('/workspaces/' + workspace.id + '/members/' + member.id, {
             preserveScroll: true,
         });
     }
 
     function revoke(invitation: Invitation) {
-        if (!window.confirm(`دعوت ${invitation.email} لغو شود؟`)) return;
+        if (!window.confirm('دعوت ' + invitation.email + ' لغو شود؟')) return;
         router.delete(
-            `/workspaces/${workspace.id}/invitations/${invitation.id}`,
+            '/workspaces/' + workspace.id + '/invitations/' + invitation.id,
             { preserveScroll: true },
         );
     }
 
     return (
         <>
-            <Head title={`اعضای ${workspace.name}`} />
+            <Head title={'اعضای ' + workspace.name} />
             <div dir="rtl" className="mx-auto max-w-5xl space-y-6 p-6">
                 <div>
                     <Link href="/dashboard" className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
@@ -156,7 +165,7 @@ export default function WorkspaceMembers({ workspace, members, invitations }: Pr
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <select
-                                    aria-label={`نقش ${member.name}`}
+                                    aria-label={'نقش ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm"
                                     value={member.role}
                                     disabled={member.role === 'owner'}
@@ -167,7 +176,7 @@ export default function WorkspaceMembers({ workspace, members, invitations }: Pr
                                     {member.role === 'owner' && <option value="owner">مالک</option>}
                                 </select>
                                 <select
-                                    aria-label={`وضعیت ${member.name}`}
+                                    aria-label={'وضعیت ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm"
                                     value={member.status}
                                     disabled={member.role === 'owner'}
@@ -189,6 +198,45 @@ export default function WorkspaceMembers({ workspace, members, invitations }: Pr
                             </div>
                         </div>
                     ))}
+                </section>
+
+                <section className="space-y-3 rounded-xl border p-5">
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <h2 className="font-semibold">تاریخچه فعالیت‌ها</h2>
+                            <p className="text-sm text-muted-foreground">
+                                آخرین تغییرات دسترسی اعضا و دعوت‌نامه‌ها؛ فقط برای مالک فضای کاری
+                            </p>
+                        </div>
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+                            {auditEvents.length} رویداد
+                        </span>
+                    </div>
+
+                    {auditEvents.length === 0 ? (
+                        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                            هنوز فعالیتی برای نمایش ثبت نشده است.
+                        </p>
+                    ) : (
+                        <ol className="space-y-4">
+                            {auditEvents.map((event) => (
+                                <li key={event.id} className="border-r-2 border-muted pr-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="font-medium">{event.title}</p>
+                                        <time className="text-xs text-muted-foreground" dateTime={event.occurredAt}>
+                                            {new Date(event.occurredAt).toLocaleString('fa-IR')}
+                                        </time>
+                                    </div>
+                                    {event.details && (
+                                        <p className="mt-1 text-sm text-muted-foreground">{event.details}</p>
+                                    )}
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        ثبت‌کننده: {event.actorName ?? 'کاربر حذف‌شده'}
+                                    </p>
+                                </li>
+                            ))}
+                        </ol>
+                    )}
                 </section>
             </div>
         </>
