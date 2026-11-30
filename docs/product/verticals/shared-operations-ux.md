@@ -55,3 +55,24 @@
 
 ## مرز این workstream
 هیچ تغییر در route، controller، model، service، middleware، policy، database، migration، shared layout/type/global CSS، package manifest یا lockfile مجاز نیست. هر نیاز به این موارد فقط به‌صورت پیشنهاد مستند ثبت می‌شود.
+
+## نقشه prototypeهای پیاده‌سازی‌شده
+
+صفحات زیر در همین workstream ساخته شده‌اند و تا زمان تعریف routeهای واقعی صرفاً entry pointهای مستقل Inertia/React هستند:
+
+| عمودی | صفحه نمونه | مسیر فایل |
+|---|---|---|
+| فروشگاه | نمای کلی | `resources/js/pages/verticals/store/index.tsx` |
+| فروشگاه | کاتالوگ کالا و خدمات | `resources/js/pages/verticals/store/products/index.tsx` |
+| کافه/رستوران | داشبورد عملیات و سالن | `resources/js/pages/verticals/restaurant/index.tsx` |
+| کافه/رستوران | سفارش‌ها و صف آماده‌سازی | `resources/js/pages/verticals/restaurant/orders/index.tsx` |
+| گیم‌نت | داشبورد مرکز | `resources/js/pages/verticals/gaming/index.tsx` |
+| گیم‌نت | ایستگاه‌ها و تجهیزات | `resources/js/pages/verticals/gaming/stations/index.tsx` |
+| هتل/اقامتگاه | داشبورد اقامتگاه | `resources/js/pages/verticals/hospitality/index.tsx` |
+| هتل/اقامتگاه | اتاق‌ها و وضعیت اقامت | `resources/js/pages/verticals/hospitality/rooms/index.tsx` |
+
+### محدودیت ناوبری
+این فایل‌ها عمداً به route یا navigation موجود متصل نشده‌اند؛ تعریف route، مجوز، داده اولیه Inertia و اتصال API در مالکیت هسته است. نام‌های پیشنهادی برای بررسی آینده (نه routeهای ثبت‌شده): `/business/store`, `/business/store/products`, `/business/restaurant`, `/business/restaurant/orders`, `/business/gaming`, `/business/gaming/stations`, `/business/hospitality`, `/business/hospitality/rooms`.
+
+### محدودیت تعاملی
+جست‌وجو، فیلتر، پاک‌کردن فیلتر و حالت‌های empty در صفحات نمونه در مرورگر کار می‌کنند. هر عملیات تغییردهنده داده، export، refresh از سرور، تسویه، رزرو یا کنترل تجهیزات غیرفعال است تا UI هیچ اثر واقعی را القا نکند.
