@@ -463,7 +463,7 @@ void test('industry report period controls update their matching local sample sc
         assert.match(source, /const report = snapshots\[period\]/, 'Selected period must drive report data: ' + path);
         assert.match(source, /aria-pressed/, 'Period selection must expose accessible pressed state: ' + path);
         assert.match(source, /نمونه نمایشی/, 'Missing sample disclosure: ' + path);
-        assert.match(source, /سناریوی نمونه/, 'Period changes must remain clearly sample-only: ' + path);
+        assert.match(source, /سناریوی\\s+نمونه/, 'Period changes must remain clearly sample-only: ' + path);
         assert.doesNotMatch(source, /\b(fetch|axios)\s*\(|localStorage|sessionStorage/, 'Report page must not claim or perform live operations: ' + path);
     }
 });

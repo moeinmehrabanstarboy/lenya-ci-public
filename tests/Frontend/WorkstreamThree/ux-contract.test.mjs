@@ -21,7 +21,7 @@ void test('business report period selectors drive their own sample datasets', ()
         assert.match(source, /aria-pressed/, 'Period selector must expose its pressed state: ' + path);
         assert.match(source, /aria-live="polite"/, 'Changed report values should be announced: ' + path);
         assert.match(source, /نمونه نمایشی/, 'Missing sample disclosure: ' + path);
-        assert.match(source, /سناریوی نمونه/, 'Period selection must remain sample-only: ' + path);
+        assert.match(source, /سناریوی\\s+نمونه/, 'Period selection must remain sample-only: ' + path);
         assert.doesNotMatch(source, /\b(fetch|axios)\s*\(|localStorage|sessionStorage/, 'Report prototype must not imply live data: ' + path);
     }
 });
@@ -44,7 +44,7 @@ void test('recurring finance rules use reviewed local state only', () => {
 void test('business report period selectors are labelled control groups', () => {
     for (const path of reportPages) {
         const source = read(path);
-        assert.match(source, /<div role="group" className="flex flex-wrap gap-2" aria-label="انتخاب بازه گزارش">/);
+        assert.match(source, /<div\\b(?=[^>]*role="group")(?=[^>]*aria-label="انتخاب بازه گزارش")[^>]*>/s);
     }
 });
 
@@ -60,12 +60,12 @@ void test('supporting vertical list pages provide accessible filters, live resul
 
     for (const path of paths) {
         const source = read(path);
-        assert.match(source, /role="group" aria-label=/, 'Missing labelled filter group: ' + path);
-        assert.match(source, /className="sr-only" aria-live="polite" aria-atomic="true"/, 'Missing result count announcement: ' + path);
+        assert.match(source, /<div\\b(?=[^>]*role="group")(?=[^>]*aria-label=)[^>]*>/s, 'Missing labelled filter group: ' + path);
+        assert.match(source, /<p\\b(?=[^>]*aria-live="polite")(?=[^>]*aria-atomic="true")[^>]*>/s, 'Missing result count announcement: ' + path);
         assert.match(source, /پاک‌کردن جست‌وجو و فیلتر|پاک‌کردن جست‌وجو و فیلترها/, 'Missing empty-state reset action: ' + path);
         assert.match(source, /focus-visible:ring-2/, 'Missing visible keyboard focus: ' + path);
         if (source.includes('<table')) {
-            assert.match(source, /<th scope="col"/, 'Missing column header scope: ' + path);
+            assert.match(source, /<th\\b[^>]*scope="col"/s, 'Missing column header scope: ' + path);
         }
     }
 });
