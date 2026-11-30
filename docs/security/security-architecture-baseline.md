@@ -1,0 +1,172 @@
+# Lenya Security Architecture Baseline
+
+**Status:** Mandatory engineering baseline  
+**Scope:** Laravel 13 / PHP 8.4, React 19 / TypeScript, Inertia, MySQL, multi-tenant Modular Monolith  
+**Reference baseline:** OWASP ASVS 5.0.0, OWASP Top 10:2025, NIST SP 800-218 SSDF 1.1
+
+## 1. Security objective and limits
+
+Lenya handles personal and business information, membership data, and eventually financial records. Security is a release requirement for every module, not a final hardening task.
+
+The engineering objective is **secure by default, deny by default, tenant-isolated, testable, observable, and recoverable**. Automated controls should catch common regressions before merge and release.
+
+No framework, checklist, automated scanner, or developer can guarantee that a system is vulnerability-free or eliminate the need for independent security expertise. Before public production use, Lenya must receive an independent security assessment and penetration test proportionate to the sensitivity and scale of the data it handles. Findings must be tracked to closure or formally risk-accepted.
+
+## 2. Security references
+
+- **OWASP ASVS 5.0.0:** primary application security verification checklist. Lenya targets a risk-based Level 2 baseline for the authenticated multi-tenant application, with stricter controls for authentication, tenant isolation, privileged actions, financial integrity, and secrets.
+- **OWASP Top 10:2025:** awareness baseline, especially broken access control, security misconfiguration, software supply-chain failures, cryptographic failures, injection, insecure design, authentication failures, integrity failures, logging/alerting failures, and unsafe exceptional-condition handling.
+- **NIST SP 800-218 SSDF 1.1:** security practices integrated across planning, development, release, and vulnerability response.
+
+A reference is not a certification. A control is considered met only when its implementation and evidence have been reviewed.
+
+## 3. Threat model
+
+### Assets to protect
+
+- Tenant-owned personal and business data.
+- Financial accounts, transaction records, balances, invoices, and payment references.
+- User identities, credentials, sessions, passkeys, recovery codes, and MFA secrets.
+- Workspace memberships, roles, invitations, subscription state, and entitlements.
+- Uploaded documents, backups, application secrets, signing keys, and audit records.
+
+### Trust boundaries
+
+1. Internet/client to application.
+2. Authenticated user to active Tenant.
+3. Tenant to Workspace, Organization, and Branch.
+4. Ordinary member to manager/owner/administrator.
+5. Web request to queue worker, scheduled job, event listener, and notification.
+6. Application to database, cache, object storage, mail provider, and payment provider.
+7. Build pipeline and dependency registries to deployable artifacts.
+
+### Required adversarial scenarios
+
+- A user changes a URL, route model ID, form field, JSON field, or pivot key to access another tenant's records.
+- A tenant member attempts owner-only actions or escalates their own role/status.
+- Concurrent requests attempt to exceed a plan quota or duplicate a financial operation.
+- A stale queue job runs after membership or permissions have changed.
+- Malicious or oversized uploads, injected values, forged requests, replayed tokens, or brute-force authentication attempts reach the application.
+- Secrets, personal data, financial details, or session tokens leak through logs, exception pages, caches, backups, or CI output.
+- A dependency, build action, deployment artifact, or environment configuration is compromised.
+
+## 4. Non-negotiable architecture controls
+
+### 4.1 Tenant isolation
+
+- Tenant is the security boundary. A client-supplied `tenant_id` is never proof of ownership or membership.
+- Resolve the active tenant from the authenticated user's verified membership and server-side session state. Reject stale or non-member tenant selections.
+- Tenant-owned Eloquent models must use tenant scoping and reject writes/deletes without a valid active tenant.
+- Route model binding must occur only after the authenticated tenant context is established; cross-tenant identifiers must not disclose the existence of records.
+- Every mutation must validate the relationship chain: active Tenant -> Workspace -> Organization/Branch -> resource.
+- Use composite foreign keys, unique constraints, and indexes where they enforce tenant-consistent relationships. Keep database constraints as a second line of defense behind authorization.
+- Background jobs, events, notifications, exports, imports, reports, and scheduled tasks must carry an explicit tenant identifier, re-resolve it at execution time, and re-check authorization where appropriate.
+- Cache keys and object-storage paths for tenant-owned data must include a server-derived tenant namespace. Never rely on a client-provided path.
+- Any raw query, query builder, aggregate, or global-scope bypass must have a documented tenant predicate and a tenant-isolation test.
+
+### 4.2 Authentication and sessions
+
+- Keep the product decision that email verification is disabled. Do not silently reintroduce the `verified` middleware or Fortify email-verification feature. Email verification being disabled does not make email a trusted authorization factor.
+- Preserve passkeys and two-factor authentication. Privileged actions and elevated roles should require step-up authentication; the exact policy must be explicit and testable.
+- Apply rate limits to login, registration, password reset, MFA challenges, passkey ceremonies, invitation acceptance, and other sensitive endpoints. Avoid account-enumeration differences in responses.
+- Rotate session identifiers on authentication and privilege changes. Use secure, HTTP-only, appropriately SameSite cookies over HTTPS; set idle and absolute session lifetimes according to deployment policy.
+- Password reset and recovery tokens must be short-lived, single-use, stored safely, and must not be logged.
+- Revoke or invalidate affected sessions after password changes, credential resets, account suspension, or security-sensitive membership changes.
+
+### 4.3 Authorization and input handling
+
+- Default deny. Every request that reads or mutates a protected resource must pass a server-side policy/authorization check; hiding a button is not authorization.
+- Use policies or a centralized authorization service with explicit tenant, resource, actor, role, status, and action context.
+- Enforce least privilege and separation of owner, manager, and member capabilities. Do not trust role, tenant, owner, status, or price values sent by the client.
+- Validate all input at the boundary with Form Requests or equivalent validators. Use allow-lists for enums, role names, sort fields, and state transitions.
+- Prevent mass assignment by accepting only explicitly validated fields. Avoid passing arbitrary request arrays into model creation or updates.
+- Use parameterized queries and safe output encoding; do not concatenate untrusted input into SQL, shell commands, templates, or file paths.
+- Sensitive state transitions must be explicit, authorized, transactional, and auditable.
+
+### 4.4 Financial and subscription integrity
+
+- Store monetary values with exact decimal/fixed-point types and explicit currency. Never use binary floating point for amounts.
+- Posted ledger entries should be immutable; corrections should use reversals/adjustments with an audit trail.
+- Use database transactions, unique idempotency keys, and appropriate locking for payments, balance-affecting operations, and quota checks.
+- A plan entitlement must be enforced in the backend on every relevant action. Frontend checks are only user experience.
+- Plan changes, quota changes, cancellations, and entitlement overrides must be auditable.
+- Downgrades must not delete tenant data. Preserve over-quota records and restrict only the actions defined by policy, with clear read-only/export behavior.
+- Do not store card numbers, CVV/CVC, or raw payment credentials. Use a compliant payment provider's hosted/tokenized payment flow and store only provider references needed by the application.
+
+### 4.5 Secrets, cryptography, and data lifecycle
+
+- Never commit application keys, database credentials, API tokens, private keys, payment secrets, recovery codes, or real production data.
+- Store secrets in managed deployment secret storage; rotate exposed or stale credentials. Do not use `.env` as a production secret distribution process.
+- Use modern, framework-supported cryptography and key management. Do not design custom encryption algorithms.
+- Enforce HTTPS in production. Encrypt backups and sensitive exports, restrict access, and test restoration.
+- Minimize personal data collection and retention. Define deletion, export, retention, and legal-hold behavior before adding sensitive domains.
+- Redact credentials, tokens, recovery codes, session identifiers, payment data, and unnecessary personal data from logs and telemetry.
+
+### 4.6 Files and external integrations
+
+- Store private tenant documents outside the public web root. Authorize every download against both tenant and resource ownership.
+- Validate file size, extension, MIME/content, and generated storage names. Do not trust browser-provided filenames or content types.
+- Apply rate limits and timeouts to external integrations; verify signatures on inbound webhooks and make webhook processing idempotent.
+- Treat external API responses, uploaded files, imported data, and webhook payloads as untrusted input.
+
+### 4.7 Error handling, logging, and response
+
+- Production must not expose debug pages, stack traces, SQL, secrets, or internal identifiers to end users.
+- Record security-relevant events: authentication failures/successes, credential changes, MFA changes, invitation lifecycle, membership/role changes, tenant switching, subscription changes, privileged operations, and export/download activity.
+- Audit records should be append-only to normal application roles, tenant-scoped, timestamped, and attributable to an actor or system process.
+- Logs must be centralized and access-controlled. Alert on suspicious patterns such as repeated failed logins, access-denied spikes, tenant-boundary violations, and unusual bulk exports.
+- Define an incident process: contain, preserve evidence, rotate compromised credentials, assess affected tenants, notify through the appropriate legal/product process, patch, and record lessons learned.
+
+## 5. Engineering and CI security gates
+
+A change touching authentication, authorization, tenancy, roles, subscriptions, payments, files, exports, or personal/financial data must include:
+
+1. A brief threat and abuse-case review.
+2. Server-side authorization and validation.
+3. Tests for allowed behavior, denied behavior, cross-tenant access, and invalid state transitions.
+4. Database constraints where the invariant can be enforced at the database layer.
+5. Safe logging and failure behavior.
+6. Updated documentation where the security boundary or operational responsibility changes.
+
+The CI pipeline should progressively add and enforce:
+
+- Composer lockfile validation and `composer audit`.
+- Dependency review for npm packages and lockfiles.
+- Static analysis and formatting checks already present in the project.
+- Automated feature tests for tenant isolation and privilege boundaries.
+- Secret scanning and detection of committed credentials.
+- SAST and targeted dynamic security tests for exposed web flows.
+- Reproducible, pinned build actions and least-privilege workflow permissions.
+
+Do not silently ignore a critical/high security finding. A release is blocked until it is fixed or a documented, time-bounded risk acceptance is approved by the responsible owner.
+
+## 6. Deployment security checklist
+
+Production release is blocked unless all applicable items are verified:
+
+- `APP_ENV=production`, `APP_DEBUG=false`, correct production URL, secure cookies, HTTPS, and trusted proxy configuration.
+- Production secrets are provisioned outside source control and are not reused across environments.
+- Database and storage identities have least-privilege permissions; administrative database access is not exposed publicly.
+- Backups are encrypted, access-controlled, and restoration has been tested.
+- Queue workers, schedulers, cache, session storage, and temporary files follow tenant isolation and least privilege.
+- Error pages and logs do not expose sensitive data.
+- Rate limiting, monitoring, alerting, incident contacts, and vulnerability response process are active.
+- High-risk findings from the pre-release security assessment are resolved or formally accepted.
+
+## 7. Module security acceptance template
+
+Every module must document:
+
+| Check | Evidence required |
+|---|---|
+| Data classification | What sensitive data is stored, why, and for how long |
+| Tenant boundary | How tenant ownership is derived and enforced |
+| Authorization | Which actor/role can perform each operation |
+| Input/output | Validation, encoding, upload and export controls |
+| Integrity | Transactions, constraints, idempotency, and state transitions |
+| Secrets/crypto | What is protected, where keys live, and rotation plan |
+| Audit | Security events recorded, redaction rules, and retention |
+| Tests | Positive, negative, cross-tenant, and concurrency tests |
+| Operations | Monitoring, backup/restore, incident and recovery behavior |
+
+A module is not complete merely because its happy-path tests pass. Security acceptance is part of its definition of done.
