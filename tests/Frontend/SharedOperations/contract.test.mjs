@@ -88,3 +88,18 @@ void test('docs explicitly describe prototype limitations and acceptance coverag
     assert.match(main, /معیارهای پذیرش/);
     assert.match(main, /حالت خالی و خطا|حالت خالی|خطا/);
 });
+
+void test('inventory movements require validation and an explicit local confirmation step', () => {
+    const content = source('resources/js/pages/workspaces/operations/inventory/index.tsx');
+    assert.match(content, /const addMovement/);
+    assert.match(content, /const confirmMovement/);
+    assert.match(content, /const cancelPendingMovement/);
+    assert.match(content, /sourceWarehouse/);
+    assert.match(content, /destinationWarehouse/);
+    assert.match(content, /sourceWarehouse === destinationWarehouse/);
+    assert.match(content, /adjustmentDirection/);
+    assert.match(content, /پیش‌نویس گردش آماده بازبینی است/);
+    assert.match(content, /موجودی واقعی تغییر نکرد/);
+    assert.match(content, /تأیید و افزودن گردش نمونه/);
+    assert.match(content, /aria-live|role="status"/);
+});
