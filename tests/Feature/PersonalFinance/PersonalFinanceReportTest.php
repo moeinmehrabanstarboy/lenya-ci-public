@@ -53,7 +53,13 @@ class PersonalFinanceReportTest extends TestCase
                 ->where('summary.0.netTotal', fn ($value): bool => (float) $value === 100.0)
                 ->where('summary.1.currency', 'USD')
                 ->where('summary.1.expenseTotal', fn ($value): bool => (float) $value === 12.5)
-                ->has('categories', 3));
+                ->has('categories', 3)
+                ->has('monthly', 2)
+                ->where('monthly.0.currency', 'EUR')
+                ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 100.0)
+                ->where('monthly.0.expenseTotal', fn ($value): bool => (float) $value === 0.0)
+                ->where('monthly.1.currency', 'USD')
+                ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 12.5));
     }
 
     public function test_personal_report_validates_date_order_and_rejects_non_managers(): void
