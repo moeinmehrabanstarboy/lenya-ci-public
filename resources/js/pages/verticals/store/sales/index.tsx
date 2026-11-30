@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { PackageCheck, Plus, ReceiptText, RotateCcw, Search, ShoppingCart, Trash2 } from 'lucide-react';
+import { Plus, RotateCcw, Search, ShoppingCart, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -60,6 +60,9 @@ export default function StoreSales() {
     ), [sales, query, state]);
 
     const selected = sales.find(sale => sale.id === selectedId) ?? null;
+    const activeReturnProductId = selected?.lines.some(line => line.productId === returnProductId && line.returned < line.quantity)
+        ? returnProductId
+        : selected?.lines.find(line => line.returned < line.quantity)?.productId ?? '';
     const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
 
     const addToCart = (product: Product) => {
@@ -136,13 +139,13 @@ export default function StoreSales() {
             setNotice('برای مرجوعی نمونه دلیل را وارد کنید.');
             return;
         }
-        const line = selected.lines.find(item => item.productId === returnProductId);
+        const line = selected.lines.find(item => item.productId === activeReturnProductId);
         const quantity = Number(returnQuantity);
         if (!line || !Number.isInteger(quantity) || quantity < 1 || quantity > line.quantity - line.returned) {
             setNotice('تعداد مرجوعی باید عدد صحیح مثبت و حداکثر برابر با مقدار تحویل‌شده مرجوع‌نشده باشد.');
             return;
         }
-        setPendingReturn({ saleId: selected.id, productId: returnProductId, quantity, reason: returnReason.trim() });
+        setPendingReturn({ saleId: selected.id, productId: activeReturnProductId, quantity, reason: returnReason.trim() });
     };
 
     const confirmReturn = () => {
@@ -266,7 +269,7 @@ export default function StoreSales() {
                             <div><h3 className="font-semibold">مرجوعی قلم نمونه</h3><p className="mt-1 text-xs text-muted-foreground">مرجوعی با دلیل ثبت می‌شود؛ هیچ بازپرداخت یا تغییر موجودی انجام نمی‌شود.</p></div>
                             <div className="grid gap-3 sm:grid-cols-3">
                                 <label className="grid gap-1.5 text-sm font-medium">قلم
-                                    <select value={returnProductId || selected.lines.find(line => line.returned < line.quantity)?.productId || ''} onChange={event => setReturnProductId(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{selected.lines.filter(line => line.returned < line.quantity).map(line => <option key={line.productId} value={line.productId}>{line.name} · قابل مرجوعی {line.quantity - line.returned}</option>)}</select>
+                                    <select value={activeReturnProductId} onChange={event => setReturnProductId(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{selected.lines.filter(line => line.returned < line.quantity).map(line => <option key={line.productId} value={line.productId}>{line.name} · قابل مرجوعی {line.quantity - line.returned}</option>)}</select>
                                 </label>
                                 <label className="grid gap-1.5 text-sm font-medium">تعداد مرجوعی
                                     <input type="number" min="1" step="1" value={returnQuantity} onChange={event => setReturnQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal" />
