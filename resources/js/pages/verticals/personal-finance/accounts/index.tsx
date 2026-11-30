@@ -74,9 +74,9 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
         event.preventDefault();
         const options = { onSuccess: () => { setShowForm(false); setEditing(null); form.reset(); } };
         if (editing) {
-            form.patch(route('personal-finance.accounts.update', editing.id), options);
+            form.patch('/personal-finance/accounts/' + editing.id, options);
         } else {
-            form.post(route('personal-finance.accounts.store'), options);
+            form.post('/personal-finance/accounts', options);
         }
     };
 
@@ -128,7 +128,7 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
                             <p className="mt-1 text-xs text-muted-foreground">{account.institutionName || 'بدون مؤسسه ثبت‌شده'}{account.referenceHint ? ` · ${account.referenceHint}` : ''}</p>
                             <div className="mt-4 flex flex-wrap justify-between gap-2 border-t pt-3">
                                 <Button size="sm" variant="outline" onClick={() => openEdit(account)}>ویرایش</Button>
-                                <Button size="sm" variant="outline" onClick={() => router.patch(route('personal-finance.accounts.status', account.id), { is_active: !account.isActive })}>{account.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                                <Button size="sm" variant="outline" onClick={() => router.patch('/personal-finance/accounts/' + account.id + '/status', { is_active: !account.isActive })}>{account.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
                             </div>
                         </article>
                     ))}
