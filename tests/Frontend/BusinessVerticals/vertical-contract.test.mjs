@@ -158,3 +158,16 @@ void test('hospitality check-in and checkout require explicit local confirmation
     assert.match(source, /هیچ اتاقی تخصیص واقعی نگرفت/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('restaurant floor supports confirmed local table lifecycle transitions', () => {
+    const source = read('resources/js/pages/verticals/restaurant/floor/index.tsx');
+    assert.match(source, /const confirmAction/);
+    assert.match(source, /pendingAction/);
+    assert.match(source, /آغاز سرویس نمونه/);
+    assert.match(source, /درخواست صورتحساب نمونه/);
+    assert.match(source, /آزادسازی نمایشی میز/);
+    assert.match(source, /منتظر تسویه/);
+    assert.match(source, /هیچ پرداختی انجام نشد/);
+    assert.match(source, /بازنشانی سناریو/);
+    assert.match(source, /aria-live="polite"/);
+});
