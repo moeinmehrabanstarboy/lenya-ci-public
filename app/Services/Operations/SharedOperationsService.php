@@ -267,12 +267,14 @@ class SharedOperationsService
                 'created_by' => $actor->id, 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
             $received = false;
+            $returnTotal = '0.0000';
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
                 $quantity = (string) $line['quantity'];
                 $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
                 if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
+                $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id);
                 DB::table('operations_purchase_receipt_items')->insert(['tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'receipt_id' => $receiptId, 'purchase_order_item_id' => $item->id, 'quantity' => $quantity, 'created_at' => now(), 'updated_at' => now()]);
@@ -343,7 +345,14 @@ class SharedOperationsService
                     'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId);
+            if (isset($data['refund_amount'])) {
+                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
+                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'income')->where('is_active', true)->first();
+                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
+                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => null, 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now()]);
+                DB::table('operations_purchase_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
+            }
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
         });
     }
 
@@ -359,11 +368,13 @@ class SharedOperationsService
                 'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
                 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
+            $returnTotal = '0.0000';
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) throw ValidationException::withMessages(['items' => 'قلم فروش معتبر نیست.']);
                 $available = Decimal::subtract((string) $item->quantity, (string) $item->returned_quantity);
                 if (Decimal::compare((string) $line['quantity'], $available) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار فروخته‌شده باقی‌مانده بیشتر است.']);
+                $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'sale_return', 'sale_return', $returnId);
                 DB::table('operations_sales_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
@@ -372,7 +383,14 @@ class SharedOperationsService
                     'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId);
+            if (isset($data['refund_amount'])) {
+                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش اقلام برگشتی باشد.']);
+                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'expense')->where('is_active', true)->first();
+                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
+                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => null, 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now()]);
+                DB::table('operations_sales_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
+            }
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
         });
     }
 
