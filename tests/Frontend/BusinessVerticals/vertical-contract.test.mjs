@@ -201,3 +201,16 @@ void test('restaurant menu supports local item creation, modifier review and ava
     assert.match(source, /واحد نامشخص/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('restaurant reservations support local request, confirmation, arrival and reasoned cancellation', () => {
+    const source = read('resources/js/pages/verticals/restaurant/reservations/index.tsx');
+    assert.match(source, /const createReservation/);
+    assert.match(source, /const confirmAction/);
+    assert.match(source, /pendingAction/);
+    assert.match(source, /تأیید رزرو/);
+    assert.match(source, /ثبت حضور/);
+    assert.match(source, /دلیل لغو نمونه/);
+    assert.match(source, /لغو رزرو/);
+    assert.match(source, /ظرفیت سالن، هم‌پوشانی رزروها/);
+    assert.match(source, /aria-live="polite"/);
+});
