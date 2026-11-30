@@ -93,6 +93,9 @@ export default function WorkspaceFinancialAccounts({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ مدیریت صندوق‌ها، حساب‌ها و کیف پول‌ها
                     </p>
+                    <Link href={'/workspaces/' + workspace.id + '/ledger'} className="mt-3 inline-flex items-center gap-2 text-sm text-primary hover:underline">
+                        مشاهده دفترکل و ثبت تراکنش‌ها
+                    </Link>
                 </header>
 
                 <section className="rounded-xl border p-5">

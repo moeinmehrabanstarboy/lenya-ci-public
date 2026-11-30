@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\CostCenter;
+use App\Models\FinancialAccount;
+use App\Models\FinancialCategory;
+use App\Models\LedgerEntry;
+use App\Models\LedgerLine;
+use App\Models\Workspace;
+use App\Services\Financial\CreateCostCenter;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class WorkspaceLedgerController extends Controller
+{
+    public function index(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response {
+        $tenant = $currentTenant->require();
+        $authorization->assertCanManage($workspace, $tenant, $request->user());
+
+        return Inertia::render('workspaces/ledger/index', [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'defaultCurrency' => $workspace->organization?->currency,
+            ],
+            'accounts' => FinancialAccount::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency', 'branch_id']),
+            'categories' => FinancialCategory::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->orderBy('type')
+                ->orderBy('name')
+                ->get(['id', 'name', 'type']),
+            'costCenters' => CostCenter::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'code', 'branch_id']),
+            'branches' => Branch::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'entries' => LedgerEntry::query()
+                ->with(['lines.financialAccount:id,name', 'lines.category:id,name', 'lines.costCenter:id,name'])
+                ->where('workspace_id', $workspace->getKey())
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->paginate(25)
+                ->through(fn (LedgerEntry $entry): array => [
+                    'id' => $entry->getKey(),
+                    'type' => $entry->type,
+                    'amount' => $entry->amount,
+                    'currency' => $entry->currency,
+                    'description' => $entry->description,
+                    'occurredAt' => $entry->occurred_at->toIso8601String(),
+                    'lines' => $entry->lines->map(fn (LedgerLine $line): array => [
+                        'side' => $line->side,
+                        'financialAccount' => $line->financialAccount?->name,
+                        'category' => $line->category?->name,
+                        'costCenter' => $line->costCenter?->name,
+                    ])->values(),
+                ]),
+        ]);
+    }
+
+    public function store(
+        Request $request,
+        Workspace $workspace,
+        RecordFinancialTransaction $recordTransaction,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'type' => ['required', Rule::in(LedgerEntry::TYPES)],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'financial_account_id' => ['nullable', 'integer', 'min:1'],
+            'destination_account_id' => ['nullable', 'integer', 'min:1'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'cost_center_id' => ['nullable', 'integer', 'min:1'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'occurred_at' => ['required', 'date'],
+        ]);
+
+        $recordTransaction->execute(
+            $workspace,
+            $request->user(),
+            $validated,
+        );
+
+        return back()->with('status', 'financial-transaction-recorded');
+    }
+
+    public function storeCategory(
+        Request $request,
+        Workspace $workspace,
+        CreateFinancialCategory $createCategory,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'type' => ['required', Rule::in(FinancialCategory::TYPES)],
+            'name' => ['required', 'string', 'max:120'],
+        ]);
+
+        $createCategory->execute(
+            $workspace,
+            $request->user(),
+            $validated['type'],
+            $validated['name'],
+        );
+
+        return back()->with('status', 'financial-category-created');
+    }
+
+    public function storeCostCenter(
+        Request $request,
+        Workspace $workspace,
+        CreateCostCenter $createCostCenter,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'name' => ['required', 'string', 'max:120'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $createCostCenter->execute(
+            $workspace,
+            $request->user(),
+            $validated['code'],
+            $validated['name'],
+            isset($validated['branch_id']) ? (int) $validated['branch_id'] : null,
+        );
+
+        return back()->with('status', 'cost-center-created');
+    }
+}

@@ -14,6 +14,7 @@ use App\Http\Controllers\Workspaces\UpdateOrganizationController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
 use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
+use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -50,6 +51,11 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
     Route::get('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'index'])->name('workspaces.financial-accounts.index');
     Route::post('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'store'])->name('workspaces.financial-accounts.store');
+
+    Route::get('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'index'])->name('workspaces.ledger.index');
+    Route::post('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'store'])->name('workspaces.ledger.store');
+    Route::post('/workspaces/{workspace}/financial-categories', [WorkspaceLedgerController::class, 'storeCategory'])->name('workspaces.financial-categories.store');
+    Route::post('/workspaces/{workspace}/cost-centers', [WorkspaceLedgerController::class, 'storeCostCenter'])->name('workspaces.cost-centers.store');
 
     Route::get('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'index'])->name('workspaces.members.index');
     Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])
