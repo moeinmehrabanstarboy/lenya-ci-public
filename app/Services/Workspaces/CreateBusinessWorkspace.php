@@ -84,8 +84,14 @@ class CreateBusinessWorkspace
                 'personal_tenant_id' => null,
             ]);
 
+            // Keep database defaults when optional organization fields are explicitly null.
+            $organizationAttributes = array_filter(
+                $organizationData,
+                static fn (mixed $value): bool => $value !== null,
+            );
+
             Organization::create([
-                ...$organizationData,
+                ...$organizationAttributes,
                 'tenant_id' => $tenant->id,
                 'workspace_id' => $workspace->id,
             ]);
