@@ -10,7 +10,6 @@ use App\Http\Responses\GenericPasswordResetLinkResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -42,10 +41,6 @@ class FortifyServiceProvider extends ServiceProvider
             FailedPasswordResetLinkRequestResponse::class,
             GenericPasswordResetLinkResponse::class,
         );
-
-        // Fortify registers its routes during a package provider's boot phase.
-        // Wait until every provider has booted before mutating named routes.
-        $this->app->booted(fn () => $this->configureSensitiveRouteRateLimits());
     }
 
     private function configureActions(): void
@@ -114,36 +109,6 @@ class FortifyServiceProvider extends ServiceProvider
             );
         });
         /* @end-chisel-passkeys */
-    }
-    /**
-     * Fortify does not apply its configured login limiter to registration or
-     * password-reset endpoints. Attach dedicated limits to those named routes.
-     */
-    private function configureSensitiveRouteRateLimits(): void
-    {
-        RateLimiter::for('registration', function (Request $request) {
-            return Limit::perMinute(5)->by('registration|'.$request->ip());
-        });
-
-        RateLimiter::for('password-reset', function (Request $request) {
-            return Limit::perMinute(5)->by('password-reset|'.$request->ip());
-        });
-
-        RateLimiter::for('password-reset-submit', function (Request $request) {
-            return Limit::perMinute(10)->by('password-reset-submit|'.$request->ip());
-        });
-
-        foreach ([
-            'register.store' => 'throttle:registration',
-            'password.email' => 'throttle:password-reset',
-            'password.update' => 'throttle:password-reset-submit',
-        ] as $routeName => $middleware) {
-            $route = Route::getRoutes()->getByName($routeName);
-
-            if ($route !== null) {
-                $route->middleware($middleware);
-            }
-        }
     }
 
 }
