@@ -1,0 +1,156 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowRight, UserPlus, Trash2 } from 'lucide-react';
+import type { FormEvent } from 'react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+type Member = {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    status: string;
+};
+
+type Props = {
+    workspace: { id: number; name: string };
+    members: Member[];
+};
+
+export default function WorkspaceMembers({ workspace, members }: Props) {
+    const form = useForm({ email: '', role: 'member' });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        form.post(`/workspaces/${workspace.id}/members`, {
+            preserveScroll: true,
+            onSuccess: () => form.reset('email'),
+        });
+    }
+
+    function update(member: Member, field: 'role' | 'status', value: string) {
+        router.patch(
+            `/workspaces/${workspace.id}/members/${member.id}`,
+            {
+                role: field === 'role' ? value : member.role,
+                status: field === 'status' ? value : member.status,
+            },
+            { preserveScroll: true },
+        );
+    }
+
+    function remove(member: Member) {
+        if (!window.confirm(`عضویت «${member.name}» از این فضای کاری حذف شود؟`)) return;
+        router.delete(`/workspaces/${workspace.id}/members/${member.id}`, {
+            preserveScroll: true,
+        });
+    }
+
+    return (
+        <>
+            <Head title={`اعضای ${workspace.name}`} />
+            <div dir="rtl" className="mx-auto max-w-5xl space-y-6 p-6">
+                <div>
+                    <Link href="/dashboard" className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+                        <ArrowRight className="size-4" />
+                        بازگشت به داشبورد
+                    </Link>
+                    <h1 className="text-2xl font-bold">مدیریت اعضا</h1>
+                    <p className="text-sm text-muted-foreground">{workspace.name}</p>
+                </div>
+
+                <section className="space-y-4 rounded-xl border p-5">
+                    <h2 className="font-semibold">افزودن عضو</h2>
+                    <p className="text-sm text-muted-foreground">
+                        فقط کاربرانی که قبلاً عضو فضای حساب فعال هستند، قابل افزودن‌اند.
+                    </p>
+                    <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
+                        <div className="space-y-2">
+                            <Label htmlFor="member-email">ایمیل کاربر</Label>
+                            <Input
+                                id="member-email"
+                                type="email"
+                                value={form.data.email}
+                                onChange={(event) => form.setData('email', event.target.value)}
+                                required
+                            />
+                            <InputError message={form.errors.email} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="member-role">نقش</Label>
+                            <select
+                                id="member-role"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={form.data.role}
+                                onChange={(event) => form.setData('role', event.target.value)}
+                            >
+                                <option value="member">عضو</option>
+                                <option value="manager">مدیر</option>
+                            </select>
+                        </div>
+                        <Button type="submit" disabled={form.processing}>
+                            <UserPlus className="ml-2 size-4" />
+                            افزودن عضو
+                        </Button>
+                    </form>
+                </section>
+
+                <section className="space-y-3">
+                    <h2 className="font-semibold">اعضای فضای کاری ({members.length})</h2>
+                    {members.length === 0 && (
+                        <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
+                            هنوز عضوی ثبت نشده است.
+                        </p>
+                    )}
+                    {members.map((member) => (
+                        <div key={member.id} className="flex flex-col gap-4 rounded-xl border p-4 md:flex-row md:items-center md:justify-between">
+                            <div>
+                                <p className="font-medium">{member.name}</p>
+                                <p className="text-sm text-muted-foreground">{member.email}</p>
+                                {member.role === 'owner' && (
+                                    <span className="mt-1 inline-block text-xs text-primary">مالک فضای کاری</span>
+                                )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                    aria-label={`نقش ${member.name}`}
+                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                    value={member.role}
+                                    disabled={member.role === 'owner'}
+                                    onChange={(event) => update(member, 'role', event.target.value)}
+                                >
+                                    <option value="member">عضو</option>
+                                    <option value="manager">مدیر</option>
+                                    {member.role === 'owner' && <option value="owner">مالک</option>}
+                                </select>
+                                <select
+                                    aria-label={`وضعیت ${member.name}`}
+                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                    value={member.status}
+                                    disabled={member.role === 'owner'}
+                                    onChange={(event) => update(member, 'status', event.target.value)}
+                                >
+                                    <option value="active">فعال</option>
+                                    <option value="inactive">غیرفعال</option>
+                                </select>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="destructive"
+                                    disabled={member.role === 'owner'}
+                                    onClick={() => remove(member)}
+                                >
+                                    <Trash2 className="ml-1 size-4" />
+                                    حذف
+                                </Button>
+                            </div>
+                        </div>
+                    ))}
+                </section>
+            </div>
+        </>
+    );
+}

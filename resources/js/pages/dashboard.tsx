@@ -6,6 +6,7 @@ import {
     CircleUserRound,
     Plus,
     Store,
+    Users,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -66,7 +67,7 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceSummary }) {
                         <ChevronLeft className="mr-2 size-4" />
                     </Button>
                 ) : (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <Button asChild variant="outline" className="w-full">
                             <Link href={`/workspaces/${workspace.id}/branches`}>
                                 مدیریت شعب
@@ -77,6 +78,12 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceSummary }) {
                             <Link href={`/workspaces/${workspace.id}/organization`}>
                                 مدیریت سازمان
                                 <ChevronLeft className="mr-2 size-4" />
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline" className="w-full">
+                            <Link href={`/workspaces/${workspace.id}/members`}>
+                                مدیریت اعضا
+                                <Users className="mr-2 size-4" />
                             </Link>
                         </Button>
                     </div>

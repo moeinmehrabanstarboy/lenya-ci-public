@@ -10,6 +10,7 @@ use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
+use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -46,6 +47,18 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
     Route::put('/organizations/{organization}', UpdateOrganizationController::class)
         ->name('organizations.update');
+
+    Route::get('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'index'])
+        ->name('workspaces.members.index');
+
+    Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])
+        ->name('workspaces.members.store');
+
+    Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])
+        ->name('workspaces.members.update');
+
+    Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])
+        ->name('workspaces.members.destroy');
 });
 
 require __DIR__.'/settings.php';
