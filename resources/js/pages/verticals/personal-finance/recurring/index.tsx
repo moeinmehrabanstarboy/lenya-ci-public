@@ -129,7 +129,7 @@ export default function PersonalFinanceRecurring() {
                 <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">نیازمند بررسی</p><p className="mt-2 text-2xl font-bold tabular-nums">{reviewCount}</p><p className="mt-1 text-xs text-muted-foreground">پیش از هر تصمیم کاربر</p></div>
             </section>
 
-            {formOpen && (
+            {formOpen && !pendingRule && (
                 <SectionCard title="تعریف قانون نمونه" description="قانون جدید ابتدا در حالت مکث ایجاد می‌شود؛ حساب، مجوز و زمان‌بندی واقعی در این نمونه وجود ندارد.">
                     <form onSubmit={prepareCreate} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <label className="grid gap-1.5 text-sm font-medium">عنوان
