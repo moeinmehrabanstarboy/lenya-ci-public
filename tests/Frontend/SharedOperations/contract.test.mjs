@@ -6,85 +6,71 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const pages = [
-    'resources/js/pages/workspaces/operations/index.tsx',
-    'resources/js/pages/workspaces/operations/parties/index.tsx',
-    'resources/js/pages/workspaces/operations/catalog/index.tsx',
-    'resources/js/pages/workspaces/operations/inventory/index.tsx',
-    'resources/js/pages/workspaces/operations/purchasing/index.tsx',
-    'resources/js/pages/workspaces/operations/sales/index.tsx',
-    'resources/js/pages/workspaces/operations/pos/index.tsx',
-    'resources/js/pages/workspaces/operations/cash-register/index.tsx',
+    ['parties', 'parties'],
+    ['catalog', 'catalog'],
+    ['inventory', 'inventory'],
+    ['purchasing', 'purchasing'],
+    ['sales', 'sales'],
+    ['cash-register', 'cash-register'],
+    ['pos', 'pos'],
 ];
-const kitPath = 'resources/js/components/workspaces/operations/operations-kit.tsx';
-const sourcePaths = [...pages, kitPath];
+const componentPath = 'resources/js/components/workspaces/operations/operations-live-page.tsx';
+const servicePath = 'app/Services/Operations/SharedOperationsService.php';
+const controllerPath = 'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php';
+const routesPath = 'routes/operations.php';
 const source = (path) => readFileSync(resolve(root, path), 'utf8');
 
-void test('all eight shared operations prototype pages exist', () => {
-    for (const path of pages) {
-        assert.ok(existsSync(resolve(root, path)), `Missing page: ${path}`);
-        const content = source(path);
-        assert.match(content, /<Head\b/, `Missing page title in ${path}`);
-        assert.match(content, /OperationsShell/, `Missing operations shell in ${path}`);
+void test('all required operations pages use the live Inertia component', () => {
+    for (const [path, section] of pages) {
+        const file = `resources/js/pages/workspaces/operations/${path}/index.tsx`;
+        assert.ok(existsSync(resolve(root, file)), `Missing page: ${file}`);
+        const content = source(file);
+        assert.match(content, /OperationsLivePage/);
+        assert.match(content, new RegExp(`section="${section}"`));
+        assert.doesNotMatch(content, /sampleParties|sampleProducts|useState/);
     }
 });
 
-void test('the dedicated operations kit exports every required building block', () => {
-    assert.ok(existsSync(resolve(root, kitPath)));
-    const content = source(kitPath);
-    for (const component of [
-        'OperationsShell', 'StatusBadge', 'MetricCard', 'FilterBar', 'DataTable',
-        'EmptyState', 'ConfirmDialog', 'DetailPanel', 'FormSection', 'Timeline', 'SummaryPanel',
-    ]) {
-        assert.match(content, new RegExp(`export function ${component}\\b`), `Missing ${component}`);
-    }
-    assert.match(content, /نمونه نمایشی/);
-    assert.match(content, /بدون اتصال عملیاتی/);
-});
-
-void test('prototype sources do not perform network or browser persistence operations', () => {
-    const forbidden = [
-        /\bfetch\s*\(/i,
-        /\baxios\b/i,
-        /\blocalStorage\b/i,
-        /\bsessionStorage\b/i,
-        /\bindexedDB\b/i,
-        /\bXMLHttpRequest\b/i,
-        /\bsendBeacon\b/i,
-    ];
-    for (const path of sourcePaths) {
-        const content = source(path);
-        for (const pattern of forbidden) {
-            assert.doesNotMatch(content, pattern, `Forbidden operation in ${path}: ${pattern}`);
-        }
+void test('the live operations UI posts real actions and consumes server state', () => {
+    const content = source(componentPath);
+    assert.match(content, /usePage\(\)/);
+    assert.match(content, /router\.post\(/);
+    assert.match(content, /props\.records/);
+    assert.match(content, /props\.canManage/);
+    assert.match(content, /onError:/);
+    assert.match(content, /idempotency_key/);
+    for (const endpoint of ['/parties', '/catalog/products', '/inventory/adjustments', '/inventory/transfers', '/purchasing', '/sales', '/cash-register/shifts']) {
+        assert.ok(content.includes(endpoint), `Missing live endpoint ${endpoint}`);
     }
 });
 
-void test('interactive pages expose local state and user controls', () => {
-    for (const path of pages.slice(1)) {
-        const content = source(path);
-        assert.match(content, /useState/);
-        assert.match(content, /onChange|onClick|onSelect/);
+void test('backend routes cover all operations sections and sensitive actions', () => {
+    const content = source(routesPath);
+    for (const section of ['parties', 'catalog', 'inventory', 'purchasing', 'sales', 'cash-register', 'pos']) {
+        assert.ok(content.includes(section), `Missing route section ${section}`);
     }
-    assert.match(source(pages[6]), /مرحله پرداخت نمایشی/);
-    assert.match(source(pages[6]), /هیچ درگاه/);
-    assert.match(source(pages[7]), /وجه مورد انتظار/);
-    assert.match(source(pages[7]), /کسری|اضافه/);
+    for (const action of ['receivePurchase', 'returnPurchase', 'postSale', 'returnSale', 'postPosSale', 'cashMovement', 'closeShift']) {
+        assert.match(content, new RegExp(action));
+    }
 });
 
-void test('docs explicitly describe prototype limitations and acceptance coverage', () => {
-    const docPaths = [
-        'docs/product/operations/shared-operations-ux.md',
-        'docs/product/operations/parties-catalog.md',
-        'docs/product/operations/inventory-purchasing.md',
-        'docs/product/operations/sales-pos-cash-register.md',
-        'docs/product/operations/qa-handoff.md',
-    ];
-    for (const path of docPaths) {
-        assert.ok(existsSync(resolve(root, path)), `Missing document: ${path}`);
-        const content = source(path);
-        assert.match(content, /Prototype|نمونه|نمایشی/);
-    }
-    const main = source(docPaths[0]);
-    assert.match(main, /معیارهای پذیرش/);
-    assert.match(main, /حالت خالی و خطا|حالت خالی|خطا/);
+void test('service scopes every write, locks stock, uses transactions and records audit', () => {
+    const content = source(servicePath);
+    assert.match(content, /tenant_id/);
+    assert.match(content, /workspace_id/);
+    assert.match(content, /lockForUpdate\(\)/);
+    assert.match(content, /DB::transaction\(/);
+    assert.match(content, /operations_inventory_movements/);
+    assert.match(content, /AuditEvent::query\(\)->create/);
+    assert.match(content, /RecordFinancialTransaction/);
+    assert.match(content, /Decimal::/);
+});
+
+void test('controller validates request data and delegates to the domain service', () => {
+    const content = source(controllerPath);
+    assert.match(content, /\$request->validate/);
+    assert.match(content, /Rule::in/);
+    assert.match(content, /SharedOperationsService/);
+    assert.match(content, /returnPurchase/);
+    assert.match(content, /returnSale/);
 });

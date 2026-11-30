@@ -1,0 +1,382 @@
+<?php
+
+namespace Tests\Feature\Operations;
+
+use App\Models\AuditEvent;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\CreateBranch;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class SharedOperationsServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function business(string $name = 'عملیات آزمایشی'): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute($owner, ['name' => $name], ['name' => $name.' سازمان', 'business_type' => 'retail']);
+        app(CurrentTenant::class)->set($tenant);
+        return [$owner, $tenant, $workspace];
+    }
+
+    private function product(User $owner, Workspace $workspace, string $sku = 'SKU-1'): int
+    {
+        return app(SharedOperationsService::class)->storeProduct($workspace->id, $owner, [
+            'sku' => $sku, 'name' => 'کالای آزمایشی', 'type' => 'product', 'unit' => 'عدد', 'track_inventory' => true,
+        ]);
+    }
+
+    private function warehouse(User $owner, Workspace $workspace, string $code = 'WH-1'): int
+    {
+        return app(SharedOperationsService::class)->storeWarehouse($workspace->id, $owner, [
+            'code' => $code, 'name' => 'انبار آزمایشی',
+        ]);
+    }
+
+    public function test_operations_records_are_restricted_to_active_tenant_and_workspace(): void
+    {
+        [$owner, $tenantA, $workspaceA] = $this->business('فضای الف');
+        [, $tenantB, $workspaceB] = $this->business('فضای ب');
+        app(CurrentTenant::class)->set($tenantA);
+
+        $this->expectException(ModelNotFoundException::class);
+        app(SharedOperationsService::class)->storeParty($workspaceB->id, $owner, [
+            'name' => 'نباید ثبت شود', 'type' => 'customer',
+        ]);
+    }
+
+    public function test_member_without_management_role_cannot_write_operations(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+        $workspace->users()->attach($member->id, ['tenant_id' => $tenant->id, 'role' => 'member', 'status' => 'active']);
+
+        $this->expectException(AuthorizationException::class);
+        app(SharedOperationsService::class)->storeParty($workspace->id, $member, [
+            'name' => 'ثبت غیرمجاز', 'type' => 'customer',
+        ]);
+    }
+
+    public function test_inventory_never_goes_negative_and_failed_adjustment_rolls_back(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+
+        try {
+            app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+                'product_id' => $product, 'warehouse_id' => $warehouse, 'direction' => 'out',
+                'quantity' => '0.5000', 'idempotency_key' => 'negative-stock',
+            ]);
+            $this->fail('Negative stock must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_stock_balances', 0);
+        $this->assertDatabaseCount('operations_inventory_movements', 0);
+    }
+
+    public function test_transfer_rolls_back_both_legs_when_destination_is_invalid(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $source = $this->warehouse($owner, $workspace, 'SRC');
+
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product, 'warehouse_id' => $source, 'direction' => 'in',
+            'quantity' => '10.0000', 'idempotency_key' => 'initial-stock',
+        ]);
+
+        try {
+            app(SharedOperationsService::class)->transferInventory($workspace->id, $owner, [
+                'product_id' => $product, 'from_warehouse_id' => $source, 'to_warehouse_id' => 999999,
+                'quantity' => '4.0000', 'idempotency_key' => 'bad-transfer',
+            ]);
+            $this->fail('An invalid destination must roll back a transfer.');
+        } catch (ValidationException) {
+            $this->assertDatabaseHas('operations_stock_balances', [
+                'tenant_id' => $workspace->tenant_id, 'workspace_id' => $workspace->id,
+                'product_id' => $product, 'warehouse_id' => $source, 'quantity' => '10.0000',
+            ]);
+        }
+
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
+    }
+
+    public function test_purchase_receipts_are_partial_idempotent_and_returns_cannot_exceed_received_quantity(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'تأمین‌کننده', 'type' => 'supplier']);
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->id, $owner, [
+            'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'purchase-order-1',
+            'items' => [['product_id' => $product, 'quantity' => '5.0000', 'unit_price' => '2.0000']],
+        ]);
+        $item = (int) \Illuminate\Support\Facades\DB::table('operations_purchase_order_items')->where('purchase_order_id', $orderId)->value('id');
+
+        $receive = ['idempotency_key' => 'receipt-1', 'items' => [['order_item_id' => $item, 'quantity' => '2.0000']]];
+        app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, $receive);
+        $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'partially_received']);
+
+        try {
+            app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, $receive);
+            $this->fail('Duplicate receipt key must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, [
+            'idempotency_key' => 'receipt-2', 'items' => [['order_item_id' => $item, 'quantity' => '3.0000']],
+        ]);
+        $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'received']);
+        $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '5.0000']);
+
+        try {
+            app(SharedOperationsService::class)->returnPurchase($workspace->id, $orderId, $owner, [
+                'idempotency_key' => 'return-too-much', 'items' => [['order_item_id' => $item, 'quantity' => '6.0000']],
+            ]);
+            $this->fail('Purchase returns must not exceed received quantity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+    }
+
+    public function test_sale_finalization_is_single_use_and_sale_return_restores_stock(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری', 'type' => 'customer']);
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product, 'warehouse_id' => $warehouse, 'direction' => 'in',
+            'quantity' => '5.0000', 'idempotency_key' => 'stock-before-sale',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'sale-order-1',
+            'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '3.0000']],
+        ]);
+        app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, []);
+        $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '3.0000']);
+
+        try {
+            app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, []);
+            $this->fail('Posted sales cannot be posted twice.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('order', $exception->errors());
+        }
+
+        $item = (int) \Illuminate\Support\Facades\DB::table('operations_sales_order_items')->where('sale_order_id', $orderId)->value('id');
+        app(SharedOperationsService::class)->returnSale($workspace->id, $orderId, $owner, [
+            'idempotency_key' => 'sale-return-1', 'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '4.0000']);
+        $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
+    }
+
+
+    public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری POS', 'type' => 'customer']);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق POS', 'type' => 'cash', 'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت فروش');
+        $expense = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'بازپرداخت مشتری');
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product, 'warehouse_id' => $warehouse, 'direction' => 'in',
+            'quantity' => '2.0000', 'idempotency_key' => 'pos-stock',
+        ]);
+        $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'pos-order',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '4.0000']],
+        ]);
+        app(SharedOperationsService::class)->postSale($workspace->id, $order, $owner, [
+            'payment_amount' => '4.0000', 'financial_account_id' => $account->id, 'category_id' => $income->id,
+        ]);
+
+        $sale = \Illuminate\Support\Facades\DB::table('operations_sales_orders')->where('id', $order)->first();
+        $this->assertNotNull($sale->ledger_entry_id);
+        $this->assertDatabaseHas('ledger_entries', ['id' => $sale->ledger_entry_id, 'type' => 'income', 'amount' => '4.0000']);
+
+        $item = (int) \Illuminate\Support\Facades\DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
+        app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
+            'idempotency_key' => 'pos-return', 'refund_amount' => '4.0000',
+            'financial_account_id' => $account->id, 'category_id' => $expense->id,
+            'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
+        ]);
+        $return = \Illuminate\Support\Facades\DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return')->first();
+        $this->assertNotNull($return->ledger_entry_id);
+        $this->assertDatabaseHas('ledger_entries', ['id' => $return->ledger_entry_id, 'type' => 'expense', 'amount' => '4.0000']);
+    }
+
+    public function test_duplicate_order_idempotency_key_is_rejected(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $data = [
+            'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'same-order-key',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '1.0000']],
+        ];
+        app(SharedOperationsService::class)->createSale($workspace->id, $owner, $data);
+        $this->expectException(ValidationException::class);
+        app(SharedOperationsService::class)->createSale($workspace->id, $owner, $data);
+    }
+
+    public function test_warehouse_rejects_a_branch_from_another_workspace(): void
+    {
+        [$owner, $tenant, $workspaceA] = $this->business('انبار الف');
+        $workspaceB = app(CreateBusinessWorkspace::class)->execute($owner, ['name' => 'انبار ب'], [
+            'name' => 'سازمان انبار ب', 'business_type' => 'retail',
+        ]);
+        $branch = app(CreateBranch::class)->execute($workspaceB, $owner, [
+            'name' => 'شعبه انبار ب', 'code' => 'BR-WH-B',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->expectException(ValidationException::class);
+        app(SharedOperationsService::class)->storeWarehouse($workspaceA->id, $owner, [
+            'code' => 'BAD-BRANCH', 'name' => 'انبار نامعتبر', 'branch_id' => $branch->id,
+        ]);
+    }
+
+    public function test_party_audit_contains_only_minimal_non_sensitive_metadata(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'طرف نمونه', 'type' => 'supplier', 'phone' => '+491234567',
+        ]);
+
+        $event = AuditEvent::query()->where('event_key', 'operations.party.created')->firstOrFail();
+        $this->assertSame(['type' => 'supplier'], $event->metadata);
+        $this->assertStringNotContainsString('1234567', json_encode($event->metadata, JSON_THROW_ON_ERROR));
+    }
+
+    public function test_purchase_return_financial_mismatch_rolls_back_stock_and_return_records(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'تأمین‌کننده برگشت', 'type' => 'supplier',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->id, $owner, [
+            'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD',
+            'idempotency_key' => 'purchase-return-rollback-order',
+            'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '2.0000']],
+        ]);
+        $itemId = (int) \Illuminate\Support\Facades\DB::table('operations_purchase_order_items')
+            ->where('purchase_order_id', $orderId)->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, [
+            'idempotency_key' => 'purchase-return-rollback-receipt',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '2.0000']],
+        ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب برگشت خرید', 'type' => 'cash', 'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت از تأمین‌کننده');
+
+        try {
+            app(SharedOperationsService::class)->returnPurchase($workspace->id, $orderId, $owner, [
+                'idempotency_key' => 'purchase-return-rollback',
+                'refund_amount' => '3.0000',
+                'financial_account_id' => $account->id,
+                'category_id' => $income->id,
+                'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+            ]);
+            $this->fail('A mismatched refund amount must abort the complete return.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('refund_amount', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $workspace->tenant_id, 'workspace_id' => $workspace->id,
+            'product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'id' => $itemId, 'returned_quantity' => '0.0000',
+        ]);
+        $this->assertDatabaseMissing('operations_purchase_returns', [
+            'idempotency_key' => 'purchase-return-rollback',
+        ]);
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
+    }
+
+    public function test_product_rejects_category_from_another_workspace(): void
+    {
+        [$owner, $tenant, $workspaceA] = $this->business('کاتالوگ الف');
+        $workspaceB = app(CreateBusinessWorkspace::class)->execute($owner, ['name' => 'کاتالوگ ب'], [
+            'name' => 'سازمان کاتالوگ ب', 'business_type' => 'retail',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(SharedOperationsService::class)->storeCategory($workspaceB->id, $owner, 'دسته خصوصی ب');
+
+        $this->expectException(ValidationException::class);
+        app(SharedOperationsService::class)->storeProduct($workspaceA->id, $owner, [
+            'sku' => 'SKU-CROSS-WORKSPACE',
+            'name' => 'کالای نامعتبر',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'category_id' => $category,
+        ]);
+    }
+
+    public function test_cash_movement_idempotency_prevents_duplicate_ledger_entries(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق یکتا', 'type' => 'cash', 'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت نقدی');
+        $service = app(SharedOperationsService::class);
+        $shiftId = $service->openShift($workspace->id, $owner, [
+            'financial_account_id' => $account->id,
+            'opening_amount' => '0.0000',
+        ]);
+        $movement = [
+            'direction' => 'in',
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'category_id' => $income->id,
+            'reason' => 'دریافت آزمایشی',
+            'idempotency_key' => 'cash-movement-once',
+        ];
+
+        $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
+
+        try {
+            $service->cashMovement($workspace->id, $shiftId, $owner, $movement);
+            $this->fail('A repeated cash movement must not create another ledger entry.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_cash_movements', 1);
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.cash_movement.recorded')->count());
+    }
+}

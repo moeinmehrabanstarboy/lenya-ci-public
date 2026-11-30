@@ -1,69 +1,61 @@
-# تحویل QA — عملیات مشترک
+# تحویل QA — Shared Operations Backend & Integration
 
-## محدوده تحویل‌شده
+## فایل‌های اصلی
 
-- [x] نمای کلی عملیات — `resources/js/pages/workspaces/operations/index.tsx`
-- [x] طرف حساب‌ها — `resources/js/pages/workspaces/operations/parties/index.tsx`
-- [x] کالا و خدمات — `resources/js/pages/workspaces/operations/catalog/index.tsx`
-- [x] انبار و موجودی — `resources/js/pages/workspaces/operations/inventory/index.tsx`
-- [x] خرید و دریافت — `resources/js/pages/workspaces/operations/purchasing/index.tsx`
-- [x] فروش و سفارش‌ها — `resources/js/pages/workspaces/operations/sales/index.tsx`
-- [x] POS — `resources/js/pages/workspaces/operations/pos/index.tsx`
-- [x] صندوق و شیفت — `resources/js/pages/workspaces/operations/cash-register/index.tsx`
-- [x] کیت اختصاصی — `resources/js/components/workspaces/operations/operations-kit.tsx`
-- [x] تست قراردادی Node — `tests/Frontend/SharedOperations/contract.test.mjs`
+- Migrationها: `database/migrations/2026_11_30_18xxxx_*operations*.php`
+- سرویس دامنه: `app/Services/Operations/SharedOperationsService.php`
+- محاسبات اعشاری دقیق: `app/Support/Operations/Decimal.php`
+- Controller و Route: `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php` و `routes/operations.php`
+- UI مشترک هفت بخش عملیات: `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- Feature tests: `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- Unit tests: `tests/Unit/Operations/DecimalTest.php`
+- Frontend contract tests: `tests/Frontend/SharedOperations/contract.test.mjs`
 
-## تست‌ها
+## پوشش تست
 
-دستورهای موردنظر در محیط توسعه:
+- Tenant/Workspace isolation و کنترل نقش owner/manager
+- جلوگیری از موجودی منفی و rollback اصلاح/انتقال موجودی
+- دریافت مرحله‌ای خرید، برگشت بیش از مقدار دریافت‌شده و idempotency
+- نهایی‌سازی یک‌باره فروش، برگشت فروش و اثر مالی
+- استفاده از Ledger مشترک موجود برای POS، refund فروش و گردش صندوق
+- جلوگیری از تکرار گردش صندوق و Ledger Entry
+- رد ارجاع به دسته/شعبه/انبار Workspace دیگر
+- rollback برگشت خرید هنگام مغایرت مبلغ مالی
+- Audit با metadata حداقلی و بدون داده تماس حساس
+- محاسبات اعشاری چهاررقمی، مقادیر signed و overflow
+
+## شواهد CI روی commit فعلی
+
+- Commit بررسی‌شده: `cceeb4d79498cce15ed96be4ed114dffc81048a6`
+- MySQL 8.4 / InnoDB: موفق؛ migrationها اجرا شدند و 20 تست PHP با 50 assertion پاس شدند.
+- Vite production build و تولید Wayfinder types: موفق
+- TypeScript: موفق
+- Frontend contract tests: موفق، صفر شکست
+- Dependency vulnerability audit: موفق
+- MySQL workflow (push): run `46443387374`
+- MySQL workflow (pull request): run `46443402088`
+- Security audit (pull request): run `46443402247`
+
+## وضعیت CI کامل PR
+
+در اجرای کامل تست‌ها روی merge ref فعلی، 145 تست با 785 assertion موفق و یک تست ناموفق بود:
+- `PersonalFinanceReportTest::personal report exports csv with private no store headers`
+- در `tests/Feature/PersonalFinance/PersonalFinanceReportTest.php:99` خروجی CSV مقدار `5` دارد، درحالی‌که تست `5.0000` انتظار دارد.
+- این فایل و دامنه Personal Finance خارج از محدوده این مأموریت است و در این شاخه تغییر نکرده است. بنابراین CI کامل مخلوط هنوز سبز نیست؛ تست‌های Shared Operations و workflow اختصاصی MySQL سبز هستند.
+
+## موارد باقی‌مانده پیش از انتشار
+
+- آزمون چندپردازه‌ای واقعی برای هم‌زمانی برداشت موجودی، دریافت سفارش و افتتاح شیفت؛ قفل‌گذاری تراکنشی در کد وجود دارد، اما این رقابت‌ها هنوز با چند session مستقل اثبات نشده‌اند.
+- بازبینی بصری و دسترس‌پذیری فرم‌ها در مرورگر.
+- تأیید قراردادهای حسابداری توسط مالک محصول؛ مالیات، ارز پیش‌فرض و قیمت‌گذاری در این PR فرض نشده‌اند.
+- هماهنگ‌سازی تاریخچه شاخه با `development`: مقایسه فعلی نشان می‌دهد تاریخچه‌ها واگرا هستند (84 commit جلو و 88 commit عقب). هیچ merge/rebase یا تغییری روی شاخه‌های دیگر انجام نشده است. PR عمداً Draft مانده تا ادغام بدون بررسی هماهنگی انجام نشود.
+
+## فرمان‌های بازاجرایی
 
 ```bash
-npm run types:check
-npm run check
+composer ci:check
 npm run build
 node --test tests/Frontend/SharedOperations/contract.test.mjs
+php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php
+php artisan test tests/Unit/Operations/DecimalTest.php
 ```
-
-تست Node مستقل از ابزار CI است و باید جداگانه اجرا شود. در گزارش PR فقط نتایجی را که GitHub Actions واقعاً اجرا و ثبت کرده تأیید کنید؛ وجود فایل تست به معنی اجرای آن نیست.
-
-## محدودیت‌های Prototype
-
-- داده‌های طرف حساب، اقلام، سفارش، موجودی، گردش نقدی و شیفت ساختگی‌اند.
-- state محلی است و با بارگذاری مجدد صفحه پاک می‌شود.
-- هیچ fetch، axios، localStorage، sessionStorage، IndexedDB، API یا اتصال پایگاه داده‌ای وجود ندارد.
-- هیچ route یا controller یا policy اضافه نشده است؛ مسیرهای ناوبری پیشنهاد UX هستند و در صورت بازدید مستقیم تا اتصال توسط هسته ممکن است در برنامه موجود نباشند.
-- POS فقط سبد و مرحله پرداخت نمایشی دارد؛ هیچ پرداخت، دریافت وجه یا عملیات کارت‌خوان انجام نمی‌شود.
-- اعداد نمونه واحد پولی ندارند؛ ارز، مالیات، گرد کردن، واحد تجاری و سیاست قیمت حدس زده نشده‌اند.
-- دریافت خرید و فروش به‌طور خودکار داده انبار یا حساب مالی را تغییر نمی‌دهند.
-- کیت رابط به مسیر مختص همین حوزه محدود است و Shared Global Component جدید ایجاد نمی‌کند.
-
-## موارد نیازمند بررسی دستی
-
-- بازبینی بصری در مرورگر واقعی در اندازه موبایل، تبلت و دسکتاپ.
-- پیمایش کامل با صفحه‌کلید و بررسی ترتیب Tab، focus-visible و خروج از پنل‌ها/فرم‌ها.
-- بررسی screen reader و نام قابل دسترس فیلدها، پیام‌ها و جدول‌ها.
-- آزمون کاربردپذیری با کاربر واقعی برای یافتن بار شناختی و ابهام در وضعیت‌ها.
-- بررسی contrast در تم روشن/تاریک و وضعیت‌های رنگی.
-- ارزیابی رفتار مسیرهای ناوبری پس از تعریف routeهای واقعی؛ در این PR route ایجاد نشده است.
-
-## تصمیم‌های موردنیاز مالک برای مرحله اتصال
-
-1. تعیین واژگان نهایی Parties و نقش‌های مشتری/تأمین‌کننده.
-2. تعیین قواعد SKU، بارکد، تنوع، دسته‌بندی و واحد اندازه‌گیری.
-3. تعیین مدل مفهومی انبارها، محل‌ها و انواع گردش.
-4. تعیین چرخه عمر خرید، دریافت جزئی، مرجوعی و اصلاح سفارش.
-5. تعیین وضعیت‌های فروش، تحویل، برگشت و مرجوعی.
-6. تعیین نیازهای دستگاهی و عملیاتی POS، بدون فرض درگاه یا سخت‌افزار.
-7. تعیین سیاست صندوق و شیفت، وجه شمارش‌شده و اختلاف.
-8. تعیین ارز، مالیات، واحد مبلغ و قالب تاریخ/عدد، پیش از هر نمایش پولی واقعی.
-
-## کنترل محدوده
-
-تمام فایل‌های این مأموریت باید فقط زیر این مسیرها باشند:
-
-- `resources/js/components/workspaces/operations/**`
-- `resources/js/pages/workspaces/operations/**`
-- `docs/product/operations/**`
-- `tests/Frontend/SharedOperations/**`
-
-هیچ تغییر Backend، schema، route، migration، مالی، layout، app entrypoint، CSS سراسری، package یا CI workflow مجاز نیست.
