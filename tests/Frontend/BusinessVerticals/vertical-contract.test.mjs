@@ -39,20 +39,20 @@ void test('business vertical prototype entry points exist', () => {
     for (const path of pages) {
         assert.ok(existsSync(resolve(root, path)), \`Missing vertical page: \${path}\`);
         const source = read(path);
-        assert.match(source, /<Head\\b/, \`Missing document title: \${path}\`);
+        assert.match(source, /<Head\b/, \`Missing document title: \${path}\`);
         assert.match(source, /نمونه نمایشی|نمونه|نمایشی/, \`Missing prototype disclosure: \${path}\`);
     }
 });
 
 void test('vertical pages do not perform network or browser persistence operations', () => {
     const forbidden = [
-        /\\bfetch\\s*\\(/i,
-        /\\baxios\\b/i,
-        /\\blocalStorage\\b/i,
-        /\\bsessionStorage\\b/i,
-        /\\bindexedDB\\b/i,
-        /\\bXMLHttpRequest\\b/i,
-        /\\bsendBeacon\\b/i,
+        /\bfetch\s*\(/i,
+        /\baxios\b/i,
+        /\blocalStorage\b/i,
+        /\bsessionStorage\b/i,
+        /\bindexedDB\b/i,
+        /\bXMLHttpRequest\b/i,
+        /\bsendBeacon\b/i,
     ];
     for (const path of pages) {
         const source = read(path);
@@ -75,8 +75,8 @@ void test('restaurant order board provides a local-only state workflow', () => {
 });
 
 void test('vertical prototypes remain independent of backend and real payments', () => {
-    const sources = pages.map(read).join('\\n');
-    assert.doesNotMatch(sources, /axios\\.(post|put|patch|delete)\\s*\\(/i);
-    assert.doesNotMatch(sources, /fetch\\s*\\([^)]*(POST|PUT|PATCH|DELETE)/i);
+    const sources = pages.map(read).join('\n');
+    assert.doesNotMatch(sources, /axios\.(post|put|patch|delete)\s*\(/i);
+    assert.doesNotMatch(sources, /fetch\s*\([^)]*(POST|PUT|PATCH|DELETE)/i);
     assert.match(sources, /بدون اتصال|ساختگی|نمونه|نمایشی/);
 });
