@@ -147,7 +147,7 @@ class FinancialBudgetTest extends TestCase
         $this->assertDatabaseHas('financial_budgets', [
             'id' => $budget->id,
             'is_active' => false,
-        });
+        ]);
         $statusEvent = AuditEvent::query()
             ->where('event_key', 'financial.budget.status_changed')
             ->where('subject_id', $budget->getKey())
