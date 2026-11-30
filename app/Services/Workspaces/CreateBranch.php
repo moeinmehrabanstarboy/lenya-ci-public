@@ -45,7 +45,7 @@ class CreateBranch
                 $lockedWorkspace,
                 $tenant,
                 $user
-            );
+            , true);
 
             $organization = $lockedWorkspace->organization()->first();
 
