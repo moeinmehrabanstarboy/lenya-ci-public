@@ -7,6 +7,9 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -341,6 +344,86 @@ class EntitlementTest extends TestCase
         }
 
         $this->assertDatabaseCount('workspaces', 1);
+    }
+
+    public function test_downgraded_over_quota_workspaces_are_read_only_across_core_finance_and_operations(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $oldestWorkspace = $this->createBusinessWorkspace($user, 'کسب‌وکار قدیمی');
+        $newerWorkspace = $this->createBusinessWorkspace($user, 'کسب‌وکار مازاد');
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->getKey(),
+            $user,
+        );
+
+        // Both existing workspaces remain available for reading.
+        $this->assertSame(2, $tenant->workspaces()->where('type', 'business')->count());
+
+        // The oldest workspace remains writable.
+        app(CreateBranch::class)->execute($oldestWorkspace, $user, [
+            'name' => 'شعبه مجاز',
+            'code' => 'BR-ALLOWED',
+        ]);
+        app(CreateFinancialAccount::class)->execute($oldestWorkspace, $user, [
+            'name' => 'حساب مجاز',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        app(SharedOperationsService::class)->storeParty($oldestWorkspace->getKey(), $user, [
+            'name' => 'طرف مجاز',
+            'type' => 'customer',
+        ]);
+
+        // The over-quota workspace stays readable but rejects every write layer.
+        try {
+            app(CreateBranch::class)->execute($newerWorkspace, $user, [
+                'name' => 'شعبه غیرمجاز',
+                'code' => 'BR-DENIED',
+            ]);
+            $this->fail('Over-quota workspaces must reject branch mutations.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('branches', ['code' => 'BR-DENIED']);
+        }
+
+        try {
+            app(CreateFinancialAccount::class)->execute($newerWorkspace, $user, [
+                'name' => 'حساب غیرمجاز',
+                'type' => 'cash',
+                'currency' => 'USD',
+            ]);
+            $this->fail('Over-quota workspaces must reject financial mutations.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('financial_accounts', [
+                'workspace_id' => $newerWorkspace->getKey(),
+                'name' => 'حساب غیرمجاز',
+            ]);
+        }
+
+        try {
+            app(SharedOperationsService::class)->storeParty($newerWorkspace->getKey(), $user, [
+                'name' => 'طرف غیرمجاز',
+                'type' => 'customer',
+            ]);
+            $this->fail('Over-quota workspaces must reject shared operations writes.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('operations_parties', [
+                'workspace_id' => $newerWorkspace->getKey(),
+                'name' => 'طرف غیرمجاز',
+            ]);
+        }
+
+        $this->assertDatabaseCount('branches', 1);
+        $this->assertDatabaseCount('financial_accounts', 1);
+        $this->assertDatabaseCount('operations_parties', 1);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $newerWorkspace->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+        ]);
     }
 
     /**
