@@ -111,7 +111,7 @@ void test('Personal Finance calendar is marked live and opens on its first event
     const source = read('resources/js/pages/verticals/personal-finance/calendar/index.tsx');
     assert.ok(source.includes('active="/personal-finance/calendar"'));
     assert.match(source, /live/);
-    assert.ok(source.includes("router.get('/personal-finance/calendar'"));
+    assert.match(source, /router\s*\.\s*get\(\s*['"]\/personal-finance\/calendar['"]/);
     assert.match(source, /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/);
     assert.match(source, /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events\)\s*\)/);
     assert.match(source, /setSelectedDate\(\s*initialSelectedDate\(month,\s*events\)\s*\)/);
@@ -120,8 +120,8 @@ void test('Personal Finance calendar is marked live and opens on its first event
 });
 
 void test('Personal Finance progress indicators have context-specific accessible names', () => {
-    assert.match(read('resources/js/pages/verticals/personal-finance/budgets/index.tsx'), /label=\{'مصرف بودجه ' \+ budget\.name\}/);
-    assert.match(read('resources/js/pages/verticals/personal-finance/goals/index.tsx'), /label=\{'پیشرفت هدف ' \+ goal\.name\}/);
+    assert.ok(read('resources/js/pages/verticals/personal-finance/budgets/index.tsx').includes("label={'مصرف بودجه ' + budget.name}"));
+    assert.ok(read('resources/js/pages/verticals/personal-finance/goals/index.tsx').includes("label={'پیشرفت هدف ' + goal.name}"));
     assert.ok(read('resources/js/pages/verticals/personal-finance/reports/index.tsx').includes("label={'سهم هزینه ' + item.name + ' ' + item.currency}"));
 });
 
