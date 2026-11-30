@@ -94,22 +94,28 @@ Observed results in the completed job logs:
 
 These results apply to the referenced Core Platform revision, not the audit branch.
 
-### Audit branch CI — latest code commit `d9446a13573000b3e56c7aef900f8b1206870c92`
+### Audit branch CI — code commit `a9b35dab7ad9f7fbcb3df6bbd57a664cb31bfa39`
 
-- Tests workflow run `46490216795`: **success**.
-- MySQL 8.4 Operations workflow run `46490216789`: **success**.
-- Dependency audit workflow run `46490216768`: **success**.
-- Laravel suite: **151 passed, 909 assertions**.
+The latest code commit on `ai-security-qa` has the following successful GitHub Actions runs:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| Laravel / frontend CI | `46492579179` | Success |
+| MySQL 8.4 Operations | `46492579214` | Success |
+| Dependency vulnerability audit | `46492579229` | Success |
+
+Observed results in the completed job logs:
+- Laravel suite: **155 passed, 958 assertions**.
 - Frontend contract tests: **49 passed, 0 failed, 0 skipped**.
 - Vite production build and `composer ci:check`: successful.
-- The new `ProductionSessionCookieConfigurationTest`, `SensitiveMutationRouteRateLimitTest` and `SubscriptionExpirationScheduleTest` all passed.
-- MySQL 8.4 migration run: successful; Shared Operations and Decimal suites: **20 passed, 50 assertions**.
-- The MySQL workflow's frontend contract check: **5 passed, 0 failed**.
+- Fortify route limiter coverage, production cookie configuration, password-reset response privacy and subscription Scheduler contract tests all passed.
+- MySQL 8.4 migrations: successful.
+- Shared Operations + Decimal tests on MySQL 8.4: **20 passed, 50 assertions**.
+- MySQL workflow frontend contract tests: **5 passed, 0 failed, 0 skipped**.
 - Composer audit: no security vulnerability advisories; 3 abandoned packages reported.
 - npm audit: **0 vulnerabilities**.
 
-This validates the audit branch's current code on GitHub Actions, SQLite-based Laravel CI and a MySQL 8.4 workflow. It does not replace WAMP/production-runtime verification, production-data migration rehearsal, backup restore, monitoring checks or an independent security assessment.
-
+These CI results apply to the code at `a9b35dab7ad9f7fbcb3df6bbd57a664cb31bfa39` (the latest code changes in this audit workstream). Later commits, if any, that change only the audit report or PR description do not alter this tested application code. CI does not replace WAMP/production-runtime verification, production-data migration rehearsal, backup restore, monitoring checks or an independent security assessment.
 ## 4. Findings
 
 ### SEC-001 — Production session cookie Secure flag had no safe default
@@ -129,6 +135,26 @@ This validates the audit branch's current code on GitHub Actions, SQLite-based L
 - Impact: an authenticated member or compromised account could generate a high volume of write requests or expensive exports. Rate limiting is an abuse-control layer; it does not replace authorization, transaction boundaries or database idempotency.
 - Correction on `ai-security-qa`: added route-level throttles to financial and personal-finance writes, reversals, exports, Workspace member/branch/organization changes, and Shared Operations party/catalog/warehouse/order/cash-shift writes. Existing limits on inventory adjustments/transfers, receipts, returns, POS/sales posting and cash movements were retained.
 - Verification: `SensitiveMutationRouteRateLimitTest` checks the expected middleware on **40 named routes** and passed in the full Laravel suite.
+
+### SEC-003 — Fortify registration and password-reset endpoints lacked explicit rate limits
+
+- Severity: **Medium**
+- Locations: `config/fortify.php`, `app/Http/Middleware/ThrottleFortifySensitiveRoutes.php`, `app/Providers/FortifyServiceProvider.php`
+- Fortify 1.44.0's default route definitions apply configured limiters to login, two-factor and passkeys, but not to account registration, password-reset-link requests or password-reset submissions.
+- Impact: unauthenticated clients could repeatedly exercise account creation or password-reset flows, enabling resource abuse and unwanted notification traffic.
+- Correction on `ai-security-qa`: added a route-name-scoped middleware to the Fortify route group with per-IP limits of 5/minute for `register.store`, 5/minute for `password.email`, and 10/minute for `password.update`.
+- Verification: `FortifySensitiveRouteRateLimitTest` verifies that the three named routes receive the middleware; `ThrottleFortifySensitiveRoutesTest` verifies each allowed request count and the next request's 429 rejection. Both passed in the full Laravel CI run.
+- Production caveat: per-IP rate limits depend on correctly configured trusted proxies. Validate the real client IP resolution on the production host; do not trust arbitrary forwarded headers.
+
+### SEC-004 — Password-reset responses disclosed account existence
+
+- Severity: **Medium**
+- Locations: `app/Http/Responses/GenericPasswordResetLinkResponse.php`, `app/Providers/FortifyServiceProvider.php`
+- Fortify's default success response differed from its failure response when the requested email did not exist, creating a direct account-enumeration signal.
+- Impact: an unauthenticated requester could distinguish registered addresses from unregistered addresses through the response body/status behavior.
+- Correction on `ai-security-qa`: bound both Fortify success and failure response contracts to one generic response for HTML and JSON requests. The same Persian message and response status are returned regardless of account existence.
+- Verification: `PasswordResetResponsePrivacyTest` compares the responses for an existing and a non-existing account for both web and JSON requests, and confirms that only an existing account receives the reset notification. The test passed in CI.
+- Residual risk: response content/status are normalized, but this test does not prove timing indistinguishability. Review production mail queuing and response timing as part of deployment QA.
 
 ### PROD-001 — Production environment values are not proven
 
@@ -198,7 +224,8 @@ This validates the audit branch's current code on GitHub Actions, SQLite-based L
 | Input validation / mass assignment | Reviewed at principal controller/service boundaries; full application-wide dynamic testing pending |
 | CSRF / XSS / SQL injection | Laravel web middleware and parameterized query patterns reviewed; dynamic testing and full client-side sink scan pending |
 | Audit logging | Append-only model and allow-listed metadata reviewed; system actor support exists for subscription lifecycle events |
-| Mutation abuse controls | Explicit throttles added to 40 named financial/operations routes and verified by contract test |
+| Mutation abuse controls | Explicit throttles added to 40 named financial/operations routes; Fortify registration/reset routes also throttled and tested |
+| Password-reset privacy | Same web/JSON response for known/unknown emails verified by feature test; timing equivalence not proven |
 | Backups / restore | Not evidenced; release blocker until infrastructure proof and restore drill |
 | Queue / Scheduler | Subscription expiration now registered; server cron and worker supervision not verified |
 | Monitoring / alerting | Not evidenced; release blocker |
@@ -211,15 +238,19 @@ This validates the audit branch's current code on GitHub Actions, SQLite-based L
 - `config/session.php`: make the session cookie Secure by default in production.
 - `routes/console.php`: schedule subscription expiration hourly with overlap protection.
 - `routes/web.php` and `routes/operations.php`: add explicit throttling for financial, Workspace-management, export and Shared Operations mutation routes.
+- `config/fortify.php`, `app/Http/Middleware/ThrottleFortifySensitiveRoutes.php` and `app/Providers/FortifyServiceProvider.php`: add request limits to Fortify registration and password-reset routes.
+- `app/Http/Responses/GenericPasswordResetLinkResponse.php`: normalize web and JSON responses to reduce account enumeration through password-reset results.
 - `tests/Feature/Subscriptions/SubscriptionExpirationScheduleTest.php`: assert that the expiration command is registered hourly.
 - `tests/Feature/Security/ProductionSessionCookieConfigurationTest.php`: assert that production forces the Secure cookie attribute even when the explicit environment flag is false.
 - `tests/Feature/Security/SensitiveMutationRouteRateLimitTest.php`: assert route-level throttle coverage for 40 sensitive endpoints.
+- `tests/Feature/Security/FortifySensitiveRouteRateLimitTest.php` and `ThrottleFortifySensitiveRoutesTest.php`: assert Fortify middleware attachment and request-limit enforcement.
+- `tests/Feature/Security/PasswordResetResponsePrivacyTest.php`: verify identical web/JSON password-reset results for known and unknown emails.
 - This branch does not modify `ai-core-platform`, `ai-shared-operations-backend`, `ai-shared-operations-ux`, `ai-core-workspace-ux`, `another-ai`, `development` or `main`.
 
 ## 7. Final disposition
 
 **PARTIALLY COMPLETED**
 
-Static review, independent fixes and CI validation are recorded. The mission cannot be marked COMPLETED until production runtime settings are inspected, restore/monitoring operations are demonstrated, outstanding concurrency checks are performed, a production-data migration rehearsal is completed, and an independent pre-production security assessment is completed.
+Static review, independent fixes and CI validation are recorded. The mission cannot be marked COMPLETED until production runtime settings are inspected, trusted proxy/IP behavior is verified, restore/monitoring operations are demonstrated, outstanding concurrency checks are performed, a production-data migration rehearsal is completed, and an independent pre-production security assessment is completed.
 
 No branch was merged and no Production deployment was performed.
