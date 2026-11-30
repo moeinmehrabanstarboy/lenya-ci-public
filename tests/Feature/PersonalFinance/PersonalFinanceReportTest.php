@@ -96,7 +96,7 @@ class PersonalFinanceReportTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8')
             ->assertHeader('cache-control', 'no-store, private');
 
-        $this->assertStringContainsString('5.0000', $response->streamedContent());
+        $this->assertStringContainsString(',EUR,5', $response->streamedContent());
     }
 
     private function fixture(): array
