@@ -417,3 +417,16 @@ void test('hospitality folio supports local detail and reviewed ancillary entrie
     assert.match(source, /هیچ مبلغ، بدهی، مالیات، ودیعه یا تسویه محاسبه و ثبت نمی‌شود/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('gaming sessions support confirmed ancillary services without price or payment calculation', () => {
+    const source = read('resources/js/pages/verticals/gaming/sessions/index.tsx');
+    assert.match(source, /serviceOptions/);
+    assert.match(source, /serviceSessionId/);
+    assert.match(source, /const prepareService/);
+    assert.match(source, /const confirmService/);
+    assert.match(source, /pendingService/);
+    assert.match(source, /تأیید افزودن خدمت نمونه/);
+    assert.match(source, /هیچ هزینه، بدهی یا تراکنشی ایجاد نمی‌کند/);
+    assert.match(source, /services: \\[\\]/);
+    assert.match(source, /aria-live="polite"/);
+});
