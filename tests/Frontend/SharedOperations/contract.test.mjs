@@ -141,7 +141,7 @@ void test('purchasing receipt and supplier return require review and confirmatio
     assert.match(content, /مرجوعی نمونه/);
     assert.match(content, /دلیل مرجوعی نمونه/);
     assert.match(content, /ConfirmDialog/);
-    assert.doesNotMatch(content, /updateOrder\\(selected, 'لغوشده', 'returnReason'/);
+    assert.doesNotMatch(content, /updateOrder\(selected, 'لغوشده', 'returnReason'/);
     assert.match(content, /موجودی واقعی تغییر نکرد/);
 });
 
@@ -149,8 +149,8 @@ void test('sales delivery and returns require a valid local transition and confi
     const content = source('resources/js/pages/workspaces/operations/sales/index.tsx');
     assert.match(content, /pendingAction/);
     assert.match(content, /confirmPendingAction/);
-    assert.match(content, /selected\\.status !== 'ثبت‌شده'/);
-    assert.match(content, /selected\\.status !== 'تکمیل‌شده'/);
+    assert.match(content, /selected\.status !== 'ثبت‌شده'/);
+    assert.match(content, /selected\.status !== 'تکمیل‌شده'/);
     assert.match(content, /علت مرجوعی را بنویسید|دلیل معتبر لازم است/);
     assert.match(content, /ConfirmDialog/);
     assert.match(content, /هیچ برگشت وجه یا موجودی واقعی انجام نشد/);
@@ -175,11 +175,11 @@ void test('POS supports split payment allocation without performing a transactio
 void test('cash register opening, movements and closing require explicit confirmation', () => {
     const content = source('resources/js/pages/workspaces/operations/cash-register/index.tsx');
     assert.match(content, /type PendingCashAction/);
-    assert.match(content, /setPendingAction\\(\\{ type: 'open'/);
-    assert.match(content, /setPendingAction\\(\\{ type: 'movement'/);
-    assert.match(content, /setPendingAction\\(\\{ type: 'close'/);
+    assert.match(content, /setPendingAction\(\{ type: 'open'/);
+    assert.match(content, /setPendingAction\(\{ type: 'movement'/);
+    assert.match(content, /setPendingAction\(\{ type: 'close'/);
     assert.match(content, /function confirmPendingAction/);
-    assert.match(content, /current\\.status !== 'باز'/);
+    assert.match(content, /current\.status !== 'باز'/);
     assert.match(content, /expectedNow/);
     assert.match(content, /ConfirmDialog/);
     assert.match(content, /هیچ صندوق واقعی تغییری نکرد/);
