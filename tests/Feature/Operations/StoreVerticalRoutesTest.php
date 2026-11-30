@@ -30,6 +30,92 @@ class StoreVerticalRoutesTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    public function test_store_pos_sale_updates_inventory_and_posts_income_to_shared_ledger(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->id, $owner, [
+            'sku' => 'POS-100',
+            'name' => 'کالای POS',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->id, $owner, [
+            'code' => 'POS-WH',
+            'name' => 'انبار POS',
+        ]);
+        $operations->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'idempotency_key' => 'store-pos-opening-stock',
+        ]);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق فروشگاه',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        $incomeCategory = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'فروش کالا');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.sales.store', ['workspace' => $workspace->id]), [
+                'party_id' => null,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'store-pos-sale-order',
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '2.0000',
+                    'unit_price' => '10.0000',
+                ]],
+            ])
+            ->assertRedirect();
+
+        $order = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'store-pos-sale-order')
+            ->firstOrFail();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.pos.post', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'payment_amount' => '20.0000',
+                'financial_account_id' => $account->id,
+                'category_id' => $incomeCategory->id,
+            ])
+            ->assertRedirect();
+
+        $postedOrder = DB::table('operations_sales_orders')->where('id', $order->id)->firstOrFail();
+
+        $this->assertSame('posted', $postedOrder->status);
+        $this->assertNotNull($postedOrder->ledger_entry_id);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $postedOrder->ledger_entry_id,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'type' => 'income',
+            'amount' => '20.0000',
+            'currency' => 'USD',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '3.0000',
+        ]);
+    }
+
     public function test_store_products_page_uses_workspace_scoped_live_operations_data(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
