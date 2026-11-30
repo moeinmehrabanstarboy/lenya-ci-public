@@ -47,13 +47,11 @@ export default function RestaurantOrders() {
     ), [orders, state, channel, query]);
 
     const advanceOrder = (orderId: string) => {
-        setOrders(current => current.map(order => {
-            if (order.id !== orderId) return order;
-            const next = nextState[order.state];
-            if (!next) return order;
-            setNotice(`وضعیت نمونه سفارش ${order.id} به «${next}» تغییر کرد.`);
-            return { ...order, state: next };
-        }));
+        const currentOrder = orders.find(order => order.id === orderId);
+        const next = currentOrder ? nextState[currentOrder.state] : undefined;
+        if (!next) return;
+        setOrders(current => current.map(order => order.id === orderId ? { ...order, state: next } : order));
+        setNotice(`وضعیت نمونه سفارش ${orderId} به «${next}» تغییر کرد.`);
     };
 
     const cancelOrder = (orderId: string) => {
