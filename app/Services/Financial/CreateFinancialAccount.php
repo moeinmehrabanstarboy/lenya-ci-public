@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ class CreateFinancialAccount
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -61,7 +63,7 @@ class CreateFinancialAccount
                 }
             }
 
-            return FinancialAccount::query()->create([
+            $account = FinancialAccount::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
@@ -76,6 +78,22 @@ class CreateFinancialAccount
                     : null,
                 'is_active' => true,
             ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'financial.account.created',
+                (int) $account->getKey(),
+                [
+                    'type' => $account->type,
+                    'currency' => $account->currency,
+                    'is_active' => $account->is_active,
+                    'branch_scoped' => $account->branch_id !== null,
+                ],
+            );
+
+            return $account;
         });
     }
 }

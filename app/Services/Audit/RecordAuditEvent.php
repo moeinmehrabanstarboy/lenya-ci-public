@@ -25,6 +25,11 @@ class RecordAuditEvent
         'workspace.branch.deleted' => 'branch',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
+        'financial.account.created' => 'financial_account',
+        'financial.account.updated' => 'financial_account',
+        'financial.account.status_changed' => 'financial_account',
+        'financial.budget.created' => 'financial_budget',
+        'financial.budget.status_changed' => 'financial_budget',
     ];
 
     private const METADATA_KEYS = [
@@ -40,6 +45,11 @@ class RecordAuditEvent
         'workspace.branch.deleted' => ['status', 'is_main'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
+        'financial.account.updated' => ['before', 'after', 'changed_fields'],
+        'financial.account.status_changed' => ['before', 'after'],
+        'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
+        'financial.budget.status_changed' => ['before', 'after'],
     ];
 
     /**
@@ -93,6 +103,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_account' => DB::table('financial_accounts')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_budget' => DB::table('financial_budgets')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -213,6 +233,42 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'financial.account.created') {
+            return [
+                'type' => $this->financialAccountType($metadata['type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'is_active' => $this->boolean($metadata['is_active'] ?? null),
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.account.updated') {
+            return [
+                'before' => $this->financialAccountState($metadata['before'] ?? null),
+                'after' => $this->financialAccountState($metadata['after'] ?? null),
+                'changed_fields' => $this->financialAccountChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'financial.account.status_changed',
+            'financial.budget.status_changed',
+        ], true)) {
+            return [
+                'before' => $this->boolean($metadata['before'] ?? null),
+                'after' => $this->boolean($metadata['after'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.budget.created') {
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'ends_on' => $this->date($metadata['ends_on'] ?? null),
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
         $normalized = [
             'role' => $this->role($metadata['role'] ?? null),
         ];
@@ -300,6 +356,77 @@ class RecordAuditEvent
     {
         if (! is_bool($value)) {
             throw new InvalidArgumentException('Invalid branch main-state metadata.');
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array{type: string, currency: string, is_active: bool, branch_scoped: bool}
+     */
+    private function financialAccountState(mixed $state): array
+    {
+        if (! is_array($state)) {
+            throw new InvalidArgumentException('Invalid financial account audit state.');
+        }
+
+        return [
+            'type' => $this->financialAccountType($state['type'] ?? null),
+            'currency' => $this->currency($state['currency'] ?? null),
+            'is_active' => $this->boolean($state['is_active'] ?? null),
+            'branch_scoped' => $this->boolean($state['branch_scoped'] ?? null),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function financialAccountChangedFields(mixed $fields): array
+    {
+        $allowed = [
+            'name',
+            'type',
+            'currency',
+            'branch_id',
+            'institution_name',
+            'reference_hint',
+        ];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid financial account changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid financial account changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    private function financialAccountType(mixed $type): string
+    {
+        if (! is_string($type) || ! in_array($type, ['cash', 'bank', 'wallet', 'other'], true)) {
+            throw new InvalidArgumentException('Invalid financial account audit type.');
+        }
+
+        return $type;
+    }
+
+    private function boolean(mixed $value): bool
+    {
+        if (! is_bool($value)) {
+            throw new InvalidArgumentException('Invalid boolean audit metadata.');
+        }
+
+        return $value;
+    }
+
+    private function date(mixed $value): string
+    {
+        if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid date audit metadata.');
         }
 
         return $value;

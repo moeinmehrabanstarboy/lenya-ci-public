@@ -7,6 +7,7 @@ use App\Models\FinancialAccount;
 use App\Models\LedgerLine;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class UpdateFinancialAccount
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -95,7 +97,14 @@ class UpdateFinancialAccount
                 }
             }
 
-            $lockedAccount->update([
+            $before = [
+                'type' => $lockedAccount->type,
+                'currency' => $lockedAccount->currency,
+                'is_active' => $lockedAccount->is_active,
+                'branch_scoped' => $lockedAccount->branch_id !== null,
+            ];
+
+            $lockedAccount->fill([
                 'name' => trim((string) $data['name']),
                 'type' => $type,
                 'currency' => $currency,
@@ -107,8 +116,31 @@ class UpdateFinancialAccount
                     ? trim((string) $data['reference_hint'])
                     : null,
             ]);
+            $changedFields = array_keys($lockedAccount->getDirty());
+            $lockedAccount->save();
+            $lockedAccount->refresh();
 
-            return $lockedAccount->refresh();
+            if ($changedFields !== []) {
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'financial.account.updated',
+                    (int) $lockedAccount->getKey(),
+                    [
+                        'before' => $before,
+                        'after' => [
+                            'type' => $lockedAccount->type,
+                            'currency' => $lockedAccount->currency,
+                            'is_active' => $lockedAccount->is_active,
+                            'branch_scoped' => $lockedAccount->branch_id !== null,
+                        ],
+                        'changed_fields' => $changedFields,
+                    ],
+                );
+            }
+
+            return $lockedAccount;
         });
     }
 }

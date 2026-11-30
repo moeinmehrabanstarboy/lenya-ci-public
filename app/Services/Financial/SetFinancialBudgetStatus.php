@@ -5,6 +5,7 @@ namespace App\Services\Financial;
 use App\Models\FinancialBudget;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ class SetFinancialBudgetStatus
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -71,7 +73,20 @@ class SetFinancialBudgetStatus
             }
 
             if ($lockedBudget->is_active !== $isActive) {
+                $before = $lockedBudget->is_active;
                 $lockedBudget->update(['is_active' => $isActive]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'financial.budget.status_changed',
+                    (int) $lockedBudget->getKey(),
+                    [
+                        'before' => $before,
+                        'after' => $isActive,
+                    ],
+                );
             }
 
             return $lockedBudget->refresh();

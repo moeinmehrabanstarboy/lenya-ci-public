@@ -7,6 +7,7 @@ use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
 use App\Models\Workspace;
 use App\Models\User;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class CreateFinancialBudget
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -110,7 +112,7 @@ class CreateFinancialBudget
                 ]);
             }
 
-            return FinancialBudget::query()->create([
+            $budget = FinancialBudget::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
@@ -123,6 +125,22 @@ class CreateFinancialBudget
                 'ends_on' => $endsOn,
                 'is_active' => true,
             ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'financial.budget.created',
+                (int) $budget->getKey(),
+                [
+                    'currency' => $budget->currency,
+                    'starts_on' => $budget->starts_on->toDateString(),
+                    'ends_on' => $budget->ends_on->toDateString(),
+                    'branch_scoped' => $budget->branch_id !== null,
+                ],
+            );
+
+            return $budget;
         });
     }
 }
