@@ -281,3 +281,18 @@ void test('hospitality reservations support confirmed date changes and stay exte
     assert.match(source, /ظرفیت، نرخ و تعارض زمانی هنوز بررسی نشده‌اند/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('hospitality room details provide a local availability date form and housekeeping request queue', () => {
+    const source = read('resources/js/pages/verticals/hospitality/rooms/index.tsx');
+    assert.match(source, /const checkAvailabilityPreview/);
+    assert.match(source, /const createRoomTask/);
+    assert.match(source, /selectedRoomId/);
+    assert.match(source, /showAvailability/);
+    assert.match(source, /تاریخ ورود/);
+    assert.match(source, /تاریخ خروج/);
+    assert.match(source, /جزئیات اتاق/);
+    assert.match(source, /درخواست کار نمونه برای اتاق/);
+    assert.match(source, /درخواست‌های ثبت‌شده نمونه/);
+    assert.match(source, /هیچ تخصیص یا تغییر عملیاتی واقعی انجام نمی‌شود/);
+    assert.match(source, /aria-live="polite"/);
+});
