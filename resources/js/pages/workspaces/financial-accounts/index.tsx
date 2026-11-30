@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import { ArrowRight, Plus, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -17,7 +18,9 @@ type Account = {
     institutionName: string | null;
     referenceHint: string | null;
     branchName: string | null;
+    branchId: number | null;
     isActive: boolean;
+    hasTransactions: boolean;
     balance: string;
 };
 
@@ -55,6 +58,16 @@ export default function WorkspaceFinancialAccounts({
     accounts,
     branches,
 }: Props) {
+    const [editingAccountId, setEditingAccountId] = useState<number | null>(null);
+    const editForm = useForm<AccountForm>({
+        name: '',
+        type: 'cash',
+        currency: '',
+        institution_name: '',
+        reference_hint: '',
+        branch_id: '',
+    });
+
     const form = useForm<AccountForm>({
         name: '',
         type: 'cash',
@@ -63,6 +76,32 @@ export default function WorkspaceFinancialAccounts({
         reference_hint: '',
         branch_id: '',
     });
+
+    function startEditing(account: Account) {
+        setEditingAccountId(account.id);
+        editForm.setData({
+            name: account.name,
+            type: account.type,
+            currency: account.currency,
+            institution_name: account.institutionName ?? '',
+            reference_hint: account.referenceHint ?? '',
+            branch_id: account.branchId ? String(account.branchId) : '',
+        });
+        editForm.clearErrors();
+    }
+
+    function submitEdit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (editingAccountId === null) return;
+
+        editForm.patch(
+            '/workspaces/' + workspace.id + '/financial-accounts/' + editingAccountId,
+            {
+                preserveScroll: true,
+                onSuccess: () => setEditingAccountId(null),
+            },
+        );
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -223,7 +262,103 @@ export default function WorkspaceFinancialAccounts({
                                         {account.institutionName && <p>مؤسسه: {account.institutionName}</p>}
                                         {account.referenceHint && <p>شناسه: {account.referenceHint}</p>}
                                     </div>
-                                    <div className="mt-4 flex justify-end">
+                                    {editingAccountId === account.id && (
+                                        <form onSubmit={submitEdit} className="mt-4 grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
+                                            <div className="space-y-2">
+                                                <Label htmlFor={'edit-name-' + account.id}>نام حساب</Label>
+                                                <Input
+                                                    id={'edit-name-' + account.id}
+                                                    value={editForm.data.name}
+                                                    onChange={(event) => editForm.setData('name', event.target.value)}
+                                                    maxLength={120}
+                                                    required
+                                                />
+                                                <InputError message={editForm.errors.name} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor={'edit-type-' + account.id}>نوع حساب</Label>
+                                                <select
+                                                    id={'edit-type-' + account.id}
+                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    value={editForm.data.type}
+                                                    onChange={(event) => editForm.setData('type', event.target.value as AccountType)}
+                                                    disabled={account.hasTransactions}
+                                                >
+                                                    {Object.entries(typeLabels).map(([value, label]) => (
+                                                        <option key={value} value={value}>{label}</option>
+                                                    ))}
+                                                </select>
+                                                <InputError message={editForm.errors.type} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor={'edit-currency-' + account.id}>واحد پول</Label>
+                                                <Input
+                                                    id={'edit-currency-' + account.id}
+                                                    value={editForm.data.currency}
+                                                    onChange={(event) => editForm.setData('currency', event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))}
+                                                    maxLength={3}
+                                                    disabled={account.hasTransactions}
+                                                    required
+                                                />
+                                                <InputError message={editForm.errors.currency} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor={'edit-branch-' + account.id}>شعبه</Label>
+                                                <select
+                                                    id={'edit-branch-' + account.id}
+                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    value={editForm.data.branch_id}
+                                                    onChange={(event) => editForm.setData('branch_id', event.target.value)}
+                                                    disabled={account.hasTransactions}
+                                                >
+                                                    <option value="">کل فضای کاری</option>
+                                                    {branches.map((branch) => (
+                                                        <option key={branch.id} value={branch.id}>{branch.name}</option>
+                                                    ))}
+                                                </select>
+                                                <InputError message={editForm.errors.branch_id} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor={'edit-institution-' + account.id}>بانک یا مؤسسه</Label>
+                                                <Input
+                                                    id={'edit-institution-' + account.id}
+                                                    value={editForm.data.institution_name}
+                                                    onChange={(event) => editForm.setData('institution_name', event.target.value)}
+                                                    maxLength={120}
+                                                />
+                                                <InputError message={editForm.errors.institution_name} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor={'edit-reference-' + account.id}>شناسه نمایشی</Label>
+                                                <Input
+                                                    id={'edit-reference-' + account.id}
+                                                    value={editForm.data.reference_hint}
+                                                    onChange={(event) => editForm.setData('reference_hint', event.target.value)}
+                                                    maxLength={32}
+                                                />
+                                                <InputError message={editForm.errors.reference_hint} />
+                                            </div>
+                                            {account.hasTransactions && (
+                                                <p className="text-xs text-muted-foreground sm:col-span-2">
+                                                    این حساب سابقه مالی دارد؛ نوع، ارز و شعبه قفل هستند و فقط مشخصات نمایشی قابل ویرایش‌اند.
+                                                </p>
+                                            )}
+                                            <div className="flex justify-end sm:col-span-2">
+                                                <Button type="submit" disabled={editForm.processing}>ذخیره تغییرات</Button>
+                                            </div>
+                                        </form>
+                                    )}
+                                    <div className="mt-4 flex justify-end gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => editingAccountId === account.id
+                                                ? setEditingAccountId(null)
+                                                : startEditing(account)}
+                                        >
+                                            {editingAccountId === account.id ? 'بستن ویرایش' : 'ویرایش'}
+                                        </Button>
                                         <Button
                                             type="button"
                                             size="sm"

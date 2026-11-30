@@ -202,6 +202,102 @@ class FinancialAccountTest extends TestCase
         $this->assertDatabaseCount('ledger_entries', 1);
     }
 
+    public function test_account_metadata_can_change_after_posting_but_account_identity_fields_are_locked(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createBusinessWorkspace('حساب قابل ویرایش');
+        $account = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق اولیه',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->id,
+            ],
+        );
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'type' => 'income',
+                'amount' => '15.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $account->id,
+                'category_id' => $category->id,
+                'branch_id' => $branch->id,
+                'description' => 'اولین ثبت',
+                'occurred_at' => now()->toDateTimeString(),
+            ],
+        );
+
+        $otherBranch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه دوم',
+                'code' => 'SECOND',
+                'is_main' => false,
+            ],
+        );
+
+        $this->actingAs($owner)
+            ->patch(route('workspaces.financial-accounts.update', [$workspace, $account]), [
+                'name' => 'صندوق اصلی اصلاح‌شده',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->id,
+                'institution_name' => 'بانک آزمایشی',
+                'reference_hint' => '7391',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $account->id,
+            'name' => 'صندوق اصلی اصلاح‌شده',
+            'institution_name' => 'بانک آزمایشی',
+            'reference_hint' => '7391',
+            'currency' => 'USD',
+            'branch_id' => $branch->id,
+        ]);
+
+        $this->patch(route('workspaces.financial-accounts.update', [$workspace, $account]), [
+            'name' => 'تلاش برای تغییر ارز',
+            'type' => 'cash',
+            'currency' => 'EUR',
+            'branch_id' => $branch->id,
+        ])->assertRedirect()->assertSessionHasErrors('currency');
+
+        $this->patch(route('workspaces.financial-accounts.update', [$workspace, $account]), [
+            'name' => 'تلاش برای تغییر شعبه',
+            'type' => 'cash',
+            'currency' => 'USD',
+            'branch_id' => $otherBranch->id,
+        ])->assertRedirect()->assertSessionHasErrors('branch_id');
+
+        $this->patch(route('workspaces.financial-accounts.update', [$workspace, $account]), [
+            'name' => 'تلاش برای تغییر نوع',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->id,
+        ])->assertRedirect()->assertSessionHasErrors('type');
+
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $account->id,
+            'name' => 'صندوق اصلی اصلاح‌شده',
+            'type' => 'cash',
+            'currency' => 'USD',
+            'branch_id' => $branch->id,
+        ]);
+    }
+
     public function test_regular_workspace_member_cannot_manage_financial_accounts(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('فضای اعضا');

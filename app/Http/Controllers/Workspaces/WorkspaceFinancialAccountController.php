@@ -9,6 +9,7 @@ use App\Models\LedgerLine;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\SetFinancialAccountStatus;
+use App\Services\Financial\UpdateFinancialAccount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -66,7 +67,9 @@ class WorkspaceFinancialAccountController extends Controller
                     'institutionName' => $account->institution_name,
                     'referenceHint' => $account->reference_hint,
                     'branchName' => $account->branch?->name,
+                    'branchId' => $account->branch_id,
                     'isActive' => $account->is_active,
+                    'hasTransactions' => $balances->has($account->getKey()),
                     'balance' => (string) ($balances->get($account->getKey()) ?? '0'),
                 ]),
             'branches' => Branch::query()
@@ -95,6 +98,31 @@ class WorkspaceFinancialAccountController extends Controller
         );
 
         return back()->with('status', 'financial-account-status-updated');
+    }
+
+    public function update(
+        Request $request,
+        Workspace $workspace,
+        FinancialAccount $account,
+        UpdateFinancialAccount $updateAccount,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'type' => ['required', Rule::in(FinancialAccount::TYPES)],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'institution_name' => ['nullable', 'string', 'max:120'],
+            'reference_hint' => ['nullable', 'string', 'max:32'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $updateAccount->execute(
+            $workspace,
+            $account,
+            $request->user(),
+            $validated,
+        );
+
+        return back()->with('status', 'financial-account-updated');
     }
 
     public function store(
