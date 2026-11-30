@@ -16,7 +16,8 @@ const initialStations: Station[] = [
     { id: 'XB-01', name: 'کنسول ۲', type: 'Xbox', zone: 'اتاق کنسول', state: 'نیازمند بررسی', session: '—', elapsed: '—', history: ['گزارش نمونه نیاز به بررسی تجهیز'] },
     { id: 'PC-04', name: 'ایستگاه ۴', type: 'PC', zone: 'سالن VIP', state: 'خارج از سرویس', session: '—', elapsed: '—', history: ['خارج از سرویس در داده نمونه'] },
 ];
-const filters: Array<'همه' | StationState> = ['همه', 'آماده', 'مشغول', 'رزروشده', 'نیازمند بررسی', 'خارج از سرویس'];
+const stationStates: StationState[] = ['آماده', 'مشغول', 'رزروشده', 'نیازمند بررسی', 'خارج از سرویس'];
+const filters: Array<'همه' | StationState> = ['همه', ...stationStates];
 
 export default function GamingStations() {
     const [stations, setStations] = useState(initialStations);
@@ -87,7 +88,7 @@ export default function GamingStations() {
                 </div>
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="خلاصه وضعیت ایستگاه‌ها">
-                    {filters.slice(1).map(option => <Card key={option}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{option}</p><p className="mt-1 text-2xl font-bold tabular-nums">{countFor(option)}</p><p className="text-xs text-muted-foreground">ایستگاه نمونه</p></CardContent></Card>)}
+                    {stationStates.map(option => <Card key={option}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{option}</p><p className="mt-1 text-2xl font-bold tabular-nums">{countFor(option)}</p><p className="text-xs text-muted-foreground">ایستگاه نمونه</p></CardContent></Card>)}
                 </section>
 
                 <Card>
