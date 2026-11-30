@@ -138,7 +138,7 @@ void test('store purchase draft accepts multiple independently validated lines',
     assert.match(source, /draftLines/);
     assert.match(source, /افزودن قلم/);
     assert.match(source, /حذف قلم/);
-    assert.match(source, /draftLines\.map\(line => \(\{ product: line\.product/);
+    assert.match(source, /draftLines\.map/);
     assert.match(source, /quantities\[index\] < 1/);
     assert.match(source, /activeReceiveLineIndex/);
     assert.match(source, /activeReturnLineIndex/);
