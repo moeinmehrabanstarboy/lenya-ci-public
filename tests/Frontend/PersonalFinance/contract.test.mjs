@@ -148,3 +148,11 @@ void test('Personal Finance recurring rules support reviewed local creation, sta
     assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
     assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/);
 });
+
+
+void test('Personal Finance transaction validation summaries are announced accessibly', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/transactions/index.tsx');
+    assert.match(source, /<p role="alert"[^>]*>\{Object\.values\(categoryForm\.errors\)/);
+    assert.match(source, /<p role="alert"[^>]*>\{Object\.values\(form\.errors\)/);
+    assert.match(source, /<p role="alert"[^>]*>\{Object\.values\(reverseForm\.errors\)/);
+});
