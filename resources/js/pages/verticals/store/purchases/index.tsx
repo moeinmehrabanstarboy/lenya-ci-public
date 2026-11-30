@@ -62,6 +62,14 @@ export default function StorePurchases() {
         [orders, query, state],
     );
     const selected = orders.find(order => order.id === selectedId) ?? null;
+    const receiveCandidate = selected?.lines[Number(receiveLineIndex)];
+    const activeReceiveLineIndex = selected && receiveCandidate && receiveCandidate.received < receiveCandidate.quantity
+        ? receiveLineIndex
+        : String(selected?.lines.findIndex(line => line.received < line.quantity) ?? -1);
+    const returnCandidate = selected?.lines[Number(returnLineIndex)];
+    const activeReturnLineIndex = selected && returnCandidate && returnCandidate.received > returnCandidate.returned
+        ? returnLineIndex
+        : String(selected?.lines.findIndex(line => line.received > line.returned) ?? -1);
 
     const createOrder = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -91,7 +99,7 @@ export default function StorePurchases() {
 
     const receiveItems = () => {
         if (!selected || selected.state === 'لغوشده') return;
-        const lineIndex = Number(receiveLineIndex);
+        const lineIndex = Number(activeReceiveLineIndex);
         const quantity = Number(receiveQuantity);
         const line = selected.lines[lineIndex];
         if (!line || !Number.isInteger(quantity) || quantity < 1 || quantity > line.quantity - line.received) {
@@ -113,7 +121,7 @@ export default function StorePurchases() {
             setNotice('برای مرجوعی نمونه، دلیل را وارد کنید.');
             return;
         }
-        const lineIndex = Number(returnLineIndex);
+        const lineIndex = Number(activeReturnLineIndex);
         const quantity = Number(returnQuantity);
         const line = selected.lines[lineIndex];
         if (!line || !Number.isInteger(quantity) || quantity < 1 || quantity > line.received - line.returned) {
@@ -233,7 +241,7 @@ export default function StorePurchases() {
                                     <p className="mt-1 text-xs text-muted-foreground">تعداد دریافت باید از مقدار باقی‌مانده قلم بیشتر نباشد.</p>
                                     <div className="mt-3 grid gap-3 sm:grid-cols-3">
                                         <label className="grid gap-1.5 text-sm font-medium">قلم
-                                            <select value={receiveLineIndex} onChange={event => setReceiveLineIndex(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{selected.lines.map((line, index) => <option key={line.product} value={index} disabled={line.received >= line.quantity}>{line.product} · باقی‌مانده {line.quantity - line.received}</option>)}</select>
+                                            <select value={activeReceiveLineIndex} onChange={event => setReceiveLineIndex(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{selected.lines.map((line, index) => <option key={line.product} value={index} disabled={line.received >= line.quantity}>{line.product} · باقی‌مانده {line.quantity - line.received}</option>)}</select>
                                         </label>
                                         <label className="grid gap-1.5 text-sm font-medium">تعداد دریافت
                                             <input type="number" min="1" step="1" value={receiveQuantity} onChange={event => setReceiveQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal" />
@@ -249,7 +257,7 @@ export default function StorePurchases() {
                                     <p className="mt-1 text-xs text-muted-foreground">مرجوعی فقط از تعداد دریافت‌شده و مرجوع‌نشده مجاز است؛ اثر انبار و مالی اعمال نمی‌شود.</p>
                                     <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                         <label className="grid gap-1.5 text-sm font-medium">قلم
-                                            <select value={returnLineIndex} onChange={event => setReturnLineIndex(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{selected.lines.map((line, index) => <option key={line.product} value={index} disabled={line.received <= line.returned}>{line.product} · قابل مرجوعی {line.received - line.returned}</option>)}</select>
+                                            <select value={activeReturnLineIndex} onChange={event => setReturnLineIndex(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{selected.lines.map((line, index) => <option key={line.product} value={index} disabled={line.received <= line.returned}>{line.product} · قابل مرجوعی {line.received - line.returned}</option>)}</select>
                                         </label>
                                         <label className="grid gap-1.5 text-sm font-medium">تعداد مرجوعی
                                             <input type="number" min="1" step="1" value={returnQuantity} onChange={event => setReturnQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal" />
