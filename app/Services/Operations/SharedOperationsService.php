@@ -188,8 +188,8 @@ class SharedOperationsService
         DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
             if ((int) $data['from_warehouse_id'] === (int) $data['to_warehouse_id']) throw ValidationException::withMessages(['to_warehouse_id' => 'انبار مبدأ و مقصد باید متفاوت باشند.']);
-            $this->applyStock($tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['from_warehouse_id'], '-'.$data['quantity'], $data['idempotency_key'].':out', $actor->id, 'transfer_out');
-            $this->applyStock($tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['to_warehouse_id'], $data['quantity'], $data['idempotency_key'].':in', $actor->id, 'transfer_in');
+            $this->applyStock($tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['from_warehouse_id'], '-'.$data['quantity'], hash('sha256', $data['idempotency_key'].':out'), $actor->id, 'transfer_out');
+            $this->applyStock($tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['to_warehouse_id'], $data['quantity'], hash('sha256', $data['idempotency_key'].':in'), $actor->id, 'transfer_in');
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_product', (int) $data['product_id']);
         });
     }
@@ -214,12 +214,13 @@ class SharedOperationsService
                 $total = bcadd($total, $lineTotal, 4);
                 $lines[] = ['product_id' => $product->id, 'quantity' => $quantity, 'unit_price' => $price, 'returned_quantity' => '0.0000'];
             }
+            if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
             $number = strtoupper($kind).'-'.now()->format('YmdHis').'-'.strtoupper(bin2hex(random_bytes(3)));
             $id = DB::table($table)->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'party_id' => $partyId,
                 'warehouse_id' => $data['warehouse_id'], 'number' => $number, 'status' => 'draft',
                 'total_amount' => $total, 'currency' => strtoupper($data['currency']),
-                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+                'created_by' => $actor->id, 'idempotency_key' => $data['idempotency_key'] ?? null, 'created_at' => now(), 'updated_at' => now(),
             ]);
             foreach ($lines as $line) DB::table($itemsTable)->insert([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
@@ -247,7 +248,7 @@ class SharedOperationsService
                 $already = DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('reference_type', 'purchase_receipt')->where('reference_id', $orderId)->where('product_id', $item->product_id)->sum('quantity');
                 if (bccomp(bcadd((string) $already, $quantity, 4), (string) $item->quantity, 4) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
-                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, $data['idempotency_key'].':'.$item->id, $actor->id, 'purchase_receipt', 'purchase_receipt', $orderId);
+                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id);
                 $received = true;
             }
             if (! $received) throw ValidationException::withMessages(['items' => 'حداقل یک قلم برای دریافت لازم است.']);
@@ -285,6 +286,64 @@ class SharedOperationsService
             }
             DB::table('operations_sales_orders')->where('id', $orderId)->update(['status' => 'posted', 'posted_at' => now(), 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
+        });
+    }
+
+
+    public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
+            $returnId = DB::table('operations_purchase_returns')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
+                'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
+                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            foreach ($data['items'] as $line) {
+                $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
+                if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
+                $received = DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('reference_type', 'purchase_receipt')->where('reference_id', $item->id)->sum('quantity');
+                $available = bcsub((string) $received, (string) $item->returned_quantity, 4);
+                if (bccomp((string) $line['quantity'], $available, 4) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار دریافت‌شده باقی‌مانده بیشتر است.']);
+                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
+                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
+                DB::table('operations_purchase_order_items')->where('id', $item->id)->update(['returned_quantity' => bcadd((string) $item->returned_quantity, (string) $line['quantity'], 4), 'updated_at' => now()]);
+                DB::table('operations_purchase_return_items')->insert([
+                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_return_id' => $returnId,
+                    'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId);
+        });
+    }
+
+    public function returnSale(int $workspaceId, int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || $order->status !== 'posted') throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
+            $returnId = DB::table('operations_sales_returns')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_order_id' => $orderId,
+                'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
+                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            foreach ($data['items'] as $line) {
+                $item = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
+                if (! $item) throw ValidationException::withMessages(['items' => 'قلم فروش معتبر نیست.']);
+                $available = bcsub((string) $item->quantity, (string) $item->returned_quantity, 4);
+                if (bccomp((string) $line['quantity'], $available, 4) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار فروخته‌شده باقی‌مانده بیشتر است.']);
+                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
+                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'sale_return', 'sale_return', $returnId);
+                DB::table('operations_sales_order_items')->where('id', $item->id)->update(['returned_quantity' => bcadd((string) $item->returned_quantity, (string) $line['quantity'], 4), 'updated_at' => now()]);
+                DB::table('operations_sales_return_items')->insert([
+                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
+                    'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId);
         });
     }
 
