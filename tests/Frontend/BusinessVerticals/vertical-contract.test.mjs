@@ -484,7 +484,7 @@ void test('industry report filters announce only a concise period update', () =>
 void test('hospitality reservation edits and guest counts are validated before local state changes', () => {
     const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
     assert.match(source, /Number\.isInteger\(parsedGuestCount\)/);
-    assert.match(source, /parsedGuestCount < 1 \|\| parsedGuestCount > 20/);
+    assert.match(source, /parsedGuestCount < 1\\s*\\|\\|\\s*parsedGuestCount > 20/);
     assert.match(source, /type="number" min="1" max="20" step="1"/);
     assert.match(source, /editor\.mode === 'extend' && booking\.state !== 'در حال اقامت'/);
     assert.match(source, /editor\.mode === 'change' && booking\.state !== 'در انتظار تأیید' && booking\.state !== 'تأییدشده'/);
