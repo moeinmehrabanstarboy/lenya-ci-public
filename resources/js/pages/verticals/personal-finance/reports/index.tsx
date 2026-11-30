@@ -134,8 +134,8 @@ export default function PersonalFinanceReports({
                                         {group.rows.map(row => (
                                             <div key={row.period} className="flex h-full min-w-12 flex-1 flex-col items-center justify-end gap-2">
                                                 <div className="flex h-28 w-full items-end justify-center gap-1">
-                                                    <div title={'درآمد: ' + amount(row.incomeTotal, group.currency)} className="w-3 rounded-t bg-primary" style={{ height: Math.max(2, Number(row.incomeTotal) / group.max * 100) + '%' }} />
-                                                    <div title={'هزینه: ' + amount(row.expenseTotal, group.currency)} className="w-3 rounded-t bg-amber-500" style={{ height: Math.max(2, Number(row.expenseTotal) / group.max * 100) + '%' }} />
+                                                    <div title={'درآمد: ' + amount(row.incomeTotal, group.currency)} className="w-3 rounded-t bg-primary" style={{ height: (Number(row.incomeTotal) > 0 ? Math.max(2, Number(row.incomeTotal) / group.max * 100) : 0) + '%' }} />
+                                                    <div title={'هزینه: ' + amount(row.expenseTotal, group.currency)} className="w-3 rounded-t bg-amber-500" style={{ height: (Number(row.expenseTotal) > 0 ? Math.max(2, Number(row.expenseTotal) / group.max * 100) : 0) + '%' }} />
                                                 </div>
                                                 <span className="pb-2 text-xs text-muted-foreground">{monthLabel(row.period)}</span>
                                             </div>
