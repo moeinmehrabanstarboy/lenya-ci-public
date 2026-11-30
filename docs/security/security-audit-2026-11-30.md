@@ -1,0 +1,196 @@
+# Security Audit & Quality Assurance — 2026-11-30
+
+**Status:** PARTIALLY COMPLETED — static review and independent hardening branch prepared; new branch CI and production verification remain pending.
+
+## 1. Scope and evidence boundaries
+
+- Audit branch: `ai-security-qa`
+- Audit branch base: `development` at `23b33c0ea01289d511a406e88d07d1a1a1856c04`
+- Independently reviewed Core Platform branch: `ai-core-platform` at `cc056f76687f2c32e337963ee37eed162d339ee3`
+- Related Shared Operations implementation reviewed read-only; no changes were made to another workstream's branch.
+- Review method: source-level review of routes, middleware, models, authorization services, tenant scopes, business services, migrations, tests, configuration and CI job logs.
+
+This report does not claim a local WAMP/PHPUnit run, a production database migration, a production configuration inspection, a live penetration test, or a browser-based test. The current environment provided GitHub repository access but not the owner's local project runtime or production infrastructure.
+
+## 2. Controls reviewed and evidence
+
+### Tenant isolation and authorization
+
+Reviewed:
+- `app/Http/Middleware/SetCurrentTenant.php`
+- `app/Models/Scopes/TenantScope.php`
+- `app/Models/Concerns/HasTenantScope.php`
+- `app/Support/Workspaces/WorkspaceAuthorization.php`
+- `app/Support/Financial/FinancialAccountAuthorization.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- Core routes and Workspace controllers/services.
+
+Observed controls:
+- The active Tenant is resolved from the authenticated user's Tenant membership and server-side session selection.
+- Tenant-scoped queries fail closed when no Tenant is active.
+- Tenant-owned model saves/deletes reject absent or mismatched Tenant context.
+- Workspace and financial operations use server-side membership and role checks.
+- Core Platform entitlement checks enforce read-only behavior for over-quota business Workspaces in backend write paths.
+- Workspace summaries shared through Inertia are restricted to active memberships.
+
+CI evidence on `ai-core-platform` includes passing cross-Tenant read/write tests and owner/member authorization tests. This is evidence for that branch revision, not a proof against every future route or query.
+
+### Authentication and invitation lifecycle
+
+Reviewed:
+- Fortify configuration and authentication settings.
+- Session-authentication middleware registration.
+- Password reset and password-change handling.
+- Two-factor and passkey confirmation requirements.
+- Workspace invitation creation, acceptance, expiry, revocation and disclosure behavior.
+
+Observed controls:
+- Password reset rotates the remember token and removes database-backed sessions for that user.
+- Authenticated sessions are bound to the current password hash.
+- Two-factor and passkey management require recent password confirmation.
+- Invitation tokens are high entropy, stored as SHA-256 hashes, short-lived, single-use, rate-limited and email-bound.
+- Invitation detail props are masked for a signed-in user whose email does not match the invite.
+
+### Financial and operational integrity
+
+Reviewed:
+- Financial transaction recording and reversal services.
+- Ledger immutability and tenant-scoped models.
+- Operations inventory, order, receipt, return and cash-shift services.
+- Operations migrations and MySQL workflow.
+- Subscription entitlement and lifecycle services.
+
+Observed controls:
+- Financial writes and reversals execute transactionally and verify the Workspace/tenant context.
+- Ledger entries and lines reject ordinary updates/deletes.
+- Financial transaction idempotency is scoped to a Workspace and binds the request key to the actor and payload.
+- Shared Operations uses workspace-scoped records, row locks, transactions, exact decimal arithmetic and unique idempotency constraints.
+- Downgrade logic preserves existing Workspaces and applies server-side read-only enforcement.
+- Subscription expiration has a transactional command and lifecycle tests; this audit branch now registers the command with the scheduler.
+
+### Database integrity
+
+Reviewed composite Tenant/Workspace foreign keys for branches, organizations, accounts, ledger and shared operations.
+
+The Core Platform migration adds a composite constraint tying each Branch to the Organization belonging to the same Tenant and Workspace. The pre-existing Branch schema already constrains the Tenant/Organization pair, while the new migration preflights the Workspace mismatch before adding the stronger constraint.
+
+## 3. Verified CI evidence — Core Platform branch only
+
+The following GitHub Actions runs were associated with Core Platform commit `cc056f76687f2c32e337963ee37eed162d339ee3`:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| Laravel / frontend CI | `46481282653` | Success |
+| MySQL 8.4 Operations | `46481282794` | Success |
+| Dependency vulnerability audit | `46481282836` | Success |
+
+Observed results in the completed job logs:
+- Laravel: **175 passed, 1,028 assertions**.
+- Frontend contract tests: **49 passed, 0 failed, 0 skipped**.
+- MySQL 8.4: **20 passed, 50 assertions**.
+- Composer audit: no security vulnerability advisories.
+- npm audit: **0 vulnerabilities**.
+- Build, Composer CI check and the dedicated MySQL workflow completed successfully.
+
+These results apply to the referenced Core Platform revision. They do not validate the changes on `ai-security-qa`; that branch still requires its own CI run.
+
+## 4. Findings
+
+### SEC-001 — Production session cookie Secure flag had no safe default
+
+- Severity: **Medium**
+- Location: `config/session.php`
+- Before: `secure` was read only from `SESSION_SECURE_COOKIE`; the variable was absent from `.env.example`. If production deployment omitted it, the session cookie was not guaranteed to carry the Secure attribute.
+- Impact: A session cookie could be exposed over an HTTP request if the production host remained reachable over plaintext HTTP and no upstream HTTPS/HSTS protection prevented that path.
+- Correction on `ai-security-qa`: production now always enables Secure cookies; non-production environments can opt in using `SESSION_SECURE_COOKIE`.
+- Verification: code change committed on the audit branch; CI is pending. Production response-header verification remains required.
+
+### PROD-001 — Production environment values are not proven
+
+- Severity: **High release gate**
+- Location: `.env.example`, `config/app.php`, `config/logging.php`
+- The example file intentionally contains development values including `APP_ENV=local`, `APP_DEBUG=true` and `LOG_LEVEL=debug`.
+- No production `.env` or deployment secret-store configuration was available for inspection.
+- Required before release: explicitly provision `APP_ENV=production`, `APP_DEBUG=false`, HTTPS and trusted-proxy settings, production secrets outside Git, and an appropriate production log level. Confirm the effective configuration after config caching.
+
+### PROD-002 — Subscription expiration was not registered with Scheduler
+
+- Severity: **Medium**
+- Location: `app/Console/Commands/ExpireSubscriptions.php`, `routes/console.php`
+- The command and tests for manually invoking it existed, but there was no schedule registration in the console routes.
+- Correction on `ai-security-qa`: registered `subscriptions:expire` hourly with `withoutOverlapping(90)`; added a schedule contract test.
+- Remaining deployment requirement: install and verify the host scheduler invocation (`php artisan schedule:run` every minute). This repository change alone cannot create a server cron entry or process supervisor configuration.
+
+### DEP-001 — Composer reports three abandoned dependencies
+
+- Severity: **Low / maintenance risk**
+- Packages reported by Composer audit:
+  - `dragon-code/contracts` — no suggested replacement.
+  - `dragon-code/support` — suggested replacement `illuminate/support`.
+  - `laravel-lang/native-currency-names` — no suggested replacement.
+- Composer reported no vulnerability advisories and npm reported zero vulnerabilities in the audited revision.
+- Required action: identify direct/transitive dependency paths and whether the packages are still used; replace or remove them in a dedicated dependency change after compatibility testing. Do not remove packages blindly.
+
+### PROD-003 — Backup and restore operations are not evidenced in the repository
+
+- Severity: **High release gate**
+- The repository tree reviewed did not contain a backup/restore workflow or documented restore runbook.
+- This is not proof that the hosting provider has no backups; the external infrastructure was unavailable for inspection.
+- Required before release: define encrypted backups, retention, access separation, off-host copies, restore objectives, and complete a measured restore drill against a disposable environment.
+
+### PROD-004 — Centralized monitoring and alerting are not evidenced
+
+- Severity: **High release gate**
+- No Sentry/Pulse/Nightwatch/metrics integration or deployment monitoring configuration was found in the repository tree reviewed.
+- Laravel file logging exists, but it does not by itself prove centralized collection, retention, alert routing or incident response.
+- Required before release: select and configure error/performance monitoring, alert ownership, log access controls, retention and incident contacts. Verify that passwords, tokens, recovery codes and session identifiers are not emitted.
+
+### PROD-005 — External payment and webhook integration is not implemented
+
+- Severity: **Release dependency, not a confirmed vulnerability**
+- Core Platform explicitly leaves payment provider, billing approval, pricing and public subscription purchase flows outside its workstream.
+- Before enabling paid production subscriptions: implement provider-backed payment confirmation, signed webhook verification, idempotent event processing, replay protection and success/failure/refund tests. Never trust a browser redirect as proof of payment.
+
+### QA-001 — True concurrent-session contention remains unverified
+
+- Severity: **Medium**
+- The MySQL 8.4 workflow passes Shared Operations tests, but the existing workstream handoff explicitly leaves true multi-session contention tests for simultaneous stock depletion, duplicate receipt and concurrent cash-shift opening outstanding.
+- Required action: add independent MySQL connections/processes testing the races and verify that unique constraints, locks and transaction rollback preserve invariants.
+
+### QA-002 — Independent security assessment and production-data migration review remain outstanding
+
+- Severity: **High release gate**
+- CI is not a penetration test. No independent penetration test, production-like data compatibility review, or migration rehearsal against the owner's production MySQL environment was performed.
+- Required action: rehearse migrations on a production-like sanitized snapshot, verify rollback/restore procedures, then perform an independent security assessment before public production use.
+
+## 5. Production readiness checklist status
+
+| Area | Audit status |
+|---|---|
+| Tenant isolation / IDOR | Core controls and negative tests reviewed; independent external assessment pending |
+| Authorization / role boundaries | Core service checks and CI tests reviewed |
+| Authentication / sessions | Core CI evidence present; Secure cookie default hardened on this branch, pending CI |
+| Input validation / mass assignment | Reviewed at principal controller/service boundaries; full application-wide dynamic testing pending |
+| CSRF / XSS / SQL injection | Laravel web middleware and parameterized query patterns reviewed; dynamic testing and full client-side sink scan pending |
+| Audit logging | Append-only model and allow-listed metadata reviewed; system actor support exists for subscription lifecycle events |
+| Backups / restore | Not evidenced; release blocker until infrastructure proof and restore drill |
+| Queue / Scheduler | Subscription expiration now registered; server cron and worker supervision not verified |
+| Monitoring / alerting | Not evidenced; release blocker |
+| Payment / webhooks | Not implemented; release dependency |
+| Performance / production database | CI MySQL checks exist; production-scale profiling and migration rehearsal pending |
+| External security assessment | Not performed; release blocker for public production |
+
+## 6. Changes on this audit branch
+
+- `config/session.php`: make the session cookie Secure by default in production.
+- `routes/console.php`: schedule subscription expiration hourly with overlap protection.
+- `tests/Feature/Subscriptions/SubscriptionExpirationScheduleTest.php`: assert that the expiration command is registered hourly.
+- This branch does not modify `ai-core-platform`, `ai-shared-operations-backend`, `ai-shared-operations-ux`, `ai-core-workspace-ux`, `another-ai`, `development` or `main`.
+
+## 7. Final disposition
+
+**PARTIALLY COMPLETED**
+
+Static review and the independent changes above are recorded. The mission cannot be marked COMPLETED until the audit branch's CI passes, production runtime settings are inspected, restore/monitoring operations are demonstrated, outstanding concurrency checks are performed, and an independent pre-production security assessment is completed.
+
+No branch was merged and no Production deployment was performed.
