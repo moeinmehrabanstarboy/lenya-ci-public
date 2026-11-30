@@ -21,6 +21,28 @@ class SharedOperationsController extends Controller
             $this->operations->pageData($workspace, $request->user(), $section, $request->only('search', 'status')));
     }
 
+    public function storePage(Request $request, int $workspace, ?string $page = null): Response
+    {
+        $pages = [
+            'overview' => ['component' => 'verticals/store/index', 'section' => 'catalog'],
+            'products' => ['component' => 'verticals/store/products/index', 'section' => 'catalog'],
+            'inventory' => ['component' => 'verticals/store/inventory/index', 'section' => 'inventory'],
+            'purchases' => ['component' => 'verticals/store/purchases/index', 'section' => 'purchasing'],
+            'sales' => ['component' => 'verticals/store/sales/index', 'section' => 'sales'],
+            'customers' => ['component' => 'verticals/store/customers/index', 'section' => 'parties'],
+            'suppliers' => ['component' => 'verticals/store/suppliers/index', 'section' => 'parties'],
+        ];
+        $page ??= 'overview';
+        abort_unless(isset($pages[$page]), 404);
+
+        $definition = $pages[$page];
+
+        return Inertia::render(
+            $definition['component'],
+            $this->operations->pageData($workspace, $request->user(), $definition['section'], $request->only('search', 'status')),
+        );
+    }
+
     public function storeParty(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
