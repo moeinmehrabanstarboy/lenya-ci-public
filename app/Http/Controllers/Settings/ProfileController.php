@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -21,8 +22,7 @@ class ProfileController extends Controller
             'mustVerifyEmail' => config('auth.email_verification_required', true)
                 && $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'canDeleteAccount' => ! $request->user()->tenants()->exists()
-                && ! $request->user()->createdTenants()->exists(),
+            'canDeleteAccount' => $this->canDeleteAccount($request->user()),
         ]);
     }
 
@@ -54,7 +54,7 @@ class ProfileController extends Controller
 
         // Tenant memberships and tenant ownership are retained through
         // restrictive foreign keys. Do not log out or attempt a doomed delete.
-        if ($user->tenants()->exists() || $user->createdTenants()->exists()) {
+        if (! $this->canDeleteAccount($user)) {
             throw ValidationException::withMessages([
                 'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
             ]);
@@ -66,5 +66,11 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function canDeleteAccount(User $user): bool
+    {
+        return ! $user->tenants()->exists()
+            && ! $user->createdTenants()->exists();
     }
 }
