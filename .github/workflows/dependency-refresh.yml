@@ -54,6 +54,11 @@ jobs:
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
 
+      - name: Prepare test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
       - name: Run PHP, frontend, and feature checks
         run: composer ci:check
 
