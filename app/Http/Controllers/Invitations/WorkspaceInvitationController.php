@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -57,10 +58,16 @@ class WorkspaceInvitationController extends Controller
         Request $request,
         string $token,
         AcceptWorkspaceInvitation $acceptInvitation,
+        CurrentTenant $currentTenant,
     ): RedirectResponse {
         $invitation = $acceptInvitation->execute($token, $request->user());
 
         $request->session()->put('current_tenant_id', $invitation->tenant_id);
+        $request->session()->regenerate();
+
+        $currentTenant->set(
+            Tenant::query()->findOrFail($invitation->tenant_id)
+        );
 
         return to_route('dashboard')->with('status', 'workspace-invitation-accepted');
     }
