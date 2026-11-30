@@ -46,11 +46,11 @@ export default function HospitalityOverview() {
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">مدیریت هتل و اقامتگاه</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">نمای عملیاتی اتاق‌ها، رزروها، ورود و خروج مهمانان</p></div>
-                    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled><CalendarRange className="size-4" /> تقویم دسترس‌پذیری</Button><Button disabled><CalendarDays className="size-4" /> ثبت رزرو</Button></div>
+                    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled aria-describedby="vertical-prototype-notice"><CalendarRange className="size-4" /> تقویم دسترس‌پذیری</Button><Button disabled aria-describedby="vertical-prototype-notice"><CalendarDays className="size-4" /> ثبت رزرو</Button></div>
                 </header>
 
-                <section className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
-                    همه اتاق‌ها، مهمانان، تاریخ‌ها و رزروهای این صفحه نمونه هستند. هیچ رزرو واقعی ایجاد نمی‌شود و دسترس‌پذیری یا نرخ قطعی از این prototype قابل استنتاج نیست.
+                <section id="vertical-prototype-notice" className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
+                    همه اتاق‌ها، مهمانان، تاریخ‌ها و رزروهای این صفحه نمونه هستند. هیچ رزرو واقعی ایجاد نمی‌شود و دسترس‌پذیری یا نرخ قطعی از این Prototype قابل استنتاج نیست. تقویم دسترس‌پذیری و ثبت رزرو تا آماده‌شدن APIهای رزرو و تخصیص اتاق غیرفعال‌اند.
                 </section>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -72,7 +72,7 @@ export default function HospitalityOverview() {
                         <CardContent>
                             {visibleRooms.length === 0 ? <div className="rounded-lg border border-dashed p-8 text-center"><BedDouble className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">اتاقی با این مشخصات پیدا نشد</p><p className="mt-1 text-sm text-muted-foreground">فیلتر طبقه یا وضعیت را تغییر دهید.</p><Button size="sm" variant="outline" className="mt-4" onClick={() => { setRoomFilter('همه'); setFloorFilter('همه طبقات'); }}>پاک‌کردن فیلترها</Button></div> : (
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    {visibleRooms.map((room) => <article key={room.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{room.name}</h3><p className="mt-1 text-xs text-muted-foreground">{room.type} · {room.floor}</p></div><Badge variant={roomVariant(room.state)}>{room.state}</Badge></div><div className="mt-4 space-y-1 text-sm"><p>{room.guest}</p><p className="text-xs text-muted-foreground">{room.checkout !== '—' ? `تاریخ خروج: ${room.checkout}` : 'بدون اقامت فعال در نمونه'}</p></div><Button className="mt-4 w-full" size="sm" variant="outline" disabled title="جزئیات پس از اتصال Backend فعال می‌شود">جزئیات اتاق</Button></article>)}
+                                    {visibleRooms.map((room) => <article key={room.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{room.name}</h3><p className="mt-1 text-xs text-muted-foreground">{room.type} · {room.floor}</p></div><Badge variant={roomVariant(room.state)}>{room.state}</Badge></div><div className="mt-4 space-y-1 text-sm"><p>{room.guest}</p><p className="text-xs text-muted-foreground">{room.checkout !== '—' ? `تاریخ خروج: ${room.checkout}` : 'بدون اقامت فعال در نمونه'}</p></div><Button className="mt-4 w-full" size="sm" variant="outline" disabled aria-describedby="vertical-prototype-notice" title="جزئیات پس از اتصال Backend فعال می‌شود">جزئیات اتاق</Button></article>)}
                                 </div>
                             )}
                         </CardContent>
@@ -93,7 +93,7 @@ export default function HospitalityOverview() {
                 <Card>
                     <CardHeader><CardTitle>ورود و خروج‌های پیش‌رو</CardTitle><CardDescription>نمونه رزروها و وضعیت اقامت مهمانان</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
-                        {stays.map((stay) => <div key={stay.id} className="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-center"><div><div className="flex flex-wrap items-center gap-2"><span dir="ltr" className="font-semibold">{stay.id}</span><Badge variant="outline">{stay.state}</Badge></div><p className="mt-1 text-sm">{stay.guest} · اتاق {stay.room}</p><p className="mt-1 text-xs text-muted-foreground">{stay.dates}</p></div><div className="flex items-center gap-3"><span className="text-sm text-muted-foreground">{stay.kind}</span><Button size="sm" variant="outline" disabled>مشاهده</Button></div></div>)}
+                        {stays.map((stay) => <div key={stay.id} className="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-center"><div><div className="flex flex-wrap items-center gap-2"><span dir="ltr" className="font-semibold">{stay.id}</span><Badge variant="outline">{stay.state}</Badge></div><p className="mt-1 text-sm">{stay.guest} · اتاق {stay.room}</p><p className="mt-1 text-xs text-muted-foreground">{stay.dates}</p></div><div className="flex items-center gap-3"><span className="text-sm text-muted-foreground">{stay.kind}</span><Button size="sm" variant="outline" disabled aria-describedby="vertical-prototype-notice">مشاهده</Button></div></div>)}
                     </CardContent>
                 </Card>
 
