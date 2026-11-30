@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\Subscriptions;
+
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
+
+class EntitlementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_personal_plan_cannot_create_a_business_workspace(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+
+        try {
+            $this->createBusinessWorkspace($user, 'فروشگاه اول');
+            $this->fail('The personal plan must not allow business workspaces.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('workspaces', 1);
+        $this->assertDatabaseHas('subscriptions', [
+            'tenant_id' => $tenant->id,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_business_plan_allows_one_business_workspace_and_blocks_the_next(): void
+    {
+        [$user] = $this->provisionTenantWithPlan('business');
+
+        $this->createBusinessWorkspace($user, 'فروشگاه اول');
+
+        try {
+            $this->createBusinessWorkspace($user, 'فروشگاه دوم');
+            $this->fail('The business plan must enforce its one-workspace limit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('workspaces', 2);
+    }
+
+    public function test_growth_plan_allows_multiple_business_workspaces(): void
+    {
+        [$user] = $this->provisionTenantWithPlan('growth');
+
+        $this->createBusinessWorkspace($user, 'کسب‌وکار اول');
+        $this->createBusinessWorkspace($user, 'کسب‌وکار دوم');
+        $this->createBusinessWorkspace($user, 'کسب‌وکار سوم');
+
+        $this->assertDatabaseCount('workspaces', 4);
+    }
+
+    public function test_downgrading_preserves_existing_business_workspaces(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $workspace = $this->createBusinessWorkspace($user, 'کسب‌وکار موجود');
+        $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $personalPlan->id,
+        ]);
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspace->id,
+            'tenant_id' => $tenant->id,
+            'type' => 'business',
+        ]);
+
+        try {
+            $this->createBusinessWorkspace($user, 'کسب‌وکار جدید');
+            $this->fail('A downgraded plan must not allow additional business workspaces.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('workspaces', 2);
+    }
+
+    public function test_suspended_subscription_cannot_create_a_business_workspace(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $tenant->subscription()->firstOrFail()->update([
+            'status' => 'suspended',
+        ]);
+
+        try {
+            $this->createBusinessWorkspace($user, 'کسب‌وکار متوقف‌شده');
+            $this->fail('A suspended subscription must not grant entitlements.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('workspaces', 1);
+    }
+
+    public function test_only_a_tenant_owner_can_create_a_business_workspace(): void
+    {
+        [, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+
+        try {
+            $this->createBusinessWorkspace($member, 'ایجاد غیرمجاز');
+            $this->fail('A tenant member must not be able to create a business workspace.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->assertDatabaseCount('workspaces', 1);
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant}
+     */
+    private function provisionTenantWithPlan(string $planCode): array
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', $planCode)->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $plan->id,
+        ]);
+
+        return [$user, $tenant];
+    }
+
+    private function createBusinessWorkspace(User $user, string $name)
+    {
+        return app(CreateBusinessWorkspace::class)->execute(
+            $user,
+            ['name' => $name],
+            [
+                'name' => "سازمان {$name}",
+                'business_type' => 'retail',
+            ],
+        );
+    }
+}

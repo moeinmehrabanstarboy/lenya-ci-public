@@ -46,4 +46,9 @@ class Tenant extends Model
         return $this->hasOne(Workspace::class, 'tenant_id')
             ->where('type', 'personal');
     }
+
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
+    }
 }

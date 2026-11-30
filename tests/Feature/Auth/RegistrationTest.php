@@ -76,5 +76,22 @@ class RegistrationTest extends TestCase
             'role' => 'owner',
             'status' => 'active',
         ]);
+
+        $personalPlanId = (int) $this->app['db']->table('plans')
+            ->where('code', 'personal')
+            ->value('id');
+
+        $this->assertDatabaseHas('subscriptions', [
+            'tenant_id' => $tenantId,
+            'plan_id' => $personalPlanId,
+            'status' => 'active',
+        ]);
+
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenantId,
+            'event_type' => 'provisioned',
+            'to_plan_id' => $personalPlanId,
+            'actor_user_id' => $userId,
+        ]);
     }
 }

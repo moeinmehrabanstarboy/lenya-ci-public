@@ -48,6 +48,27 @@ class HandleInertiaRequests extends Middleware
                 ])->values()
             : [];
 
+        $subscription = $tenant
+            ? $tenant->subscription()->with(['plan.entitlements'])->first()
+            : null;
+
+        $businessWorkspaceEntitlement = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'business_workspaces')?->value ?? [];
+
+        $businessWorkspaceMode = ($businessWorkspaceEntitlement['mode'] ?? null) === 'multi'
+            ? 'multi'
+            : (((int) ($businessWorkspaceEntitlement['limit'] ?? 0)) > 0
+                ? 'limited'
+                : 'none');
+
+        $businessWorkspaceLimit = isset($businessWorkspaceEntitlement['limit'])
+            ? (int) $businessWorkspaceEntitlement['limit']
+            : null;
+
+        $businessWorkspaceCount = $tenant
+            ? $tenant->workspaces()->where('type', 'business')->count()
+            : 0;
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -58,6 +79,22 @@ class HandleInertiaRequests extends Middleware
                     : null,
                 'tenants' => $tenants,
                 'workspaces' => $workspaces,
+                'subscription' => $subscription && $subscription->plan
+                    ? [
+                        'status' => $subscription->status,
+                        'plan' => [
+                            'code' => $subscription->plan->code,
+                            'name' => $subscription->plan->name,
+                            'tagline' => $subscription->plan->tagline,
+                            'level' => $subscription->plan->level,
+                        ],
+                        'businessWorkspace' => [
+                            'mode' => $businessWorkspaceMode,
+                            'limit' => $businessWorkspaceLimit,
+                            'used' => $businessWorkspaceCount,
+                        ],
+                    ]
+                    : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state'),
         ];

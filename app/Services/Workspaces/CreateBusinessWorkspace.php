@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 class CreateBusinessWorkspace
 {
     public function __construct(
-        private readonly CurrentTenant $currentTenant
+        private readonly CurrentTenant $currentTenant,
+        private readonly EntitlementService $entitlements,
     ) {
     }
 
@@ -40,8 +42,9 @@ class CreateBusinessWorkspace
             $workspaceData,
             $organizationData
         ): Workspace {
-            $name = trim($workspaceData['name']);
+            $this->entitlements->assertCanCreateBusinessWorkspace($tenant);
 
+            $name = trim($workspaceData['name']);
             $slug = Str::slug($name);
 
             if ($slug === '') {
@@ -50,7 +53,6 @@ class CreateBusinessWorkspace
                     '-',
                     $name
                 );
-
                 $slug = trim($slug ?? '', '-');
             }
 

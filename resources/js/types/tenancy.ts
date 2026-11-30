@@ -17,10 +17,26 @@ export type WorkspaceSummary = {
     organization: WorkspaceOrganization | null;
 };
 
+export type SubscriptionSummary = {
+    status: string;
+    plan: {
+        code: string;
+        name: string;
+        tagline: string;
+        level: number;
+    };
+    businessWorkspace: {
+        mode: 'none' | 'limited' | 'multi';
+        limit: number | null;
+        used: number;
+    };
+};
+
 export type Tenancy = {
     currentTenant: TenantSummary | null;
     tenants: TenantSummary[];
     workspaces: WorkspaceSummary[];
+    subscription: SubscriptionSummary | null;
 };
 
 export type BranchSummary = {
