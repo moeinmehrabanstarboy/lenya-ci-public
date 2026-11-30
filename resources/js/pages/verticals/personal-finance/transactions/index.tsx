@@ -1,20 +1,293 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeftRight, Plus, Search } from 'lucide-react';
+import { FormEvent, useMemo, useRef, useState } from 'react';
+import { router, useForm } from '@inertiajs/react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Plus, Search, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { FinanceShell, SectionCard, SampleTable, TypeBadge, sampleTransactions, DisabledAction } from '@/components/verticals/personal-finance/finance-kit';
+import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
 
-export default function PersonalFinanceTransactions() {
-    const [query, setQuery] = useState('');
-    const [type, setType] = useState('همه');
-    const [formOpen, setFormOpen] = useState(false);
-    const rows = useMemo(() => sampleTransactions.filter(x => (type === 'همه' || x.type === type) && (!query.trim() || [x.title, x.category, x.account, x.id].some(v => v.toLowerCase().includes(query.trim().toLowerCase())))), [query, type]);
-    return <FinanceShell title="تراکنش‌ها" subtitle="مرور درآمد، هزینه و انتقال‌های شخصی." active="/personal-finance/transactions" actions={<Button onClick={() => setFormOpen(v => !v)}><Plus className="size-4" /> ثبت تراکنش نمونه</Button>}>
-        {formOpen && <SectionCard title="فرم ثبت تراکنش" description="این فرم فقط برای ارزیابی جریان ورود اطلاعات است."><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><label className="space-y-1 text-sm">نوع<select className="h-10 w-full rounded-md border bg-background px-3"><option>هزینه</option><option>درآمد</option><option>انتقال</option></select></label><label className="space-y-1 text-sm">مقدار<Input inputMode="decimal" placeholder="۰" /></label><label className="space-y-1 text-sm">تاریخ<Input type="date" /></label><label className="space-y-1 text-sm">دسته<select className="h-10 w-full rounded-md border bg-background px-3"><option>خوراک</option><option>درآمد شغلی</option><option>قبوض و خدمات</option><option>انتقال داخلی</option></select></label><label className="space-y-1 text-sm">حساب<select className="h-10 w-full rounded-md border bg-background px-3"><option>حساب روزمره</option><option>کیف پول نقدی</option><option>پس‌انداز</option></select></label><label className="space-y-1 text-sm">شرح<Input placeholder="شرح کوتاه" /></label></div><div className="mt-4 flex flex-wrap items-center gap-3"><DisabledAction>ثبت در دفتر مالی</DisabledAction><span className="text-xs text-muted-foreground">داده فرم به سرور ارسال نمی‌شود.</span></div></SectionCard>}
-        <SectionCard title="دفتر تراکنش‌ها" description="جست‌وجو بر اساس شرح، دسته، حساب یا شناسه">
-            <div className="mb-4 flex flex-col gap-3 md:flex-row"><div className="relative flex-1"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><Input className="pr-9" value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجوی تراکنش..." aria-label="جست‌وجوی تراکنش" /></div><div className="flex flex-wrap gap-2">{['همه', 'درآمد', 'هزینه', 'انتقال'].map(x => <Button key={x} size="sm" variant={type === x ? 'default' : 'outline'} aria-pressed={type === x} onClick={() => setType(x)}>{x}</Button>)}</div></div>
-            <SampleTable headers={['شرح', 'دسته', 'حساب', 'زمان', 'مقدار نمونه', 'نوع']} rows={rows.map(x => [<div><p className="font-medium">{x.title}</p><p dir="ltr" className="text-xs text-muted-foreground">{x.id}</p></div>, x.category, x.account, x.date, <span className="font-semibold tabular-nums">{x.amount}</span>, <TypeBadge type={x.type} />])} empty="تراکنشی مطابق فیلترها پیدا نشد." />
-        </SectionCard>
-        <div className="flex items-start gap-2 rounded-xl border p-4 text-xs leading-6 text-muted-foreground"><ArrowLeftRight className="mt-1 size-4 shrink-0" /> انتقال بین حساب‌ها باید در دفترکل مشترک بدون دوباره‌شماری درآمد و هزینه ثبت شود؛ این نمونه هیچ ثبت مالی انجام نمی‌دهد.</div>
-    </FinanceShell>;
+type TransactionType = 'income' | 'expense' | 'transfer' | 'reversal';
+type Account = { id: number; name: string; currency: string };
+type Category = { id: number; name: string; type: 'income' | 'expense' };
+type Entry = {
+    id: number;
+    type: TransactionType;
+    amount: string;
+    currency: string;
+    description: string | null;
+    occurredAt: string;
+    accounts: string[];
+    category: string | null;
+    reversalOfId: number | null;
+    reversedById: number | null;
+    canReverse: boolean;
+};
+type Filters = { from: string; to: string; type: string; search: string };
+type Props = {
+    workspace: { id: number; name: string };
+    accounts: Account[];
+    categories: Category[];
+    entries: {
+        data: Entry[];
+        current_page: number;
+        last_page: number;
+        total: number;
+        links: { url: string | null; label: string; active: boolean }[];
+    };
+    filters: Filters;
+};
+
+const typeLabels: Record<TransactionType, string> = {
+    income: 'درآمد',
+    expense: 'هزینه',
+    transfer: 'انتقال',
+    reversal: 'برگشت',
+};
+
+const typeFilterOptions = [
+    { value: '', label: 'همه' },
+    { value: 'income', label: 'درآمد' },
+    { value: 'expense', label: 'هزینه' },
+    { value: 'transfer', label: 'انتقال' },
+    { value: 'reversal', label: 'برگشت' },
+];
+
+function localDateTimeValue(): string {
+    const date = new Date();
+    const offset = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+function formatAmount(amount: string, currency: string): string {
+    const value = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 4 }).format(Number(amount));
+    return value + ' ' + currency;
+}
+
+function formatDate(value: string): string {
+    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+
+export default function PersonalFinanceTransactions({ workspace, accounts, categories, entries, filters }: Props) {
+    const [showForm, setShowForm] = useState(false);
+    const [query, setQuery] = useState(filters.search);
+    const [kind, setKind] = useState(filters.type);
+    const [from, setFrom] = useState(filters.from);
+    const [to, setTo] = useState(filters.to);
+    const [reversingId, setReversingId] = useState<number | null>(null);
+    const idempotencyKey = useRef('');
+    const form = useForm({
+        type: 'expense' as 'income' | 'expense' | 'transfer',
+        amount: '',
+        currency: '',
+        financial_account_id: '',
+        destination_account_id: '',
+        category_id: '',
+        description: '',
+        occurred_at: localDateTimeValue(),
+    });
+    const reverseForm = useForm({ reason: '' });
+
+    const selectedSource = useMemo(
+        () => accounts.find((account) => String(account.id) === form.data.financial_account_id),
+        [accounts, form.data.financial_account_id],
+    );
+    const categoriesForType = useMemo(
+        () => categories.filter((category) => category.type === form.data.type),
+        [categories, form.data.type],
+    );
+    const destinationOptions = useMemo(
+        () => accounts.filter((account) => account.currency === selectedSource?.currency && account.id !== selectedSource?.id),
+        [accounts, selectedSource],
+    );
+
+    const openCreate = () => {
+        idempotencyKey.current = '';
+        form.reset();
+        form.setData('occurred_at', localDateTimeValue());
+        form.clearErrors();
+        setShowForm(true);
+    };
+
+    const applyFilters = (event: FormEvent) => {
+        event.preventDefault();
+        router.get(route('personal-finance.transactions.index'), {
+            search: query,
+            type: kind,
+            from,
+            to,
+        }, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
+    const submitTransaction = (event: FormEvent) => {
+        event.preventDefault();
+        if (!idempotencyKey.current) {
+            idempotencyKey.current = crypto.randomUUID();
+        }
+
+        form.transform((data) => ({
+            ...data,
+            idempotency_key: idempotencyKey.current,
+            financial_account_id: data.financial_account_id || null,
+            destination_account_id: data.destination_account_id || null,
+            category_id: data.category_id || null,
+            description: data.description.trim() || null,
+        })).post(route('personal-finance.transactions.store'), {
+            onSuccess: () => {
+                idempotencyKey.current = '';
+                form.reset();
+                setShowForm(false);
+            },
+        });
+    };
+
+    const submitReverse = (event: FormEvent, entryId: number) => {
+        event.preventDefault();
+        reverseForm.post(route('personal-finance.transactions.reverse', entryId), {
+            onSuccess: () => {
+                reverseForm.reset();
+                setReversingId(null);
+            },
+        });
+    };
+
+    const changeType = (type: 'income' | 'expense' | 'transfer') => {
+        form.setData((current) => ({
+            ...current,
+            type,
+            category_id: '',
+            destination_account_id: '',
+        }));
+    };
+
+    return (
+        <FinanceShell
+            title="تراکنش‌ها"
+            subtitle={\`دفتر ثبت درآمد، هزینه و انتقال‌های فضای شخصی «\${workspace.name}».\`}
+            active="/personal-finance/transactions"
+            live
+            actions={<Button onClick={openCreate}><Plus className="size-4" /> ثبت تراکنش</Button>}
+        >
+            {showForm && (
+                <SectionCard title="ثبت تراکنش جدید" description="ثبت نهایی در دفترکل دوطرفه انجام می‌شود و پس از ثبت قابل ویرایش یا حذف نیست؛ اصلاح با ثبت معکوس انجام می‌شود.">
+                    <form onSubmit={submitTransaction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <label className="space-y-1 text-sm">نوع تراکنش
+                            <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.type} onChange={(event) => changeType(event.target.value as 'income' | 'expense' | 'transfer')}>
+                                <option value="expense">هزینه</option><option value="income">درآمد</option><option value="transfer">انتقال بین حساب‌ها</option>
+                            </select>
+                        </label>
+                        <label className="space-y-1 text-sm">مبلغ
+                            <Input type="number" inputMode="decimal" min="0.0001" step="0.0001" value={form.data.amount} onChange={(event) => form.setData('amount', event.target.value)} placeholder="0.00" required />
+                        </label>
+                        <label className="space-y-1 text-sm">حساب مبدا
+                            <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.financial_account_id} onChange={(event) => {
+                                const account = accounts.find((item) => String(item.id) === event.target.value);
+                                form.setData((current) => ({
+                                    ...current,
+                                    financial_account_id: event.target.value,
+                                    currency: account?.currency ?? '',
+                                    destination_account_id: '',
+                                }));
+                            }} required>
+                                <option value="">انتخاب حساب</option>
+                                {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
+                            </select>
+                        </label>
+                        {form.data.type === 'transfer' ? (
+                            <label className="space-y-1 text-sm">حساب مقصد
+                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.destination_account_id} onChange={(event) => form.setData('destination_account_id', event.target.value)} required>
+                                    <option value="">انتخاب حساب مقصد</option>
+                                    {destinationOptions.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
+                                </select>
+                            </label>
+                        ) : (
+                            <label className="space-y-1 text-sm">دسته‌بندی
+                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
+                                    <option value="">انتخاب دسته‌بندی</option>
+                                    {categoriesForType.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                                </select>
+                            </label>
+                        )}
+                        <label className="space-y-1 text-sm">واحد پول
+                            <Input value={form.data.currency} readOnly placeholder="با انتخاب حساب تعیین می‌شود" required />
+                        </label>
+                        <label className="space-y-1 text-sm">تاریخ و زمان
+                            <Input type="datetime-local" value={form.data.occurred_at} onChange={(event) => form.setData('occurred_at', event.target.value)} required />
+                        </label>
+                        <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-3">شرح (اختیاری)
+                            <Input value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} maxLength={255} placeholder="شرح کوتاه تراکنش" />
+                        </label>
+                        {Object.values(form.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
+                        <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
+                            <Button type="submit" disabled={form.processing || accounts.length === 0}>{form.processing ? 'در حال ثبت…' : 'ثبت در دفتر مالی'}</Button>
+                            <Button type="button" variant="outline" onClick={() => setShowForm(false)}>انصراف</Button>
+                            {accounts.length === 0 && <span className="text-xs text-muted-foreground">ابتدا یک حساب فعال ایجاد کنید.</span>}
+                        </div>
+                    </form>
+                </SectionCard>
+            )}
+
+            <SectionCard title="دفتر تراکنش‌ها" description={\`\${entries.total} ثبت مالی در فضای شخصی\`}>
+                <form onSubmit={applyFilters} className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <div className="relative lg:col-span-2"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} className="pr-9" placeholder="جست‌وجوی شرح، حساب یا دسته…" aria-label="جست‌وجوی تراکنش" /></div>
+                    <select className="h-10 rounded-md border bg-background px-3 text-sm" value={kind} onChange={(event) => setKind(event.target.value)} aria-label="فیلتر نوع تراکنش">
+                        {typeFilterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
+                    <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} aria-label="از تاریخ" />
+                    <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="تا تاریخ" />
+                    <div className="flex gap-2 sm:col-span-2 lg:col-span-5"><Button type="submit" size="sm">اعمال فیلتر</Button><Button type="button" size="sm" variant="outline" onClick={() => {
+                        setQuery(''); setKind(''); setFrom(''); setTo('');
+                        router.get(route('personal-finance.transactions.index'));
+                    }}>پاک کردن فیلترها</Button></div>
+                </form>
+
+                {entries.data.length > 0 ? (
+                    <div className="space-y-3">
+                        {entries.data.map((entry) => (
+                            <article key={entry.id} className="rounded-xl border p-4">
+                                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                                    <div className="min-w-0 space-y-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <TypeBadge type={typeLabels[entry.type]} />
+                                            <span className="text-xs text-muted-foreground">#{entry.id}</span>
+                                            {entry.reversedById && <span className="rounded-full bg-muted px-2 py-1 text-xs">برگشت خورده</span>}
+                                            {entry.reversalOfId && <span className="rounded-full bg-muted px-2 py-1 text-xs">برگشت ثبت #{entry.reversalOfId}</span>}
+                                        </div>
+                                        <p className="font-medium">{entry.description || 'بدون شرح'}</p>
+                                        <p className="text-xs text-muted-foreground">{[entry.category, ...entry.accounts].filter(Boolean).join(' · ') || 'بدون دسته‌بندی'} · {formatDate(entry.occurredAt)}</p>
+                                    </div>
+                                    <p className="shrink-0 text-lg font-bold tabular-nums" dir="ltr">{formatAmount(entry.amount, entry.currency)}</p>
+                                </div>
+                                {entry.canReverse && (
+                                    <div className="mt-3 border-t pt-3">
+                                        {reversingId === entry.id ? (
+                                            <form onSubmit={(event) => submitReverse(event, entry.id)} className="flex flex-col gap-2 sm:flex-row">
+                                                <Input value={reverseForm.data.reason} onChange={(event) => reverseForm.setData('reason', event.target.value)} maxLength={255} placeholder="دلیل برگشت (اختیاری)" />
+                                                <Button size="sm" type="submit" disabled={reverseForm.processing}><Undo2 className="size-4" /> تأیید برگشت</Button>
+                                                <Button size="sm" type="button" variant="outline" onClick={() => setReversingId(null)}>انصراف</Button>
+                                            </form>
+                                        ) : (
+                                            <Button size="sm" variant="outline" onClick={() => { reverseForm.reset(); reverseForm.clearErrors(); setReversingId(entry.id); }}><Undo2 className="size-4" /> برگشت تراکنش</Button>
+                                        )}
+                                        {Object.values(reverseForm.errors).length > 0 && reversingId === entry.id && <p className="mt-2 text-sm text-destructive">{Object.values(reverseForm.errors).join(' · ')}</p>}
+                                    </div>
+                                )}
+                            </article>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="rounded-xl border border-dashed p-8 text-center">
+                        <ArrowLeftRight className="mx-auto size-7 text-muted-foreground" />
+                        <p className="mt-3 font-medium">تراکنشی برای نمایش وجود ندارد.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">با ثبت اولین درآمد، هزینه یا انتقال، دفتر مالی شخصی شما تکمیل می‌شود.</p>
+                    </div>
+                )}
+
+                {entries.last_page > 1 && <nav aria-label="صفحه‌بندی تراکنش‌ها" className="mt-5 flex flex-wrap items-center justify-center gap-1">
+                    {entries.links.map((link, index) => {
+                        const label = link.label.replace('&laquo;', '«').replace('&raquo;', '»');
+                        return <Button key={index} size="sm" variant={link.active ? 'default' : 'outline'} disabled={!link.url} onClick={() => link.url && router.visit(link.url)}>{label}</Button>;
+                    })}
+                </nav>}
+            </SectionCard>
+        </FinanceShell>
+    );
 }
