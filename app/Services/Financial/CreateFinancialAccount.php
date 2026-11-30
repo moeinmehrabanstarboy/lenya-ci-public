@@ -44,7 +44,8 @@ class CreateFinancialAccount
                 $lockedWorkspace,
                 $tenant,
                 $actor,
-             true);
+                true,
+            );
 
             $branchId = $data['branch_id'] ?? null;
 
