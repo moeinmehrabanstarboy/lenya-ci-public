@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, Download, PieChart } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { FinanceShell, MetricCard, CashflowChart, SectionCard, ProgressLine, DisabledAction } from '@/components/verticals/personal-finance/finance-kit';
 
 const categories = [['خوراک و خرید روزانه', '۷٬۲۰۰٬۰۰۰', 34], ['حمل‌ونقل', '۲٬۴۰۰٬۰۰۰', 18], ['قبوض و خدمات', '۱٬۸۰۰٬۰۰۰', 13], ['تفریح و سرگرمی', '۳٬۸۰۰٬۰۰۰', 22], ['سایر', '۲٬۱۵۰٬۰۰۰', 13]] as const;

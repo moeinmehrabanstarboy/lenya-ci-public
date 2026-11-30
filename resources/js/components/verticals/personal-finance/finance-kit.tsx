@@ -127,22 +127,3 @@ export function TypeBadge({ type }: { type: string }) {
 export function DisabledAction({ children }: { children: ReactNode }) {
     return <Button disabled title="پس از اتصال هسته مالی فعال می‌شود">{children}</Button>;
 }
-
-export function FinanceState({ state, title, detail, onRetry }: {
-    state: 'loading' | 'error' | 'empty';
-    title?: string;
-    detail?: string;
-    onRetry?: () => void;
-}) {
-    const messages = {
-        loading: ['در حال آماده‌سازی', 'اطلاعات نمایشی در حال بارگذاری است.'],
-        error: ['نمایش اطلاعات ممکن نیست', 'در صورت اتصال به سرویس، دوباره تلاش کنید.'],
-        empty: ['هنوز اطلاعاتی وجود ندارد', 'با افزودن اولین مورد، این بخش تکمیل می‌شود.'],
-    } as const;
-    const [heading, description] = messages[state];
-    return <div role={state === 'error' ? 'alert' : 'status'} className="rounded-xl border border-dashed p-8 text-center">
-        <p className="font-semibold">{title ?? heading}</p>
-        <p className="mt-2 text-sm text-muted-foreground">{detail ?? description}</p>
-        {state === 'error' && onRetry ? <Button className="mt-4" variant="outline" onClick={onRetry}>تلاش دوباره</Button> : null}
-    </div>;
-}
