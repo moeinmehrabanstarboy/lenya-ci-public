@@ -24,20 +24,19 @@ class UpdateBranch
     ): Branch {
         $tenant = $this->currentTenant->require();
 
-        abort_unless(
-            (int) $branch->tenant_id === (int) $tenant->id,
-            403,
-            'You cannot modify a branch outside the active tenant.'
-        );
-
         return DB::transaction(function () use (
             $branch,
             $tenant,
             $user,
             $data
         ): Branch {
+            // Lock the parent first so branch creation, promotion and deletion
+            // follow the same lock order and cannot race one another.
             $workspace = Workspace::query()
-                ->findOrFail($branch->workspace_id);
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($branch->workspace_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $this->authorization->assertCanManage(
                 $workspace,
@@ -45,8 +44,15 @@ class UpdateBranch
                 $user
             );
 
+            $lockedBranch = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($branch->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             abort_unless(
-                (int) $branch->organization_id === (int) $workspace->organization?->id,
+                (int) $lockedBranch->organization_id === (int) $workspace->organization?->id,
                 403,
                 'Branch organization does not match its workspace.'
             );
@@ -76,15 +82,16 @@ class UpdateBranch
 
             if (($updates['is_main'] ?? false) === true) {
                 Branch::query()
-                    ->where('workspace_id', $workspace->id)
-                    ->whereKeyNot($branch->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereKeyNot($lockedBranch->getKey())
                     ->update(['is_main' => false]);
             }
 
-            $branch->fill($updates);
-            $branch->save();
+            $lockedBranch->fill($updates);
+            $lockedBranch->save();
 
-            return $branch->refresh();
+            return $lockedBranch->refresh();
         });
     }
 }

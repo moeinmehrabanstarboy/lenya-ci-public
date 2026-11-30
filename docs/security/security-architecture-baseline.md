@@ -66,7 +66,7 @@ A reference is not a certification. A control is considered met only when its im
 
 ### 4.2 Authentication and sessions
 
-- Keep the product decision that email verification is disabled. Do not silently reintroduce the `verified` middleware or Fortify email-verification feature. Email verification being disabled does not make email a trusted authorization factor.
+- Keep email-verification behavior configuration-driven through `AUTH_EMAIL_VERIFICATION_REQUIRED`; development currently enables verification by default. Fortify's verification feature and protected route middleware must use the same setting. Do not hard-code verification as always enabled or disabled. Email verification status alone must never grant tenant/workspace authorization.
 - Preserve passkeys and two-factor authentication. Privileged actions and elevated roles should require step-up authentication; the exact policy must be explicit and testable.
 - Apply rate limits to login, registration, password reset, MFA challenges, passkey ceremonies, invitation acceptance, and other sensitive endpoints. Avoid account-enumeration differences in responses.
 - Rotate session identifiers on authentication and privilege changes. Use secure, HTTP-only, appropriately SameSite cookies over HTTPS; set idle and absolute session lifetimes according to deployment policy.
