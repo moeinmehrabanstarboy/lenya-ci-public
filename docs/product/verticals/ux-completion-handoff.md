@@ -25,6 +25,10 @@
 - فیلتر امروز، هفته و ماه، وضعیت نمونه اتاق‌ها، ورود/خروج و روند اشغال را تغییر می‌دهد.
 - تعریف نرخ اشغال، مدت اقامت و درآمد اتاق روشن است؛ مبلغ واقعی یا نرخ اتاق ساخته نمی‌شود.
 
+### صفحات فهرست پشتیبان
+- مشتریان، تأمین‌کنندگان و تنوع کالا در فروشگاه، کاتالوگ خدمات Gaming Center و نرخ‌های Hospitality اکنون دارای فیلترهای نام‌گذاری‌شده، شمارش زنده نتایج، پاک‌کردن فیلتر در حالت خالی و فوکوس صفحه‌کلید روشن هستند.
+- جدول‌های این صفحات برای سرستون‌ها از `scope="col"` استفاده می‌کنند.
+
 ### امور مالی شخصی
 - صفحه تکرارشونده‌ها از فهرست ثابت، به Prototype محلی دارای جست‌وجو، فیلتر، ساخت پیش‌نویس، بازبینی، تأیید، مکث/فعال‌سازی نمونه و بازنشانی تبدیل شده است.
 - ناوبری Personal Finance به Inertia Link منتقل شده و semantics جدول و شاخص‌های پیشرفت بهبود یافته است.
@@ -47,11 +51,13 @@
 تست جدید در فایل‌های زیر اضافه شده است:
 - tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
 - tests/Frontend/PersonalFinance/contract.test.mjs
+- tests/Frontend/WorkstreamThree/ux-contract.test.mjs
 
 دستورهای اجرا:
 ```bash
 node --test tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
 node --test tests/Frontend/PersonalFinance/contract.test.mjs
+node --test tests/Frontend/WorkstreamThree/ux-contract.test.mjs
 npm run test:frontend:contracts
 npm run types:check
 npm run check

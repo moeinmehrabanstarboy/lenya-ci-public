@@ -10,6 +10,7 @@
 - صفحات گزارش چهار عمودی بازه‌های نمونه مستقل دارند. شاخص مالی بدون ارز و قرارداد محاسباتی معتبر ساخته نمی‌شود؛ خروجی‌هایی که به API سرور وصل نیستند غیرفعال می‌مانند.
 - در Personal Finance، داشبورد، حساب‌ها، تراکنش‌ها، بودجه‌ها، اهداف پس‌انداز، تقویم و گزارش‌ها به Backend متصل‌اند؛ تکرارشونده‌ها Prototype محلی باقی می‌مانند.
 - Shared Operations زنده در workstream Backend قرار دارد و این شاخه آن را تغییر نمی‌دهد.
+- صفحات مشتریان، تأمین‌کنندگان، تنوع کالا، خدمات گیم‌نت و نرخ‌های اقامتگاه نیز در تست‌های قرارداد و مرور دسترس‌پذیری پوشش داده شده‌اند.
 
 ## کنترل‌های UX و دسترس‌پذیری
 
@@ -29,6 +30,7 @@
 ```bash
 node --test tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
 node --test tests/Frontend/PersonalFinance/contract.test.mjs
+node --test tests/Frontend/WorkstreamThree/ux-contract.test.mjs
 npm run test:frontend:contracts
 npm run types:check
 npm run check
