@@ -62,15 +62,20 @@ class SharedOperationsService
                 ->on('operations_warehouses.workspace_id', '=', 'operations_stock_balances.workspace_id');
         })->select('operations_stock_balances.*', 'operations_products.name as product_name', 'operations_products.sku', 'operations_warehouses.name as warehouse_name')->orderBy('operations_products.name')->get());
         $orders = $section === 'purchasing'
-            ? $scope(DB::table('operations_purchase_orders'))->orderByDesc('id')->paginate(20)->withQueryString()
-            : $scope(DB::table('operations_sales_orders'))->orderByDesc('id')->paginate(20)->withQueryString();
+            ? DB::table('operations_purchase_orders')->where('operations_purchase_orders.tenant_id', $tenant->id)->where('operations_purchase_orders.workspace_id', $workspace->id)->leftJoin('operations_parties', function ($join) { $join->on('operations_parties.id', '=', 'operations_purchase_orders.party_id')->on('operations_parties.tenant_id', '=', 'operations_purchase_orders.tenant_id')->on('operations_parties.workspace_id', '=', 'operations_purchase_orders.workspace_id'); })->select('operations_purchase_orders.*', 'operations_parties.name as party_name')->orderByDesc('operations_purchase_orders.id')->paginate(20)->withQueryString()
+            : DB::table('operations_sales_orders')->where('operations_sales_orders.tenant_id', $tenant->id)->where('operations_sales_orders.workspace_id', $workspace->id)->leftJoin('operations_parties', function ($join) { $join->on('operations_parties.id', '=', 'operations_sales_orders.party_id')->on('operations_parties.tenant_id', '=', 'operations_sales_orders.tenant_id')->on('operations_parties.workspace_id', '=', 'operations_sales_orders.workspace_id'); })->select('operations_sales_orders.*', 'operations_parties.name as party_name')->orderByDesc('operations_sales_orders.id')->paginate(20)->withQueryString();
+        $orderItemsTable = $section === 'purchasing' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
+        $orderKey = $section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id';
+        $orderItems = DB::table($orderItemsTable)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+            ->join('operations_products', function ($join) use ($orderItemsTable) { $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id'); })
+            ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku')->orderBy($orderItemsTable.'.id')->get();
         $shifts = $scope(DB::table('operations_cash_shifts'))->orderByDesc('id')->paginate(20)->withQueryString();
         return [
             'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
             'section' => $section, 'canManage' => in_array(DB::table('workspace_user')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('user_id', $actor->id)->value('role'), ['owner', 'manager'], true),
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
-                'balances' => $balances, 'orders' => $orders, 'shifts' => $shifts,
+                'balances' => $balances, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
                 'categories' => $scope(DB::table('operations_categories'))->where('status', 'active')->orderBy('name')->get(),
                 'branches' => $scope(DB::table('branches'))->where('status', 'active')->orderBy('name')->get(['id', 'name']),
                 'accounts' => $scope(DB::table('financial_accounts'))->where('is_active', true)->orderBy('name')->get(['id', 'name', 'currency', 'branch_id']),
