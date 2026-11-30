@@ -54,6 +54,28 @@ class OrganizationAuthorizationTest extends TestCase
         $this->assertStringNotContainsString('Berlin', $metadata);
     }
 
+    public function test_null_organization_locale_fields_use_database_defaults_when_creating_workspace(): void
+    {
+        [$owner] = $this->createBusinessWorkspaceWithTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای تنظیمات محلی پیش‌فرض'],
+            [
+                'name' => 'سازمان تنظیمات محلی پیش‌فرض',
+                'business_type' => 'retail',
+                'timezone' => null,
+                'currency' => null,
+            ],
+        );
+
+        $this->assertDatabaseHas('organizations', [
+            'workspace_id' => $workspace->getKey(),
+            'timezone' => 'Asia/Tehran',
+            'currency' => 'IRR',
+        ]);
+    }
+
     public function test_non_owner_workspace_member_cannot_update_the_organization(): void
     {
         [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
