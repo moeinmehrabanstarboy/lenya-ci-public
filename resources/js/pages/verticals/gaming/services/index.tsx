@@ -13,7 +13,7 @@ const services=[
 ];
 export default function GamingServices(){
  const [category,setCategory]=useState('همه'); const [query,setQuery]=useState('');
- const rows=useMemo(()=>services.filter(x=>(category==='همه'||x.category===category)&&(!query.trim()||[x.id,x.name].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))),[category,query]);
+ const rows=useMemo(()=>services.filter((item)=>(category==='همه'||item.category===category)&&(!query.trim()||[item.id,item.name].some(value=>value.toLowerCase().includes(query.trim().toLowerCase())))),[category,query]);
  return <><Head title="خدمات جانبی گیم‌نت | لنیا"/><main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
  <header><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">خدمات جانبی</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">کاتالوگ خوراکی، نوشیدنی و خدمات مرتبط با نشست</p></header>
  <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">اقلام و قیمت‌ها نمونه هستند. هیچ موردی به نشست یا صورتحساب واقعی اضافه نمی‌شود.</div>
