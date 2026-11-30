@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { CalendarClock, Check, RotateCcw, Search, Users } from 'lucide-react';
+import { CalendarClock, RotateCcw, Search, Users } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
