@@ -165,7 +165,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             </form>)}
             {panel('شیفت‌ها', 'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.', <DataTable data={shifts} empty="شیفتی ثبت نشده است." columns={[
                 { key: 'id', label: 'شناسه' }, { key: 'financial_account_id', label: 'حساب مالی' }, { key: 'status', label: 'وضعیت' }, { key: 'opening_amount', label: 'موجودی آغازین' }, { key: 'closing_amount', label: 'موجودی پایان' },
-                { key: 'actions', label: 'عملیات', render: (row) => row.status === 'open' ? <div className="flex items-center gap-2"><Input aria-label="موجودی پایان شیفت" type="number" value={val(`close_${row.id}`)} onChange={(e) => set(`close_${row.id}`, e.target.value)} placeholder="موجودی پایان" /><Button size="sm" variant="outline" disabled={!canManage} onClick={() => send(`/cash-register/shifts/${row.id}/close`, { closing_amount: val(`close_${row.id}`) })} disabled={!val(`close_${row.id}`)}>بستن شیفت</Button> : '—' },
+                { key: 'actions', label: 'عملیات', render: (row) => row.status === 'open' ? <div className="flex items-center gap-2"><Input aria-label="موجودی پایان شیفت" type="number" value={val(`close_${row.id}`)} onChange={(e) => set(`close_${row.id}`, e.target.value)} placeholder="موجودی پایان" /><Button size="sm" variant="outline" disabled={!canManage || !val(`close_${row.id}`)} onClick={() => send(`/cash-register/shifts/${row.id}/close`, { closing_amount: val(`close_${row.id}`) })}>بستن شیفت</Button> : '—' },
             ]} />)}
         </>;
     })();
