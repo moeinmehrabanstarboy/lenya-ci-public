@@ -31,7 +31,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements PasskeyUser
 {
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
@@ -77,12 +77,4 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ])->withTimestamps();
     }
 
-    public function sendEmailVerificationNotification(): void
-    {
-        if (app()->environment('local')) {
-            return;
-        }
-
-        parent::sendEmailVerificationNotification();
-    }
 }
