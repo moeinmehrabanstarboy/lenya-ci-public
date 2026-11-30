@@ -14,14 +14,14 @@ const orders = [
     { id: 'R-205', table: 'ارسال', channel: 'پیک', items: '۲ برگر، ۲ نوشابه', elapsed: '۱۷ دقیقه', status: 'در حال آماده‌سازی' as OrderStatus },
 ];
 const tables = [
-    { name: 'میز ۱', seats: 2, state: 'آزاد' },
-    { name: 'میز ۲', seats: 2, state: 'در حال سرویس' },
-    { name: 'میز ۳', seats: 4, state: 'رزروشده' },
-    { name: 'میز ۴', seats: 4, state: 'در حال سرویس' },
-    { name: 'میز ۵', seats: 2, state: 'آزاد' },
-    { name: 'میز ۶', seats: 6, state: 'خارج از سرویس' },
-    { name: 'میز ۷', seats: 4, state: 'در حال سرویس' },
-    { name: 'میز ۸', seats: 2, state: 'آزاد' },
+    { name: 'میز ۱', zone: 'سالن اصلی', seats: 2, state: 'آزاد' },
+    { name: 'میز ۲', zone: 'سالن اصلی', seats: 2, state: 'در حال سرویس' },
+    { name: 'میز ۳', zone: 'تراس', seats: 4, state: 'رزروشده' },
+    { name: 'میز ۴', zone: 'سالن اصلی', seats: 4, state: 'در حال سرویس' },
+    { name: 'میز ۵', zone: 'تراس', seats: 2, state: 'آزاد' },
+    { name: 'میز ۶', zone: 'سالن اصلی', seats: 6, state: 'خارج از سرویس' },
+    { name: 'میز ۷', zone: 'سالن اصلی', seats: 4, state: 'در حال سرویس' },
+    { name: 'میز ۸', zone: 'تراس', seats: 2, state: 'آزاد' },
 ];
 
 function SummaryCard({ title, value, hint, icon }: { title: string; value: string; hint: string; icon: React.ReactNode }) {
@@ -39,6 +39,7 @@ export default function RestaurantOverview() {
     const [orderFilter, setOrderFilter] = useState<'همه' | OrderStatus>('همه');
     const [selectedZone, setSelectedZone] = useState('همه سالن‌ها');
     const visibleOrders = useMemo(() => orders.filter((order) => orderFilter === 'همه' || order.status === orderFilter), [orderFilter]);
+    const visibleTables = useMemo(() => tables.filter((table) => selectedZone === 'همه سالن‌ها' || table.zone === selectedZone), [selectedZone]);
 
     return (
         <>
@@ -65,7 +66,7 @@ export default function RestaurantOverview() {
                         <CardHeader className="flex flex-row items-start justify-between gap-3"><div><CardTitle>نقشه میزها</CardTitle><CardDescription>وضعیت نمونه میزها به تفکیک سالن</CardDescription></div><select aria-label="انتخاب سالن" value={selectedZone} onChange={(event) => setSelectedZone(event.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm"><option>همه سالن‌ها</option><option>سالن اصلی</option><option>تراس</option></select></CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                {tables.map((table) => (
+                                {visibleTables.length === 0 ? <p className="col-span-full rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">میزی در این سالن ثبت نشده است.</p> : visibleTables.map((table) => (
                                     <button key={table.name} type="button" disabled className={`min-h-24 rounded-xl border p-3 text-right transition-colors disabled:cursor-default ${tableStyle(table.state)}`} aria-label={`${table.name}، ${table.state}، ظرفیت ${table.seats} نفر`}>
                                         <div className="flex items-center justify-between"><Utensils className="size-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">{table.seats} نفر</span></div>
                                         <p className="mt-3 font-semibold">{table.name}</p>
