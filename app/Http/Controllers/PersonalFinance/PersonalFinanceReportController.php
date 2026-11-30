@@ -4,6 +4,7 @@ namespace App\Http\Controllers\PersonalFinance;
 
 use App\Http\Controllers\Controller;
 use App\Services\Financial\BuildFinancialReport;
+use App\Services\Financial\BuildPersonalFinanceReport;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
@@ -19,14 +20,17 @@ class PersonalFinanceReportController extends Controller
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
+        BuildPersonalFinanceReport $personalReport,
     ): Response {
         [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization);
         $report = $buildReport->execute($workspace, $request->user(), $filters);
+        $trends = $personalReport->execute($workspace, $request->user(), $filters);
 
         return Inertia::render('verticals/personal-finance/reports/index', [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'filters' => ['from' => $filters['from'], 'to' => $filters['to']],
             ...$report,
+            ...$trends,
         ]);
     }
 
