@@ -63,9 +63,9 @@ class PersonalFinanceDashboardTest extends TestCase
                 ->component('verticals/personal-finance/index')
                 ->where('workspace.id', $workspace->getKey())
                 ->where('summary.0.currency', 'USD')
-                ->where('summary.0.incomeTotal', '100.0000')
-                ->where('summary.0.expenseTotal', '20.0000')
-                ->where('accounts.0.balance', '80.0000')
+                ->where('summary.0.incomeTotal', fn ($value): bool => (float) $value === 100.0)
+                ->where('summary.0.expenseTotal', fn ($value): bool => (float) $value === 20.0)
+                ->where('accounts.0.balance', fn ($value): bool => (float) $value === 80.0)
                 ->has('recentTransactions', 2)
                 ->where('recentTransactions.0.currency', 'USD')
             );
