@@ -493,3 +493,24 @@ void test('hospitality reservation edits and guest counts are validated before l
     assert.match(source, /booking\.state !== 'در انتظار تأیید' && booking\.state !== 'تأییدشده'/);
     assert.match(source, /pendingEdit\.arrival >= pendingEdit\.departure/);
 });
+
+
+void test('selected vertical forms expose visible keyboard focus for every native control', () => {
+    const paths = [
+        'resources/js/pages/verticals/store/products/index.tsx',
+        'resources/js/pages/verticals/store/inventory/index.tsx',
+        'resources/js/pages/verticals/restaurant/index.tsx',
+        'resources/js/pages/verticals/gaming/tariffs/index.tsx',
+        'resources/js/pages/verticals/hospitality/index.tsx',
+        'resources/js/pages/verticals/hospitality/rooms/index.tsx',
+        'resources/js/pages/verticals/hospitality/room-types/index.tsx',
+    ];
+
+    for (const path of paths) {
+        const source = read(path);
+        const controls = [...source.matchAll(/<(?:input|select|textarea)\\b/g)].length;
+        const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
+        assert.ok(controls > 0, 'Expected native form controls in ' + path);
+        assert.ok(focusIndicators >= controls, 'Every native form control must expose visible keyboard focus: ' + path);
+    }
+});
