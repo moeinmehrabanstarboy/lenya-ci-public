@@ -72,7 +72,13 @@ class HandleInertiaRequests extends Middleware
             ? $tenant->workspaces()->where('type', 'business')->count()
             : 0;
 
-        $businessWorkspaceCanCreate = ($subscription?->isActive() ?? false)
+        $isTenantOwner = $tenant && $user->tenants()
+            ->whereKey($tenant->getKey())
+            ->wherePivot('role', 'owner')
+            ->exists();
+
+        $businessWorkspaceCanCreate = $isTenantOwner
+            && ($subscription?->isActive() ?? false)
             && (
                 $businessWorkspaceMode === 'multi'
                 || (
