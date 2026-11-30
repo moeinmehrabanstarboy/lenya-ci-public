@@ -71,7 +71,7 @@ class SharedOperationsService
             ->join('operations_products', function ($join) use ($orderItemsTable) { $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id'); })
             ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku');
         if ($section === 'purchasing') {
-            $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_inventory_movements')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('reference_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('reference_type', 'purchase_receipt')]);
+            $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_inventory_movements')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
         $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
         $shifts = $scope(DB::table('operations_cash_shifts'))->orderByDesc('id')->paginate(20)->withQueryString();
@@ -254,22 +254,29 @@ class SharedOperationsService
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
             $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
             if (! $order || ! in_array($order->status, ['draft', 'ordered', 'partially_received'], true)) throw ValidationException::withMessages(['order' => 'سفارش خرید قابل دریافت نیست.']);
+            if (DB::table('operations_purchase_receipts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این دریافت قبلاً ثبت شده است.']);
+            $receiptId = DB::table('operations_purchase_receipts')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
+                'warehouse_id' => $order->warehouse_id, 'idempotency_key' => $data['idempotency_key'],
+                'created_by' => $actor->id, 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
             $received = false;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
                 $quantity = (string) $line['quantity'];
-                $already = DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('reference_type', 'purchase_receipt')->where('reference_id', $item->id)->sum('quantity');
+                $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
                 if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id);
+                DB::table('operations_purchase_receipt_items')->insert(['tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'receipt_id' => $receiptId, 'purchase_order_item_id' => $item->id, 'quantity' => $quantity, 'created_at' => now(), 'updated_at' => now()]);
                 $received = true;
             }
             if (! $received) throw ValidationException::withMessages(['items' => 'حداقل یک قلم برای دریافت لازم است.']);
             $allItems = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->get();
             $complete = true;
             foreach ($allItems as $orderedItem) {
-                $receivedQty = DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('reference_type', 'purchase_receipt')->where('reference_id', $orderedItem->id)->sum('quantity');
+                $receivedQty = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $orderedItem->id)->sum('quantity');
                 if (Decimal::compare((string) $receivedQty, (string) $orderedItem->quantity) < 0) $complete = false;
             }
             DB::table('operations_purchase_orders')->where('id', $orderId)->update(['status' => $complete ? 'received' : 'partially_received', 'updated_at' => now()]);
@@ -319,7 +326,7 @@ class SharedOperationsService
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
-                $received = DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('reference_type', 'purchase_receipt')->where('reference_id', $item->id)->sum('quantity');
+                $received = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
                 $available = Decimal::subtract((string) $received, (string) $item->returned_quantity);
                 if (Decimal::compare((string) $line['quantity'], $available) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار دریافت‌شده باقی‌مانده بیشتر است.']);
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
