@@ -17,5 +17,10 @@ export default function PersonalFinanceAccounts() {
             <div className="grid gap-3 md:grid-cols-2">{rows.map(account => <article key={account.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Wallet className="size-5" /></div><div><h3 className="font-semibold">{account.name}</h3><p className="mt-1 text-xs text-muted-foreground">{account.type} · {account.id}</p></div></div><span className="rounded-full bg-muted px-2.5 py-1 text-xs">نمونه</span></div><p className="mt-5 text-2xl font-bold tabular-nums">{account.balance}</p><p className="mt-1 text-xs text-muted-foreground">{account.detail}</p><div className="mt-4 flex justify-between border-t pt-3 text-xs text-muted-foreground"><span>آخرین تطبیق: نامشخص</span><span>جزئیات غیرفعال</span></div></article>)}</div>
             {rows.length === 0 && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">حسابی با این فیلتر پیدا نشد. فیلترها را تغییر دهید.</p>}
         </SectionCard>
+        <SectionCard title="سایر دارایی‌ها" description="نمونه‌ای از دارایی‌های غیرحسابی؛ ارزش‌گذاری و اتصال آن‌ها هنوز تعریف نشده است.">
+            <div className="grid gap-3 sm:grid-cols-2">
+                {[['سپرده بلندمدت', 'دارایی بانکی', 'ارزش‌گذاری در انتظار تطبیق'], ['دارایی شخصی', 'دارایی غیرنقدی', 'مقدار نمونه ثبت نشده']].map(([name, type, detail]) => <div key={name} className="rounded-xl border p-4"><div className="flex items-center justify-between gap-2"><p className="font-medium">{name}</p><span className="rounded-full bg-muted px-2 py-1 text-xs">{type}</span></div><p className="mt-4 text-sm text-muted-foreground">{detail}</p><p className="mt-2 text-xs text-muted-foreground">جزئیات و ارزش روز پس از تصمیم‌گیری هسته مالی قابل نمایش است.</p></div>)}
+            </div>
+        </SectionCard>
     </FinanceShell>;
 }
