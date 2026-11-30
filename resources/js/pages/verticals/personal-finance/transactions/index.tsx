@@ -186,7 +186,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                 <SectionCard title="افزودن دسته‌بندی" description="دسته‌بندی‌ها برای تفکیک درآمدها و هزینه‌ها استفاده می‌شوند.">
                     <form onSubmit={submitCategory} className="grid gap-3 sm:grid-cols-3">
                         <label className="space-y-1 text-sm">نوع دسته‌بندی
-                            <select className="h-10 w-full rounded-md border bg-background px-3" value={categoryForm.data.type} onChange={(event) => categoryForm.setData('type', event.target.value as 'income' | 'expense')}>
+                            <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={categoryForm.data.type} onChange={(event) => categoryForm.setData('type', event.target.value as 'income' | 'expense')}>
                                 <option value="expense">هزینه</option><option value="income">درآمد</option>
                             </select>
                         </label>
@@ -203,7 +203,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                 <SectionCard title="ثبت تراکنش جدید" description="ثبت نهایی در دفترکل دوطرفه انجام می‌شود و پس از ثبت قابل ویرایش یا حذف نیست؛ اصلاح با ثبت معکوس انجام می‌شود.">
                     <form onSubmit={submitTransaction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         <label className="space-y-1 text-sm">نوع تراکنش
-                            <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.type} onChange={(event) => changeType(event.target.value as 'income' | 'expense' | 'transfer')}>
+                            <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.type} onChange={(event) => changeType(event.target.value as 'income' | 'expense' | 'transfer')}>
                                 <option value="expense">هزینه</option><option value="income">درآمد</option><option value="transfer">انتقال بین حساب‌ها</option>
                             </select>
                         </label>
@@ -211,7 +211,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                             <Input type="number" inputMode="decimal" min="0.0001" step="0.0001" value={form.data.amount} onChange={(event) => form.setData('amount', event.target.value)} placeholder="0.00" required />
                         </label>
                         <label className="space-y-1 text-sm">حساب مبدا
-                            <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.financial_account_id} onChange={(event) => {
+                            <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.financial_account_id} onChange={(event) => {
                                 const account = accounts.find((item) => String(item.id) === event.target.value);
                                 form.setData((current) => ({
                                     ...current,
@@ -226,14 +226,14 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                         </label>
                         {form.data.type === 'transfer' ? (
                             <label className="space-y-1 text-sm">حساب مقصد
-                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.destination_account_id} onChange={(event) => form.setData('destination_account_id', event.target.value)} required>
+                                <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.destination_account_id} onChange={(event) => form.setData('destination_account_id', event.target.value)} required>
                                     <option value="">انتخاب حساب مقصد</option>
                                     {destinationOptions.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
                                 </select>
                             </label>
                         ) : (
                             <label className="space-y-1 text-sm">دسته‌بندی
-                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
+                                <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
                                     <option value="">انتخاب دسته‌بندی</option>
                                     {categoriesForType.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                                 </select>
@@ -261,7 +261,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
             <SectionCard title="دفتر تراکنش‌ها" description={String(entries.total) + ' ثبت مالی در فضای شخصی'}>
                 <form onSubmit={applyFilters} className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <div className="relative lg:col-span-2"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} className="pr-9" placeholder="جست‌وجوی شرح، حساب یا دسته…" aria-label="جست‌وجوی تراکنش" /></div>
-                    <select className="h-10 rounded-md border bg-background px-3 text-sm" value={kind} onChange={(event) => setKind(event.target.value)} aria-label="فیلتر نوع تراکنش">
+                    <select className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={kind} onChange={(event) => setKind(event.target.value)} aria-label="فیلتر نوع تراکنش">
                         {typeFilterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
                     <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} aria-label="از تاریخ" />
