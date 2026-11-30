@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import {
-    Activity, Boxes, ChevronLeft, CircleDot, LayoutDashboard, Package,
+    Activity, Boxes, ChevronLeft, CircleDot, LayoutDashboard,
     PackageSearch, ReceiptText, ShoppingBag, ShoppingCart, Users, Wallet, X,
 } from 'lucide-react';
 

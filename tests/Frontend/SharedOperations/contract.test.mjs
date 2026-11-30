@@ -19,7 +19,7 @@ const kitPath = 'resources/js/components/workspaces/operations/operations-kit.ts
 const sourcePaths = [...pages, kitPath];
 const source = (path) => readFileSync(resolve(root, path), 'utf8');
 
-test('all eight shared operations prototype pages exist', () => {
+void test('all eight shared operations prototype pages exist', () => {
     for (const path of pages) {
         assert.ok(existsSync(resolve(root, path)), `Missing page: ${path}`);
         const content = source(path);
@@ -28,7 +28,7 @@ test('all eight shared operations prototype pages exist', () => {
     }
 });
 
-test('the dedicated operations kit exports every required building block', () => {
+void test('the dedicated operations kit exports every required building block', () => {
     assert.ok(existsSync(resolve(root, kitPath)));
     const content = source(kitPath);
     for (const component of [
@@ -41,7 +41,7 @@ test('the dedicated operations kit exports every required building block', () =>
     assert.match(content, /بدون اتصال عملیاتی/);
 });
 
-test('prototype sources do not perform network or browser persistence operations', () => {
+void test('prototype sources do not perform network or browser persistence operations', () => {
     const forbidden = [
         /\bfetch\s*\(/i,
         /\baxios\b/i,
@@ -59,7 +59,7 @@ test('prototype sources do not perform network or browser persistence operations
     }
 });
 
-test('interactive pages expose local state and user controls', () => {
+void test('interactive pages expose local state and user controls', () => {
     for (const path of pages.slice(1)) {
         const content = source(path);
         assert.match(content, /useState/);
@@ -71,7 +71,7 @@ test('interactive pages expose local state and user controls', () => {
     assert.match(source(pages[7]), /کسری|اضافه/);
 });
 
-test('docs explicitly describe prototype limitations and acceptance coverage', () => {
+void test('docs explicitly describe prototype limitations and acceptance coverage', () => {
     const docPaths = [
         'docs/product/operations/shared-operations-ux.md',
         'docs/product/operations/parties-catalog.md',

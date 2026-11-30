@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { ArrowLeftRight, Boxes, ClipboardPlus, PackageCheck, Plus, RefreshCw } from 'lucide-react';
+import { Boxes, ClipboardPlus, PackageCheck, Plus, RefreshCw } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
