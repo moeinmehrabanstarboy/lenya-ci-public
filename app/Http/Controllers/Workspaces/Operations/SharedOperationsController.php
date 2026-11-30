@@ -108,6 +108,7 @@ class SharedOperationsController extends Controller
             'party_id' => ['nullable', 'integer'],
             'warehouse_id' => ['required', 'integer'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'idempotency_key' => ['required', 'string', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -172,6 +173,17 @@ class SharedOperationsController extends Controller
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
         return back()->with('success', 'فروش نهایی شد.');
+    }
+
+    public function postPosSale(Request $request, int $workspace, int $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'payment_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['required', 'integer'],
+            'category_id' => ['required', 'integer'],
+        ]);
+        $this->operations->postSale($workspace, $order, $request->user(), $data);
+        return back()->with('success', 'فروش POS و دریافت آن ثبت شد.');
     }
 
     public function openShift(Request $request, int $workspace): RedirectResponse
