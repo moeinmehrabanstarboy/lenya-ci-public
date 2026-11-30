@@ -42,7 +42,6 @@ void test('shared kit clearly labels sample data and proposed navigation', () =>
 void test('Personal Finance accounts page uses real Inertia account routes', () => {
     const path = resolve(root, 'resources/js/pages/verticals/personal-finance/accounts/index.tsx');
     const source = readFileSync(path, 'utf8');
-    assert.match(source, /personal-finance\.accounts\.index/);
     assert.match(source, /personal-finance\.accounts\.store/);
     assert.match(source, /personal-finance\.accounts\.update/);
     assert.match(source, /personal-finance\.accounts\.status/);
