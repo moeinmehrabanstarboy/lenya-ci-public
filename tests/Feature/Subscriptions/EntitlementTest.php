@@ -7,6 +7,10 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Workspaces\CreateBranch;
@@ -14,6 +18,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -439,6 +444,79 @@ class EntitlementTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'type' => 'business',
         ]);
+    }
+
+    public function test_pending_invitation_can_be_accepted_after_downgrade_but_grants_read_only_access(): void
+    {
+        Notification::fake();
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $workspace = $this->createBusinessWorkspace($owner, 'دعوت‌نامه مازاد');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $existingInvitation = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'over.quota@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($existingInvitation['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee = User::factory()->create([
+            'email' => 'over.quota@example.com',
+        ]);
+        app(ProvisionPersonalTenant::class)->execute($invitee);
+
+        app(CurrentTenant::class)->set($tenant);
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->getKey(),
+            $owner,
+        );
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                'new.invitation@example.com',
+                'member',
+            );
+            $this->fail('A read-only workspace must not accept new invitations.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_invitations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'email' => 'new.invitation@example.com',
+            ]);
+        }
+
+        app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        try {
+            app(FinancialAccountAuthorization::class)->assertCanManage(
+                $workspace,
+                $tenant,
+                $invitee,
+                true,
+            );
+            $this->fail('A manager invited before downgrade must remain read-only in an over-quota workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('financial_accounts', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+            ]);
+        }
     }
 
     /**
