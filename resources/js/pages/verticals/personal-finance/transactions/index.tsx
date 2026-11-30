@@ -226,7 +226,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                 </SectionCard>
             )}
 
-            <SectionCard title="دفتر تراکنش‌ها" description={\`\${entries.total} ثبت مالی در فضای شخصی\`}>
+            <SectionCard title="دفتر تراکنش‌ها" description={String(entries.total) + ' ثبت مالی در فضای شخصی'}>
                 <form onSubmit={applyFilters} className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <div className="relative lg:col-span-2"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} className="pr-9" placeholder="جست‌وجوی شرح، حساب یا دسته…" aria-label="جست‌وجوی تراکنش" /></div>
                     <select className="h-10 rounded-md border bg-background px-3 text-sm" value={kind} onChange={(event) => setKind(event.target.value)} aria-label="فیلتر نوع تراکنش">
