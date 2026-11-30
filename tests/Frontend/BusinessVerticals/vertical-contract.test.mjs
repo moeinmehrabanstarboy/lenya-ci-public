@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const pages = [
+    'resources/js/pages/verticals/store/index.tsx',
+    'resources/js/pages/verticals/store/products/index.tsx',
+    'resources/js/pages/verticals/store/inventory/index.tsx',
+    'resources/js/pages/verticals/store/purchases/index.tsx',
+    'resources/js/pages/verticals/store/sales/index.tsx',
+    'resources/js/pages/verticals/store/returns/index.tsx',
+    'resources/js/pages/verticals/restaurant/index.tsx',
+    'resources/js/pages/verticals/restaurant/floor/index.tsx',
+    'resources/js/pages/verticals/restaurant/menu/index.tsx',
+    'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    'resources/js/pages/verticals/restaurant/reservations/index.tsx',
+    'resources/js/pages/verticals/restaurant/billing/index.tsx',
+    'resources/js/pages/verticals/gaming/index.tsx',
+    'resources/js/pages/verticals/gaming/stations/index.tsx',
+    'resources/js/pages/verticals/gaming/sessions/index.tsx',
+    'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    'resources/js/pages/verticals/gaming/tariffs/index.tsx',
+    'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+    'resources/js/pages/verticals/hospitality/index.tsx',
+    'resources/js/pages/verticals/hospitality/rooms/index.tsx',
+    'resources/js/pages/verticals/hospitality/room-types/index.tsx',
+    'resources/js/pages/verticals/hospitality/reservations/index.tsx',
+    'resources/js/pages/verticals/hospitality/check-in/index.tsx',
+    'resources/js/pages/verticals/hospitality/housekeeping/index.tsx',
+    'resources/js/pages/verticals/hospitality/folio/index.tsx',
+];
+
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+
+void test('business vertical prototype entry points exist', () => {
+    for (const path of pages) {
+        assert.ok(existsSync(resolve(root, path)), `Missing vertical page: ${path}`);
+        const source = read(path);
+        assert.match(source, /<Head\\b/, `Missing document title: ${path}`);
+        assert.match(source, /نمونه نمایشی|نمونه|نمایشی/, `Missing prototype disclosure: ${path}`);
+    }
+});
+
+void test('vertical pages do not perform network or browser persistence operations', () => {
+    const forbidden = [
+        /\\bfetch\\s*\\(/i,
+        /\\baxios\\b/i,
+        /\\blocalStorage\\b/i,
+        /\\bsessionStorage\\b/i,
+        /\\bindexedDB\\b/i,
+        /\\bXMLHttpRequest\\b/i,
+        /\\bsendBeacon\\b/i,
+    ];
+    for (const path of pages) {
+        const source = read(path);
+        for (const pattern of forbidden) {
+            assert.doesNotMatch(source, pattern, `Unexpected external operation in ${path}: ${pattern}`);
+        }
+    }
+});
+
+void test('restaurant order board provides a local-only state workflow', () => {
+    const source = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
+    assert.match(source, /const nextState/);
+    assert.match(source, /در حال آماده‌سازی/);
+    assert.match(source, /آماده تحویل/);
+    assert.match(source, /تکمیل‌شده/);
+    assert.match(source, /تأیید لغو/);
+    assert.match(source, /بازنشانی نمونه/);
+    assert.match(source, /aria-live="polite"/);
+    assert.match(source, /فقط در حافظه همین صفحه/);
+});
+
+void test('vertical prototypes remain independent of backend and real payments', () => {
+    const sources = pages.map(read).join('\\n');
+    assert.doesNotMatch(sources, /axios\\.(post|put|patch|delete)\\s*\\(/i);
+    assert.doesNotMatch(sources, /fetch\\s*\\([^)]*(POST|PUT|PATCH|DELETE)/i);
+    assert.match(sources, /بدون اتصال|ساختگی|نمونه|نمایشی/);
+});
