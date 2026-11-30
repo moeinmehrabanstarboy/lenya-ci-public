@@ -15,9 +15,6 @@ const pages = [
     'resources/js/pages/verticals/store/customers/index.tsx',
     'resources/js/pages/verticals/store/suppliers/index.tsx',
     'resources/js/pages/verticals/store/variants/index.tsx',
-    'resources/js/pages/verticals/store/customers/index.tsx',
-    'resources/js/pages/verticals/store/suppliers/index.tsx',
-    'resources/js/pages/verticals/store/variants/index.tsx',
     'resources/js/pages/verticals/restaurant/index.tsx',
     'resources/js/pages/verticals/restaurant/floor/index.tsx',
     'resources/js/pages/verticals/restaurant/menu/index.tsx',
@@ -31,7 +28,6 @@ const pages = [
     'resources/js/pages/verticals/gaming/tariffs/index.tsx',
     'resources/js/pages/verticals/gaming/waitlist/index.tsx',
     'resources/js/pages/verticals/gaming/services/index.tsx',
-    'resources/js/pages/verticals/gaming/services/index.tsx',
     'resources/js/pages/verticals/hospitality/index.tsx',
     'resources/js/pages/verticals/hospitality/rooms/index.tsx',
     'resources/js/pages/verticals/hospitality/room-types/index.tsx',
@@ -39,7 +35,6 @@ const pages = [
     'resources/js/pages/verticals/hospitality/check-in/index.tsx',
     'resources/js/pages/verticals/hospitality/housekeeping/index.tsx',
     'resources/js/pages/verticals/hospitality/folio/index.tsx',
-    'resources/js/pages/verticals/hospitality/rates/index.tsx',
     'resources/js/pages/verticals/hospitality/rates/index.tsx',
 ];
 
@@ -483,4 +478,16 @@ void test('industry report filters announce only a concise period update', () =>
         assert.doesNotMatch(source, /<section[^>]*aria-live="polite"/, 'Do not announce entire report sections: ' + path);
         assert.match(source, /aria-pressed/, 'Period buttons must remain accessible: ' + path);
     }
+});
+
+
+void test('hospitality reservation edits and guest counts are validated before local state changes', () => {
+    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
+    assert.match(source, /Number\.isInteger\(parsedGuestCount\)/);
+    assert.match(source, /parsedGuestCount < 1 \|\| parsedGuestCount > 20/);
+    assert.match(source, /type="number" min="1" max="20" step="1"/);
+    assert.match(source, /booking\.state === 'در حال اقامت'/);
+    assert.match(source, /booking\.state === 'در انتظار تأیید' \|\| booking\.state === 'تأییدشده'/);
+    assert.match(source, /booking\.state !== 'در انتظار تأیید' && booking\.state !== 'تأییدشده'/);
+    assert.match(source, /pendingEdit\.arrival >= pendingEdit\.departure/);
 });
