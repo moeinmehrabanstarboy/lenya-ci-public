@@ -78,7 +78,6 @@
 | هتل/اقامتگاه | اتاق‌ها و وضعیت اقامت | `resources/js/pages/verticals/hospitality/rooms/index.tsx` |
 | هتل/اقامتگاه | رزروها و پذیرش | `resources/js/pages/verticals/hospitality/reservations/index.tsx` |
 | هتل/اقامتگاه | خانه‌داری و نگهداری | `resources/js/pages/verticals/hospitality/housekeeping/index.tsx` |
-
 | فروشگاه | خرید و سفارش‌های تأمین | `resources/js/pages/verticals/store/purchases/index.tsx` |
 | کافه/رستوران | رزرو میز و صف انتظار | `resources/js/pages/verticals/restaurant/reservations/index.tsx` |
 | گیم‌نت | تعرفه‌ها و بسته‌های زمانی | `resources/js/pages/verticals/gaming/tariffs/index.tsx` |
