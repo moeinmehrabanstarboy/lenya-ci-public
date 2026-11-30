@@ -149,6 +149,17 @@ class SharedOperationsService
         });
     }
 
+    public function setProductStatus(int $workspaceId, int $productId, User $actor, string $status): void
+    {
+        DB::transaction(function () use ($workspaceId, $productId, $actor, $status) {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->lockForUpdate()->first();
+            abort_unless($product, 404);
+            DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->update(['status' => $status, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.status_changed', 'operations_product', $productId, ['before' => $product->status, 'after' => $status]);
+        });
+    }
+
     public function storeWarehouse(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
