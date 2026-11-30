@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Head } from '@inertiajs/react';
 import {
-    ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, CalendarDays,
-    ChartNoAxesCombined, CircleHelp, CreditCard, Goal, LayoutDashboard,
+    ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays,
+    ChartNoAxesCombined, CircleHelp, Goal, LayoutDashboard,
     ListChecks, Repeat2, Wallet,
 } from 'lucide-react';
 
