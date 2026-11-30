@@ -87,11 +87,27 @@ class ChangeSubscriptionPlan
                 ->count();
             $businessEntitlement = $targetPlan->entitlements()
                 ->where('feature_key', 'business_workspaces')
-                ->first()?->value ?? [];
+                ->first()?->value;
 
-            $targetLimit = ($businessEntitlement['mode'] ?? null) === 'multi'
-                ? null
-                : max(0, (int) ($businessEntitlement['limit'] ?? 0));
+            if (! is_array($businessEntitlement)) {
+                throw ValidationException::withMessages([
+                    'plan' => 'سهمیه فضای کسب‌وکار برای پلن مقصد تعریف نشده یا معتبر نیست.',
+                ]);
+            }
+
+            if (($businessEntitlement['mode'] ?? null) === 'multi') {
+                $targetLimit = null;
+            } else {
+                $configuredLimit = $businessEntitlement['limit'] ?? null;
+
+                if (! is_int($configuredLimit) || $configuredLimit < 0) {
+                    throw ValidationException::withMessages([
+                        'plan' => 'تنظیم سهمیه فضای کسب‌وکار در پلن مقصد معتبر نیست.',
+                    ]);
+                }
+
+                $targetLimit = $configuredLimit;
+            }
 
             $overQuotaCount = $targetLimit === null
                 ? 0
