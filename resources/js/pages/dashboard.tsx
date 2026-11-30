@@ -104,7 +104,7 @@ export default function Dashboard() {
                                 <h2 className="text-xl font-bold">فضاهای کاری شما</h2>
                                 <p className="mt-1 text-sm text-muted-foreground">برای مدیریت هر فضا، کارت مربوط به آن را انتخاب کنید.</p>
                             </div>
-                            <Button asChild disabled={!canCreate}>
+                            <Button asChild>
                                 <Link href={canCreate ? '/workspaces/business' : '/plans'}>
                                     <Plus aria-hidden="true" className="ml-2 size-4" />
                                     {canCreate ? 'ایجاد کسب‌وکار' : 'بررسی پلن‌ها'}
