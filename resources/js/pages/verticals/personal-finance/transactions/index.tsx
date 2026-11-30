@@ -69,6 +69,7 @@ function formatDate(value: string): string {
 
 export default function PersonalFinanceTransactions({ workspace, accounts, categories, entries, filters }: Props) {
     const [showForm, setShowForm] = useState(false);
+    const [showCategoryForm, setShowCategoryForm] = useState(false);
     const [query, setQuery] = useState(filters.search);
     const [kind, setKind] = useState(filters.type);
     const [from, setFrom] = useState(filters.from);
@@ -86,6 +87,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
         occurred_at: localDateTimeValue(),
     });
     const reverseForm = useForm({ reason: '' });
+    const categoryForm = useForm({ type: 'expense' as 'income' | 'expense', name: '' });
 
     const selectedSource = useMemo(
         () => accounts.find((account) => String(account.id) === form.data.financial_account_id),
@@ -140,6 +142,16 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
         });
     };
 
+    const submitCategory = (event: FormEvent) => {
+        event.preventDefault();
+        categoryForm.post(route('personal-finance.categories.store'), {
+            onSuccess: () => {
+                categoryForm.reset();
+                setShowCategoryForm(false);
+            },
+        });
+    };
+
     const submitReverse = (event: FormEvent, entryId: number) => {
         event.preventDefault();
         reverseForm.post(route('personal-finance.transactions.reverse', entryId), {
@@ -165,8 +177,25 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
             subtitle={'دفتر ثبت درآمد، هزینه و انتقال‌های فضای شخصی «' + workspace.name + '».'}
             active="/personal-finance/transactions"
             live
-            actions={<Button onClick={openCreate}><Plus className="size-4" /> ثبت تراکنش</Button>}
+            actions={<><Button onClick={openCreate}><Plus className="size-4" /> ثبت تراکنش</Button><Button variant="outline" onClick={() => setShowCategoryForm((value) => !value)}>افزودن دسته‌بندی</Button></>}
         >
+            {showCategoryForm && (
+                <SectionCard title="افزودن دسته‌بندی" description="دسته‌بندی‌ها برای تفکیک درآمدها و هزینه‌ها استفاده می‌شوند.">
+                    <form onSubmit={submitCategory} className="grid gap-3 sm:grid-cols-3">
+                        <label className="space-y-1 text-sm">نوع دسته‌بندی
+                            <select className="h-10 w-full rounded-md border bg-background px-3" value={categoryForm.data.type} onChange={(event) => categoryForm.setData('type', event.target.value as 'income' | 'expense')}>
+                                <option value="expense">هزینه</option><option value="income">درآمد</option>
+                            </select>
+                        </label>
+                        <label className="space-y-1 text-sm">نام دسته‌بندی
+                            <Input value={categoryForm.data.name} onChange={(event) => categoryForm.setData('name', event.target.value)} maxLength={120} required placeholder="مثلاً خوراک یا حقوق" />
+                        </label>
+                        <div className="flex items-end gap-2"><Button type="submit" disabled={categoryForm.processing}>{categoryForm.processing ? 'در حال ذخیره…' : 'ذخیره دسته'}</Button><Button type="button" variant="outline" onClick={() => setShowCategoryForm(false)}>انصراف</Button></div>
+                        {Object.values(categoryForm.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-3">{Object.values(categoryForm.errors).join(' · ')}</p>}
+                    </form>
+                </SectionCard>
+            )}
+
             {showForm && (
                 <SectionCard title="ثبت تراکنش جدید" description="ثبت نهایی در دفترکل دوطرفه انجام می‌شود و پس از ثبت قابل ویرایش یا حذف نیست؛ اصلاح با ثبت معکوس انجام می‌شود.">
                     <form onSubmit={submitTransaction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
