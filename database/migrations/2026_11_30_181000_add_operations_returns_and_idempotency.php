@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        foreach (['operations_purchase_order_items', 'operations_sales_order_items'] as $itemsTable) {
+            Schema::table($itemsTable, function (Blueprint $table) use ($itemsTable): void {
+                $table->dropUnique($itemsTable.'_scope_id_unique');
+            });
+        }
         foreach (['operations_purchase_orders', 'operations_sales_orders'] as $tableName) {
             Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
                 $table->string('idempotency_key', 100)->nullable();
@@ -18,6 +23,10 @@ return new class extends Migration
         foreach (['purchase', 'sale'] as $kind) {
             $header = $kind === 'purchase' ? 'operations_purchase_returns' : 'operations_sales_returns';
             $item = $kind === 'purchase' ? 'operations_purchase_return_items' : 'operations_sales_return_items';
+            $orderItems = $kind === 'purchase' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
+            Schema::table($orderItems, function (Blueprint $table) use ($orderItems): void {
+                $table->unique(['tenant_id', 'workspace_id', 'id'], $orderItems.'_scope_id_unique');
+            });
             $orderTable = $kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders';
             $orderKey = $kind.'_order_id';
             Schema::create($header, function (Blueprint $table) use ($kind, $orderTable, $orderKey, $header): void {
@@ -37,7 +46,7 @@ return new class extends Migration
                 $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], $header.'_idempotency_unique');
                 $table->unique(['tenant_id', 'workspace_id', 'id'], $header.'_scope_id_unique');
             });
-            Schema::create($item, function (Blueprint $table) use ($kind, $header, $orderKey, $item): void {
+            Schema::create($item, function (Blueprint $table) use ($kind, $header, $orderKey, $item, $orderItems): void {
                 $table->id();
                 $table->unsignedBigInteger('tenant_id');
                 $table->unsignedBigInteger('workspace_id');
@@ -49,7 +58,9 @@ return new class extends Migration
                     ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
                 $table->foreign(['tenant_id', 'workspace_id', $kind.'_return_id'], $item.'_return_fk')
                     ->references(['tenant_id', 'workspace_id', 'id'])->on($header)->cascadeOnDelete();
-                $table->foreign('created_at')->references('id')->on($header)->restrictOnDelete();
+                $orderItemKey = $kind === 'purchase' ? 'purchase_order_item_id' : 'sale_order_item_id';
+                $table->foreign(['tenant_id', 'workspace_id', $orderItemKey], $item.'_order_item_fk')
+                    ->references(['tenant_id', 'workspace_id', 'id'])->on($orderItems)->restrictOnDelete();
             });
         }
     }
