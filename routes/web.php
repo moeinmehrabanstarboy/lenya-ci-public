@@ -39,6 +39,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::patch('/personal-finance/accounts/{account}/status', [PersonalFinanceAccountController::class, 'updateStatus'])->name('personal-finance.accounts.status');
     Route::get('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'index'])->name('personal-finance.transactions.index');
     Route::post('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'store'])->name('personal-finance.transactions.store');
+    Route::post('/personal-finance/categories', [PersonalFinanceTransactionController::class, 'storeCategory'])->name('personal-finance.categories.store');
     Route::post('/personal-finance/transactions/{entry}/reverse', [PersonalFinanceTransactionController::class, 'reverse'])->name('personal-finance.transactions.reverse');
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
