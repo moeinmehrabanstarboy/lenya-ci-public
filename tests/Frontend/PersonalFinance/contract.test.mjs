@@ -115,7 +115,7 @@ void test('Personal Finance calendar is marked live and opens on its first event
     assert.match(source, /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/);
     assert.match(source, /useState\(\(\) => initialSelectedDate\(month, events\)\)/);
     assert.match(source, /setSelectedDate\(initialSelectedDate\(month, events\)\)/);
-    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+    assert.match(source, /<div\\b(?=[^>]*aria-live="polite")(?=[^>]*aria-atomic="true")[^>]*>/s);
     assert.doesNotMatch(source, /نمونه نمایشی/);
 });
 
