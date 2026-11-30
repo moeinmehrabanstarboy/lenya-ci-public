@@ -13,7 +13,15 @@ const bills=[
 const states=['همه','در حال سرویس','در انتظار تسویه'];
 export default function RestaurantBilling(){
  const [state,setState]=useState('همه'); const [query,setQuery]=useState('');
- const rows=useMemo(()=>bills.filter(x=>(state==='همه'||x.state===state)&&(!query.trim()||[x.id,x.table,x.items].some(v=>v.toLowerCase().includes(query.trim().toLowerCase()))),[state,query]);
+ const rows = useMemo(
+  () => bills.filter((row) => {
+   const matchesState = state === 'همه' || row.state === state;
+   const search = query.trim().toLowerCase();
+   const matchesQuery = !search || [row.id, row.table, row.items].some((value) => value.toLowerCase().includes(search));
+   return matchesState && matchesQuery;
+  }),
+  [state, query],
+ );
  return <><Head title="صورتحساب رستوران | لنیا"/><main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
  <header><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صورتحساب و تسویه</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">مرور صورت‌حساب میزها و وضعیت تسویه</p></header>
  <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">مبالغ، سفارش‌ها و وضعیت‌ها ساختگی‌اند. هیچ وجهی دریافت، انعام ثبت یا صورتحسابی بسته نمی‌شود.</div>
