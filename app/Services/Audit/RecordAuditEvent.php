@@ -35,6 +35,10 @@ class RecordAuditEvent
         'financial.saving_goal.created' => 'personal_saving_goal',
         'financial.saving_goal.status_changed' => 'personal_saving_goal',
         'subscription.plan_changed' => 'subscription',
+        'subscription.cancellation_scheduled' => 'subscription',
+        'subscription.cancellation_resumed' => 'subscription',
+        'subscription.expired' => 'subscription',
+        'subscription.canceled' => 'subscription',
     ];
 
     private const METADATA_KEYS = [
@@ -60,6 +64,10 @@ class RecordAuditEvent
         'financial.saving_goal.created' => ['currency', 'has_target_date'],
         'financial.saving_goal.status_changed' => ['before', 'after'],
         'subscription.plan_changed' => ['from_plan', 'to_plan', 'change_type', 'existing_business_workspaces', 'over_quota_business_workspaces'],
+        'subscription.cancellation_scheduled' => ['effective_at'],
+        'subscription.cancellation_resumed' => ['effective_at'],
+        'subscription.expired' => ['from_status', 'to_status', 'effective_at'],
+        'subscription.canceled' => ['from_status', 'to_status', 'effective_at'],
     ];
 
     /**
@@ -320,6 +328,33 @@ class RecordAuditEvent
             ];
         }
 
+        if (in_array($eventKey, [
+            'subscription.cancellation_scheduled',
+            'subscription.cancellation_resumed',
+        ], true)) {
+            return [
+                'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'subscription.expired',
+            'subscription.canceled',
+        ], true)) {
+            $expectedStatus = $eventKey === 'subscription.canceled' ? 'canceled' : 'expired';
+
+            if (($metadata['from_status'] ?? null) !== 'active'
+                || ($metadata['to_status'] ?? null) !== $expectedStatus) {
+                throw new InvalidArgumentException('Invalid subscription lifecycle audit metadata.');
+            }
+
+            return [
+                'from_status' => 'active',
+                'to_status' => $expectedStatus,
+                'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
         if ($eventKey === 'subscription.plan_changed') {
             $changeType = $metadata['change_type'] ?? null;
             $existingCount = $metadata['existing_business_workspaces'] ?? null;
@@ -535,6 +570,17 @@ class RecordAuditEvent
     {
         if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
             throw new InvalidArgumentException('Invalid date audit metadata.');
+        }
+
+        return $value;
+    }
+
+    private function isoTimestamp(mixed $value): string
+    {
+        if (! is_string($value)
+            || strlen($value) > 40
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})$/', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid subscription lifecycle timestamp.');
         }
 
         return $value;
