@@ -90,6 +90,7 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
             $id = DB::table('operations_parties')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
                 'code' => filled($data['code'] ?? null) ? trim($data['code']) : null,
@@ -117,6 +118,7 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $name) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            if (DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($name))->exists()) throw ValidationException::withMessages(['name' => 'این دسته‌بندی قبلاً ثبت شده است.']);
             $id = DB::table('operations_categories')->insertGetId(['tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'name' => trim($name), 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.category.created', 'operations_category', $id);
             return $id;
@@ -128,6 +130,7 @@ class SharedOperationsService
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
+            if (DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sku', trim($data['sku']))->exists()) throw ValidationException::withMessages(['sku' => 'این کد کالا قبلاً ثبت شده است.']);
             $id = DB::table('operations_products')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
                 'category_id' => $data['category_id'] ?? null, 'sku' => trim($data['sku']),
@@ -146,6 +149,7 @@ class SharedOperationsService
             if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
             }
+            if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', trim($data['code']))->exists()) throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);
             $id = DB::table('operations_warehouses')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'branch_id' => $data['branch_id'] ?? null,
                 'code' => trim($data['code']), 'name' => trim($data['name']), 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
