@@ -506,6 +506,14 @@ class EntitlementTest extends TestCase
             'status' => 'active',
         ]);
 
+        $promotableMember = User::factory()->create();
+        $tenant->users()->attach($promotableMember->getKey(), ['role' => 'member']);
+        $readOnlyWorkspace->users()->attach($promotableMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
         $newMember = User::factory()->create();
         $tenant->users()->attach($newMember->getKey(), ['role' => 'member']);
 
@@ -531,7 +539,7 @@ class EntitlementTest extends TestCase
                 $readOnlyWorkspace,
                 $tenant,
                 $owner,
-                $existingMember,
+                $promotableMember,
                 'manager',
                 'active',
             );
@@ -540,13 +548,21 @@ class EntitlementTest extends TestCase
             $this->assertDatabaseHas('workspace_user', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $readOnlyWorkspace->getKey(),
-                'user_id' => $existingMember->getKey(),
-                'role' => 'manager',
+                'user_id' => $promotableMember->getKey(),
+                'role' => 'member',
                 'status' => 'active',
             ]);
         }
 
-        // Reducing the role and deactivating membership remain available.
+        // Reducing a manager to member and deactivating them remain available.
+        app(ManageWorkspaceMembers::class)->update(
+            $readOnlyWorkspace,
+            $tenant,
+            $owner,
+            $existingMember,
+            'member',
+            'active',
+        );
         app(ManageWorkspaceMembers::class)->update(
             $readOnlyWorkspace,
             $tenant,
