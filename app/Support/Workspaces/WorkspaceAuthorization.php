@@ -5,6 +5,7 @@ namespace App\Support\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class WorkspaceAuthorization
 {
@@ -13,11 +14,11 @@ class WorkspaceAuthorization
         Tenant $tenant,
         User $user
     ): void {
-        abort_unless(
-            (int) $workspace->tenant_id === (int) $tenant->id,
-            403,
-            'Workspace does not belong to the active tenant.'
-        );
+        if ((int) $workspace->tenant_id !== (int) $tenant->id) {
+            throw new AuthorizationException(
+                'Workspace does not belong to the active tenant.'
+            );
+        }
 
         $isOwner = $workspace->users()
             ->whereKey($user->id)
@@ -26,11 +27,11 @@ class WorkspaceAuthorization
             ->wherePivot('role', 'owner')
             ->exists();
 
-        abort_unless(
-            $isOwner,
-            403,
-            'You are not authorized to manage this workspace.'
-        );
+        if (! $isOwner) {
+            throw new AuthorizationException(
+                'You are not authorized to manage this workspace.'
+            );
+        }
 
         abort_unless(
             $workspace->isBusiness(),
