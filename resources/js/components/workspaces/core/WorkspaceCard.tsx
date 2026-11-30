@@ -1,0 +1,42 @@
+import { Link } from '@inertiajs/react';
+import { ArrowLeft, Building2, CircleUserRound, Store, Wallet } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import type { WorkspaceSummary } from '@/types';
+
+type Props = { workspace: WorkspaceSummary };
+
+export default function WorkspaceCard({ workspace }: Props) {
+    const isPersonal = workspace.type === 'personal';
+    return (
+        <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
+            <CardHeader>
+                <div className="flex items-start justify-between gap-3">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        {isPersonal ? <CircleUserRound aria-hidden="true" className="size-5" /> : <Store aria-hidden="true" className="size-5" />}
+                    </span>
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{isPersonal ? 'شخصی' : 'کسب‌وکار'}</span>
+                </div>
+                <CardTitle className="mt-3 break-words">{workspace.name}</CardTitle>
+                <CardDescription>{isPersonal ? 'فضای مدیریت امور شخصی' : (workspace.organization?.name ?? 'فضای مدیریت کسب‌وکار')}</CardDescription>
+            </CardHeader>
+            <CardContent className="mt-auto space-y-3">
+                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <span className="inline-flex items-center gap-2"><Building2 aria-hidden="true" className="size-4" />{isPersonal ? 'فضای شخصی' : 'شعب'}</span>
+                    {!isPersonal && <span className="font-medium text-foreground">{workspace.branches_count.toLocaleString('fa-IR')}</span>}
+                </div>
+                <Button asChild variant="outline" className="w-full">
+                    <Link href={'/workspaces/' + workspace.id + '/financial-accounts'}>
+                        <Wallet aria-hidden="true" className="ml-2 size-4" />حساب‌های مالی<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                    </Link>
+                </Button>
+                {!isPersonal && (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <Button asChild variant="outline" className="w-full"><Link href={'/workspaces/' + workspace.id + '/organization'}>تنظیمات سازمان</Link></Button>
+                        <Button asChild variant="outline" className="w-full"><Link href={'/workspaces/' + workspace.id + '/branches'}>مدیریت شعب</Link></Button>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
