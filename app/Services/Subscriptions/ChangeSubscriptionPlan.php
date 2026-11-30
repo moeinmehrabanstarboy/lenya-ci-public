@@ -81,29 +81,7 @@ class ChangeSubscriptionPlan
             }
 
             if ((int) $subscription->plan_id === (int) $targetPlan->id) {
-                $personalWorkspace = Workspace::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('type', 'personal')
-                ->firstOrFail();
-
-            $this->auditEvents->execute(
-                $tenant,
-                $personalWorkspace,
-                $actor,
-                'subscription.plan_changed',
-                (int) $subscription->getKey(),
-                [
-                    'from_plan' => $currentPlan->code,
-                    'to_plan' => $targetPlan->code,
-                    'change_type' => $targetPlan->level > $currentPlan->level
-                        ? 'upgrade'
-                        : 'downgrade',
-                    'existing_business_workspaces' => $businessWorkspaceCount,
-                    'over_quota_business_workspaces' => $overQuotaCount,
-                ],
-            );
-
-            return $subscription->load('plan');
+                return $subscription->load('plan');
             }
 
             $currentPlan = $subscription->plan()->firstOrFail();
@@ -155,6 +133,28 @@ class ChangeSubscriptionPlan
                 ],
                 'occurred_at' => now(),
             ]);
+
+            $personalWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('type', 'personal')
+                ->firstOrFail();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $personalWorkspace,
+                $actor,
+                'subscription.plan_changed',
+                (int) $subscription->getKey(),
+                [
+                    'from_plan' => $currentPlan->code,
+                    'to_plan' => $targetPlan->code,
+                    'change_type' => $targetPlan->level > $currentPlan->level
+                        ? 'upgrade'
+                        : 'downgrade',
+                    'existing_business_workspaces' => $businessWorkspaceCount,
+                    'over_quota_business_workspaces' => $overQuotaCount,
+                ],
+            );
 
             return $subscription->load('plan');
         });
