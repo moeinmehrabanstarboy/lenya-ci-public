@@ -149,7 +149,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                                 <Input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} maxLength={120} required placeholder="مثلاً هزینه‌های خانه" />
                             </label>
                             <label className="space-y-1 text-sm">دسته هزینه
-                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
+                                <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
                                     <option value="">انتخاب دسته</option>
                                     {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                                 </select>
