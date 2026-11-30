@@ -52,8 +52,9 @@ class SharedOperationsService
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id);
         $search = trim((string) ($filters['search'] ?? ''));
-        $parties = $scope(DB::table('operations_parties'))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
-        $products = $scope(DB::table('operations_products'))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
+        $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
+        $parties = $scope(DB::table('operations_parties'))->when($status, fn ($q) => $q->where('status', $status))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
+        $products = $scope(DB::table('operations_products'))->when($status, fn ($q) => $q->where('status', $status))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
         $warehouses = $scope(DB::table('operations_warehouses'))->orderBy('name')->get();
         $balances = DB::table('operations_stock_balances')->where('operations_stock_balances.tenant_id', $tenant->id)->where('operations_stock_balances.workspace_id', $workspace->id)->join('operations_products', function ($join) {
             $join->on('operations_products.id', '=', 'operations_stock_balances.product_id')
