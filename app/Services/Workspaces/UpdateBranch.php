@@ -9,6 +9,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UpdateBranch
 {
@@ -85,7 +86,7 @@ class UpdateBranch
             );
 
             if (($updates['is_main'] ?? null) === false && $lockedBranch->is_main) {
-                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'is_main' => 'برای حفظ شعبه اصلی، ابتدا شعبه دیگری را به‌عنوان شعبه اصلی انتخاب کنید.',
                 ]);
             }
