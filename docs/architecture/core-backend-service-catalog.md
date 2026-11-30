@@ -24,11 +24,11 @@
 | Method | Path | Route name | کاربرد |
 |---|---|---|---|
 | GET | `/workspaces/{workspace}/organization` | `workspaces.organization.edit` | خواندن اطلاعات Organization |
-| PUT | `/organizations/{organization}` | `workspaces.organization.update` | ویرایش Organization؛ مالک Workspace، قفل تراکنشی و allow-list فیلدها |
+| PUT | `/organizations/{organization}` | `organizations.update` | ویرایش Organization؛ مالک Workspace، قفل تراکنشی و allow-list فیلدها |
 | GET | `/workspaces/{workspace}/branches` | `workspaces.branches.index` | فهرست شعب |
 | POST | `/workspaces/{workspace}/branches` | `workspaces.branches.store` | ساخت شعبه |
-| PUT | `/branches/{branch}` | `workspaces.branches.update` | ویرایش شعبه |
-| DELETE | `/branches/{branch}` | `workspaces.branches.destroy` | حذف شعبه با کنترل وابستگی‌ها و شعبه اصلی |
+| PUT | `/branches/{branch}` | `branches.update` | ویرایش شعبه |
+| DELETE | `/branches/{branch}` | `branches.destroy` | حذف شعبه با کنترل وابستگی‌ها و شعبه اصلی |
 | GET | `/workspaces/{workspace}/members` | `workspaces.members.index` | اعضا، دعوت‌ها و Audit Trail |
 | POST | `/workspaces/{workspace}/members` | `workspaces.members.store` | ایجاد دعوت‌نامه؛ محدودیت ۵ درخواست در دقیقه |
 | DELETE | `/workspaces/{workspace}/invitations/{invitation}` | `workspaces.invitations.destroy` | لغو دعوت‌نامه؛ محدودیت ۱۰ درخواست در دقیقه |
@@ -98,8 +98,12 @@
 | Method | Path | Route name |
 |---|---|---|
 | GET | `/personal-finance` | `personal-finance.index` |
-| GET/POST/PATCH | `/personal-finance/accounts` | `personal-finance.accounts.*` |
-| GET/POST | `/personal-finance/transactions` | `personal-finance.transactions.*` |
+| GET | `/personal-finance/accounts` | `personal-finance.accounts.index` |
+| POST | `/personal-finance/accounts` | `personal-finance.accounts.store` |
+| PATCH | `/personal-finance/accounts/{account}` | `personal-finance.accounts.update` |
+| PATCH | `/personal-finance/accounts/{account}/status` | `personal-finance.accounts.status` |
+| GET | `/personal-finance/transactions` | `personal-finance.transactions.index` |
+| POST | `/personal-finance/transactions` | `personal-finance.transactions.store` |
 | POST | `/personal-finance/transactions/{entry}/reverse` | `personal-finance.transactions.reverse` |
 | POST | `/personal-finance/categories` | `personal-finance.categories.store` |
 | GET/POST/PATCH | `/personal-finance/budgets` | `personal-finance.budgets.*` |
