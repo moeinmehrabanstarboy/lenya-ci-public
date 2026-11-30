@@ -88,7 +88,7 @@ await test('dashboard uses the existing tenant-switch endpoint rather than inven
     const dashboard = read(pages.dashboard);
     const switcher = read('resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx');
     assert.match(dashboard, /WorkspaceTenantSwitcher/);
-    assert.match(switcher, /router\.post\('\/tenant\/switch'/);
+    assert.match(switcher, /router\.post\(\s*'\/tenant\/switch'/);
     assert.match(switcher, /tenant_id:\s*Number\(nextId\)/);
     assert.match(switcher, /tenants\.length < 2/);
 });

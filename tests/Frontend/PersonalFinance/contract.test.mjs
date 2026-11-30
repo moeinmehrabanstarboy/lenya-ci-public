@@ -51,13 +51,15 @@ await test('Core Personal Finance experience is available in its assigned fronte
     for (const section of ['overview', 'accounts', 'transactions', 'budgets', 'goals', 'recurring', 'calendar', 'reports']) {
         assert.ok(component.includes("'" + section + "'"), 'Missing finance section: ' + section);
     }
-    assert.match(component, /محیط نمونه/);
-    assert.match(component, /هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود/);
+    const normalizedComponent = component.replace(/\s+/g, ' ');
+    assert.match(normalizedComponent, /محیط نمونه/);
+    assert.match(normalizedComponent, /هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود/);
 });
 
 await test('Core Personal Finance demo has no network or durable browser persistence', () => {
     const component = readFileSync(resolve(root, 'resources/js/components/personal-finance/PersonalFinanceDemo.tsx'), 'utf8');
-    assert.doesNotMatch(component, /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/);
-    assert.match(component, /disabled title="تا اتصال Backend فعال نمی‌شود"/);
-    assert.match(component, /مبالغ بدون تعیین ارز/);
+    const normalizedComponent = component.replace(/\s+/g, ' ');
+    assert.doesNotMatch(normalizedComponent, /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/);
+    assert.match(normalizedComponent, /disabled title="تا اتصال Backend فعال نمی‌شود"/);
+    assert.match(normalizedComponent, /مبالغ بدون تعیین ارز/);
 });
