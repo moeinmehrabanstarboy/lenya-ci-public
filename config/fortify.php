@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ThrottleFortifySensitiveRoutes;
 use Laravel\Fortify\Features;
 
 $features = [
@@ -22,7 +23,7 @@ return [
     'home' => '/dashboard',
     'prefix' => '',
     'domain' => null,
-    'middleware' => ['web', \\App\\Http\\Middleware\\ThrottleFortifySensitiveRoutes::class],
+    'middleware' => ['web', ThrottleFortifySensitiveRoutes::class],
     'limiters' => [
         'login' => 'login',
         /* @chisel-2fa */
