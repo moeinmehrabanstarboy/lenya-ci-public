@@ -32,6 +32,12 @@ function toUnits(value: string): bigint {
     return BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4));
 }
 
+function decimalFromUnits(value: bigint): string {
+    const negative = value < 0n;
+    const absolute = negative ? -value : value;
+    return (negative ? '-' : '') + (absolute / 10000n).toString() + '.' + (absolute % 10000n).toString().padStart(4, '0');
+}
+
 function formatMoney(value: string, currency: string): string {
     const units = toUnits(value);
     const whole = units / 10000n;
@@ -177,7 +183,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                             const percent = usagePercent(budget.actualAmount, budget.targetAmount);
                             const remaining = toUnits(budget.targetAmount) - toUnits(budget.actualAmount);
                             const exceeded = remaining < 0n;
-                            const remainingText = formatMoney((exceeded ? -remaining : remaining).toString(), budget.currency);
+                            const remainingText = formatMoney(decimalFromUnits(exceeded ? -remaining : remaining), budget.currency);
                             return (
                                 <article key={budget.id} className="space-y-3 rounded-xl border p-4">
                                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
