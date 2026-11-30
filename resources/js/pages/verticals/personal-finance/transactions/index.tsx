@@ -134,6 +134,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
             destination_account_id: data.destination_account_id || null,
             category_id: data.category_id || null,
             description: data.description.trim() || null,
+            occurred_at: new Date(data.occurred_at).toISOString(),
         }));
         form.post('/personal-finance/transactions', {
             onSuccess: () => {
