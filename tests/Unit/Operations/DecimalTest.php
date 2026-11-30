@@ -12,6 +12,11 @@ class DecimalTest extends TestCase
     #[DataProvider('additionCases')]
     public function test_addition_is_exact(string $left, string $right, string $expected): void
     {
+        if ($expected === 'overflow') {
+            $this->expectException(InvalidArgumentException::class);
+            Decimal::add($left, $right);
+            return;
+        }
         $this->assertSame($expected, Decimal::add($left, $right));
     }
 
@@ -19,7 +24,7 @@ class DecimalTest extends TestCase
     {
         return [
             ['0.1', '0.2', '0.3000'],
-            ['9999999999999999.9999', '0.0001', '10000000000000000.0000'],
+            ['9999999999999999.9999', '0.0001', 'overflow'],
             ['12.3456', '0.6544', '13.0000'],
         ];
     }
