@@ -4,9 +4,11 @@ namespace Tests\Feature\Security;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Audit\RecordAuditEvent;
 use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,6 +58,40 @@ class TenantSwitchTest extends TestCase
             'subject_id' => $targetTenant->getKey(),
             'metadata' => '[]',
         ]);
+    }
+
+    public function test_audit_service_rejects_a_tenant_subject_outside_the_audit_context(): void
+    {
+        $actor = User::factory()->create();
+        $contextTenant = app(ProvisionPersonalTenant::class)->execute($actor);
+
+        $otherOwner = User::factory()->create();
+        $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
+
+        app(CurrentTenant::class)->set($contextTenant);
+
+        $workspace = Workspace::query()
+            ->where('type', 'personal')
+            ->firstOrFail();
+
+        try {
+            app(RecordAuditEvent::class)->execute(
+                $contextTenant,
+                $workspace,
+                $actor,
+                'tenant.switched',
+                (int) $otherTenant->getKey(),
+            );
+
+            $this->fail('A tenant audit event must not reference another tenant.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $contextTenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'tenant.switched',
+                'subject_id' => $otherTenant->getKey(),
+            ]);
+        }
     }
 
     public function test_user_cannot_switch_to_a_tenant_they_do_not_belong_to(): void
