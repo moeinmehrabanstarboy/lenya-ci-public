@@ -5,9 +5,15 @@ namespace App\Services\Tenancy;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
 
 class ProvisionPersonalTenant
 {
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+    ) {
+    }
+
     public function execute(User $user): Tenant
     {
         $tenant = Tenant::create([
@@ -18,6 +24,8 @@ class ProvisionPersonalTenant
         $tenant->users()->attach($user->id, [
             'role' => 'owner',
         ]);
+
+        $this->currentTenant->set($tenant);
 
         $workspace = Workspace::create([
             'tenant_id' => $tenant->id,
