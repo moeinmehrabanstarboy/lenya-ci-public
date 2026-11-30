@@ -63,7 +63,7 @@ export default function RestaurantOverview() {
 
                 <section className="grid gap-4 xl:grid-cols-[1.25fr_1fr]">
                     <Card>
-                        <CardHeader className="flex flex-row items-start justify-between gap-3"><div><CardTitle>نقشه میزها</CardTitle><CardDescription>وضعیت نمونه میزها به تفکیک سالن</CardDescription></div><select aria-label="انتخاب سالن" value={selectedZone} onChange={(event) => setSelectedZone(event.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm"><option>همه سالن‌ها</option><option>سالن اصلی</option><option>تراس</option></select></CardHeader>
+                        <CardHeader className="flex flex-row items-start justify-between gap-3"><div><CardTitle>نقشه میزها</CardTitle><CardDescription>وضعیت نمونه میزها به تفکیک سالن</CardDescription></div><select aria-label="انتخاب سالن" value={selectedZone} onChange={(event) => setSelectedZone(event.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option>همه سالن‌ها</option><option>سالن اصلی</option><option>تراس</option></select></CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 {visibleTables.length === 0 ? <p className="col-span-full rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">میزی در این سالن ثبت نشده است.</p> : visibleTables.map((table) => (
