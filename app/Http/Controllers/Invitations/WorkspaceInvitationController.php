@@ -24,27 +24,31 @@ class WorkspaceInvitationController extends Controller
 
         abort_unless($invitation && $invitation->isPending(), 404);
 
-        // The high-entropy token is the access credential for this read.
-        // Bypass the active-tenant scope only for this token-bound lookup.
-        $workspace = Workspace::withoutGlobalScopes()
-            ->where('tenant_id', $invitation->tenant_id)
-            ->whereKey($invitation->workspace_id)
-            ->firstOrFail();
-        $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
-        $inviter = $invitation->invited_by
-            ? User::query()->find($invitation->invited_by)
-            : null;
-
         $emailMatches = hash_equals(
             $invitation->email,
             mb_strtolower(trim($request->user()->email))
         );
 
+        // Only the intended email account receives workspace and inviter details.
+        // The high-entropy token alone is not enough to disclose Tenant metadata.
+        $workspace = $emailMatches
+            ? Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $invitation->tenant_id)
+                ->whereKey($invitation->workspace_id)
+                ->firstOrFail()
+            : null;
+        $tenant = $emailMatches
+            ? Tenant::query()->findOrFail($invitation->tenant_id)
+            : null;
+        $inviter = $emailMatches && $invitation->invited_by
+            ? User::query()->find($invitation->invited_by)
+            : null;
+
         return Inertia::render('invitations/show', [
             'token' => $token,
             'invitation' => [
-                'workspaceName' => $workspace->name,
-                'tenantName' => $tenant->name,
+                'workspaceName' => $workspace?->name ?? 'فضای کاری دعوتی',
+                'tenantName' => $tenant?->name ?? 'فضای حساب دعوتی',
                 'inviterName' => $inviter?->name ?? 'مدیر فضای کاری',
                 'email' => $invitation->email,
                 'role' => $invitation->role,
