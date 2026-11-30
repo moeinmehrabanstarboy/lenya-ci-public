@@ -91,9 +91,9 @@ void test('docs explicitly describe prototype limitations and acceptance coverag
 
 void test('inventory movements require validation and an explicit local confirmation step', () => {
     const content = source('resources/js/pages/workspaces/operations/inventory/index.tsx');
-    assert.match(content, /const addMovement/);
-    assert.match(content, /const confirmMovement/);
-    assert.match(content, /const cancelPendingMovement/);
+    assert.match(content, /function addMovement/);
+    assert.match(content, /function confirmMovement/);
+    assert.match(content, /function cancelPendingMovement/);
     assert.match(content, /sourceWarehouse/);
     assert.match(content, /destinationWarehouse/);
     assert.match(content, /sourceWarehouse === destinationWarehouse/);
@@ -106,10 +106,10 @@ void test('inventory movements require validation and an explicit local confirma
 
 void test('party creation and status changes use an explicit local review step', () => {
     const content = source('resources/js/pages/workspaces/operations/parties/index.tsx');
-    assert.match(content, /const saveParty/);
-    assert.match(content, /const confirmNewParty/);
-    assert.match(content, /const requestStatusChange/);
-    assert.match(content, /const confirmStatusChange/);
+    assert.match(content, /function saveParty/);
+    assert.match(content, /function confirmNewParty/);
+    assert.match(content, /function requestStatusChange/);
+    assert.match(content, /function confirmStatusChange/);
     assert.match(content, /pendingParty/);
     assert.match(content, /pendingStatus/);
     assert.match(content, /بازبینی طرف حساب/);
@@ -119,10 +119,10 @@ void test('party creation and status changes use an explicit local review step',
 
 void test('catalog creation and status changes use an explicit local review step', () => {
     const content = source('resources/js/pages/workspaces/operations/catalog/index.tsx');
-    assert.match(content, /const saveProduct/);
-    assert.match(content, /const confirmNewProduct/);
-    assert.match(content, /const requestStatusChange/);
-    assert.match(content, /const confirmStatusChange/);
+    assert.match(content, /function saveProduct/);
+    assert.match(content, /function confirmNewProduct/);
+    assert.match(content, /function requestStatusChange/);
+    assert.match(content, /function confirmStatusChange/);
     assert.match(content, /pendingProduct/);
     assert.match(content, /pendingStatus/);
     assert.match(content, /بازبینی قلم/);
