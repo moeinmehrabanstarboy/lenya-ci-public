@@ -66,7 +66,6 @@ class ListWorkspaceBudgets
         return FinancialBudget::query()
             ->with(['category:id,name', 'branch:id,name'])
             ->where('workspace_id', $workspace->getKey())
-            ->where('is_active', true)
             ->orderBy('starts_on')
             ->orderBy('name')
             ->addSelect(['actual_amount' => $actualAmount])
@@ -81,6 +80,7 @@ class ListWorkspaceBudgets
                 'currency' => $budget->currency,
                 'startsOn' => $budget->starts_on->toDateString(),
                 'endsOn' => $budget->ends_on->toDateString(),
+                'isActive' => $budget->is_active,
             ])
             ->values()
             ->all();

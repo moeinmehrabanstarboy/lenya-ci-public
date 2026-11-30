@@ -105,6 +105,65 @@ class FinancialBudgetTest extends TestCase
         ]);
     }
 
+    public function test_budget_can_be_archived_without_losing_actuals_and_reactivation_checks_overlap(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه دوره',
+        );
+        $data = $this->budgetData($category, $branch);
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, $data);
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('expense', $account, $category, $branch, '75.0000'),
+        );
+
+        $this->actingAs($owner)
+            ->patch(route('workspaces.budgets.status', [$workspace, $budget]), [
+                'is_active' => false,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('financial_budgets', [
+            'id' => $budget->id,
+            'is_active' => false,
+        ]);
+
+        $archived = collect(app(ListWorkspaceBudgets::class)->execute($workspace, $owner))
+            ->firstWhere('id', $budget->id);
+        $this->assertNotNull($archived);
+        $this->assertFalse($archived['isActive']);
+        $this->assertEquals(75, (float) $archived['actualAmount']);
+
+        $replacement = app(CreateFinancialBudget::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$data,
+                'name' => 'بودجه جایگزین',
+            ],
+        );
+        $this->assertDatabaseHas('financial_budgets', [
+            'id' => $replacement->id,
+            'is_active' => true,
+        ]);
+
+        $this->patch(route('workspaces.budgets.status', [$workspace, $budget]), [
+            'is_active' => true,
+        ])->assertRedirect()->assertSessionHasErrors('is_active');
+
+        $this->assertDatabaseHas('financial_budgets', [
+            'id' => $budget->id,
+            'is_active' => false,
+        ]);
+    }
+
     public function test_overlapping_active_budgets_for_the_same_scope_are_rejected(): void
     {
         [$owner, , $workspace, $branch] = $this->createFinancialWorkspace();

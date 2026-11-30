@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Plus, Target } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -19,6 +19,7 @@ type Budget = {
     currency: string;
     startsOn: string;
     endsOn: string;
+    isActive: boolean;
 };
 
 type Props = {
@@ -217,7 +218,7 @@ export default function WorkspaceBudgets({
                 </section>
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">بودجه‌های فعال ({budgets.length})</h2>
+                    <h2 className="font-semibold">بودجه‌ها ({budgets.length})</h2>
                     {budgets.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <Target className="mx-auto mb-3 size-9 text-muted-foreground" />
@@ -232,14 +233,19 @@ export default function WorkspaceBudgets({
                                 <article key={budget.id} className="rounded-xl border p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
-                                            <h3 className="font-semibold">{budget.name}</h3>
+                                            <h3 className={budget.isActive ? 'font-semibold' : 'font-semibold text-muted-foreground line-through'}>{budget.name}</h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
                                                 {budget.categoryName} · {budget.branchName ?? 'کل فضای کاری'}
                                             </p>
                                         </div>
-                                        <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                                            {budget.currency}
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                                                {budget.currency}
+                                            </span>
+                                            <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                                                {budget.isActive ? 'فعال' : 'بایگانی‌شده'}
+                                            </span>
+                                        </div>
                                     </div>
                                     <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                                         <div>
@@ -258,6 +264,20 @@ export default function WorkspaceBudgets({
                                     <p className="mt-3 text-xs text-muted-foreground">
                                         {budget.startsOn} تا {budget.endsOn}
                                     </p>
+                                    <div className="mt-3 flex justify-end">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => router.patch(
+                                                '/workspaces/' + workspace.id + '/budgets/' + budget.id,
+                                                { is_active: !budget.isActive },
+                                                { preserveScroll: true },
+                                            )}
+                                        >
+                                            {budget.isActive ? 'بایگانی بودجه' : 'فعال‌سازی بودجه'}
+                                        </Button>
+                                    </div>
                                 </article>
                             ))}
                         </div>

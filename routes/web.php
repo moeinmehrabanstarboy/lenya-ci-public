@@ -58,6 +58,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('/workspaces/{workspace}/financial-reports', WorkspaceFinancialReportController::class)->name('workspaces.financial-reports.index');
     Route::get('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'index'])->name('workspaces.budgets.index');
     Route::post('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'store'])->name('workspaces.budgets.store');
+    Route::patch('/workspaces/{workspace}/budgets/{budget}', [WorkspaceBudgetController::class, 'updateStatus'])->name('workspaces.budgets.status');
     Route::get('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'index'])->name('workspaces.ledger.index');
     Route::post('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'store'])->name('workspaces.ledger.store');
     Route::post('/workspaces/{workspace}/ledger/{entry}/reverse', [WorkspaceLedgerController::class, 'reverse'])->name('workspaces.ledger.reverse');

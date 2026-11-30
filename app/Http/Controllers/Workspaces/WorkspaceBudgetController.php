@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
+use App\Models\FinancialBudget;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Financial\SetFinancialBudgetStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,6 +49,26 @@ class WorkspaceBudgetController extends Controller
                 ->pluck('currency')
                 ->values(),
         ]);
+    }
+
+    public function updateStatus(
+        Request $request,
+        Workspace $workspace,
+        FinancialBudget $budget,
+        SetFinancialBudgetStatus $setStatus,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $setStatus->execute(
+            $workspace,
+            $budget,
+            $request->user(),
+            (bool) $validated['is_active'],
+        );
+
+        return back()->with('status', 'financial-budget-status-updated');
     }
 
     public function store(
