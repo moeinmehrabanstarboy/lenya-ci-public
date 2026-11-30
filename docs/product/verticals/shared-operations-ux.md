@@ -79,6 +79,11 @@
 | هتل/اقامتگاه | رزروها و پذیرش | `resources/js/pages/verticals/hospitality/reservations/index.tsx` |
 | هتل/اقامتگاه | خانه‌داری و نگهداری | `resources/js/pages/verticals/hospitality/housekeeping/index.tsx` |
 
+| فروشگاه | خرید و سفارش‌های تأمین | `resources/js/pages/verticals/store/purchases/index.tsx` |
+| کافه/رستوران | رزرو میز و صف انتظار | `resources/js/pages/verticals/restaurant/reservations/index.tsx` |
+| گیم‌نت | تعرفه‌ها و بسته‌های زمانی | `resources/js/pages/verticals/gaming/tariffs/index.tsx` |
+| هتل/اقامتگاه | برنامه ورود و خروج | `resources/js/pages/verticals/hospitality/check-in/index.tsx` |
+
 ### محدودیت ناوبری
 این فایل‌ها عمداً به route یا navigation موجود متصل نشده‌اند؛ تعریف route، مجوز، داده اولیه Inertia و اتصال API در مالکیت هسته است. نام‌های پیشنهادی برای بررسی آینده (نه routeهای ثبت‌شده): `/business/store`, `/business/store/products`, `/business/restaurant`, `/business/restaurant/orders`, `/business/gaming`, `/business/gaming/stations`, `/business/hospitality`, `/business/hospitality/rooms`.
 
