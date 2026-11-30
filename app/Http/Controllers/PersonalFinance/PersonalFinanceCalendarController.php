@@ -108,7 +108,7 @@ class PersonalFinanceCalendarController extends Controller
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'month' => $month,
             'events' => $transactions->concat($goals)->concat($budgets)
-                ->sortBy(['date', 'id'])
+                ->sortBy(fn (array $event): string => $event['date'].'|'.$event['id'])
                 ->values(),
         ]);
     }
