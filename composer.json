@@ -61,7 +61,8 @@
             "pint --parallel --test"
         ],
         "ci:check": [
-            "Composer\\Config::disableProcessTimeout",
+            "Composer\\\\Config::disableProcessTimeout",
+            "npm run check:fix",
             "npm run check",
             "npm run types:check",
             "@test"
