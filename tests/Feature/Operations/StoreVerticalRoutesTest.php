@@ -48,6 +48,41 @@ class StoreVerticalRoutesTest extends TestCase
             );
     }
 
+    public function test_all_supported_store_sections_resolve_to_their_live_page_components(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $pages = [
+            ['products', 'verticals/store/products/index', 'catalog'],
+            ['inventory', 'verticals/store/inventory/index', 'inventory'],
+            ['purchases', 'verticals/store/purchases/index', 'purchasing'],
+            ['sales', 'verticals/store/sales/index', 'sales'],
+            ['customers', 'verticals/store/customers/index', 'parties'],
+            ['suppliers', 'verticals/store/suppliers/index', 'parties'],
+        ];
+
+        foreach ($pages as [$slug, $component, $section]) {
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->id])
+                ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id, 'page' => $slug]))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component($component)
+                    ->where('workspace.id', $workspace->id)
+                    ->where('section', $section)
+                );
+        }
+    }
+
+    public function test_unknown_store_vertical_page_returns_not_found(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get('/workspaces/'.$workspace->id.'/store/not-a-module')
+            ->assertNotFound();
+    }
+
     public function test_store_pages_allow_active_members_to_read_but_not_manage_operations(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
