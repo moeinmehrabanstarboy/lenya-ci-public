@@ -57,7 +57,7 @@ jobs:
       - name: Prepare test environment
         run: |
           cp .env.example .env
-          php artisan key:generate --force
+          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
 
       - name: Run PHP, frontend, and feature checks
         run: composer ci:check
