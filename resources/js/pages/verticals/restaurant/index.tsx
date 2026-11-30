@@ -14,14 +14,14 @@ const orders = [
     { id: 'R-205', table: 'ارسال', channel: 'پیک', items: '۲ برگر، ۲ نوشابه', elapsed: '۱۷ دقیقه', status: 'در حال آماده‌سازی' as OrderStatus },
 ];
 const tables = [
-    { name: 'میز ۱', seats: ۲, state: 'آزاد' },
-    { name: 'میز ۲', seats: ۲, state: 'در حال سرویس' },
-    { name: 'میز ۳', seats: ۴, state: 'رزروشده' },
-    { name: 'میز ۴', seats: ۴, state: 'در حال سرویس' },
-    { name: 'میز ۵', seats: ۲, state: 'آزاد' },
-    { name: 'میز ۶', seats: ۶, state: 'خارج از سرویس' },
-    { name: 'میز ۷', seats: ۴, state: 'در حال سرویس' },
-    { name: 'میز ۸', seats: ۲, state: 'آزاد' },
+    { name: 'میز ۱', seats: 2, state: 'آزاد' },
+    { name: 'میز ۲', seats: 2, state: 'در حال سرویس' },
+    { name: 'میز ۳', seats: 4, state: 'رزروشده' },
+    { name: 'میز ۴', seats: 4, state: 'در حال سرویس' },
+    { name: 'میز ۵', seats: 2, state: 'آزاد' },
+    { name: 'میز ۶', seats: 6, state: 'خارج از سرویس' },
+    { name: 'میز ۷', seats: 4, state: 'در حال سرویس' },
+    { name: 'میز ۸', seats: 2, state: 'آزاد' },
 ];
 
 function SummaryCard({ title, value, hint, icon }: { title: string; value: string; hint: string; icon: React.ReactNode }) {
