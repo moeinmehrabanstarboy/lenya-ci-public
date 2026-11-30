@@ -183,7 +183,7 @@ void test('Personal Finance native controls expose visible keyboard focus', () =
 
     for (const path of paths) {
         const source = read(path);
-        const controls = [...source.matchAll(/<(?:input|select|textarea)\\b/g)].length;
+        const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)].length;
         const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
         assert.ok(controls > 0, 'Expected native form controls in ' + path);
         assert.ok(focusIndicators >= controls, 'Every native form control must expose visible keyboard focus: ' + path);
