@@ -45,9 +45,17 @@ class DecimalTest extends TestCase
         $this->assertSame('0.0000', Decimal::multiply('0.0001', '0.4'));
     }
 
-    public function test_invalid_precision_and_negative_values_are_rejected(): void
+    public function test_signed_addition_supports_inventory_deltas(): void
+    {
+        $this->assertSame('8.0000', Decimal::add('10', '-2'));
+        $this->assertSame('-2.0000', Decimal::add('0', '-2'));
+        $this->assertSame(1, Decimal::compare('-1', '-2'));
+        $this->assertSame(-1, Decimal::compare('-1', '0'));
+    }
+
+    public function test_invalid_precision_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        Decimal::add('-1', '2');
+        Decimal::add('1.00000', '2');
     }
 }

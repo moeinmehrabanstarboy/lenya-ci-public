@@ -143,7 +143,7 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
 
-        app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, [
+        app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, [
             'idempotency_key' => 'receipt-2', 'items' => [['order_item_id' => $item, 'quantity' => '3.0000']],
         ]);
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'received']);
