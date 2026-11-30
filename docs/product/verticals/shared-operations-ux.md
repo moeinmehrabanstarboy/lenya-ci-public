@@ -83,6 +83,11 @@
 | گیم‌نت | تعرفه‌ها و بسته‌های زمانی | `resources/js/pages/verticals/gaming/tariffs/index.tsx` |
 | هتل/اقامتگاه | برنامه ورود و خروج | `resources/js/pages/verticals/hospitality/check-in/index.tsx` |
 
+| فروشگاه | گزارش فروش و موجودی | `resources/js/pages/verticals/store/reports/index.tsx` |
+| کافه/رستوران | گزارش شیفت و خدمات | `resources/js/pages/verticals/restaurant/reports/index.tsx` |
+| گیم‌نت | گزارش استفاده و عملکرد | `resources/js/pages/verticals/gaming/reports/index.tsx` |
+| هتل/اقامتگاه | گزارش اشغال و اقامت | `resources/js/pages/verticals/hospitality/reports/index.tsx` |
+
 ### محدودیت ناوبری
 این فایل‌ها عمداً به route یا navigation موجود متصل نشده‌اند؛ تعریف route، مجوز، داده اولیه Inertia و اتصال API در مالکیت هسته است. نام‌های پیشنهادی برای بررسی آینده (نه routeهای ثبت‌شده): `/business/store`, `/business/store/products`, `/business/restaurant`, `/business/restaurant/orders`, `/business/gaming`, `/business/gaming/stations`, `/business/hospitality`, `/business/hospitality/rooms`.
 
