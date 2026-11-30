@@ -130,6 +130,7 @@ class FinancialAccountTest extends TestCase
                 'category_id' => $category->id,
                 'branch_id' => $branch->id,
                 'description' => 'واریز آزمایشی',
+                'idempotency_key' => bin2hex(random_bytes(16)),
                 'occurred_at' => now()->toDateTimeString(),
             ],
         );
@@ -174,6 +175,7 @@ class FinancialAccountTest extends TestCase
                 'category_id' => $category->id,
                 'branch_id' => $branch->id,
                 'description' => 'ثبت پیش از غیرفعال‌سازی',
+                'idempotency_key' => bin2hex(random_bytes(16)),
                 'occurred_at' => now()->toDateTimeString(),
             ],
         );
@@ -209,7 +211,8 @@ class FinancialAccountTest extends TestCase
                     'category_id' => $category->id,
                     'branch_id' => $branch->id,
                     'description' => 'تراکنش پس از غیرفعال‌سازی',
-                    'occurred_at' => now()->toDateTimeString(),
+                    'idempotency_key' => bin2hex(random_bytes(16)),
+                'occurred_at' => now()->toDateTimeString(),
                 ],
             );
 
@@ -252,6 +255,7 @@ class FinancialAccountTest extends TestCase
                 'category_id' => $category->id,
                 'branch_id' => $branch->id,
                 'description' => 'اولین ثبت',
+                'idempotency_key' => bin2hex(random_bytes(16)),
                 'occurred_at' => now()->toDateTimeString(),
             ],
         );
