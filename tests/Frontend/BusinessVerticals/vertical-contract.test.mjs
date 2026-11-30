@@ -263,3 +263,17 @@ void test('store sales supports cart composition, delivery transitions and reaso
     assert.match(source, /هیچ بازپرداخت، برگشت وجه یا تغییر موجودی واقعی انجام نشد/);
     assert.match(source, /aria-live="polite"/);
 });
+
+void test('gaming waitlist supports intake, queue promotion, station assignment and reasoned cancellation', () => {
+    const source = read('resources/js/pages/verticals/gaming/waitlist/index.tsx');
+    assert.match(source, /const createEntry/);
+    assert.match(source, /const confirmAction/);
+    assert.match(source, /availableStations/);
+    assert.match(source, /pendingAction/);
+    assert.match(source, /ورود به صف/);
+    assert.match(source, /آماده تخصیص کردن نوبت/);
+    assert.match(source, /بازبینی تخصیص/);
+    assert.match(source, /دلیل لغو نمونه/);
+    assert.match(source, /هیچ دستگاهی رزرو یا کنترل نمی‌شود/);
+    assert.match(source, /aria-live="polite"/);
+});
