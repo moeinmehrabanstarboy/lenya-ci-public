@@ -8,6 +8,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -187,6 +189,72 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '4.0000']);
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
+    }
+
+
+    public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری POS', 'type' => 'customer']);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق POS', 'type' => 'cash', 'currency' => 'USD',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت فروش');
+        $expense = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'بازپرداخت مشتری');
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product, 'warehouse_id' => $warehouse, 'direction' => 'in',
+            'quantity' => '2.0000', 'idempotency_key' => 'pos-stock',
+        ]);
+        $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'pos-order',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '4.0000']],
+        ]);
+        app(SharedOperationsService::class)->postSale($workspace->id, $order, $owner, [
+            'payment_amount' => '4.0000', 'financial_account_id' => $account->id, 'category_id' => $income->id,
+        ]);
+
+        $sale = \Illuminate\Support\Facades\DB::table('operations_sales_orders')->where('id', $order)->first();
+        $this->assertNotNull($sale->ledger_entry_id);
+        $this->assertDatabaseHas('ledger_entries', ['id' => $sale->ledger_entry_id, 'type' => 'income', 'amount' => '4.0000']);
+
+        $item = (int) \Illuminate\Support\Facades\DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
+        app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
+            'idempotency_key' => 'pos-return', 'refund_amount' => '4.0000',
+            'financial_account_id' => $account->id, 'category_id' => $expense->id,
+            'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
+        ]);
+        $return = \Illuminate\Support\Facades\DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return')->first();
+        $this->assertNotNull($return->ledger_entry_id);
+        $this->assertDatabaseHas('ledger_entries', ['id' => $return->ledger_entry_id, 'type' => 'expense', 'amount' => '4.0000']);
+    }
+
+    public function test_duplicate_order_idempotency_key_is_rejected(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $data = [
+            'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'same-order-key',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '1.0000']],
+        ];
+        app(SharedOperationsService::class)->createSale($workspace->id, $owner, $data);
+        $this->expectException(ValidationException::class);
+        app(SharedOperationsService::class)->createSale($workspace->id, $owner, $data);
+    }
+
+    public function test_warehouse_rejects_a_branch_from_another_workspace(): void
+    {
+        [$owner, $tenantA, $workspaceA] = $this->business('انبار الف');
+        [, , $workspaceB] = $this->business('انبار ب');
+        app(CurrentTenant::class)->set($tenantA);
+        $branch = \Illuminate\Support\Facades\DB::table('branches')->where('workspace_id', $workspaceB->id)->value('id');
+
+        $this->expectException(ValidationException::class);
+        app(SharedOperationsService::class)->storeWarehouse($workspaceA->id, $owner, [
+            'code' => 'BAD-BRANCH', 'name' => 'انبار نامعتبر', 'branch_id' => $branch,
+        ]);
     }
 
     public function test_party_audit_contains_only_minimal_non_sensitive_metadata(): void
