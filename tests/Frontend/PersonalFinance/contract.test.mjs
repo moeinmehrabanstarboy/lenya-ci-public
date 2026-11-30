@@ -133,3 +133,18 @@ void test('Personal Finance empty-state cross-links use Inertia navigation', () 
     assert.match(goals, /<Link[^>]*href="\/personal-finance\/accounts"/);
     assert.doesNotMatch(goals, /<a[^>]*href="\/personal-finance\/accounts"/);
 });
+
+
+void test('Personal Finance recurring rules support reviewed local creation, status transitions, search and reset', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/recurring/index.tsx');
+    assert.match(source, /const prepareCreate/);
+    assert.match(source, /const confirmCreate/);
+    assert.match(source, /const confirmAction/);
+    assert.match(source, /setPendingAction/);
+    assert.match(source, /statusFilter/);
+    assert.match(source, /const resetDemo/);
+    assert.match(source, /aria-live="polite"/);
+    assert.match(source, /هیچ زمان‌بند/);
+    assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
+    assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/);
+});
