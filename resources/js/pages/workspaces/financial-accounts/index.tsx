@@ -18,6 +18,7 @@ type Account = {
     referenceHint: string | null;
     branchName: string | null;
     isActive: boolean;
+    balance: string;
 };
 
 type Branch = { id: number; name: string };
@@ -217,6 +218,7 @@ export default function WorkspaceFinancialAccounts({
                                         </span>
                                     </div>
                                     <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                                        <p className="font-medium text-foreground">مانده محاسبه‌شده: <span className="tabular-nums">{account.balance} {account.currency}</span></p>
                                         <p>شعبه: {account.branchName ?? 'مشترک در فضای کاری'}</p>
                                         {account.institutionName && <p>مؤسسه: {account.institutionName}</p>}
                                         {account.referenceHint && <p>شناسه: {account.referenceHint}</p>}

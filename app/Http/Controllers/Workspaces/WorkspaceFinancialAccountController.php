@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
+use App\Models\LedgerLine;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -26,6 +27,14 @@ class WorkspaceFinancialAccountController extends Controller
         $tenant = $currentTenant->require();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
         $organization = $workspace->organization;
+
+        $balances = LedgerLine::query()
+            ->select('financial_account_id')
+            ->selectRaw("SUM(CASE WHEN side = 'debit' THEN amount ELSE -amount END) AS balance")
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNotNull('financial_account_id')
+            ->groupBy('financial_account_id')
+            ->pluck('balance', 'financial_account_id');
 
         return Inertia::render('workspaces/financial-accounts/index', [
             'workspace' => [
@@ -57,6 +66,7 @@ class WorkspaceFinancialAccountController extends Controller
                     'referenceHint' => $account->reference_hint,
                     'branchName' => $account->branch?->name,
                     'isActive' => $account->is_active,
+                    'balance' => (string) ($balances->get($account->getKey()) ?? '0'),
                 ]),
             'branches' => Branch::query()
                 ->where('workspace_id', $workspace->getKey())

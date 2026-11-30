@@ -9,6 +9,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -16,6 +18,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class FinancialAccountTest extends TestCase
@@ -81,6 +84,50 @@ class FinancialAccountTest extends TestCase
         }
 
         $this->assertDatabaseCount('financial_accounts', 0);
+    }
+
+    public function test_financial_account_page_shows_balance_from_ledger_lines(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createBusinessWorkspace('فضای مانده حساب');
+        $account = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->id,
+            ],
+        );
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'type' => 'income',
+                'amount' => '125.5000',
+                'currency' => 'USD',
+                'financial_account_id' => $account->id,
+                'category_id' => $category->id,
+                'branch_id' => $branch->id,
+                'description' => 'واریز آزمایشی',
+                'occurred_at' => now()->toDateTimeString(),
+            ],
+        );
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.financial-accounts.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-accounts/index')
+                ->where('accounts.0.balance', '125.5')
+            );
     }
 
     public function test_regular_workspace_member_cannot_manage_financial_accounts(): void
