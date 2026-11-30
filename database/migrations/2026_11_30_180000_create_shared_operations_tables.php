@@ -33,6 +33,7 @@ return new class extends Migration
             $this->workspaceForeign($table, 'ops_parties_workspace_fk');
             $this->entityUnique($table, 'ops_parties_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'code'], 'ops_parties_code_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'name'], 'ops_parties_name_unique');
             $table->index(['tenant_id', 'workspace_id', 'status', 'name'], 'ops_parties_search_index');
         });
 
