@@ -17,6 +17,15 @@ type CalendarEvent = {
 
 const weekdays = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
 
+function initialSelectedDate(month: string, events: CalendarEvent[]): string {
+    const firstEventDate = events
+        .map((event) => event.date)
+        .filter((date) => date.startsWith(month + '-'))
+        .sort()[0];
+
+    return firstEventDate ?? month + '-01';
+}
+
 function toMonthDate(month: string): Date {
     return new Date(month + '-01T12:00:00');
 }
@@ -44,8 +53,8 @@ export default function PersonalFinanceCalendar({
     month: string;
     events: CalendarEvent[];
 }) {
-    const [selectedDate, setSelectedDate] = useState(month + '-01');
-    useEffect(() => setSelectedDate(month + '-01'), [month]);
+    const [selectedDate, setSelectedDate] = useState(() => initialSelectedDate(month, events));
+    useEffect(() => setSelectedDate(initialSelectedDate(month, events)), [month, events]);
 
     const firstDay = useMemo(() => toMonthDate(month), [month]);
     const daysInMonth = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 0).getDate();
@@ -72,6 +81,7 @@ export default function PersonalFinanceCalendar({
             title="تقویم مالی"
             subtitle={'رویدادهای واقعی مالی فضای شخصی «' + workspace.name + '»'}
             active="/personal-finance/calendar"
+            live
         >
             <SectionCard
                 title="برنامه ماهانه"
@@ -128,7 +138,7 @@ export default function PersonalFinanceCalendar({
                 description="اطلاعات از دفترکل، اهداف پس‌انداز و بودجه‌های فعال خوانده می‌شود."
             >
                 {selectedEvents.length ? (
-                    <div className="space-y-3">
+                    <div className="space-y-3" aria-live="polite" aria-atomic="true">
                         {selectedEvents.map(event => (
                             <div key={event.id} className="flex items-center gap-3 rounded-xl border p-4">
                                 <div className="rounded-lg bg-muted p-2"><CalendarDays className="size-4" /></div>

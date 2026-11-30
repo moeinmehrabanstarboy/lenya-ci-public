@@ -159,7 +159,7 @@ export default function PersonalFinanceReports({
                                     <span>{item.name} · {item.currency}</span>
                                     <span className="font-medium tabular-nums">{amount(item.total, item.currency)}</span>
                                 </div>
-                                <ProgressLine value={item.share} />
+                                <ProgressLine value={item.share} label={'سهم هزینه ' + item.name + ' ' + item.currency} />
                                 <p className="text-xs text-muted-foreground">{new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(item.share)}٪ از هزینه‌های همین ارز</p>
                             </div>
                         ))}

@@ -74,3 +74,24 @@ void test('controller validates request data and delegates to the domain service
     assert.match(content, /returnPurchase/);
     assert.match(content, /returnSale/);
 });
+
+
+void test('shared operations select controls expose visible keyboard focus', () => {
+    const content = source(componentPath);
+    for (const token of ['focus-visible:outline-none', 'focus-visible:ring-2', 'focus-visible:ring-ring']) {
+        assert.ok(content.includes(token), 'Missing keyboard focus class ' + token);
+    }
+});
+
+void test('retail vertical routes resolve to live shared operations pages', () => {
+    const routes = source(routesPath);
+    const controller = source(controllerPath);
+    assert.match(routes, /prefix\('\/workspaces\/\{workspace\}\/store'\)/);
+    for (const page of ['products', 'inventory', 'purchases', 'sales', 'orders', 'customers', 'suppliers']) {
+        assert.ok(routes.includes(page), 'Missing retail route ' + page);
+        assert.ok(controller.includes("'verticals/store/live/"), 'Missing live store component mapping');
+    }
+    for (const section of ['catalog', 'inventory', 'purchasing', 'pos', 'sales', 'parties']) {
+        assert.ok(controller.includes("'section' => '" + section + "'"), 'Missing Shared Operations section ' + section);
+    }
+});

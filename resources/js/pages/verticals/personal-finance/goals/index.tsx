@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Archive, CalendarClock, CheckCircle2, Flag, Plus, Target, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -122,7 +122,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                 <SectionCard title="تعریف هدف پس‌انداز" description="هر هدف به یک حساب اختصاصی متصل می‌شود. واریزها و برداشت‌های ثبت‌شده در همان حساب، پیشرفت هدف را به‌روز می‌کنند.">
                     {accounts.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            حساب فعالِ بدون هدف در دسترس نیست. ابتدا در <a className="font-medium text-primary underline" href="/personal-finance/accounts">صفحه حساب‌ها</a> یک حساب پس‌انداز بسازید یا حسابی را آزاد کنید.
+                            حساب فعالِ بدون هدف در دسترس نیست. ابتدا در <Link className="font-medium text-primary underline" href="/personal-finance/accounts">صفحه حساب‌ها</Link> یک حساب پس‌انداز بسازید یا حسابی را آزاد کنید.
                         </div>
                     ) : (
                         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -130,7 +130,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                                 <Input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} maxLength={120} required placeholder="مثلاً صندوق اضطراری" />
                             </label>
                             <label className="space-y-1 text-sm">حساب پس‌انداز
-                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.financial_account_id} onChange={(event) => form.setData('financial_account_id', event.target.value)} required>
+                                <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.financial_account_id} onChange={(event) => form.setData('financial_account_id', event.target.value)} required>
                                     <option value="">انتخاب حساب</option>
                                     {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
                                 </select>
@@ -141,7 +141,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                             <label className="space-y-1 text-sm">تاریخ هدف (اختیاری)
                                 <Input type="date" value={form.data.target_date} onChange={(event) => form.setData('target_date', event.target.value)} />
                             </label>
-                            {Object.values(form.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{Object.values(form.errors).join(' · ')}</p>}
+                            {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{Object.values(form.errors).join(' · ')}</p>}
                             <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
                                 <Button type="submit" disabled={form.processing}>{form.processing ? 'در حال ذخیره…' : 'ذخیره هدف'}</Button>
                                 <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>انصراف</Button>
@@ -176,7 +176,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                                         <div><p className="text-xs text-muted-foreground">مانده حساب</p><p className="mt-1 text-xl font-bold tabular-nums">{money(goal.savedAmount, goal.currency)}</p></div>
                                         <div className="text-left"><p className="text-xs text-muted-foreground">مبلغ هدف</p><p className="mt-1 font-semibold tabular-nums">{money(goal.targetAmount, goal.currency)}</p></div>
                                     </div>
-                                    <ProgressLine value={Math.max(0, Math.min(100, progress))} color={reached ? 'bg-emerald-500' : progress >= 80 ? 'bg-amber-500' : 'bg-primary'} />
+                                    <ProgressLine value={Math.max(0, Math.min(100, progress))} label={'پیشرفت هدف ' + goal.name} color={reached ? 'bg-emerald-500' : progress >= 80 ? 'bg-amber-500' : 'bg-primary'} />
                                     <div className="flex justify-between gap-2 text-xs text-muted-foreground">
                                         <span>{new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(Math.max(0, progress))}٪ تکمیل</span>
                                         <span>{reached ? 'به هدف رسیده‌اید' : 'باقی‌مانده: ' + remainingText}</span>

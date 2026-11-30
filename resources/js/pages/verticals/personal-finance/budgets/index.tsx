@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -141,7 +141,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                 <SectionCard title="ساخت بودجه جدید" description="مصرف بودجه از تراکنش‌های هزینه در دسته و بازه انتخابی محاسبه می‌شود؛ ارزهای متفاوت با هم جمع نمی‌شوند.">
                     {categories.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            هنوز دسته‌بندی هزینه فعالی ندارید. ابتدا در <a className="font-medium text-primary underline" href="/personal-finance/transactions">صفحه تراکنش‌ها</a> یک دسته هزینه ایجاد کنید.
+                            هنوز دسته‌بندی هزینه فعالی ندارید. ابتدا در <Link className="font-medium text-primary underline" href="/personal-finance/transactions">صفحه تراکنش‌ها</Link> یک دسته هزینه ایجاد کنید.
                         </div>
                     ) : (
                         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -149,7 +149,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                                 <Input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} maxLength={120} required placeholder="مثلاً هزینه‌های خانه" />
                             </label>
                             <label className="space-y-1 text-sm">دسته هزینه
-                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
+                                <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.category_id} onChange={(event) => form.setData('category_id', event.target.value)} required>
                                     <option value="">انتخاب دسته</option>
                                     {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                                 </select>
@@ -166,7 +166,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                             <label className="space-y-1 text-sm">پایان دوره
                                 <Input type="date" min={form.data.starts_on} value={form.data.ends_on} onChange={(event) => form.setData('ends_on', event.target.value)} required />
                             </label>
-                            {Object.values(form.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
+                            {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
                             <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
                                 <Button type="submit" disabled={form.processing}>{form.processing ? 'در حال ذخیره…' : 'ذخیره بودجه'}</Button>
                                 <Button type="button" variant="outline" onClick={() => setShowForm(false)}>انصراف</Button>
@@ -200,7 +200,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                                             <p className="text-xs text-muted-foreground">{budget.isActive ? 'مصرف بودجه' : 'آخرین مصرف ثبت‌شده'}</p>
                                         </div>
                                     </div>
-                                    <ProgressLine value={percent} color={exceeded ? 'bg-destructive' : percent >= 80 ? 'bg-amber-500' : 'bg-primary'} />
+                                    <ProgressLine value={percent} label={'مصرف بودجه ' + budget.name} color={exceeded ? 'bg-destructive' : percent >= 80 ? 'bg-amber-500' : 'bg-primary'} />
                                     <div className="grid gap-2 text-sm sm:grid-cols-3">
                                         <div><p className="text-xs text-muted-foreground">مصرف واقعی</p><p className="mt-1 font-semibold tabular-nums">{formatMoney(budget.actualAmount, budget.currency)}</p></div>
                                         <div><p className="text-xs text-muted-foreground">سقف تعیین‌شده</p><p className="mt-1 font-semibold tabular-nums">{formatMoney(budget.targetAmount, budget.currency)}</p></div>
