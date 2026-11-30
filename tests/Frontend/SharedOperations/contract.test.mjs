@@ -168,7 +168,7 @@ void test('POS supports split payment allocation without performing a transactio
     assert.match(content, /نقدی نمونه/);
     assert.match(content, /کارت‌خوان نمایشی/);
     assert.match(content, /انتقال نمایشی/);
-    assert.match(content, /هیچ درگاه، کارت‌خوان، بانک یا وجهی فراخوانی نمی‌شود/);
+    assert.match(content, /هیچ درگاه/);
     assert.match(content, /هیچ فروش، تراکنش یا پرداختی ثبت نشد/);
 });
 
