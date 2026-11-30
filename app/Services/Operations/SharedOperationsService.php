@@ -23,7 +23,9 @@ class SharedOperationsService
     private function context(int $workspaceId, User $actor, bool $write = true): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId)->firstOrFail();
+        $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
+        if ($write) $workspaceQuery->lockForUpdate();
+        $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness(), 404);
         $membership = DB::table('workspace_user')->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
@@ -215,7 +217,11 @@ class SharedOperationsService
             $table = $kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders';
             $itemsTable = $kind === 'purchase' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
             $partyId = $data['party_id'] ?? null;
-            if ($partyId && ! DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $partyId)->where('status', 'active')->exists()) throw ValidationException::withMessages(['party_id' => 'طرف تجاری معتبر نیست.']);
+            if ($partyId) {
+                $party = DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $partyId)->where('status', 'active')->first();
+                $expectedType = $kind === 'purchase' ? ['supplier', 'both'] : ['customer', 'both'];
+                if (! $party || ! in_array($party->type, $expectedType, true)) throw ValidationException::withMessages(['party_id' => 'طرف تجاری برای این نوع سند معتبر نیست.']);
+            }
             if (! DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['warehouse_id'])->where('status', 'active')->exists()) throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر نیست.']);
             $total = '0.0000';
             $lines = [];
@@ -375,6 +381,8 @@ class SharedOperationsService
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
             $account = DB::table('financial_accounts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['financial_account_id'])->where('is_active', true)->lockForUpdate()->first();
+            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) throw ValidationException::withMessages(['branch_id' => 'شعبه صندوق معتبر نیست.']);
+            if ($account && $account->branch_id !== null && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
             if (! $account) throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و معتبر نیست.']);
             $exists = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('financial_account_id', $account->id)->where('status', 'open')->lockForUpdate()->exists();
             if ($exists) throw ValidationException::withMessages(['financial_account_id' => 'برای این حساب صندوق شیفت باز وجود دارد.']);
