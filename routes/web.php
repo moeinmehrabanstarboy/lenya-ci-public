@@ -49,6 +49,8 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'index'])->name('personal-finance.goals.index');
     Route::post('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'store'])->name('personal-finance.goals.store');
     Route::patch('/personal-finance/goals/{goal}/status', [PersonalFinanceSavingGoalController::class, 'updateStatus'])->name('personal-finance.goals.status');
+    Route::get('/personal-finance/reports/export', [PersonalFinanceReportController::class, 'export'])->name('personal-finance.reports.export');
+    Route::get('/personal-finance/reports', PersonalFinanceReportController::class)->name('personal-finance.reports.index');
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
     Route::post('/tenant/switch', SwitchCurrentTenantController::class)->name('tenant.switch');
