@@ -159,6 +159,12 @@ export default function Dashboard() {
                         <p className="mt-1 font-medium">
                             {tenancy.currentTenant?.name ?? 'بدون فضای حساب'}
                         </p>
+                        <Link
+                            href="/plans"
+                            className="mt-2 inline-block text-sm text-primary hover:underline"
+                        >
+                            مشاهده و مقایسه پلن‌ها
+                        </Link>
                     </div>
                 </section>
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Plans\ShowPlansController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\DeleteBranchController;
@@ -19,6 +20,8 @@ $dashboardMiddleware = ['auth'];
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
     Route::post('/tenant/switch', SwitchCurrentTenantController::class)
         ->name('tenant.switch');
