@@ -39,7 +39,7 @@ class SetFinancialReferenceStatus
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lockedCategory = FinancialCategory::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -76,7 +76,7 @@ class SetFinancialReferenceStatus
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lockedCostCenter = CostCenter::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
