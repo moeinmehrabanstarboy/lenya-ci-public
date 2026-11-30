@@ -24,10 +24,14 @@ class CreateBusinessWorkspace
     ): Workspace {
         $tenant = $this->currentTenant->require();
 
+        $membership = $tenant->users()
+            ->whereKey($owner->id)
+            ->first();
+
         abort_unless(
-            $tenant->users()->whereKey($owner->id)->exists(),
+            $membership && $membership->pivot->role === 'owner',
             403,
-            'The user is not a member of this tenant.'
+            'Only a tenant owner can create a business workspace.'
         );
 
         return DB::transaction(function () use (

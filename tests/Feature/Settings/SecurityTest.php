@@ -64,6 +64,19 @@ class SecurityTest extends TestCase
     }
     /* @end-chisel-password-confirmation */
 
+    public function test_unverified_user_can_access_security_settings_after_password_confirmation(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('security.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('settings/security')
+            );
+    }
+
     public function test_security_page_renders_without_two_factor_when_feature_is_disabled()
     {
         $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());

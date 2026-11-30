@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Feature\Security;
+
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TenantIsolationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_tenant_scoped_queries_return_no_records_without_an_active_tenant(): void
+    {
+        [, , $workspace] = $this->createTenantWithPersonalWorkspace('Tenant A');
+
+        app(CurrentTenant::class)->set(null);
+
+        $this->assertSame(0, Workspace::query()->count());
+        $this->assertNull(Workspace::query()->find($workspace->id));
+    }
+
+    public function test_a_tenant_cannot_read_another_tenants_workspace_by_identifier(): void
+    {
+        [, $tenantA, $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantB);
+
+        $this->assertNull(Workspace::query()->find($workspaceA->id));
+        $this->assertSame(0, Workspace::query()
+            ->whereKey($workspaceA->id)
+            ->count());
+    }
+
+    public function test_a_loaded_workspace_cannot_be_updated_after_switching_tenants(): void
+    {
+        [, , $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantB);
+        $workspaceA->name = 'Unauthorized change';
+
+        try {
+            $workspaceA->save();
+            $this->fail('Updating a workspace outside the active tenant must be denied.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspaces', [
+                'id' => $workspaceA->id,
+                'name' => 'فضای شخصی',
+            ]);
+        }
+    }
+
+    public function test_a_loaded_workspace_cannot_be_deleted_after_switching_tenants(): void
+    {
+        [, , $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantB);
+
+        try {
+            $workspaceA->delete();
+            $this->fail('Deleting a workspace outside the active tenant must be denied.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspaces', [
+                'id' => $workspaceA->id,
+                'tenant_id' => $workspaceA->tenant_id,
+            ]);
+        }
+    }
+
+    private function createTenantWithPersonalWorkspace(string $name): array
+    {
+        $user = User::factory()->create();
+
+        $tenant = Tenant::query()->create([
+            'name' => $name,
+            'created_by' => $user->id,
+        ]);
+
+        $tenant->users()->attach($user->id, [
+            'role' => 'owner',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->id,
+            'type' => 'personal',
+            'name' => 'فضای شخصی',
+            'slug' => 'personal',
+            'personal_tenant_id' => $tenant->id,
+        ]);
+
+        return [$user, $tenant, $workspace];
+    }
+}
