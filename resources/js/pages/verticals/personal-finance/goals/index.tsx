@@ -130,7 +130,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                                 <Input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} maxLength={120} required placeholder="مثلاً صندوق اضطراری" />
                             </label>
                             <label className="space-y-1 text-sm">حساب پس‌انداز
-                                <select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.financial_account_id} onChange={(event) => form.setData('financial_account_id', event.target.value)} required>
+                                <select className="h-10 w-full rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.financial_account_id} onChange={(event) => form.setData('financial_account_id', event.target.value)} required>
                                     <option value="">انتخاب حساب</option>
                                     {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
                                 </select>
