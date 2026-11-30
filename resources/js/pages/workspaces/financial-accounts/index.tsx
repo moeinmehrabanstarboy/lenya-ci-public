@@ -184,7 +184,6 @@ export default function WorkspaceFinancialAccounts({
                                 <Plus className="ml-2 size-4" />
                                 ثبت حساب
                             </Button>
-                            <InputError message={form.errors.general} />
                         </div>
                     </form>
                 </section>
