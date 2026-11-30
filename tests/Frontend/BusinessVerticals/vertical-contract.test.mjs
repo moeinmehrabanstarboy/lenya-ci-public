@@ -486,8 +486,10 @@ void test('hospitality reservation edits and guest counts are validated before l
     assert.match(source, /Number\.isInteger\(parsedGuestCount\)/);
     assert.match(source, /parsedGuestCount < 1 \|\| parsedGuestCount > 20/);
     assert.match(source, /type="number" min="1" max="20" step="1"/);
-    assert.match(source, /booking\.state === 'در حال اقامت'/);
-    assert.match(source, /booking\.state === 'در انتظار تأیید' \|\| booking\.state === 'تأییدشده'/);
+    assert.match(source, /editor\.mode === 'extend' && booking\.state !== 'در حال اقامت'/);
+    assert.match(source, /editor\.mode === 'change' && booking\.state !== 'در انتظار تأیید' && booking\.state !== 'تأییدشده'/);
+    assert.match(source, /pendingEdit\.mode === 'extend' && booking\.state !== 'در حال اقامت'/);
+    assert.match(source, /pendingEdit\.mode === 'change' && booking\.state !== 'در انتظار تأیید' && booking\.state !== 'تأییدشده'/);
     assert.match(source, /booking\.state !== 'در انتظار تأیید' && booking\.state !== 'تأییدشده'/);
     assert.match(source, /pendingEdit\.arrival >= pendingEdit\.departure/);
 });
