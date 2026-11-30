@@ -171,3 +171,15 @@ Every module must document:
 | Operations | Monitoring, backup/restore, incident and recovery behavior |
 
 A module is not complete merely because its happy-path tests pass. Security acceptance is part of its definition of done.
+
+## 8. Core implementation evidence and remaining verification
+
+The current Core Platform hardening work adds the following implementation evidence:
+
+- A composite database foreign key binds each Branch to the Organization belonging to the same Tenant **and** Workspace. The migration checks for existing mismatches first and fails with an actionable message; it does not rewrite or delete existing data.
+- Organization updates re-resolve and lock the active Workspace and Organization inside a database transaction, use an explicit field allow-list, and require the active Workspace owner.
+- Organization update audit events record only the changed field names. They do not copy organization values such as address, tax identifiers, email, or phone into audit metadata.
+- Successful Tenant switches are audited in the target Tenant's personal Workspace. The authenticated user's membership in the target Tenant is checked before the switch, the session identifier is regenerated after a successful change, and the endpoint is rate-limited.
+- Tests cover rejected cross-Workspace Branch/Organization references, owner-only Organization updates, ignored Tenant/Workspace reassignment input, privacy-safe Organization audit metadata, and authorized/denied Tenant switches.
+
+These are implementation controls, not a security certification. The database migration still requires validation against the supported MySQL production version and any existing production data before deployment. The complete Core Platform security acceptance remains subject to successful CI, independent review, and a production-focused security assessment.
