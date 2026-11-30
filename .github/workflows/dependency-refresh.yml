@@ -1,0 +1,76 @@
+name: guarded-dependency-refresh
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - .github/workflows/dependency-refresh.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lenya-dependency-refresh-development
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-verify:
+    if: contains(github.event.head_commit.message, '[security-deps-refresh]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: development
+          persist-credentials: true
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Update Composer dependencies within declared constraints
+        run: composer update --with-all-dependencies --no-interaction --prefer-dist
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Apply non-breaking npm security fixes
+        run: npm audit fix --audit-level=high
+
+      - name: Audit Composer dependencies
+        run: composer audit --locked --no-interaction
+
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
+
+      - name: Run PHP, frontend, and feature checks
+        run: composer ci:check
+
+      - name: Build production frontend
+        run: npm run build
+
+      - name: Verify patch formatting
+        run: git diff --check
+
+      - name: Commit verified lockfile updates
+        run: |
+          if git diff --quiet -- composer.lock package-lock.json; then
+            echo "No lockfile updates were needed."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock package-lock.json
+          git commit -m "chore: update dependencies after security audit"
+          git push origin HEAD:development
