@@ -33,6 +33,11 @@ class LedgerEntry extends Model
 
     public const POSTABLE_TYPES = ['income', 'expense', 'transfer'];
 
+    protected $hidden = [
+        'idempotency_key',
+        'idempotency_hash',
+    ];
+
     protected $fillable = [
         'tenant_id',
         'workspace_id',
