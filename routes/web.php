@@ -38,27 +38,27 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
     Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');
-    Route::post('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'store'])->name('personal-finance.accounts.store');
-    Route::patch('/personal-finance/accounts/{account}', [PersonalFinanceAccountController::class, 'update'])->name('personal-finance.accounts.update');
-    Route::patch('/personal-finance/accounts/{account}/status', [PersonalFinanceAccountController::class, 'updateStatus'])->name('personal-finance.accounts.status');
+    Route::post('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.accounts.store');
+    Route::patch('/personal-finance/accounts/{account}', [PersonalFinanceAccountController::class, 'update'])->middleware('throttle:20,1')->name('personal-finance.accounts.update');
+    Route::patch('/personal-finance/accounts/{account}/status', [PersonalFinanceAccountController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.accounts.status');
     Route::get('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'index'])->name('personal-finance.transactions.index');
-    Route::post('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'store'])->name('personal-finance.transactions.store');
-    Route::post('/personal-finance/categories', [PersonalFinanceTransactionController::class, 'storeCategory'])->name('personal-finance.categories.store');
-    Route::post('/personal-finance/transactions/{entry}/reverse', [PersonalFinanceTransactionController::class, 'reverse'])->name('personal-finance.transactions.reverse');
+    Route::post('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'store'])->middleware('throttle:30,1')->name('personal-finance.transactions.store');
+    Route::post('/personal-finance/categories', [PersonalFinanceTransactionController::class, 'storeCategory'])->middleware('throttle:20,1')->name('personal-finance.categories.store');
+    Route::post('/personal-finance/transactions/{entry}/reverse', [PersonalFinanceTransactionController::class, 'reverse'])->middleware('throttle:10,1')->name('personal-finance.transactions.reverse');
     Route::get('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'index'])->name('personal-finance.budgets.index');
-    Route::post('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'store'])->name('personal-finance.budgets.store');
-    Route::patch('/personal-finance/budgets/{budget}/status', [PersonalFinanceBudgetController::class, 'updateStatus'])->name('personal-finance.budgets.status');
+    Route::post('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.budgets.store');
+    Route::patch('/personal-finance/budgets/{budget}/status', [PersonalFinanceBudgetController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.budgets.status');
     Route::get('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'index'])->name('personal-finance.goals.index');
-    Route::post('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'store'])->name('personal-finance.goals.store');
-    Route::patch('/personal-finance/goals/{goal}/status', [PersonalFinanceSavingGoalController::class, 'updateStatus'])->name('personal-finance.goals.status');
-    Route::get('/personal-finance/reports/export', [PersonalFinanceReportController::class, 'export'])->name('personal-finance.reports.export');
+    Route::post('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.goals.store');
+    Route::patch('/personal-finance/goals/{goal}/status', [PersonalFinanceSavingGoalController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.goals.status');
+    Route::get('/personal-finance/reports/export', [PersonalFinanceReportController::class, 'export'])->middleware('throttle:10,1')->name('personal-finance.reports.export');
     Route::get('/personal-finance/reports', PersonalFinanceReportController::class)->name('personal-finance.reports.index');
     Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
 
-    Route::post('/tenant/switch', SwitchCurrentTenantController::class)->name('tenant.switch');
+    Route::post('/tenant/switch', SwitchCurrentTenantController::class)->middleware('throttle:10,1')->name('tenant.switch');
     Route::get('/workspaces/business', CreateBusinessWorkspaceController::class)->name('workspaces.business.create');
-    Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)->name('workspaces.business.store');
+    Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)->middleware('throttle:5,1')->name('workspaces.business.store');
 
     Route::get('/invitations/{token}', [WorkspaceInvitationController::class, 'show'])
         ->where('token', '[A-Za-z0-9]{64}')
@@ -71,37 +71,38 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
     Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
-    Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)->name('workspaces.branches.store');
-    Route::put('/branches/{branch}', UpdateBranchController::class)->name('branches.update');
-    Route::delete('/branches/{branch}', DeleteBranchController::class)->name('branches.destroy');
-    Route::put('/organizations/{organization}', UpdateOrganizationController::class)->name('organizations.update');
+    Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)->middleware('throttle:20,1')->name('workspaces.branches.store');
+    Route::put('/branches/{branch}', UpdateBranchController::class)->middleware('throttle:20,1')->name('branches.update');
+    Route::delete('/branches/{branch}', DeleteBranchController::class)->middleware('throttle:10,1')->name('branches.destroy');
+    Route::put('/organizations/{organization}', UpdateOrganizationController::class)->middleware('throttle:15,1')->name('organizations.update');
 
     Route::get('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'index'])->name('workspaces.financial-accounts.index');
-    Route::post('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'store'])->name('workspaces.financial-accounts.store');
-    Route::patch('/workspaces/{workspace}/financial-accounts/{account}', [WorkspaceFinancialAccountController::class, 'update'])->name('workspaces.financial-accounts.update');
-    Route::patch('/workspaces/{workspace}/financial-accounts/{account}/status', [WorkspaceFinancialAccountController::class, 'updateStatus'])->name('workspaces.financial-accounts.status');
+    Route::post('/workspaces/{workspace}/financial-accounts', [WorkspaceFinancialAccountController::class, 'store'])->middleware('throttle:20,1')->name('workspaces.financial-accounts.store');
+    Route::patch('/workspaces/{workspace}/financial-accounts/{account}', [WorkspaceFinancialAccountController::class, 'update'])->middleware('throttle:20,1')->name('workspaces.financial-accounts.update');
+    Route::patch('/workspaces/{workspace}/financial-accounts/{account}/status', [WorkspaceFinancialAccountController::class, 'updateStatus'])->middleware('throttle:20,1')->name('workspaces.financial-accounts.status');
 
-    Route::get('/workspaces/{workspace}/financial-reports/export', [WorkspaceFinancialReportController::class, 'export'])->name('workspaces.financial-reports.export');
+    Route::get('/workspaces/{workspace}/financial-reports/export', [WorkspaceFinancialReportController::class, 'export'])->middleware('throttle:10,1')->name('workspaces.financial-reports.export');
     Route::get('/workspaces/{workspace}/financial-reports', WorkspaceFinancialReportController::class)->name('workspaces.financial-reports.index');
     Route::get('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'index'])->name('workspaces.budgets.index');
-    Route::post('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'store'])->name('workspaces.budgets.store');
-    Route::patch('/workspaces/{workspace}/budgets/{budget}', [WorkspaceBudgetController::class, 'updateStatus'])->name('workspaces.budgets.status');
+    Route::post('/workspaces/{workspace}/budgets', [WorkspaceBudgetController::class, 'store'])->middleware('throttle:20,1')->name('workspaces.budgets.store');
+    Route::patch('/workspaces/{workspace}/budgets/{budget}', [WorkspaceBudgetController::class, 'updateStatus'])->middleware('throttle:20,1')->name('workspaces.budgets.status');
     Route::get('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'index'])->name('workspaces.ledger.index');
-    Route::post('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'store'])->name('workspaces.ledger.store');
-    Route::post('/workspaces/{workspace}/ledger/{entry}/reverse', [WorkspaceLedgerController::class, 'reverse'])->name('workspaces.ledger.reverse');
-    Route::post('/workspaces/{workspace}/financial-categories', [WorkspaceLedgerController::class, 'storeCategory'])->name('workspaces.financial-categories.store');
-    Route::post('/workspaces/{workspace}/cost-centers', [WorkspaceLedgerController::class, 'storeCostCenter'])->name('workspaces.cost-centers.store');
-    Route::patch('/workspaces/{workspace}/financial-categories/{category}', [WorkspaceLedgerController::class, 'updateCategoryStatus'])->name('workspaces.financial-categories.status');
-    Route::patch('/workspaces/{workspace}/cost-centers/{costCenter}', [WorkspaceLedgerController::class, 'updateCostCenterStatus'])->name('workspaces.cost-centers.status');
+    Route::post('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'store'])->middleware('throttle:30,1')->name('workspaces.ledger.store');
+    Route::post('/workspaces/{workspace}/ledger/{entry}/reverse', [WorkspaceLedgerController::class, 'reverse'])->middleware('throttle:10,1')->name('workspaces.ledger.reverse');
+    Route::post('/workspaces/{workspace}/financial-categories', [WorkspaceLedgerController::class, 'storeCategory'])->middleware('throttle:20,1')->name('workspaces.financial-categories.store');
+    Route::post('/workspaces/{workspace}/cost-centers', [WorkspaceLedgerController::class, 'storeCostCenter'])->middleware('throttle:20,1')->name('workspaces.cost-centers.store');
+    Route::patch('/workspaces/{workspace}/financial-categories/{category}', [WorkspaceLedgerController::class, 'updateCategoryStatus'])->middleware('throttle:20,1')->name('workspaces.financial-categories.status');
+    Route::patch('/workspaces/{workspace}/cost-centers/{costCenter}', [WorkspaceLedgerController::class, 'updateCostCenterStatus'])->middleware('throttle:20,1')->name('workspaces.cost-centers.status');
 
     Route::get('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'index'])->name('workspaces.members.index');
     Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('workspaces.members.store');
     Route::delete('/workspaces/{workspace}/invitations/{invitation}', [WorkspaceMembersController::class, 'revokeInvitation'])
+        ->middleware('throttle:10,1')
         ->name('workspaces.invitations.destroy');
-    Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])->name('workspaces.members.update');
-    Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])->name('workspaces.members.destroy');
+    Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])->middleware('throttle:20,1')->name('workspaces.members.update');
+    Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('workspaces.members.destroy');
 });
 
 require __DIR__.'/operations.php';
