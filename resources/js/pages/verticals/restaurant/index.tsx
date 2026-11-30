@@ -47,11 +47,11 @@ export default function RestaurantOverview() {
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">عملیات کافه و رستوران</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">مدیریت سالن، سفارش‌ها و صف آماده‌سازی</p></div>
-                    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled><ReceiptText className="size-4" /> گزارش شیفت</Button><Button disabled><Utensils className="size-4" /> ثبت سفارش جدید</Button></div>
+                    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled aria-describedby="vertical-prototype-notice"><ReceiptText className="size-4" /> گزارش شیفت</Button><Button disabled aria-describedby="vertical-prototype-notice"><Utensils className="size-4" /> ثبت سفارش جدید</Button></div>
                 </header>
 
-                <section className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
-                    این صفحه با داده‌های ساختگی کار می‌کند. تغییر میز، ثبت سفارش، ارسال به آشپزخانه و تسویه واقعی نیستند و به Backend متصل نشده‌اند.
+                <section id="vertical-prototype-notice" className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
+                    این صفحه با داده‌های ساختگی کار می‌کند. تغییر میز، ثبت سفارش، ارسال به آشپزخانه و تسویه واقعی نیستند. دکمه‌های گزارش شیفت و ثبت سفارش جدید تا آماده‌شدن APIهای عملیاتی غیرفعال‌اند.
                 </section>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -67,11 +67,11 @@ export default function RestaurantOverview() {
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 {visibleTables.length === 0 ? <p className="col-span-full rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">میزی در این سالن ثبت نشده است.</p> : visibleTables.map((table) => (
-                                    <button key={table.name} type="button" disabled className={`min-h-24 rounded-xl border p-3 text-right transition-colors disabled:cursor-default ${tableStyle(table.state)}`} aria-label={`${table.name}، ${table.state}، ظرفیت ${table.seats} نفر`}>
+                                    <div key={table.name} role="group" aria-label={`${table.name}، ${table.state}، ظرفیت ${table.seats} نفر`} className={`min-h-24 rounded-xl border p-3 text-right ${tableStyle(table.state)}`}>
                                         <div className="flex items-center justify-between"><Utensils className="size-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">{table.seats} نفر</span></div>
                                         <p className="mt-3 font-semibold">{table.name}</p>
                                         <p className="mt-1 text-xs text-muted-foreground">{table.state}</p>
-                                    </button>
+                                    </div>
                                 ))}
                             </div>
                             <div className="flex flex-wrap gap-3 text-xs text-muted-foreground"><span>● آزاد</span><span>● در حال سرویس</span><span>● رزروشده</span><span>● خارج از سرویس</span></div>
