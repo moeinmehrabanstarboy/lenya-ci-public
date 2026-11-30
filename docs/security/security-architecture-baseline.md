@@ -261,3 +261,7 @@ After a successful Fortify password reset, the user's remember token is rotated 
 ### 8.9 Tenant isolation also applies to bulk Eloquent writes
 
 Tenant-scoped Eloquent builders must remain safe for bulk `update` and `delete` operations, which do not execute per-model saving/deleting hooks. Regression tests assert that a user operating in Tenant B cannot bulk-update or bulk-delete a Workspace belonging to Tenant A. Cross-tenant and cross-workspace Branch-to-Organization references are also rejected by the composite database foreign key, not only by application validation.
+
+### 8.10 Account deletion preserves Tenant-owned records
+
+The profile page and destructive endpoint use the same `canDeleteAccount` predicate. Physical account deletion is blocked while the user has any Tenant membership or has created a Tenant, preventing cascade-freeze or loss of workspace ownership through an account deletion attempt. The profile UI explains the restriction and hides the destructive action. Ownership transfer and membership-resolution workflows remain a product follow-up; this guard does not claim those workflows exist.
