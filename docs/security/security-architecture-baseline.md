@@ -213,3 +213,15 @@ The entitlement is enforced in backend authorization paths for workspace adminis
 Workspace membership maintenance and revocation of pending invitations remain available to the Workspace owner while the Workspace is read-only, so access can still be reduced or repaired. New invitations are blocked. Existing valid invitations may be accepted; the newly added member inherits only read access because all subsequent write paths still enforce the workspace entitlement.
 
 The current oldest-first policy is deterministic and intentionally conservative. A future product decision may replace it with an explicit user-selected priority, but any such change must preserve existing data and remain enforced server-side.
+
+### 8.4 Password changes and authenticated session invalidation
+
+- The web middleware stack includes Laravel's session authentication middleware. Each authenticated web session is bound to the user's current password hash.
+- Password changes require the current password and call Laravel's other-device logout mechanism before replacing the password. The current request refreshes its session password hash at the end of the request; stale sessions are rejected on their next web request.
+- Password reset rotates the user's remember token. Stale sessions are also rejected by the same password-hash check.
+- Two-factor management and passkey enrollment/management require recent password confirmation.
+- Tests cover stale-session rejection after a password change, dispatch of the other-device logout event, remember-token rotation after password reset, and password-confirmation guards for 2FA/passkey routes.
+
+### 8.5 Subscription plan changes require an identified Tenant owner
+
+Every plan-change operation now requires an authenticated actor. The active Tenant must match the Tenant being changed, and the actor must have an owner membership in that same Tenant. Actor-less plan changes are intentionally not exposed through the application service; a future billing/system integration must introduce a separately authenticated and explicitly scoped system capability rather than bypassing owner authorization.
