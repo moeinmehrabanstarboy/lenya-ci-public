@@ -288,3 +288,15 @@ Latest-run evidence:
 The three abandoned packages are transitive dependencies in the current lockfile: `dragon-code/contracts` is required by `dragon-code/support`; that package is required by `laravel-lang/locales`, `laravel-lang/native-country-names` and `laravel-lang/routes`; `laravel-lang/native-currency-names` is required by `laravel-lang/locales`. They are not direct requirements in the root `composer.json`. No dependency was removed because doing so safely requires tracing the Laravel Lang feature usage and compatibility impact; track this as a deliberate dependency-maintenance task rather than blindly replacing transitive packages.
 
 The audit branch still compares as **26 commits ahead / 0 behind** `development`, with **15 changed paths**. These latest CI results supersede the earlier documentation-only CI status above. They do not close the production and external-assurance gates in this report.
+
+
+### Documentation-head rerun after the prior evidence update
+
+The documentation-only revision `2822d64d070784d035c4229bc3cdcc725ecd6845` also completed its automatically triggered checks:
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| Laravel / frontend CI | `46494558564` | Success |
+| Dependency vulnerability audit | `46494560572` | Success |
+
+The completed job logs reconfirmed **155 Laravel tests passed (958 assertions)**, **49 frontend contract tests passed (0 failed, 0 skipped)**, Composer audit with no vulnerability advisories and npm audit with **0 vulnerabilities**. The latest MySQL 8.4 run remains `46493445470` on the immediately preceding documentation-only revision `45cc80b678a247f55338bbe53e793511e10b8df8`; the application code was unchanged between those revisions. These are CI checks only and do not close the production/runtime gates listed above.
