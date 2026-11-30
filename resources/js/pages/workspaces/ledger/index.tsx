@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Plus, ReceiptText } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-type EntryType = 'income' | 'expense' | 'transfer';
+type EntryType = 'income' | 'expense' | 'transfer' | 'reversal';
+type PostableEntryType = Exclude<EntryType, 'reversal'>;
 
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
 type Category = { id: number; name: string; type: 'income' | 'expense' };
@@ -24,11 +25,13 @@ type LedgerLine = {
 
 type Entry = {
     id: number;
-    type: EntryType;
+    type: PostableEntryType;
     amount: string;
     currency: string;
     description: string | null;
     occurredAt: string;
+    reversalOfId: number | null;
+    reversedById: number | null;
     lines: LedgerLine[];
 };
 
@@ -64,6 +67,7 @@ const typeLabels: Record<EntryType, string> = {
     income: 'درآمد',
     expense: 'هزینه',
     transfer: 'انتقال وجه',
+    reversal: 'ثبت معکوس',
 };
 
 function localDateTime(): string {
@@ -176,8 +180,8 @@ export default function WorkspaceLedger({
                                     }));
                                 }}
                             >
-                                {Object.entries(typeLabels).map(([value, label]) => (
-                                    <option key={value} value={value}>{label}</option>
+                                {(['income', 'expense', 'transfer'] as const).map((value) => (
+                                    <option key={value} value={value}>{typeLabels[value]}</option>
                                 ))}
                             </select>
                             <InputError message={transaction.errors.type} />
@@ -470,6 +474,7 @@ export default function WorkspaceLedger({
                                         <th className="p-3">بدهکار</th>
                                         <th className="p-3">بستانکار</th>
                                         <th className="p-3">مبلغ</th>
+                                        <th className="p-3">عملیات</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -492,6 +497,29 @@ export default function WorkspaceLedger({
                                             </td>
                                             <td className="whitespace-nowrap p-3 font-medium tabular-nums">
                                                 {entry.amount} {entry.currency}
+                                            </td>
+                                            <td className="whitespace-nowrap p-3">
+                                                {entry.type !== 'reversal' && !entry.reversedById ? (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => {
+                                                            if (!window.confirm('این تراکنش با یک ثبت معکوس اصلاح شود؟ سابقه اصلی حذف نخواهد شد.')) return;
+                                                            router.post(
+                                                                '/workspaces/' + workspace.id + '/ledger/' + entry.id + '/reverse',
+                                                                { reason: 'اصلاح ثبت مالی' },
+                                                                { preserveScroll: true },
+                                                            );
+                                                        }}
+                                                    >
+                                                        برگشت ثبت
+                                                    </Button>
+                                                ) : entry.reversedById ? (
+                                                    <span className="text-xs text-muted-foreground">برگشت‌شده</span>
+                                                ) : (
+                                                    <span className="text-xs text-muted-foreground">ثبت اصلاحی</span>
+                                                )}
                                             </td>
                                         </tr>
                                     ))}

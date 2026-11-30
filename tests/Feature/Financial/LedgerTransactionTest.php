@@ -11,6 +11,7 @@ use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -230,6 +231,73 @@ class LedgerTransactionTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         $line->delete();
+    }
+
+    public function test_transaction_reversal_creates_opposite_lines_and_preserves_original(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $original = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        $reversal = app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+            'اصلاح مبلغ اشتباه',
+        );
+
+        $originalLines = $original->lines->keyBy('side');
+        $reversalLines = $reversal->lines->keyBy('side');
+
+        $this->assertSame('reversal', $reversal->type);
+        $this->assertSame($original->id, $reversal->reversal_of_id);
+        $this->assertStringContainsString('اصلاح مبلغ اشتباه', $reversal->description);
+        $this->assertSame('آزمون دفترکل', $original->fresh()->description);
+        $this->assertSame($originalLines['debit']->financial_account_id, $reversalLines['credit']->financial_account_id);
+        $this->assertSame($originalLines['credit']->category_id, $reversalLines['debit']->category_id);
+        $this->assertSame($originalLines['debit']->amount, $reversalLines['credit']->amount);
+        $this->assertSame($originalLines['credit']->amount, $reversalLines['debit']->amount);
+        $this->assertDatabaseCount('ledger_entries', 2);
+        $this->assertDatabaseCount('ledger_lines', 4);
+    }
+
+    public function test_transaction_can_only_be_reversed_once(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $original = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+        );
+
+        $this->expectException(ValidationException::class);
+
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+        );
     }
 
     public function test_zero_amount_is_rejected_before_any_ledger_write(): void

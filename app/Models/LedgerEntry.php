@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LedgerEntry extends Model
 {
@@ -28,7 +29,9 @@ class LedgerEntry extends Model
     use HasFactory;
     use HasTenantScope;
 
-    public const TYPES = ['income', 'expense', 'transfer'];
+    public const TYPES = ['income', 'expense', 'transfer', 'reversal'];
+
+    public const POSTABLE_TYPES = ['income', 'expense', 'transfer'];
 
     protected $fillable = [
         'tenant_id',
@@ -40,6 +43,7 @@ class LedgerEntry extends Model
         'description',
         'occurred_at',
         'created_by',
+        'reversal_of_id',
     ];
 
     protected function casts(): array
@@ -68,5 +72,15 @@ class LedgerEntry extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(LedgerLine::class);
+    }
+
+    public function reversalOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reversal_of_id');
+    }
+
+    public function reversedBy(): HasOne
+    {
+        return $this->hasOne(self::class, 'reversal_of_id');
     }
 }

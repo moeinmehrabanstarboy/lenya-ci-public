@@ -41,7 +41,7 @@ class RecordFinancialTransaction
             $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
 
-            if (! in_array($type, LedgerEntry::TYPES, true)) {
+            if (! in_array($type, LedgerEntry::POSTABLE_TYPES, true)) {
                 throw ValidationException::withMessages([
                     'type' => 'نوع تراکنش معتبر نیست.',
                 ]);

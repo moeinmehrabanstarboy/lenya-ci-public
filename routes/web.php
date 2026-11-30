@@ -55,6 +55,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
     Route::get('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'index'])->name('workspaces.ledger.index');
     Route::post('/workspaces/{workspace}/ledger', [WorkspaceLedgerController::class, 'store'])->name('workspaces.ledger.store');
+    Route::post('/workspaces/{workspace}/ledger/{entry}/reverse', [WorkspaceLedgerController::class, 'reverse'])->name('workspaces.ledger.reverse');
     Route::post('/workspaces/{workspace}/financial-categories', [WorkspaceLedgerController::class, 'storeCategory'])->name('workspaces.financial-categories.store');
     Route::post('/workspaces/{workspace}/cost-centers', [WorkspaceLedgerController::class, 'storeCostCenter'])->name('workspaces.cost-centers.store');
 

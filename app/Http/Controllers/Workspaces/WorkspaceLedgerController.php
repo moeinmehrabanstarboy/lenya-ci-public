@@ -13,6 +13,7 @@ use App\Models\Workspace;
 use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ReverseFinancialTransaction;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +61,7 @@ class WorkspaceLedgerController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'entries' => LedgerEntry::query()
-                ->with(['lines.financialAccount:id,name', 'lines.category:id,name', 'lines.costCenter:id,name'])
+                ->with(['lines.financialAccount:id,name', 'lines.category:id,name', 'lines.costCenter:id,name', 'reversedBy:id,reversal_of_id'])
                 ->where('workspace_id', $workspace->getKey())
                 ->orderByDesc('occurred_at')
                 ->orderByDesc('id')
@@ -72,6 +73,8 @@ class WorkspaceLedgerController extends Controller
                     'currency' => $entry->currency,
                     'description' => $entry->description,
                     'occurredAt' => $entry->occurred_at->toIso8601String(),
+                    'reversalOfId' => $entry->reversal_of_id,
+                    'reversedById' => $entry->reversedBy?->getKey(),
                     'lines' => $entry->lines->map(fn (LedgerLine $line): array => [
                         'side' => $line->side,
                         'financialAccount' => $line->financialAccount?->name,
@@ -88,7 +91,7 @@ class WorkspaceLedgerController extends Controller
         RecordFinancialTransaction $recordTransaction,
     ): RedirectResponse {
         $validated = $request->validate([
-            'type' => ['required', Rule::in(LedgerEntry::TYPES)],
+            'type' => ['required', Rule::in(LedgerEntry::POSTABLE_TYPES)],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'financial_account_id' => ['nullable', 'integer', 'min:1'],
@@ -107,6 +110,26 @@ class WorkspaceLedgerController extends Controller
         );
 
         return back()->with('status', 'financial-transaction-recorded');
+    }
+
+    public function reverse(
+        Request $request,
+        Workspace $workspace,
+        LedgerEntry $entry,
+        ReverseFinancialTransaction $reverseTransaction,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reverseTransaction->execute(
+            $workspace,
+            $entry,
+            $request->user(),
+            $validated['reason'] ?? null,
+        );
+
+        return back()->with('status', 'financial-transaction-reversed');
     }
 
     public function storeCategory(
