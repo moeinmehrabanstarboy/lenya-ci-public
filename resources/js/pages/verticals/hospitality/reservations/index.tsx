@@ -57,13 +57,13 @@ export default function HospitalityReservations() {
             return;
         }
 
-        const id = \`BK-\${nextId}\`;
+        const id = `BK-${nextId}`;
         const booking: Booking = {
             id,
             guest: guestName.trim(),
             room: 'در انتظار تخصیص',
-            dates: \`\${arrival} تا \${departure}\`,
-            guests: \`\${guestCount} نفر\`,
+            dates: `${arrival} تا ${departure}`,
+            guests: `${guestCount} نفر`,
             state: 'در انتظار تأیید',
             source: 'پیش‌نمایش',
         };
@@ -75,7 +75,7 @@ export default function HospitalityReservations() {
         setGuestCount('2');
         setState('همه');
         setQuery('');
-        setNotice(\`رزرو نمونه \${id} فقط به فهرست محلی اضافه شد و دسترس‌پذیری اتاق بررسی نشده است.\`);
+        setNotice(`رزرو نمونه ${id} فقط به فهرست محلی اضافه شد و دسترس‌پذیری اتاق بررسی نشده است.`);
     };
 
     const confirmBooking = (bookingId: string) => {
@@ -84,7 +84,7 @@ export default function HospitalityReservations() {
                 ? { ...booking, state: 'تأییدشده' }
                 : booking,
         ));
-        setNotice(\`رزرو نمونه \${bookingId} در پیش‌نمایش تأیید شد؛ اتاقی رزرو قطعی نشده است.\`);
+        setNotice(`رزرو نمونه ${bookingId} در پیش‌نمایش تأیید شد؛ اتاقی رزرو قطعی نشده است.`);
     };
 
     const checkInBooking = (bookingId: string) => {
@@ -93,7 +93,7 @@ export default function HospitalityReservations() {
                 ? { ...booking, state: 'در حال اقامت' }
                 : booking,
         ));
-        setNotice(\`ورود نمونه \${bookingId} در همین صفحه نمایش داده شد؛ پذیرش واقعی انجام نشد.\`);
+        setNotice(`ورود نمونه ${bookingId} در همین صفحه نمایش داده شد؛ پذیرش واقعی انجام نشد.`);
     };
 
     const cancelBooking = (bookingId: string) => {
@@ -108,7 +108,7 @@ export default function HospitalityReservations() {
         ));
         setPendingCancel(null);
         setCancelReason('');
-        setNotice(\`رزرو نمونه \${bookingId} در پیش‌نمایش لغو شد؛ دلیل فقط محلی است: \${cancelReason.trim()}\`);
+        setNotice(`رزرو نمونه ${bookingId} در پیش‌نمایش لغو شد؛ دلیل فقط محلی است: ${cancelReason.trim()}`);
     };
 
     const resetDemo = () => {
@@ -206,7 +206,7 @@ export default function HospitalityReservations() {
                                         </div>
 
                                         {pendingCancel === booking.id ? (
-                                            <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3" role="group" aria-label={\`تأیید لغو رزرو \${booking.id}\`}>
+                                            <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3" role="group" aria-label={`تأیید لغو رزرو ${booking.id}`}>
                                                 <label className="grid gap-1.5 text-sm font-medium">
                                                     دلیل لغو نمونه
                                                     <input value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={240} placeholder="دلیل را وارد کنید..." className="h-10 rounded-md border bg-background px-3 font-normal" />
