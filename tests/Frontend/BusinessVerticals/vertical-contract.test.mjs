@@ -107,3 +107,17 @@ void test('hospitality reservations support local request, approval, check-in an
     assert.match(source, /aria-live="polite"/);
     assert.match(source, /دسترس‌پذیری اتاق بررسی نشده است/);
 });
+
+void test('store purchasing supports local order creation, partial receipt and supplier returns', () => {
+    const source = read('resources/js/pages/verticals/store/purchases/index.tsx');
+    assert.match(source, /const createOrder/);
+    assert.match(source, /const receiveItems/);
+    assert.match(source, /const returnItems/);
+    assert.match(source, /getState/);
+    assert.match(source, /دریافت جزئی/);
+    assert.match(source, /دلیل مرجوعی/);
+    assert.match(source, /selected.events/);
+    assert.match(source, /موجودی تغییر نکرد/);
+    assert.match(source, /بازنشانی سناریو/);
+    assert.match(source, /aria-live="polite"/);
+});
