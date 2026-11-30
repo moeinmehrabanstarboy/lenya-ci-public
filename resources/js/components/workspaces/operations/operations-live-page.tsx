@@ -69,7 +69,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const base = `/workspaces/${workspaceId}/operations`;
     const canManage = props.canManage === true;
     const parties = rows(records.parties), products = rows(records.products), warehouses = rows(records.warehouses);
-    const balances = rows(records.balances), orders = rows(records.orders), orderItems = rows(records.orderItems);
+    const balances = rows(records.balances), movements = rows(records.movements), orders = rows(records.orders), orderItems = rows(records.orderItems);
     const shifts = rows(records.shifts), branches = rows(records.branches), accounts = rows(records.accounts);
     const categories = rows(records.categories), incomeCategories = rows(records.incomeCategories), expenseCategories = rows(records.expenseCategories);
     const [values, setValues] = useState<Record<string, string>>({});
@@ -135,6 +135,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <Field label="مقدار" type="number" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage}>انتقال موجودی</Button>
             </form>)}
             {panel('مانده موجودی', 'موجودی به تفکیک انبار و کالا.', <><DataTable data={balances} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'quantity', label: 'موجودی' }]} /><Pager value={records.balances} /></>)}
+            {panel('تاریخچه گردش موجودی', 'تمام ورودها، خروج‌ها و انتقال‌های ثبت‌شده در این فضای کاری.', <><DataTable data={movements} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'created_at', label: 'زمان' }, { key: 'product_name', label: 'کالا' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'type', label: 'نوع گردش' }, { key: 'quantity', label: 'تغییر مقدار' }, { key: 'reference_type', label: 'مرجع' }]} /><Pager value={records.movements} /></>)}
         </>;
         if (section === 'purchasing' || section === 'sales' || section === 'pos') {
             const purchase = section === 'purchasing';
