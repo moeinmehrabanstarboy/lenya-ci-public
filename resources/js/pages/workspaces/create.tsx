@@ -92,7 +92,7 @@ export default function CreateBusinessWorkspace() {
                 onError: (serverErrors) => {
                     const first = Object.keys(serverErrors)[0] ?? '';
                     if (first === 'name') setActiveStep(0);
-                    else if (['legal_name', 'business_type', 'registration_number', 'tax_id'].some((key) => first.includes(key))) setActiveStep(1);
+                    else if (['organization.name', 'legal_name', 'business_type', 'registration_number', 'tax_id'].some((key) => first.includes(key))) setActiveStep(1);
                     else if (['email', 'phone', 'website'].some((key) => first.includes(key))) setActiveStep(2);
                     else if (['province', 'city', 'address', 'postal_code', 'country_code'].some((key) => first.includes(key))) setActiveStep(3);
                     else if (['timezone', 'currency'].some((key) => first.includes(key))) setActiveStep(4);
