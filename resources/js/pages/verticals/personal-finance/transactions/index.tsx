@@ -85,6 +85,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
         category_id: '',
         description: '',
         occurred_at: localDateTimeValue(),
+        idempotency_key: '',
     });
     const reverseForm = useForm({ reason: '' });
     const categoryForm = useForm({ type: 'expense' as 'income' | 'expense', name: '' });
