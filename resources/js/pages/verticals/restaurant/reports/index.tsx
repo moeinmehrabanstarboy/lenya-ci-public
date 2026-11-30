@@ -64,7 +64,9 @@ export default function RestaurantReports() {
                     {periods.map((item) => <Button key={item} type="button" size="sm" variant={period === item ? 'default' : 'outline'} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</Button>)}
                 </div>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
+                <p className="sr-only" aria-live="polite" aria-atomic="true">گزارش رستوران، بازه انتخاب‌شده: {period}</p>
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[
                         ['سفارش ثبت‌شده', report.orders],
                         ['میانگین آماده‌سازی', report.preparation],
@@ -75,7 +77,7 @@ export default function RestaurantReports() {
                     ))}
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-2" aria-live="polite">
+                <section className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader><CardTitle className="flex items-center gap-2"><Coffee className="size-5" /> سفارش به تفکیک کانال</CardTitle><CardDescription>تعداد و سهم نسبی برای {period}</CardDescription></CardHeader>
                         <CardContent className="space-y-4">

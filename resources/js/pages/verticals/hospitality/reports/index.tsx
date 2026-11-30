@@ -58,7 +58,9 @@ export default function HospitalityReports() {
                     {periods.map((item) => <Button key={item} type="button" size="sm" variant={period === item ? 'default' : 'outline'} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</Button>)}
                 </div>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
+                <p className="sr-only" aria-live="polite" aria-atomic="true">گزارش اقامتگاه، بازه انتخاب‌شده: {period}</p>
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[
                         ['ظرفیت نمونه', report.capacity],
                         ['اتاق‌های اشغال', report.occupied],
@@ -69,7 +71,7 @@ export default function HospitalityReports() {
                     ))}
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-2" aria-live="polite">
+                <section className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader><CardTitle className="flex items-center gap-2"><BedDouble className="size-5" /> ترکیب وضعیت اتاق‌ها</CardTitle><CardDescription>تعداد و سهم نمونه هر وضعیت برای {period}</CardDescription></CardHeader>
                         <CardContent className="space-y-4">

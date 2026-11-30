@@ -457,3 +457,20 @@ void test('industry report period controls update their matching local sample sc
         assert.doesNotMatch(source, /\b(fetch|axios)\s*\(|localStorage|sessionStorage/, 'Report page must not claim or perform live operations: ' + path);
     }
 });
+
+
+void test('industry report filters announce only a concise period update', () => {
+    const reports = [
+        'resources/js/pages/verticals/store/reports/index.tsx',
+        'resources/js/pages/verticals/restaurant/reports/index.tsx',
+        'resources/js/pages/verticals/gaming/reports/index.tsx',
+        'resources/js/pages/verticals/hospitality/reports/index.tsx',
+    ];
+
+    for (const path of reports) {
+        const source = read(path);
+        assert.match(source, /className="sr-only" aria-live="polite" aria-atomic="true"/, 'Missing concise report announcement: ' + path);
+        assert.doesNotMatch(source, /<section[^>]*aria-live="polite"/, 'Do not announce entire report sections: ' + path);
+        assert.match(source, /aria-pressed/, 'Period buttons must remain accessible: ' + path);
+    }
+});
