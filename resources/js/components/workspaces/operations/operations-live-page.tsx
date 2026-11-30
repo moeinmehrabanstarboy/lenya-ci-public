@@ -24,7 +24,11 @@ const titles: Record<Section, string> = {
 };
 const key = () => globalThis.crypto?.randomUUID?.() ?? `ops-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const rows = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : value && typeof value === 'object' && 'data' in value && Array.isArray((value as { data: unknown }).data) ? (value as { data: Row[] }).data : [];
-const display = (value: unknown) => value === null || value === undefined || value === '' ? '—' : String(value);
+const display = (value: unknown): string => {
+    if (value === null || value === undefined || value === '') return '—';
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
+    return JSON.stringify(value) ?? '—';
+};
 const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: String(item.name ?? item.product_name ?? item.code ?? item.id) }));
 
 function Field({ label, value, onChange, type = 'text', required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string }) {
@@ -67,7 +71,6 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const [lineItems, setLineItems] = useState<DraftLine[]>([{ product_id: '', quantity: '1', unit_price: '' }]);
     const [query, setQuery] = useState('');
     const [feedback, setFeedback] = useState('');
-    const [search, setSearch] = useState('');
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) => setValues((old) => ({ ...old, [name]: value }));
     const filteredParties = useMemo(() => parties.filter((row) => [row.name, row.code, row.phone].some((v) => display(v).toLocaleLowerCase('fa').includes(query.toLocaleLowerCase('fa')))), [parties, query]);
