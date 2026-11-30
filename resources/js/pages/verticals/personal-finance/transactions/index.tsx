@@ -194,7 +194,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                             <Input value={categoryForm.data.name} onChange={(event) => categoryForm.setData('name', event.target.value)} maxLength={120} required placeholder="مثلاً خوراک یا حقوق" />
                         </label>
                         <div className="flex items-end gap-2"><Button type="submit" disabled={categoryForm.processing}>{categoryForm.processing ? 'در حال ذخیره…' : 'ذخیره دسته'}</Button><Button type="button" variant="outline" onClick={() => setShowCategoryForm(false)}>انصراف</Button></div>
-                        {Object.values(categoryForm.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-3">{Object.values(categoryForm.errors).join(' · ')}</p>}
+                        {Object.values(categoryForm.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-3">{Object.values(categoryForm.errors).join(' · ')}</p>}
                     </form>
                 </SectionCard>
             )}
@@ -248,7 +248,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                         <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-3">شرح (اختیاری)
                             <Input value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} maxLength={255} placeholder="شرح کوتاه تراکنش" />
                         </label>
-                        {Object.values(form.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
+                        {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
                         <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
                             <Button type="submit" disabled={form.processing || accounts.length === 0}>{form.processing ? 'در حال ثبت…' : 'ثبت در دفتر مالی'}</Button>
                             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>انصراف</Button>
@@ -300,7 +300,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                                         ) : (
                                             <Button size="sm" variant="outline" onClick={() => { reverseForm.reset(); reverseForm.clearErrors(); setReversingId(entry.id); }}><Undo2 className="size-4" /> برگشت تراکنش</Button>
                                         )}
-                                        {Object.values(reverseForm.errors).length > 0 && reversingId === entry.id && <p className="mt-2 text-sm text-destructive">{Object.values(reverseForm.errors).join(' · ')}</p>}
+                                        {Object.values(reverseForm.errors).length > 0 && reversingId === entry.id && <p role="alert" className="mt-2 text-sm text-destructive">{Object.values(reverseForm.errors).join(' · ')}</p>}
                                     </div>
                                 )}
                             </article>
