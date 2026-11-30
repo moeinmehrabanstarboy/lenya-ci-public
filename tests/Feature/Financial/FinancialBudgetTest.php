@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\AuditEvent;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
@@ -63,6 +64,19 @@ class FinancialBudgetTest extends TestCase
 
         $this->assertNotNull($listedBudget);
         $this->assertSame('300.0000', $listedBudget['targetAmount']);
+
+        $createdEvent = AuditEvent::query()
+            ->where('event_key', 'financial.budget.created')
+            ->where('subject_id', $budget->getKey())
+            ->firstOrFail();
+        $this->assertSame('financial_budget', $createdEvent->subject_type);
+        $this->assertSame('USD', $createdEvent->metadata['currency']);
+        $this->assertSame($budget->starts_on->toDateString(), $createdEvent->metadata['starts_on']);
+        $this->assertSame($budget->ends_on->toDateString(), $createdEvent->metadata['ends_on']);
+        $this->assertTrue($createdEvent->metadata['branch_scoped']);
+        $encodedBudgetAudit = json_encode($createdEvent->metadata, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('300.0000', $encodedBudgetAudit);
+        $this->assertStringNotContainsString('بودجه ماهانه', $encodedBudgetAudit);
         $this->assertEquals(100, (float) $listedBudget['actualAmount']);
         $this->assertDatabaseHas('financial_budgets', [
             'id' => $budget->id,
@@ -133,7 +147,12 @@ class FinancialBudgetTest extends TestCase
         $this->assertDatabaseHas('financial_budgets', [
             'id' => $budget->id,
             'is_active' => false,
-        ]);
+        });
+        $statusEvent = AuditEvent::query()
+            ->where('event_key', 'financial.budget.status_changed')
+            ->where('subject_id', $budget->getKey())
+            ->firstOrFail();
+        $this->assertSame(['before' => true, 'after' => false], $statusEvent->metadata);
 
         $archived = collect(app(ListWorkspaceBudgets::class)->execute($workspace, $owner))
             ->firstWhere('id', $budget->id);

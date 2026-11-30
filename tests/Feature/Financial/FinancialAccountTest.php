@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\Plan;
@@ -48,6 +49,18 @@ class FinancialAccountTest extends TestCase
         $this->assertSame($workspace->id, $account->workspace_id);
         $this->assertSame($branch->id, $account->branch_id);
         $this->assertArrayNotHasKey('balance', $account->getAttributes());
+
+        $createdEvent = AuditEvent::query()
+            ->where('event_key', 'financial.account.created')
+            ->where('subject_id', $account->getKey())
+            ->firstOrFail();
+        $this->assertSame('financial_account', $createdEvent->subject_type);
+        $this->assertSame(
+            ['type' => 'cash', 'currency' => 'AZN', 'is_active' => true, 'branch_scoped' => true],
+            $createdEvent->metadata,
+        );
+        $this->assertStringNotContainsString('صندوق اصلی', json_encode($createdEvent->metadata, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('4821', json_encode($createdEvent->metadata, JSON_THROW_ON_ERROR));
 
         $this->assertDatabaseHas('financial_accounts', [
             'id' => $account->id,
@@ -178,6 +191,12 @@ class FinancialAccountTest extends TestCase
         $this->assertDatabaseCount('ledger_entries', 1);
         $this->assertDatabaseCount('ledger_lines', 2);
 
+        $statusEvent = AuditEvent::query()
+            ->where('event_key', 'financial.account.status_changed')
+            ->where('subject_id', $account->getKey())
+            ->firstOrFail();
+        $this->assertSame(['before' => true, 'after' => false], $statusEvent->metadata);
+
         try {
             app(RecordFinancialTransaction::class)->execute(
                 $workspace,
@@ -296,6 +315,18 @@ class FinancialAccountTest extends TestCase
             'currency' => 'USD',
             'branch_id' => $branch->id,
         ]);
+
+        $updateEvent = AuditEvent::query()
+            ->where('event_key', 'financial.account.updated')
+            ->where('subject_id', $account->getKey())
+            ->firstOrFail();
+        $this->assertContains('name', $updateEvent->metadata['changed_fields']);
+        $this->assertContains('institution_name', $updateEvent->metadata['changed_fields']);
+        $this->assertContains('reference_hint', $updateEvent->metadata['changed_fields']);
+        $encodedAudit = json_encode($updateEvent->metadata, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('صندوق اصلی اصلاح‌شده', $encodedAudit);
+        $this->assertStringNotContainsString('بانک آزمایشی', $encodedAudit);
+        $this->assertStringNotContainsString('7391', $encodedAudit);
     }
 
     public function test_regular_workspace_member_cannot_manage_financial_accounts(): void

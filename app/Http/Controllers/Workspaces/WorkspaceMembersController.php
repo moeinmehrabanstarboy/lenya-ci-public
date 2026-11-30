@@ -163,6 +163,11 @@ class WorkspaceMembersController extends Controller
             'workspace.branch.deleted' => 'شعبه حذف شد',
             'financial.transaction.recorded' => 'تراکنش مالی ثبت شد',
             'financial.transaction.reversed' => 'تراکنش مالی برگشت داده شد',
+            'financial.account.created' => 'حساب مالی ایجاد شد',
+            'financial.account.updated' => 'اطلاعات حساب مالی تغییر کرد',
+            'financial.account.status_changed' => 'وضعیت حساب مالی تغییر کرد',
+            'financial.budget.created' => 'بودجه مالی ایجاد شد',
+            'financial.budget.status_changed' => 'وضعیت بودجه تغییر کرد',
             default => 'فعالیت فضای کاری ثبت شد',
         };
     }
@@ -210,6 +215,39 @@ class WorkspaceMembersController extends Controller
                 .' · شعبه اصلی: '.$this->booleanLabel($metadata['is_main'] ?? null);
         }
 
+        if ($event->event_key === 'financial.account.created') {
+            return 'نوع: '.$this->financialAccountTypeLabel($metadata['type'] ?? null)
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص')
+                .' · شعبه‌محور: '.$this->booleanLabel($metadata['branch_scoped'] ?? null);
+        }
+
+        if ($event->event_key === 'financial.account.updated') {
+            $before = $metadata['before'] ?? [];
+            $after = $metadata['after'] ?? [];
+            $changedFields = $metadata['changed_fields'] ?? [];
+            return 'نوع: '.$this->financialAccountTypeLabel($before['type'] ?? null)
+                .' ← '.$this->financialAccountTypeLabel($after['type'] ?? null)
+                .' · ارز: '.($before['currency'] ?? 'نامشخص')
+                .' ← '.($after['currency'] ?? 'نامشخص')
+                .' · فیلدهای تغییرکرده: '.implode('، ', array_map(
+                    fn (string $field): string => $this->financialAccountFieldLabel($field),
+                    $changedFields,
+                ));
+        }
+
+        if ($event->event_key === 'financial.account.status_changed'
+            || $event->event_key === 'financial.budget.status_changed') {
+            return 'وضعیت: '.$this->booleanLabel($metadata['before'] ?? null)
+                .' ← '.$this->booleanLabel($metadata['after'] ?? null);
+        }
+
+        if ($event->event_key === 'financial.budget.created') {
+            return 'دوره: '.($metadata['starts_on'] ?? 'نامشخص')
+                .' تا '.($metadata['ends_on'] ?? 'نامشخص')
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص')
+                .' · شعبه‌محور: '.$this->booleanLabel($metadata['branch_scoped'] ?? null);
+        }
+
         if ($event->event_key === 'financial.transaction.recorded') {
             return 'نوع: '.$this->transactionTypeLabel($metadata['type'] ?? null)
                 .' · ارز: '.($metadata['currency'] ?? 'نامشخص');
@@ -246,6 +284,30 @@ class WorkspaceMembersController extends Controller
         }
 
         return null;
+    }
+
+    private function financialAccountTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            'cash' => 'نقدی',
+            'bank' => 'بانکی',
+            'wallet' => 'کیف پول',
+            'other' => 'سایر',
+            default => 'نامشخص',
+        };
+    }
+
+    private function financialAccountFieldLabel(string $field): string
+    {
+        return match ($field) {
+            'name' => 'نام',
+            'type' => 'نوع',
+            'currency' => 'ارز',
+            'branch_id' => 'شعبه',
+            'institution_name' => 'نام مؤسسه',
+            'reference_hint' => 'شناسه نمایشی',
+            default => 'سایر',
+        };
     }
 
     private function transactionTypeLabel(?string $type): string
