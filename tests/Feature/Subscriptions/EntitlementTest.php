@@ -51,6 +51,26 @@ class EntitlementTest extends TestCase
             );
     }
 
+    public function test_only_tenant_owner_can_open_business_workspace_creation_page(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertOk();
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), [
+            'role' => 'member',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertForbidden();
+    }
+
     public function test_personal_plan_cannot_create_a_business_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
