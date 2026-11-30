@@ -1,4 +1,5 @@
-import { FormEvent, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { ArrowLeftRight, Plus, Search, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
