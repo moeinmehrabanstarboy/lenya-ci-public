@@ -122,7 +122,12 @@ class RecordAuditEvent
             'subscription' => DB::table('subscriptions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
-                ->exists(),
+                ->exists()
+                && DB::table('workspaces')
+                    ->where('id', $workspace->getKey())
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('type', 'personal')
+                    ->exists(),
             default => false,
         };
 
