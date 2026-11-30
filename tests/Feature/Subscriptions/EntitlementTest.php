@@ -28,6 +28,29 @@ class EntitlementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_only_tenant_owners_receive_workspace_creation_entitlement(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $this->actingAs($owner)
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.businessWorkspace.canCreate', true),
+            );
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), [
+            'role' => 'member',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false),
+            );
+    }
+
     public function test_personal_plan_cannot_create_a_business_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
