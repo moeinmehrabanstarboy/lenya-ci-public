@@ -79,6 +79,27 @@ export default function CreateBusinessWorkspace() {
         organization: { ...emptyOrganization },
     });
     const [activeStep, setActiveStep] = useState(0);
+    const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+
+    function goToStep(targetStep: number) {
+        const firstMissingStep = !data.name.trim()
+            ? 0
+            : !data.organization.name.trim()
+                ? 1
+                : null;
+
+        if (targetStep > activeStep && firstMissingStep !== null && targetStep > firstMissingStep) {
+            setLocalErrors((current) => ({
+                ...current,
+                ...(firstMissingStep === 0 ? { name: 'نام فضای کاری را وارد کنید.' } : {}),
+                ...(firstMissingStep === 1 ? { 'organization.name': 'نام سازمان را وارد کنید.' } : {}),
+            }));
+            setActiveStep(firstMissingStep);
+            return;
+        }
+
+        setActiveStep(targetStep);
+    }
 
     function updateOrganization(field: keyof BusinessForm['organization'], value: string) {
         setData('organization', { ...data.organization, [field]: value });
@@ -133,12 +154,12 @@ export default function CreateBusinessWorkspace() {
                     </section>
                 ) : (
                     <form onSubmit={submit} className="space-y-6">
-                        <WorkspaceOnboardingStepper steps={steps} activeStep={activeStep} onStepChange={setActiveStep} />
+                        <WorkspaceOnboardingStepper steps={steps} activeStep={activeStep} onStepChange={goToStep} />
 
                         {activeStep === 0 && (
                             <OrganizationSection title="اطلاعات پایه فضای کاری" description="این نام برای شناسایی فضای کسب‌وکار در لنیا استفاده می‌شود.">
                                 <Field id="workspace-name" label="نام فضای کاری" required value={data.name}
-                                    onChange={(value) => setData('name', value)} error={errors.name} placeholder="نام قابل نمایش فضای کاری" />
+                                    onChange={(value) => { setData('name', value); setLocalErrors((current) => ({ ...current, name: '' })); }} error={errors.name ?? localErrors.name} placeholder="نام قابل نمایش فضای کاری" />
                             </OrganizationSection>
                         )}
 
@@ -146,7 +167,7 @@ export default function CreateBusinessWorkspace() {
                             <OrganizationSection title="اطلاعات هویتی سازمان" description="مشخصات عمومی و حقوقی سازمان را ثبت کنید.">
                                 <FieldRow>
                                     <Field id="organization-name" label="نام سازمان" required value={data.organization.name}
-                                        onChange={(value) => updateOrganization('name', value)} error={errors['organization.name']} />
+                                        onChange={(value) => { updateOrganization('name', value); setLocalErrors((current) => ({ ...current, 'organization.name': '' })); }} error={errors['organization.name'] ?? localErrors['organization.name']} />
                                     <Field id="legal-name" label="نام حقوقی" value={data.organization.legal_name}
                                         onChange={(value) => updateOrganization('legal_name', value)} error={errors['organization.legal_name']} />
                                     <Field id="business-type" label="نوع فعالیت" value={data.organization.business_type}
@@ -244,7 +265,7 @@ export default function CreateBusinessWorkspace() {
                                 مرحله قبل
                             </Button>
                             {activeStep < steps.length - 1 ? (
-                                <Button type="button" onClick={() => setActiveStep((step) => Math.min(steps.length - 1, step + 1))}>
+                                <Button type="button" onClick={() => goToStep(Math.min(steps.length - 1, activeStep + 1))}>
                                     مرحله بعد<ChevronLeft aria-hidden="true" className="mr-2 size-4" />
                                 </Button>
                             ) : (
