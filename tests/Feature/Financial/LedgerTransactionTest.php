@@ -217,6 +217,62 @@ class LedgerTransactionTest extends TestCase
         $this->assertNull($lines['credit']->category_id);
     }
 
+    public function test_replayed_transaction_with_same_idempotency_key_returns_the_original_entry(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $payload = [
+            ...$this->transactionData('income', $cash, $category, $branch),
+            'idempotency_key' => 'ledger-request-2026-0001',
+        ];
+
+        $first = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+        $second = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        $this->assertSame($first->getKey(), $second->getKey());
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertDatabaseCount('ledger_lines', 2);
+        $this->assertDatabaseCount('audit_events', 2);
+        $this->assertSame('ledger-request-2026-0001', $first->idempotency_key);
+        $this->assertNotNull($first->idempotency_hash);
+    }
+
+    public function test_idempotency_key_cannot_be_reused_for_a_different_financial_request(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $payload = [
+            ...$this->transactionData('income', $cash, $category, $branch),
+            'idempotency_key' => 'ledger-request-2026-0002',
+        ];
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        try {
+            app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+                ...$payload,
+                'amount' => '999.0000',
+            ]);
+
+            $this->fail('An idempotency key must not be reused with a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertDatabaseCount('ledger_lines', 2);
+    }
+
     public function test_income_cannot_use_an_expense_category(): void
     {
         [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();

@@ -195,6 +195,57 @@ class RecordFinancialTransaction
                 }
             }
 
+            $description = isset($data['description'])
+                ? trim((string) $data['description'])
+                : null;
+            $occurredAt = (string) $data['occurred_at'];
+            $idempotencyKey = $data['idempotency_key'] ?? null;
+            $idempotencyHash = null;
+
+            if ($idempotencyKey !== null) {
+                if (! is_string($idempotencyKey)
+                    || preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'شناسه یکتای درخواست معتبر نیست.',
+                    ]);
+                }
+
+                $idempotencyHash = hash('sha256', json_encode([
+                    'actor_id' => $actor->getKey(),
+                    'type' => $type,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'branch_id' => $branchId,
+                    'source_account_id' => $sourceId,
+                    'destination_account_id' => $destinationId,
+                    'category_id' => $categoryId,
+                    'cost_center_id' => $costCenterId,
+                    'description' => $description,
+                    'occurred_at' => $occurredAt,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+                $existingEntry = LedgerEntry::query()
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingEntry) {
+                    if (! is_string($existingEntry->idempotency_hash)
+                        || ! hash_equals($existingEntry->idempotency_hash, $idempotencyHash)) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'این شناسه قبلاً برای درخواست مالی متفاوتی استفاده شده است.',
+                        ]);
+                    }
+
+                    return $existingEntry->load([
+                        'lines.financialAccount',
+                        'lines.category',
+                        'lines.costCenter',
+                    ]);
+                }
+            }
+
             $entry = LedgerEntry::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
@@ -202,10 +253,10 @@ class RecordFinancialTransaction
                 'type' => $type,
                 'amount' => $amount,
                 'currency' => $currency,
-                'description' => isset($data['description'])
-                    ? trim((string) $data['description'])
-                    : null,
-                'occurred_at' => $data['occurred_at'],
+                'description' => $description,
+                'occurred_at' => $occurredAt,
+                'idempotency_key' => $idempotencyKey,
+                'idempotency_hash' => $idempotencyHash,
                 'created_by' => $actor->getKey(),
             ]);
 

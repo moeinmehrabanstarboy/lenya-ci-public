@@ -172,6 +172,7 @@ class WorkspaceLedgerController extends Controller
             'branch_id' => ['nullable', 'integer', 'min:1'],
             'description' => ['nullable', 'string', 'max:255'],
             'occurred_at' => ['required', 'date'],
+            'idempotency_key' => ['nullable', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
         $recordTransaction->execute(

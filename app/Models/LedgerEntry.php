@@ -44,6 +44,8 @@ class LedgerEntry extends Model
         'occurred_at',
         'created_by',
         'reversal_of_id',
+        'idempotency_key',
+        'idempotency_hash',
     ];
 
     protected function casts(): array

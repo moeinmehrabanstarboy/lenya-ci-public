@@ -73,6 +73,7 @@ type TransactionForm = {
     branch_id: string;
     description: string;
     occurred_at: string;
+    idempotency_key: string;
 };
 
 const typeLabels: Record<EntryType, string> = {
@@ -138,6 +139,7 @@ export default function WorkspaceLedger({
         branch_id: '',
         description: '',
         occurred_at: localDateTime(),
+        idempotency_key: crypto.randomUUID(),
     });
     const category = useForm({ type: 'expense' as 'income' | 'expense', name: '' });
     const costCenter = useForm({ code: '', name: '', branch_id: '' });
@@ -152,14 +154,17 @@ export default function WorkspaceLedger({
         event.preventDefault();
         transaction.post('/workspaces/' + workspace.id + '/ledger', {
             preserveScroll: true,
-            onSuccess: () => transaction.reset(
+            onSuccess: () => {
+                transaction.reset(
                 'amount',
                 'financial_account_id',
                 'destination_account_id',
                 'category_id',
                 'cost_center_id',
                 'description',
-            ),
+                );
+                transaction.setData('idempotency_key', crypto.randomUUID());
+            },
         });
     }
 
