@@ -88,3 +88,15 @@ npm run build
 3. برای اتصال بعدی گزارش‌ها، تعریف scope سرور، مجوزها، pagination/filters، ارز، timezone و معنای دقیق KPIها با مالکان Core و Operations.
 
 **محدودیت اجرای این تحویل:** CI و Build در GitHub Actions تأیید شده‌اند؛ این محیط به clone محلی WAMP و مرورگر کاربر دسترسی نداشت، بنابراین بازبینی بصری RTL/responsive، keyboard و آزمون کاربردپذیری دستی تأیید نشده‌اند. همچنین تست قرارداد به‌تنهایی تکمیل گردش واقعی عمودی‌ها را ثابت نمی‌کند.
+
+
+## اتصال زنده عمودی فروشگاه
+
+- مسیرهای /workspaces/{workspace}/store و بخش‌های products، inventory، purchases، sales، orders، customers و suppliers به Shared Operations متصل شدند.
+- داشبورد فروشگاه داده واقعی کاتالوگ، مانده انبار، سفارش‌های فروش و طرف‌های تجاری همان Workspace را نشان می‌دهد.
+- صفحات live در resources/js/pages/verticals/store/live/** از OperationsLivePage مشترک استفاده می‌کنند؛ فایل‌های Prototype قدیمی حفظ شده‌اند تا قراردادهای UX موجود و بررسی‌هایشان نشکنند.
+- کارت Workspace خرده‌فروشی اکنون ورودی مستقیم به داشبورد عملیاتی فروشگاه دارد.
+- فروش سریع از POS مشترک استفاده می‌کند و هنگام نهایی‌سازی، درآمد از مسیر RecordFinancialTransaction به دفترکل همان Workspace ثبت می‌شود.
+- خرید و دریافت، موجودی را از مسیر Shared Operations به‌روزرسانی می‌کند؛ ثبت بدهی/پرداخت تأمین‌کننده و سند مالی خرید هنوز در API فعلی وجود ندارد و نباید تکمیل‌شده معرفی شود.
+- تست Feature جدید، route mapping، Tenant isolation، دسترسی read برای عضو و رد write غیرمجاز را پوشش می‌دهد.
+
