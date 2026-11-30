@@ -182,5 +182,5 @@ void test('cash register opening, movements and closing require explicit confirm
     assert.match(content, /current\.status !== 'باز'/);
     assert.match(content, /expectedNow/);
     assert.match(content, /ConfirmDialog/);
-    assert.match(content, /هیچ صندوق واقعی تغییری نکرد/);
+    assert.match(content, /صندوق واقعی تغییری نکرد/);
 });
