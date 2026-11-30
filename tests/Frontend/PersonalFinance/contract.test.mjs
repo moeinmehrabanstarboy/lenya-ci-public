@@ -93,16 +93,16 @@ void test('Personal Finance saving goals are connected to real account balances'
 void test('Personal Finance navigation uses Inertia links for client-side transitions', () => {
     const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
     assert.match(source, /import \{ Head, Link \} from '@inertiajs\/react'/);
-    const navigationLink = source.match(/<Link\\b[^>]*>/s)?.[0] ?? '';
-    assert.match(navigationLink, /key\\s*=\\s*\\{item\\.href\\}/);
-    assert.match(navigationLink, /href\\s*=\\s*\\{item\\.href\\}/);
-    assert.doesNotMatch(source, /<a key=\\{item\\.href\\} href=\\{item\\.href\\}/);
+    const navigationLink = source.match(/<Link\b[^>]*>/s)?.[0] ?? '';
+    assert.match(navigationLink, /key\s*=\s*\{item\.href\}/);
+    assert.match(navigationLink, /href\s*=\s*\{item\.href\}/);
+    assert.doesNotMatch(source, /<a key=\{item\.href\} href=\{item\.href\}/);
 });
 
 void test('shared Finance components expose accessible table headers and progress names', () => {
     const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
-    assert.match(source, /<th\\b[^>]*scope="col"/s);
-    assert.match(source, /role="progressbar"[\\s\\S]{0,160}aria-label=\\{label\\}/);
+    assert.match(source, /<th\b[^>]*scope="col"/s);
+    assert.match(source, /role="progressbar"[\s\S]{0,160}aria-label=\{label\}/);
     assert.match(source, /label = 'پیشرفت'/);
 });
 
@@ -111,7 +111,7 @@ void test('Personal Finance calendar is marked live and opens on its first event
     const source = read('resources/js/pages/verticals/personal-finance/calendar/index.tsx');
     assert.ok(source.includes('active="/personal-finance/calendar"'));
     assert.match(source, /live/);
-    assert.match(source, /router\\.get\\(\\s*['\"]\\/personal-finance\\/calendar['\"]/s);
+    assert.match(source, /router\.get\(\s*['\"]\/personal-finance\/calendar['\"]/s);
     assert.match(source, /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/);
     assert.match(source, /useState\(\(\) => initialSelectedDate\(month, events\)\)/);
     assert.match(source, /setSelectedDate\(initialSelectedDate\(month, events\)\)/);
@@ -122,7 +122,7 @@ void test('Personal Finance calendar is marked live and opens on its first event
 void test('Personal Finance progress indicators have context-specific accessible names', () => {
     assert.match(read('resources/js/pages/verticals/personal-finance/budgets/index.tsx'), /label=\{'مصرف بودجه ' \+ budget\.name\}/);
     assert.match(read('resources/js/pages/verticals/personal-finance/goals/index.tsx'), /label=\{'پیشرفت هدف ' \+ goal\.name\}/);
-    assert.match(read('resources/js/pages/verticals/personal-finance/reports/index.tsx'), /label\\s*=\\s*\\{[\\s\\S]{0,240}['\"]سهم هزینه ['\"][\\s\\S]{0,120}item\\.name[\\s\\S]{0,120}item\\.currency[\\s\\S]{0,40}\\}/);
+    assert.match(read('resources/js/pages/verticals/personal-finance/reports/index.tsx'), /label\s*=\s*\{[\s\S]{0,240}['\"]سهم هزینه ['\"][\s\S]{0,120}item\.name[\s\S]{0,120}item\.currency[\s\S]{0,40}\}/);
 });
 
 
@@ -156,9 +156,9 @@ void test('Personal Finance recurring rules support reviewed local creation, sta
 
 void test('Personal Finance transaction validation summaries are announced accessibly', () => {
     const source = read('resources/js/pages/verticals/personal-finance/transactions/index.tsx');
-    assert.match(source, /Object\\.values\\(categoryForm\\.errors\\)[\\s\\S]{0,240}role="alert"/);
-    assert.match(source, /Object\\.values\\(form\\.errors\\)[\\s\\S]{0,240}role="alert"/);
-    assert.match(source, /Object\\.values\\(reverseForm\\.errors\\)[\\s\\S]{0,320}role="alert"/);
+    assert.match(source, /Object\.values\(categoryForm\.errors\)[\s\S]{0,240}role="alert"/);
+    assert.match(source, /Object\.values\(form\.errors\)[\s\S]{0,240}role="alert"/);
+    assert.match(source, /Object\.values\(reverseForm\.errors\)[\s\S]{0,320}role="alert"/);
 });
 
 
@@ -167,6 +167,6 @@ void test('Personal Finance live form errors are announced accessibly', () => {
     const budgets = read('resources/js/pages/verticals/personal-finance/budgets/index.tsx');
     const goals = read('resources/js/pages/verticals/personal-finance/goals/index.tsx');
     for (const [page, source] of [['accounts', accounts], ['budgets', budgets], ['goals', goals]]) {
-        assert.match(source, /Object\\.values\\(form\\.errors\\)[\\s\\S]{0,200}role="alert"/, 'Missing accessible form errors in ' + page);
+        assert.match(source, /Object\.values\(form\.errors\)[\s\S]{0,200}role="alert"/, 'Missing accessible form errors in ' + page);
     }
 });
