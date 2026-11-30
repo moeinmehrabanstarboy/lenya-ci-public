@@ -15,7 +15,7 @@
   - `resources/js/pages/verticals/restaurant/billing/index.tsx`
   - `resources/js/pages/verticals/store/returns/index.tsx`
 - علت در diff همان commit: فراخوانی فشرده `useMemo(() => items.filter(...), [state, query])` پرانتز بسته‌کننده callback/filter را کم داشت.
-- نسخه فعلی این چهار فایل در HEAD شاخه `another-ai` ساختار چندخطی `filter((row) => { ... })` دارد؛ با این حال تا اجرای CI روی HEAD فعلی، رفع خطا تأییدشده محسوب نمی‌شود.
+- نسخه فعلی این چهار فایل در HEAD شاخه `another-ai` ساختار چندخطی `filter((row) => { ... })` دارد. اجرای CI شماره ۹۲ روی commit `e12fa79e51d59f025140ed69c0ded5773b0646f9` در تاریخ 2026-11-30 با موفقیت تمام شد؛ مراحل Setup Application و Run CI Checks هر دو موفق بودند. ممیزی امنیتی اجرای شماره ۷۳ نیز موفق بود.
 
 ## کنترل‌های بازبینی
 
@@ -47,7 +47,6 @@
 این workstream هیچ route، controller، model، service، middleware، policy، migration، type مشترک، layout مشترک، CSS سراسری، package manifest یا lockfile را تغییر نمی‌دهد. این گزارش صرفاً یافته‌ها و پیشنهادهای Frontend را ثبت می‌کند.
 
 ## گام بعدی
-- اجرای Build و TypeScript روی HEAD فعلی `another-ai`.
-- رفع فقط خطاهای واقع‌شده در فایل‌های مجاز همین workstream.
-- بازبینی دستی RTL/responsive و keyboard navigation.
-- به‌روزرسانی این گزارش با شناسه اجرای CI و نتیجه واقعی.
+- بازبینی RTL، Responsive و Keyboard Navigation در مرورگر واقعی همچنان نیازمند بررسی دستی است؛ CI جایگزین آزمون بصری/کاربردپذیری نیست.
+- استاندارد زیبایی بصری، کاهش بار شناختی، هیک/فیتس، پیشگیری از خطا و معیار پذیرش صفحه در `docs/product/verticals/shared-operations-ux.md` اضافه شد.
+- اجرای CI شماره ۹۲ روی commit `e12fa79e51d59f025140ed69c0ded5773b0646f9` موفق است؛ این نتیجه برای commit بعدیِ مستند UX به‌صورت خودکار تضمین نمی‌شود.
