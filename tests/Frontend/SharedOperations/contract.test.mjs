@@ -78,7 +78,9 @@ void test('controller validates request data and delegates to the domain service
 
 void test('shared operations select controls expose visible keyboard focus', () => {
     const content = source(componentPath);
-    assert.ok(content.includes('focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'));
+    for (const token of ['focus-visible:outline-none', 'focus-visible:ring-2', 'focus-visible:ring-ring']) {
+        assert.ok(content.includes(token), 'Missing keyboard focus class ' + token);
+    }
 });
 
 void test('retail vertical routes resolve to live shared operations pages', () => {
