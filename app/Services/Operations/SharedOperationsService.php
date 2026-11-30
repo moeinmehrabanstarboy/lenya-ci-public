@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -18,6 +19,7 @@ class SharedOperationsService
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = true): array
@@ -33,6 +35,10 @@ class SharedOperationsService
         if (! $membership) throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
         if ($write && ! in_array($membership->role, ['owner', 'manager'], true)) {
             throw new AuthorizationException('مجوز مدیریت عملیات این فضای کاری را ندارید.');
+        }
+
+        if ($write) {
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }
         return [$tenant, $workspace];
     }
