@@ -141,7 +141,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                             <label className="space-y-1 text-sm">تاریخ هدف (اختیاری)
                                 <Input type="date" value={form.data.target_date} onChange={(event) => form.setData('target_date', event.target.value)} />
                             </label>
-                            {Object.values(form.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{Object.values(form.errors).join(' · ')}</p>}
+                            {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{Object.values(form.errors).join(' · ')}</p>}
                             <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
                                 <Button type="submit" disabled={form.processing}>{form.processing ? 'در حال ذخیره…' : 'ذخیره هدف'}</Button>
                                 <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>انصراف</Button>
