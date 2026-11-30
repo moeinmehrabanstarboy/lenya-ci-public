@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 
 const root = process.cwd();
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const pages = [
     'index.tsx',
     'goals/index.tsx',
