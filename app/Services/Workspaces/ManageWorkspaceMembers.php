@@ -25,7 +25,7 @@ class ManageWorkspaceMembers
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
@@ -99,6 +99,15 @@ class ManageWorkspaceMembers
 
             if ($before === $after) {
                 return;
+            }
+
+            $requiresWriteEntitlement = (
+                ($role === 'manager' && $membership->role !== 'manager')
+                || ($status === 'active' && $membership->status !== 'active')
+            );
+
+            if ($requiresWriteEntitlement) {
+                $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
             }
 
             DB::table('workspace_user')
