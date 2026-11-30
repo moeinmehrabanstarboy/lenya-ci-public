@@ -166,7 +166,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                             <label className="space-y-1 text-sm">پایان دوره
                                 <Input type="date" min={form.data.starts_on} value={form.data.ends_on} onChange={(event) => form.setData('ends_on', event.target.value)} required />
                             </label>
-                            {Object.values(form.errors).length > 0 && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
+                            {Object.values(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
                             <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
                                 <Button type="submit" disabled={form.processing}>{form.processing ? 'در حال ذخیره…' : 'ذخیره بودجه'}</Button>
                                 <Button type="button" variant="outline" onClick={() => setShowForm(false)}>انصراف</Button>
