@@ -30,6 +30,8 @@ class RecordAuditEvent
         'financial.account.status_changed' => 'financial_account',
         'financial.budget.created' => 'financial_budget',
         'financial.budget.status_changed' => 'financial_budget',
+        'financial.saving_goal.created' => 'personal_saving_goal',
+        'financial.saving_goal.status_changed' => 'personal_saving_goal',
         'subscription.plan_changed' => 'subscription',
     ];
 
@@ -51,6 +53,8 @@ class RecordAuditEvent
         'financial.account.status_changed' => ['before', 'after'],
         'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
         'financial.budget.status_changed' => ['before', 'after'],
+        'financial.saving_goal.created' => ['currency', 'has_target_date'],
+        'financial.saving_goal.status_changed' => ['before', 'after'],
         'subscription.plan_changed' => ['from_plan', 'to_plan', 'change_type', 'existing_business_workspaces', 'over_quota_business_workspaces'],
     ];
 
@@ -115,6 +119,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'financial_budget' => DB::table('financial_budgets')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'personal_saving_goal' => DB::table('personal_saving_goals')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -264,10 +273,18 @@ class RecordAuditEvent
         if (in_array($eventKey, [
             'financial.account.status_changed',
             'financial.budget.status_changed',
+            'financial.saving_goal.status_changed',
         ], true)) {
             return [
                 'before' => $this->boolean($metadata['before'] ?? null),
                 'after' => $this->boolean($metadata['after'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.saving_goal.created') {
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'has_target_date' => $this->boolean($metadata['has_target_date'] ?? null),
             ];
         }
 
