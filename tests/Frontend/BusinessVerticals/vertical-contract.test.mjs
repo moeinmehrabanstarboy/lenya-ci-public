@@ -80,3 +80,16 @@ void test('vertical prototypes remain independent of backend and real payments',
     assert.doesNotMatch(sources, /fetch\s*\([^)]*(POST|PUT|PATCH|DELETE)/i);
     assert.match(sources, /بدون اتصال|ساختگی|نمونه|نمایشی/);
 });
+
+void test('gaming session page supports a safe local start/end lifecycle', () => {
+    const source = read('resources/js/pages/verticals/gaming/sessions/index.tsx');
+    assert.match(source, /const startSession/);
+    assert.match(source, /const endSession/);
+    assert.match(source, /usedStations/);
+    assert.match(source, /pendingEnd/);
+    assert.match(source, /تأیید پایان نمونه/);
+    assert.match(source, /بازنشانی نمونه/);
+    assert.match(source, /هیچ دستگاهی کنترل نشد/);
+    assert.match(source, /هیچ صورتحسابی محاسبه یا تسویه نشد/);
+    assert.match(source, /aria-live="polite"/);
+});
