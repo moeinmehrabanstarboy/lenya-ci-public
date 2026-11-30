@@ -32,6 +32,12 @@ function units(value: string): bigint {
     return value.startsWith('-') ? -result : result;
 }
 
+function decimalFromUnits(value: bigint): string {
+    const negative = value < 0n;
+    const absolute = negative ? -value : value;
+    return (negative ? '-' : '') + (absolute / 10000n).toString() + '.' + (absolute % 10000n).toString().padStart(4, '0');
+}
+
 function money(value: string, currency: string): string {
     const amount = units(value);
     const negative = amount < 0n;
@@ -152,7 +158,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                             const progress = percent(goal.savedAmount, goal.targetAmount);
                             const remaining = units(goal.targetAmount) - units(goal.savedAmount);
                             const reached = remaining <= 0n;
-                            const remainingText = money((reached ? 0n : remaining).toString(), goal.currency);
+                            const remainingText = money(decimalFromUnits(reached ? 0n : remaining), goal.currency);
                             return (
                                 <article key={goal.id} className="space-y-3 rounded-xl border p-4">
                                     <div className="flex items-start justify-between gap-3">
