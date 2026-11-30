@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\DeleteBranch;
@@ -197,6 +198,49 @@ class BranchLifecycleTest extends TestCase
                 'workspace_id' => $workspace->getKey(),
                 'organization_id' => $otherOrganization->getKey(),
                 'code' => 'CROSS-WORKSPACE',
+            ]);
+        }
+    }
+
+    public function test_database_rejects_a_branch_linked_to_another_tenants_organization(): void
+    {
+        [$ownerA, $workspaceA, $tenantA] = $this->createBusinessWorkspaceWithTenant();
+
+        $ownerB = User::factory()->create();
+        $tenantB = app(ProvisionPersonalTenant::class)->execute($ownerB);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenantB->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+        $workspaceB = app(CreateBusinessWorkspace::class)->execute(
+            $ownerB,
+            ['name' => 'فضای کاری Tenant دوم'],
+            [
+                'name' => 'سازمان Tenant دوم',
+                'business_type' => 'retail',
+            ],
+        );
+        $organizationB = $workspaceB->organization()->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        try {
+            Branch::query()->create([
+                'tenant_id' => $tenantA->getKey(),
+                'workspace_id' => $workspaceA->getKey(),
+                'organization_id' => $organizationB->getKey(),
+                'name' => 'شعبه با سازمان Tenant دیگر',
+                'code' => 'CROSS-TENANT',
+                'status' => 'active',
+            ]);
+
+            $this->fail('A branch must not reference an organization from another tenant.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('branches', [
+                'tenant_id' => $tenantA->getKey(),
+                'workspace_id' => $workspaceA->getKey(),
+                'organization_id' => $organizationB->getKey(),
+                'code' => 'CROSS-TENANT',
             ]);
         }
     }
