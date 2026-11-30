@@ -100,6 +100,7 @@ class RecordAuditEvent
         $subjectExists = match ($subjectType) {
             'tenant' => DB::table('tenants')
                 ->where('id', $subjectId)
+                ->where('id', $tenant->getKey())
                 ->exists(),
             'organization' => DB::table('organizations')
                 ->where('id', $subjectId)
