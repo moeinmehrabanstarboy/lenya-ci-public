@@ -34,6 +34,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <Button asChild variant="outline" className="w-full"><Link href={'/workspaces/' + workspace.id + '/organization'}>تنظیمات سازمان</Link></Button>
                         <Button asChild variant="outline" className="w-full"><Link href={'/workspaces/' + workspace.id + '/branches'}>مدیریت شعب</Link></Button>
+                        <Button asChild variant="outline" className="w-full sm:col-span-2"><Link href={'/workspaces/' + workspace.id + '/members'}>مدیریت اعضا</Link></Button>
                     </div>
                 )}
             </CardContent>
