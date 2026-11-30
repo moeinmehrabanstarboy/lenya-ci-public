@@ -20,7 +20,23 @@ class ProfileUpdateTest extends TestCase
             ->actingAs($user)
             ->get(route('profile.edit'));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('canDeleteAccount', true),
+            );
+    }
+
+    public function test_profile_page_discloses_when_tenant_membership_blocks_account_deletion(): void
+    {
+        $user = User::factory()->create();
+        app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('canDeleteAccount', false),
+            );
     }
 
     public function test_profile_information_can_be_updated()
