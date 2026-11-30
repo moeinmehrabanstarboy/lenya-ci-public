@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Plus, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -222,6 +222,20 @@ export default function WorkspaceFinancialAccounts({
                                         <p>شعبه: {account.branchName ?? 'مشترک در فضای کاری'}</p>
                                         {account.institutionName && <p>مؤسسه: {account.institutionName}</p>}
                                         {account.referenceHint && <p>شناسه: {account.referenceHint}</p>}
+                                    </div>
+                                    <div className="mt-4 flex justify-end">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={account.isActive ? 'outline' : 'default'}
+                                            onClick={() => router.patch(
+                                                '/workspaces/' + workspace.id + '/financial-accounts/' + account.id,
+                                                { is_active: !account.isActive },
+                                                { preserveScroll: true },
+                                            )}
+                                        >
+                                            {account.isActive ? 'غیرفعال‌کردن حساب' : 'فعال‌کردن حساب'}
+                                        </Button>
                                     </div>
                                 </article>
                             ))}

@@ -8,6 +8,7 @@ use App\Models\FinancialAccount;
 use App\Models\LedgerLine;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\SetFinancialAccountStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -74,6 +75,26 @@ class WorkspaceFinancialAccountController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
         ]);
+    }
+
+    public function updateStatus(
+        Request $request,
+        Workspace $workspace,
+        FinancialAccount $account,
+        SetFinancialAccountStatus $setStatus,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $setStatus->execute(
+            $workspace,
+            $account,
+            $request->user(),
+            (bool) $validated['is_active'],
+        );
+
+        return back()->with('status', 'financial-account-status-updated');
     }
 
     public function store(

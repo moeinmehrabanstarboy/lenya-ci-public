@@ -130,6 +130,78 @@ class FinancialAccountTest extends TestCase
             );
     }
 
+    public function test_deactivating_account_preserves_ledger_history_and_blocks_new_entries(): void
+    {
+        [$owner, , $workspace, $branch] = $this->createBusinessWorkspace('حساب غیرفعال');
+        $account = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق اصلی',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->id,
+            ],
+        );
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'type' => 'income',
+                'amount' => '25.00',
+                'currency' => 'USD',
+                'financial_account_id' => $account->id,
+                'category_id' => $category->id,
+                'branch_id' => $branch->id,
+                'description' => 'ثبت پیش از غیرفعال‌سازی',
+                'occurred_at' => now()->toDateTimeString(),
+            ],
+        );
+
+        $this->actingAs($owner)
+            ->patch(route('workspaces.financial-accounts.status', [$workspace, $account]), [
+                'is_active' => false,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $account->id,
+            'is_active' => false,
+        ]);
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertDatabaseCount('ledger_lines', 2);
+
+        try {
+            app(RecordFinancialTransaction::class)->execute(
+                $workspace,
+                $owner,
+                [
+                    'type' => 'income',
+                    'amount' => '10.00',
+                    'currency' => 'USD',
+                    'financial_account_id' => $account->id,
+                    'category_id' => $category->id,
+                    'branch_id' => $branch->id,
+                    'description' => 'تراکنش پس از غیرفعال‌سازی',
+                    'occurred_at' => now()->toDateTimeString(),
+                ],
+            );
+
+            $this->fail('Inactive accounts must not accept new ledger entries.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 1);
+    }
+
     public function test_regular_workspace_member_cannot_manage_financial_accounts(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('فضای اعضا');
