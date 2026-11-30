@@ -7,7 +7,6 @@ use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -99,18 +98,25 @@ class SecurityTest extends TestCase
             );
     }
 
-    public function test_web_middleware_validates_session_password_hashes(): void
+    public function test_existing_web_session_is_rejected_after_password_changes(): void
     {
-        $route = Route::getRoutes()->getByName('dashboard');
+        $user = User::factory()->create();
+        $oldPasswordHash = $user->getAuthPassword();
 
-        $this->assertNotNull($route);
-        $middleware = app('router')->gatherRouteMiddleware($route);
+        $this->actingAs($user)
+            ->withSession(['password_hash_web' => $oldPasswordHash])
+            ->get(route('dashboard'))
+            ->assertOk();
 
-        $this->assertTrue(
-            in_array('auth.session', $middleware, true)
-                || in_array(AuthenticateSession::class, $middleware, true),
-            'Expected the dashboard route to include auth.session. Got: '.implode(', ', $middleware),
-        );
+        $user->forceFill([
+            'password' => 'changed-on-another-device',
+        ])->save();
+
+        $this->withSession(['password_hash_web' => $oldPasswordHash])
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
     }
 
     public function test_password_can_be_updated()
