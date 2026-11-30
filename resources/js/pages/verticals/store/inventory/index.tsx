@@ -130,33 +130,33 @@ export default function StoreInventory() {
                 {showForm ? <Card><CardHeader><CardTitle>ثبت گردش نمونه</CardTitle><CardDescription>انتقال و تعدیل ابتدا پیش‌نویس می‌شوند و فقط پس از تأیید به فهرست محلی می‌روند.</CardDescription></CardHeader><CardContent>
                     <form onSubmit={prepareMovement} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <label className="grid gap-1.5 text-sm font-medium">نوع گردش
-                            <select value={movementKind} onChange={event => setMovementKind(event.target.value as MovementKind)} className="h-10 rounded-md border bg-background px-3 font-normal"><option>انتقال</option><option>ورود خرید</option><option>فروش</option><option>تعدیل</option></select>
+                            <select value={movementKind} onChange={event => setMovementKind(event.target.value as MovementKind)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option>انتقال</option><option>ورود خرید</option><option>فروش</option><option>تعدیل</option></select>
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">کالا
-                            <select value={product} onChange={event => setProduct(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{products.map(value => <option key={value}>{value}</option>)}</select>
+                            <select value={product} onChange={event => setProduct(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{products.map(value => <option key={value}>{value}</option>)}</select>
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium">تعداد
-                            <input type="number" min="1" max="10000" step="1" required value={quantity} onChange={event => setQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal" />
+                            <input type="number" min="1" max="10000" step="1" required value={quantity} onChange={event => setQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                         </label>
                         {movementKind === 'انتقال' ? <>
                             <label className="grid gap-1.5 text-sm font-medium">انبار مبدأ
-                                <select value={source} onChange={event => setSource(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
+                                <select value={source} onChange={event => setSource(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium">انبار مقصد
-                                <select value={destination} onChange={event => setDestination(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
+                                <select value={destination} onChange={event => setDestination(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
                             </label>
                         </> : movementKind === 'تعدیل' ? <>
                             <label className="grid gap-1.5 text-sm font-medium">انبار
-                                <select value={source} onChange={event => setSource(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
+                                <select value={source} onChange={event => setSource(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium">جهت تعدیل
-                                <select value={adjustmentDirection} onChange={event => setAdjustmentDirection(event.target.value as 'افزایش' | 'کاهش')} className="h-10 rounded-md border bg-background px-3 font-normal"><option>افزایش</option><option>کاهش</option></select>
+                                <select value={adjustmentDirection} onChange={event => setAdjustmentDirection(event.target.value as 'افزایش' | 'کاهش')} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option>افزایش</option><option>کاهش</option></select>
                             </label>
                         </> : <label className="grid gap-1.5 text-sm font-medium">انبار مقصد
-                            <select value={destination} onChange={event => setDestination(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
+                            <select value={destination} onChange={event => setDestination(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{warehouses.map(value => <option key={value}>{value}</option>)}</select>
                         </label>}
                         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-4">دلیل گردش
-                            <input required maxLength={240} value={reason} onChange={event => setReason(event.target.value)} placeholder="شرح دلیل ورود، خروج، انتقال یا شمارش..." className="h-10 rounded-md border bg-background px-3 font-normal" />
+                            <input required maxLength={240} value={reason} onChange={event => setReason(event.target.value)} placeholder="شرح دلیل ورود، خروج، انتقال یا شمارش..." className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                         </label>
                         <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 xl:col-span-4"><Button type="button" variant="outline" onClick={() => { setShowForm(false); setPending(null); }}>انصراف</Button><Button type="submit">بازبینی گردش</Button></div>
                     </form>
@@ -175,8 +175,8 @@ export default function StoreInventory() {
 
                 <Card><CardHeader><CardTitle>گردش موجودی</CardTitle><CardDescription>جست‌وجو در کالا، محل، شناسه رویداد یا سند مرجع</CardDescription></CardHeader><CardContent className="space-y-3">
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="جست‌وجوی گردش" value={query} onChange={event => setQuery(event.target.value)} placeholder="جست‌وجو..." className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm" /></div>
-                        <select aria-label="فیلتر محل" value={warehouse} onChange={event => setWarehouse(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option>همه محل‌ها</option>{warehouses.map(value => <option key={value}>{value}</option>)}</select>
+                        <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="جست‌وجوی گردش" value={query} onChange={event => setQuery(event.target.value)} placeholder="جست‌وجو..." className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+                        <select aria-label="فیلتر محل" value={warehouse} onChange={event => setWarehouse(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option>همه محل‌ها</option>{warehouses.map(value => <option key={value}>{value}</option>)}</select>
                     </div>
                     <div className="flex flex-wrap gap-2">{kinds.map(value => <Button key={value} size="sm" variant={kind === value ? 'default' : 'outline'} aria-pressed={kind === value} onClick={() => setKind(value)}>{value}</Button>)}</div>
                     {rows.length ? <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[780px] text-sm"><thead className="bg-muted/60 text-right text-muted-foreground"><tr>{['رویداد', 'کالا', 'محل', 'نوع', 'مقدار نمونه', 'زمان', 'سند مرجع', 'وضعیت'].map(value => <th key={value} className="px-4 py-3 font-medium">{value}</th>)}</tr></thead><tbody className="divide-y">{rows.map(row => <tr key={row.id}><td dir="ltr" className="px-4 py-3 text-right">{row.id}</td><td className="px-4 py-3 font-medium">{row.item}</td><td className="px-4 py-3">{row.location}</td><td className="px-4 py-3"><Badge variant="outline">{row.kind}</Badge></td><td className="px-4 py-3"><span className="inline-flex items-center gap-1">{row.quantity.startsWith('+') ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}{row.quantity}</span></td><td className="px-4 py-3">{row.date}</td><td dir="ltr" className="px-4 py-3 text-right">{row.reference}</td><td className="px-4 py-3"><Badge variant="outline">{row.status}</Badge></td></tr>)}</tbody></table></div> :
