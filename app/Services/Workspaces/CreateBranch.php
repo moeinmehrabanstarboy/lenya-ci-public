@@ -58,10 +58,39 @@ class CreateBranch
             $isMain = (bool) ($data['is_main'] ?? false);
 
             if ($isMain) {
+                $previousMainBranches = Branch::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('is_main', true)
+                    ->lockForUpdate()
+                    ->get();
+
                 Branch::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('is_main', true)
                     ->update(['is_main' => false]);
+
+                foreach ($previousMainBranches as $previousMainBranch) {
+                    $this->auditEvents->execute(
+                        $tenant,
+                        $lockedWorkspace,
+                        $user,
+                        'workspace.branch.updated',
+                        (int) $previousMainBranch->getKey(),
+                        [
+                            'before' => [
+                                'status' => $previousMainBranch->status,
+                                'is_main' => true,
+                            ],
+                            'after' => [
+                                'status' => $previousMainBranch->status,
+                                'is_main' => false,
+                            ],
+                            'changed_fields' => ['is_main'],
+                        ],
+                    );
+                }
             }
 
             $branch = Branch::create([
