@@ -41,6 +41,8 @@ class DecimalTest extends TestCase
         $this->assertSame('0.0500', Decimal::multiply('0.1', '0.5'));
         $this->assertSame('2.4690', Decimal::multiply('1.2345', '2'));
         $this->assertSame('0.0001', Decimal::multiply('0.0001', '1'));
+        $this->assertSame('0.0001', Decimal::multiply('0.0003', '0.3'));
+        $this->assertSame('0.0000', Decimal::multiply('0.0001', '0.4'));
     }
 
     public function test_invalid_precision_and_negative_values_are_rejected(): void
