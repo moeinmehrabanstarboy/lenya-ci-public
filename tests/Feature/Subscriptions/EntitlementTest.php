@@ -366,6 +366,7 @@ class EntitlementTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false)
                 ->where('tenancy.workspaces', function ($workspaces) use ($oldestWorkspace, $newerWorkspace): bool {
                     $oldest = collect($workspaces)->firstWhere('id', $oldestWorkspace->getKey());
                     $newer = collect($workspaces)->firstWhere('id', $newerWorkspace->getKey());
