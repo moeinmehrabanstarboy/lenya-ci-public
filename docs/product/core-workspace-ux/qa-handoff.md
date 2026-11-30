@@ -30,3 +30,11 @@ node --test tests/Frontend/CoreWorkspace/*.test.mjs
 - اجرای npm run types:check، npm run check و npm run build باید در checkout واقعی با dependencyهای نصب‌شده انجام شود.
 - هیچ فرمانی که در محیط واقعی اجرا نشده، موفق اعلام نمی‌شود.
 - این شاخه route، policy، controller، model، migration، types مشترک، CSS سراسری یا workflow را تغییر نمی‌دهد.
+
+## آخرین وضعیت CI
+- GitHub Actions workflow tests، run شماره 144 روی commit 6a27dd273b17b6f772b5b34a3345d2bb054b5cee: موفق.
+- این workflow شامل composer setup (از جمله npm run build) و composer ci:check است.
+- ci:check شامل Pint، npm run check:fix، npm run check، npm run types:check، تست‌های Laravel و npm run test:frontend:contracts است.
+- اسکریپت قرارداد Frontend هر دو تست CoreWorkspace و PersonalFinance را اجرا می‌کند.
+- Security audit، run شماره 125 روی همین commit: موفق؛ بررسی Composer و npm هر دو تکمیل شدند.
+- بازبینی بصری در مرورگر واقعی و تست دستی screen reader هنوز مستقل از CI باقی است.
