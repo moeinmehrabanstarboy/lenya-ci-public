@@ -53,7 +53,7 @@ class PersonalFinanceReportTest extends TestCase
                 ->where('summary.0.netTotal', '100.0000')
                 ->where('summary.1.currency', 'USD')
                 ->where('summary.1.expenseTotal', '12.5000')
-                ->has('categories', 2));
+                ->has('categories', 3));
     }
 
     public function test_personal_report_validates_date_order_and_rejects_non_managers(): void
