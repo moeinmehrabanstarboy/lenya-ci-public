@@ -113,7 +113,7 @@ void test('Personal Finance calendar is marked live and opens on its first event
     assert.match(source, /live/);
     assert.match(source, /router\s*\.\s*get\(\s*['"]\/personal-finance\/calendar['"]/);
     assert.match(source, /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/);
-    assert.match(source, /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events\)\s*\)/);
+    assert.match(source, /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events\)\s*,?\s*\)/);
     assert.match(source, /setSelectedDate\(\s*initialSelectedDate\(month,\s*events\)\s*\)/);
     assert.match(source, /<div\b(?=[^>]*aria-live="polite")(?=[^>]*aria-atomic="true")[^>]*>/s);
     assert.doesNotMatch(source, /نمونه نمایشی/);
