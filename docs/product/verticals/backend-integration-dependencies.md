@@ -77,3 +77,20 @@
 ## ریسک هم‌پوشانی با workstream دیگر
 
 شاخه `ai-shared-operations-ux` (PR شماره ۵) و شاخه `ai-business-ux-completion` (PR شماره ۱۱) هر دو تعدادی از مسیرهای `resources/js/pages/verticals/**` را تغییر داده‌اند. در ادغام نهایی باید diff هر فایل مشترک بررسی و تغییرهای هر دو طرف حفظ شوند؛ ادغام خودکار یا cherry-pick دسته‌جمعی بدون reconciliation توصیه نمی‌شود. دستیار شماره ۲ روی شاخه دیگر commit یا فایل تغییر نداده است.
+
+
+## وضعیت جدید اتصال فروشگاه در شاخه دستیار شماره ۲
+
+اتصال Frontend فروشگاه به APIهای Shared Operations موجود انجام شده است:
+
+- /workspaces/{workspace}/store داشبورد زنده فروشگاه است.
+- products به catalog، inventory به inventory، purchases به purchasing، sales به pos، orders به sales و customers/suppliers به parties نگاشت می‌شوند.
+- دسترسی خواندن از عضویت فعال Workspace و دسترسی نوشتن از نقش owner/manager در SharedOperationsService کنترل می‌شود.
+- POS فروش را با حساب و دسته درآمد همان Workspace به دفترکل مشترک متصل می‌کند.
+- خرید و دریافت فعلاً پیش‌نویس خرید و گردش موجودی را پشتیبانی می‌کند؛ payable، پرداخت تأمین‌کننده و سند مالی خرید در API فعلی پوشش داده نشده است.
+
+موارد بعدی که هنوز نیازمند Backend هستند:
+- Restaurant: منو با دسته/افزودنی، سفارش، میز، وضعیت آشپزخانه و تسویه.
+- Gaming: دستگاه، تعرفه زمان‌محور، نشست با ساعت سرور، پایان و تسویه.
+- Hospitality: نوع اتاق، availability lock، رزرو، check-in/out، folio و صورتحساب.
+- Store: پرداخت/بدهی خرید و سند مالی خرید؛ همچنین variant/barcode/price-list/branch stock در مدل عملیات فعلی نیست.
