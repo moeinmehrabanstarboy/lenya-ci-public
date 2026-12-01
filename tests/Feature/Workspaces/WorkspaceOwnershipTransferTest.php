@@ -280,6 +280,125 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
     }
 
+    public function test_recipient_must_reconfirm_password_before_accepting_ownership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        $this->actingAs($recipient)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspace-ownership-transfers.accept', $transfer))
+            ->assertRedirect()
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+        ]);
+    }
+
+    public function test_owner_can_cancel_pending_transfer_without_changing_membership_roles(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ownership-transfers.cancel', [$workspace, $transfer]))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $recipient->getKey(),
+            'role' => 'manager',
+        ]);
+    }
+
+    public function test_expired_ownership_request_cannot_be_accepted(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        $this->travel(4)->days();
+
+        $this->actingAs($recipient)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspace-ownership-transfers.accept', $transfer), [
+                'current_password' => 'password',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('ownership');
+
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'expired',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+        ]);
+
+        $this->travelBack();
+    }
+
     public function test_recipient_can_decline_without_changing_workspace_ownership(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
