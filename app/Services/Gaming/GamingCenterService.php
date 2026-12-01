@@ -1101,4 +1101,403 @@ class GamingCenterService
             ]);
         }
     }
+    private function recordReservationEvent(
+        int $tenantId, int $workspaceId, int $branchId, int $reservationId, User $actor,
+        ?string $fromStatus, string $toStatus, ?int $stationId, ?string $reason, string $key, string $hash,
+    ): void {
+        DB::table('gaming_reservation_events')->insert([
+            'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'branch_id' => $branchId,
+            'reservation_id' => $reservationId, 'actor_user_id' => $actor->getKey(),
+            'from_status' => $fromStatus, 'to_status' => $toStatus, 'station_id' => $stationId,
+            'reason' => $reason, 'idempotency_key' => $key, 'payload_hash' => $hash,
+            'occurred_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function recordWaitlistEvent(
+        int $tenantId, int $workspaceId, int $branchId, int $entryId, User $actor,
+        ?string $fromStatus, string $toStatus, ?int $stationId, ?string $reason, string $key, string $hash,
+    ): void {
+        DB::table('gaming_waitlist_events')->insert([
+            'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'branch_id' => $branchId,
+            'entry_id' => $entryId, 'actor_user_id' => $actor->getKey(),
+            'from_status' => $fromStatus, 'to_status' => $toStatus, 'station_id' => $stationId,
+            'reason' => $reason, 'idempotency_key' => $key, 'payload_hash' => $hash,
+            'occurred_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function reservationsData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
+            'timezone' => $timezone ?: config('app.timezone'),
+            'stations' => DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->orderBy('code')
+                ->get(['id', 'code', 'name', 'device_type', 'capacity', 'status']),
+            'reservations' => DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->leftJoin('gaming_stations', function ($join): void {
+                    $join->on('gaming_stations.id', '=', 'gaming_reservations.station_id')
+                        ->on('gaming_stations.tenant_id', '=', 'gaming_reservations.tenant_id')
+                        ->on('gaming_stations.workspace_id', '=', 'gaming_reservations.workspace_id')
+                        ->on('gaming_stations.branch_id', '=', 'gaming_reservations.branch_id');
+                })
+                ->orderBy('gaming_reservations.starts_at')->limit(200)
+                ->get([
+                    'gaming_reservations.id', 'gaming_reservations.guest_name', 'gaming_reservations.contact',
+                    'gaming_reservations.device_type', 'gaming_reservations.party_size',
+                    'gaming_reservations.starts_at', 'gaming_reservations.ends_at',
+                    'gaming_reservations.status', 'gaming_reservations.revision',
+                    'gaming_reservations.preferred_station_id', 'gaming_reservations.station_id',
+                    'gaming_stations.code as station_code', 'gaming_stations.name as station_name',
+                ]),
+        ];
+    }
+
+    public function waitlistData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
+            'stations' => DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('status', 'available')
+                ->orderBy('code')->get(['id', 'code', 'name', 'device_type', 'capacity']),
+            'entries' => DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->leftJoin('gaming_stations', function ($join): void {
+                    $join->on('gaming_stations.id', '=', 'gaming_waitlist_entries.station_id')
+                        ->on('gaming_stations.tenant_id', '=', 'gaming_waitlist_entries.tenant_id')
+                        ->on('gaming_stations.workspace_id', '=', 'gaming_waitlist_entries.workspace_id')
+                        ->on('gaming_stations.branch_id', '=', 'gaming_waitlist_entries.branch_id');
+                })
+                ->orderBy('gaming_waitlist_entries.joined_at')->limit(200)
+                ->get([
+                    'gaming_waitlist_entries.id', 'gaming_waitlist_entries.guest_name',
+                    'gaming_waitlist_entries.contact', 'gaming_waitlist_entries.device_type',
+                    'gaming_waitlist_entries.party_size', 'gaming_waitlist_entries.status',
+                    'gaming_waitlist_entries.revision', 'gaming_waitlist_entries.joined_at',
+                    'gaming_waitlist_entries.station_id', 'gaming_stations.code as station_code',
+                    'gaming_stations.name as station_name',
+                ]),
+        ];
+    }
+
+    public function createReservation(int $workspaceId, int $branchId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $key = trim((string) $data['idempotency_key']);
+            $this->assertIdempotencyKey($key);
+            $guestName = trim((string) $data['guest_name']);
+            $contact = trim((string) ($data['contact'] ?? ''));
+            $deviceType = strtolower(trim((string) $data['device_type']));
+            $partySize = (int) $data['party_size'];
+            $durationMinutes = (int) $data['duration_minutes'];
+            $preferredStationId = isset($data['preferred_station_id']) ? (int) $data['preferred_station_id'] : null;
+            $timezone = (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('timezone');
+            $startsAt = CarbonImmutable::parse((string) $data['starts_at'], $timezone ?: config('app.timezone'))->utc();
+            $endsAt = $startsAt->addMinutes($durationMinutes);
+
+            if ($guestName === ''
+                || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
+                || $partySize < 1 || $partySize > 50
+                || $durationMinutes < 1 || $durationMinutes > 1440
+                || $startsAt->lessThanOrEqualTo(now()->utc())
+                || $startsAt->greaterThan(now()->utc()->addMonths(6))) {
+                throw ValidationException::withMessages(['reservation' => 'مشخصات مهمان، دستگاه، ظرفیت یا زمان رزرو معتبر نیست.']);
+            }
+
+            if ($preferredStationId !== null) {
+                $preferredStation = DB::table('gaming_stations')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)->where('id', $preferredStationId)->first();
+                if (! $preferredStation || $preferredStation->device_type !== $deviceType
+                    || (int) $preferredStation->capacity < $partySize) {
+                    throw ValidationException::withMessages(['preferred_station_id' => 'ایستگاه ترجیحی با نوع دستگاه یا تعداد نفرات سازگار نیست.']);
+                }
+            }
+
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'guest_name' => $guestName, 'contact' => $contact,
+                'device_type' => $deviceType, 'party_size' => $partySize,
+                'duration_minutes' => $durationMinutes, 'starts_at' => $startsAt->toISOString(),
+                'preferred_station_id' => $preferredStationId,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existing = DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('idempotency_key', $key)->lockForUpdate()->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای رزرو دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $id = (int) DB::table('gaming_reservations')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'branch_id' => $branch->id,
+                'preferred_station_id' => $preferredStationId, 'station_id' => null,
+                'guest_name' => $guestName, 'contact' => $contact ?: null, 'device_type' => $deviceType,
+                'party_size' => $partySize, 'starts_at' => $startsAt, 'ends_at' => $endsAt,
+                'status' => 'pending', 'revision' => 1, 'idempotency_key' => $key, 'payload_hash' => $hash,
+                'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
+                null, 'pending', null, null, $key, $hash);
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.created', $id, [
+                'device_type' => $deviceType, 'party_size' => $partySize,
+                'starts_at' => $startsAt->toIso8601String(), 'duration_minutes' => $durationMinutes,
+            ]);
+            return $id;
+        });
+    }
+
+    public function confirmReservation(
+        int $workspaceId, int $branchId, int $reservationId, User $actor,
+        int $expectedRevision, int $stationId, string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $reservationId, $actor, $expectedRevision, $stationId, $idempotencyKey): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+            $reservation = DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $reservationId)->lockForUpdate()->first();
+            abort_unless($reservation, 404);
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'reservation_id' => $reservationId,
+                'expected_revision' => $expectedRevision, 'station_id' => $stationId, 'status' => 'confirmed',
+            ], JSON_THROW_ON_ERROR));
+            $event = DB::table('gaming_reservation_events')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('idempotency_key', $idempotencyKey)->first();
+            if ($event) {
+                if (! hash_equals((string) $event->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر رزرو دیگری استفاده شده است.']);
+                }
+                return;
+            }
+            if ($reservation->status !== 'pending' || (int) $reservation->revision !== $expectedRevision) {
+                abort(409, 'رزرو توسط کاربر دیگری تغییر کرده یا قابل تأیید نیست.');
+            }
+            if ($reservation->preferred_station_id !== null && (int) $reservation->preferred_station_id !== $stationId) {
+                throw ValidationException::withMessages(['station_id' => 'رزرو دارای ایستگاه ترجیحی متفاوت است.']);
+            }
+            $station = DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $stationId)->lockForUpdate()->first();
+            if (! $station || $station->device_type !== $reservation->device_type
+                || (int) $station->capacity < (int) $reservation->party_size
+                || $station->status !== 'available') {
+                throw ValidationException::withMessages(['station_id' => 'ایستگاه آزاد و سازگار با رزرو انتخاب نشده است.']);
+            }
+            $activeSession = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('station_id', $station->id)
+                ->where('status', 'active')->exists();
+            $overlap = DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('station_id', $station->id)
+                ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
+                ->where('starts_at', '<', $reservation->ends_at)
+                ->where('ends_at', '>', $reservation->starts_at)
+                ->exists();
+            if ($activeSession || $overlap) {
+                throw ValidationException::withMessages(['station_id' => 'ایستگاه در این بازه نشست فعال یا رزرو هم‌پوشان دارد.']);
+            }
+            DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $reservationId)
+                ->update(['station_id' => $stationId, 'status' => 'confirmed', 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+            $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
+                'pending', 'confirmed', $stationId, null, $idempotencyKey, $hash);
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.confirmed', $reservationId, [
+                'station_id' => $stationId,
+            ]);
+        });
+    }
+
+    public function transitionReservation(
+        int $workspaceId, int $branchId, int $reservationId, User $actor,
+        int $expectedRevision, string $nextStatus, ?string $reason, string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $reservationId, $actor, $expectedRevision, $nextStatus, $reason, $idempotencyKey): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+            $reservation = DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $reservationId)->lockForUpdate()->first();
+            abort_unless($reservation, 404);
+            $reason = trim((string) $reason);
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'reservation_id' => $reservationId,
+                'expected_revision' => $expectedRevision, 'next_status' => $nextStatus, 'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $event = DB::table('gaming_reservation_events')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('idempotency_key', $idempotencyKey)->first();
+            if ($event) {
+                if (! hash_equals((string) $event->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر دیگری استفاده شده است.']);
+                }
+                return;
+            }
+            if ((int) $reservation->revision !== $expectedRevision) {
+                abort(409, 'رزرو توسط کاربر دیگری تغییر کرده است.');
+            }
+            $allowed = match ($reservation->status) {
+                'pending' => ['cancelled'],
+                'confirmed' => ['arrived', 'cancelled', 'no_show'],
+                'arrived' => ['cancelled'],
+                default => [],
+            };
+            if (! in_array($nextStatus, $allowed, true)) {
+                throw ValidationException::withMessages(['status' => 'انتقال وضعیت رزرو مجاز نیست.']);
+            }
+            if (in_array($nextStatus, ['cancelled', 'no_show'], true) && $reason === '') {
+                throw ValidationException::withMessages(['reason' => 'برای لغو یا عدم حضور، ثبت دلیل الزامی است.']);
+            }
+            if ($nextStatus === 'arrived' && (
+                $reservation->starts_at > now() || $reservation->ends_at <= now()
+            )) {
+                throw ValidationException::withMessages(['reservation' => 'ثبت حضور فقط در بازه رزرو ممکن است.']);
+            }
+            if ($nextStatus === 'no_show' && $reservation->ends_at > now()) {
+                throw ValidationException::withMessages(['reservation' => 'عدم حضور فقط پس از پایان بازه رزرو ثبت می‌شود.']);
+            }
+            DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $reservationId)
+                ->update(['status' => $nextStatus, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+            $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
+                $reservation->status, $nextStatus, $reservation->station_id, $reason ?: null, $idempotencyKey, $hash);
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.status_changed', $reservationId, [
+                'from' => $reservation->status, 'to' => $nextStatus, 'station_id' => $reservation->station_id,
+            ]);
+        });
+    }
+
+    public function createWaitlistEntry(int $workspaceId, int $branchId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $key = trim((string) $data['idempotency_key']);
+            $this->assertIdempotencyKey($key);
+            $guest = trim((string) $data['guest_name']);
+            $deviceType = strtolower(trim((string) $data['device_type']));
+            $partySize = (int) $data['party_size'];
+            $contact = trim((string) ($data['contact'] ?? ''));
+            if ($guest === '' || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
+                || $partySize < 1 || $partySize > 50) {
+                throw ValidationException::withMessages(['waitlist' => 'مشخصات مهمان و نوع دستگاه یا تعداد نفرات معتبر نیست.']);
+            }
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'guest_name' => $guest, 'contact' => $contact,
+                'device_type' => $deviceType, 'party_size' => $partySize,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existing = DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('idempotency_key', $key)->lockForUpdate()->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای درخواست دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+            $id = (int) DB::table('gaming_waitlist_entries')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'branch_id' => $branch->id,
+                'station_id' => null, 'guest_name' => $guest, 'contact' => $contact ?: null,
+                'device_type' => $deviceType, 'party_size' => $partySize, 'status' => 'waiting',
+                'revision' => 1, 'joined_at' => now(), 'idempotency_key' => $key, 'payload_hash' => $hash,
+                'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
+                null, 'waiting', null, null, $key, $hash);
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.waitlist.created', $id, [
+                'device_type' => $deviceType, 'party_size' => $partySize,
+            ]);
+            return $id;
+        });
+    }
+
+    public function transitionWaitlistEntry(
+        int $workspaceId, int $branchId, int $entryId, User $actor,
+        int $expectedRevision, string $nextStatus, ?int $stationId, ?string $reason, string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $entryId, $actor, $expectedRevision, $nextStatus, $stationId, $reason, $idempotencyKey): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+            $entry = DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $entryId)->lockForUpdate()->first();
+            abort_unless($entry, 404);
+            $reason = trim((string) $reason);
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'entry_id' => $entryId,
+                'expected_revision' => $expectedRevision, 'next_status' => $nextStatus,
+                'station_id' => $stationId, 'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existing = DB::table('gaming_waitlist_events')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('idempotency_key', $idempotencyKey)->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر دیگری استفاده شده است.']);
+                }
+                return;
+            }
+            if ((int) $entry->revision !== $expectedRevision) {
+                abort(409, 'وضعیت صف انتظار توسط کاربر دیگری تغییر کرده است.');
+            }
+            $allowed = $entry->status === 'waiting' ? ['ready', 'cancelled']
+                : ($entry->status === 'ready' ? ['assigned', 'cancelled'] : []);
+            if (! in_array($nextStatus, $allowed, true)) {
+                throw ValidationException::withMessages(['status' => 'انتقال وضعیت صف انتظار مجاز نیست.']);
+            }
+            if ($nextStatus === 'cancelled' && $reason === '') {
+                throw ValidationException::withMessages(['reason' => 'برای لغو نوبت، دلیل الزامی است.']);
+            }
+            $station = null;
+            if ($nextStatus === 'assigned') {
+                if ($stationId === null) {
+                    throw ValidationException::withMessages(['station_id' => 'برای تخصیص نوبت، ایستگاه لازم است.']);
+                }
+                $station = DB::table('gaming_stations')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)->where('id', $stationId)->lockForUpdate()->first();
+                if (! $station || $station->status !== 'available'
+                    || $station->device_type !== $entry->device_type || (int) $station->capacity < (int) $entry->party_size) {
+                    throw ValidationException::withMessages(['station_id' => 'ایستگاه آزاد و سازگار با نوبت انتخاب نشده است.']);
+                }
+            } elseif ($stationId !== null) {
+                throw ValidationException::withMessages(['station_id' => 'ایستگاه فقط هنگام تخصیص قابل ارسال است.']);
+            }
+            DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $entryId)
+                ->update([
+                    'status' => $nextStatus, 'station_id' => $station?->id,
+                    'revision' => DB::raw('revision + 1'), 'updated_at' => now(),
+                ]);
+            $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $entryId, $actor,
+                $entry->status, $nextStatus, $station?->id, $reason ?: null, $idempotencyKey, $hash);
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.waitlist.status_changed', $entryId, [
+                'from' => $entry->status, 'to' => $nextStatus, 'station_id' => $station?->id,
+            ]);
+        });
+    }
+
+
 }
