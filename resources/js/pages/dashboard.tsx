@@ -94,7 +94,10 @@ export default function Dashboard() {
                     mode={quota?.mode ?? 'none'}
                 />
 
-                <WorkspaceOwnershipRequests transfers={tenancy.pendingOwnershipTransfers ?? []} />
+                <WorkspaceOwnershipRequests
+                    transfers={tenancy.pendingOwnershipTransfers ?? []}
+                    currentTenantId={tenancy.currentTenant?.id ?? null}
+                />
 
                 {workspaces.length === 0 ? (
                     <WorkspaceEmptyState
