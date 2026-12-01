@@ -3,6 +3,7 @@
 namespace Tests\Feature\PersonalFinance;
 
 use App\Models\FinancialAccount;
+use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,6 +61,33 @@ class PersonalFinanceAccountTest extends TestCase
             'id' => $account->getKey(),
             'is_active' => false,
         ]);
+    }
+
+    public function test_personal_account_routes_enforce_the_plan_feature_entitlement(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+
+        Plan::query()
+            ->where('code', 'personal')
+            ->firstOrFail()
+            ->entitlements()
+            ->where('feature_key', 'personal_finance')
+            ->firstOrFail()
+            ->update(['value' => ['enabled' => false]]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.accounts.index'))
+            ->assertForbidden();
+
+        $this->post(route('personal-finance.accounts.store'), [
+            'name' => 'حساب مسدود',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('financial_accounts', 0);
     }
 
     public function test_personal_account_routes_do_not_allow_member_role_to_manage_accounts(): void
