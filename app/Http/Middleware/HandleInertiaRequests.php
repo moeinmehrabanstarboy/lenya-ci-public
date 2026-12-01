@@ -203,17 +203,23 @@ class HandleInertiaRequests extends Middleware
             ? null
             : $workspaces->firstWhere('id', $currentWorkspaceId);
 
-        $pendingOwnershipTransfers = $tenant && $user
-            ? WorkspaceOwnershipTransfer::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('to_user_id', $user->getKey())
-                ->where('status', 'pending')
-                ->where('expires_at', '>', now())
-                ->with(['workspace:id,name', 'sender:id,name'])
-                ->orderBy('expires_at')
+        $pendingOwnershipTransfers = $user
+            ? WorkspaceOwnershipTransfer::withoutGlobalScopes()
+                ->join('tenant_user', function ($join) use ($user): void {
+                    $join->on('tenant_user.tenant_id', '=', 'workspace_ownership_transfers.tenant_id')
+                        ->where('tenant_user.user_id', '=', $user->getKey());
+                })
+                ->where('workspace_ownership_transfers.to_user_id', $user->getKey())
+                ->where('workspace_ownership_transfers.status', 'pending')
+                ->where('workspace_ownership_transfers.expires_at', '>', now())
+                ->select('workspace_ownership_transfers.*')
+                ->with(['tenant:id,name', 'workspace:id,name', 'sender:id,name'])
+                ->orderBy('workspace_ownership_transfers.expires_at')
                 ->get()
                 ->map(fn (WorkspaceOwnershipTransfer $transfer) => [
                     'id' => $transfer->id,
+                    'tenantId' => $transfer->tenant_id,
+                    'tenantName' => $transfer->tenant?->name,
                     'workspaceId' => $transfer->workspace_id,
                     'workspaceName' => $transfer->workspace?->name,
                     'senderName' => $transfer->sender?->name,
