@@ -75,6 +75,100 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_branch_manager_cannot_post_sale_payment_without_finance_permission(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('کنترل مجوز پرداخت شعبه');
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مدیر',
+            'code' => 'FINANCE-BRANCH',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $product = $this->product($owner, $workspace, 'FINANCE-BRANCH-SKU');
+        $party = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری فروش شعبه',
+            'type' => 'customer',
+        ]);
+        $warehouse = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'FINANCE-BRANCH-WH',
+            'name' => 'انبار فروش شعبه',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق شعبه',
+            'type' => 'cash',
+            'currency' => 'EUR',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'فروش شعبه',
+        );
+
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '3.0000',
+            'idempotency_key' => 'finance-branch-stock',
+        ]);
+
+        $saleId = app(SharedOperationsService::class)->createSale($workspace->getKey(), $manager, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'EUR',
+            'idempotency_key' => 'finance-branch-sale',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '12.0000',
+            ]],
+        ]);
+
+        try {
+            app(SharedOperationsService::class)->postSale($workspace->getKey(), $saleId, $manager, [
+                'payment_amount' => '12.0000',
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $incomeCategory->getKey(),
+            ]);
+
+            $this->fail('A branch manager without finance.manage must not post a financial payment.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('operations_sales_orders', [
+                'id' => $saleId,
+                'status' => 'draft',
+                'ledger_entry_id' => null,
+            ]);
+        }
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'quantity' => '3.0000',
+        ]);
+    }
+
     public function test_branch_manager_only_reads_and_adjusts_inventory_in_assigned_branches(): void
     {
         [$owner, $tenant, $workspace] = $this->business('محدوده عملیات شعب');
