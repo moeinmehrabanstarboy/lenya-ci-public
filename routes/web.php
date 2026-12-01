@@ -77,7 +77,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:20,1')
         ->name('workspace.switch');
     Route::post('/workspace-ownership-transfers/{transfer}/accept', [WorkspaceOwnershipTransferController::class, 'accept'])
-        ->middleware('throttle:5,1')
+        ->middleware([RequirePassword::class, 'throttle:5,1'])
         ->name('workspace-ownership-transfers.accept');
     Route::post('/workspace-ownership-transfers/{transfer}/decline', [WorkspaceOwnershipTransferController::class, 'decline'])
         ->middleware('throttle:5,1')
