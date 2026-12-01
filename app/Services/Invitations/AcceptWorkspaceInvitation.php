@@ -73,11 +73,12 @@ class AcceptWorkspaceInvitation
                 ->where('tenant_id', $invitation->tenant_id)
                 ->where('workspace_id', $invitation->workspace_id)
                 ->where('user_id', $user->getKey())
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
-            if ($existingMembership) {
+            if ($existingMembership?->status === 'active') {
                 throw ValidationException::withMessages([
-                    'invitation' => 'این حساب از قبل عضو فضای کاری است.',
+                    'invitation' => 'این حساب از قبل عضو فعال فضای کاری است.',
                 ]);
             }
 
@@ -91,15 +92,43 @@ class AcceptWorkspaceInvitation
                 'updated_at' => $timestamp,
             ]);
 
-            DB::table('workspace_user')->insert([
-                'tenant_id' => $invitation->tenant_id,
-                'workspace_id' => $invitation->workspace_id,
-                'user_id' => $user->getKey(),
-                'role' => $invitation->role,
-                'status' => 'active',
-                'created_at' => $timestamp,
-                'updated_at' => $timestamp,
-            ]);
+            if ($existingMembership) {
+                DB::table('workspace_user')
+                    ->where('id', $existingMembership->id)
+                    ->update([
+                        'role' => $invitation->role,
+                        'status' => 'active',
+                        'updated_at' => $timestamp,
+                    ]);
+
+                $this->auditEvents->execute(
+                    Tenant::query()->findOrFail($invitation->tenant_id),
+                    $workspace,
+                    $user,
+                    'workspace.member.reactivated',
+                    (int) $user->getKey(),
+                    [
+                        'before' => [
+                            'role' => $existingMembership->role,
+                            'status' => $existingMembership->status,
+                        ],
+                        'after' => [
+                            'role' => $invitation->role,
+                            'status' => 'active',
+                        ],
+                    ],
+                );
+            } else {
+                DB::table('workspace_user')->insert([
+                    'tenant_id' => $invitation->tenant_id,
+                    'workspace_id' => $invitation->workspace_id,
+                    'user_id' => $user->getKey(),
+                    'role' => $invitation->role,
+                    'status' => 'active',
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ]);
+            }
 
             $invitation->forceFill([
                 'accepted_at' => $timestamp,
