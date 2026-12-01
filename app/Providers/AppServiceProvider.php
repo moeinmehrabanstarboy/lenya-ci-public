@@ -21,6 +21,9 @@ use Laravel\Fortify\Events\RecoveryCodeReplaced;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
+use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Passkeys\Events\PasskeyDeleted;
 use Laravel\Passkeys\Events\PasskeyRegistered;
 use Laravel\Passkeys\Events\PasskeyVerified;
@@ -121,6 +124,21 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(TwoFactorAuthenticationDisabled::class, fn (TwoFactorAuthenticationDisabled $event) => $this->writeSecurityEvent(
             'security.auth.two_factor_disabled',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(TwoFactorAuthenticationChallenged::class, fn (TwoFactorAuthenticationChallenged $event) => $this->writeSecurityEvent(
+            'security.auth.two_factor_challenged',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(TwoFactorAuthenticationFailed::class, fn (TwoFactorAuthenticationFailed $event) => $this->writeSecurityEvent(
+            'security.auth.two_factor_failed',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, fn (ValidTwoFactorAuthenticationCodeProvided $event) => $this->writeSecurityEvent(
+            'security.auth.two_factor_code_accepted',
             (string) $event->user->getAuthIdentifier(),
         ));
 
