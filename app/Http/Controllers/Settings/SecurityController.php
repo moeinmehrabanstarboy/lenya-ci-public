@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -84,12 +85,20 @@ class SecurityController extends Controller
         // Keep this session authenticated after the password hash changes.
         $request->session()->put('password_hash_web', $user->getAuthPassword());
 
+        $revokedSessions = 0;
+
         if (config('session.driver') === 'database') {
-            $this->sessionQuery()
+            $revokedSessions = $this->sessionQuery()
                 ->where('user_id', $user->getKey())
                 ->where('id', '!=', $currentSessionId)
                 ->delete();
         }
+
+        Log::notice('security.identity.password_changed', [
+            'user_id' => (string) $user->getKey(),
+            'ip_address' => $request->ip(),
+            'revoked_sessions' => $revokedSessions,
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
@@ -125,6 +134,11 @@ class SecurityController extends Controller
             ->where('id', $session->id)
             ->delete();
 
+        Log::notice('security.identity.session_revoked', [
+            'user_id' => (string) $userId,
+            'ip_address' => $request->ip(),
+        ]);
+
         return back();
     }
 
@@ -135,9 +149,15 @@ class SecurityController extends Controller
     {
         abort_unless(config('session.driver') === 'database', 404);
 
-        $this->sessionQuery()
+        $revokedSessions = $this->sessionQuery()
             ->where('user_id', $request->user()->getKey())
             ->delete();
+
+        Log::notice('security.identity.all_sessions_revoked', [
+            'user_id' => (string) $request->user()->getKey(),
+            'ip_address' => $request->ip(),
+            'revoked_sessions' => $revokedSessions,
+        ]);
 
         Auth::logout();
         $request->session()->invalidate();
