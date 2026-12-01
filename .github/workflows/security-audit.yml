@@ -3,9 +3,11 @@ name: security-audit
 on:
   push:
     branches:
+      - main
       - development
   pull_request:
     branches:
+      - main
       - development
   workflow_dispatch:
 
@@ -38,7 +40,7 @@ jobs:
         run: composer audit --locked --no-interaction --abandoned=report
 
       - name: Install JavaScript dependencies from the committed lockfile
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
