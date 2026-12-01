@@ -41,6 +41,21 @@ class BranchLifecycleTest extends TestCase
         );
     }
 
+    public function test_new_branch_cannot_be_created_for_an_inactive_organization(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $workspace->organization()->update(['status' => 'inactive']);
+
+        try {
+            $this->createBranch($workspace, $owner, 'شعبه سازمان غیرفعال', 'ORG-INACTIVE', false);
+            $this->fail('A new branch must not be created for an inactive organization.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('workspace', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('branches', 0);
+    }
+
     public function test_current_main_branch_cannot_be_demoted_without_replacement(): void
     {
         [$owner, $workspace] = $this->createBusinessWorkspace();
