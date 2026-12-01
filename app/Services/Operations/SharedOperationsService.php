@@ -188,7 +188,7 @@ class SharedOperationsService
     private function branchIdsForOrder(int $workspaceId, string $table, int $orderId): ?array
     {
         if (! in_array($table, ['operations_purchase_orders', 'operations_sales_orders'], true)) {
-            throw new \\InvalidArgumentException('Unsupported operations order table.');
+            throw new \InvalidArgumentException('Unsupported operations order table.');
         }
 
         $tenant = $this->currentTenant->require();

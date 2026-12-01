@@ -34,6 +34,14 @@ class RecordAuditEvent
         'workspace.branch.member.transferred_out' => 'user',
         'workspace.branch.member.transferred_in' => 'user',
         'workspace.branch.member.default_changed' => 'user',
+        'branch.operation_transfer.draft_created' => 'branch_operation_transfer',
+        'branch.operation_transfer.requested' => 'branch_operation_transfer',
+        'branch.operation_transfer.approved' => 'branch_operation_transfer',
+        'branch.operation_transfer.rejected' => 'branch_operation_transfer',
+        'branch.operation_transfer.in_transit' => 'branch_operation_transfer',
+        'branch.operation_transfer.received' => 'branch_operation_transfer',
+        'branch.operation_transfer.completed' => 'branch_operation_transfer',
+        'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
         'financial.account.created' => 'financial_account',
@@ -85,6 +93,14 @@ class RecordAuditEvent
         'workspace.branch.member.transferred_out' => ['source_branch_id', 'destination_branch_id', 'role'],
         'workspace.branch.member.transferred_in' => ['source_branch_id', 'destination_branch_id', 'role', 'is_default'],
         'workspace.branch.member.default_changed' => ['branch_id', 'is_default'],
+        'branch.operation_transfer.draft_created' => ['source_branch_id', 'destination_branch_id', 'item_count'],
+        'branch.operation_transfer.requested' => [],
+        'branch.operation_transfer.approved' => [],
+        'branch.operation_transfer.rejected' => [],
+        'branch.operation_transfer.in_transit' => ['transit_warehouse_id', 'item_count'],
+        'branch.operation_transfer.received' => ['item_count'],
+        'branch.operation_transfer.completed' => [],
+        'branch.operation_transfer.cancelled' => ['reason'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
@@ -190,6 +206,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'branch' => DB::table('branches')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'branch_operation_transfer' => DB::table('branch_operation_transfers')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
