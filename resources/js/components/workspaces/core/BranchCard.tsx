@@ -22,7 +22,7 @@ type Props = { branch: CoreBranch; onEdit: (branch: CoreBranch) => void; onDelet
 export default function BranchCard({ branch, onEdit, onDelete }: Props) {
     const page = usePage();
     const pageProps = page.props as unknown as BranchNavigationProps;
-    const workspaceId = Number(page.url.match(/^\/workspaces\/(\d+)\/branches(?:\/|$)/)?.[1] ?? 0);
+    const workspaceId = Number(page.url.match(/^\/workspaces\/(\d+)\/branches(?:\/|\?|$)/)?.[1] ?? 0);
     const businessType = pageProps.tenancy?.workspaces?.find((workspace) => workspace.id === workspaceId)?.organization?.business_type ?? null;
     const restaurantEnabled = ['restaurant', 'cafe'].includes(businessType ?? '');
     const gamingEnabled = ['gaming', 'gaming_center', 'game_net', 'game-net', 'گیم نت', 'گیم‌نت'].includes(businessType ?? '');
