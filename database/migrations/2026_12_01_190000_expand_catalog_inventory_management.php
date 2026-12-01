@@ -89,6 +89,8 @@ return new class extends Migration
         });
 
         Schema::table('operations_products', function (Blueprint $table): void {
+            // Keep the readable unit name in the legacy column for existing consumers.
+            $table->string('unit', 80)->change();
             $table->unsignedBigInteger('unit_id')->nullable()->after('unit');
             $table->string('barcode', 100)->nullable()->after('sku');
             $table->text('description')->nullable()->after('name');
