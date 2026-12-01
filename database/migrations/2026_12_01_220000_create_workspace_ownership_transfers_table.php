@@ -27,6 +27,22 @@ return new class extends Migration
                 ->on('workspaces')
                 ->cascadeOnDelete();
 
+            $table->foreign(
+                ['tenant_id', 'workspace_id', 'from_user_id'],
+                'workspace_ownership_transfer_from_membership_fk',
+            )
+                ->references(['tenant_id', 'workspace_id', 'user_id'])
+                ->on('workspace_user')
+                ->restrictOnDelete();
+
+            $table->foreign(
+                ['tenant_id', 'workspace_id', 'to_user_id'],
+                'workspace_ownership_transfer_to_membership_fk',
+            )
+                ->references(['tenant_id', 'workspace_id', 'user_id'])
+                ->on('workspace_user')
+                ->restrictOnDelete();
+
             $table->unique(['id', 'tenant_id', 'workspace_id'], 'workspace_ownership_transfer_context_unique');
             $table->index(['tenant_id', 'to_user_id', 'status', 'expires_at'], 'workspace_ownership_transfer_recipient_index');
             $table->index(['tenant_id', 'workspace_id', 'status'], 'workspace_ownership_transfer_workspace_index');
