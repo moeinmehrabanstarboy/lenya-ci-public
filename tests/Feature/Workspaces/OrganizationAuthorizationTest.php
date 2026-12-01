@@ -7,6 +7,10 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\UpdateOrganization;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -76,6 +80,99 @@ class OrganizationAuthorizationTest extends TestCase
         ]);
     }
 
+    public function test_null_locale_values_during_update_preserve_existing_database_values(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->put(route('organizations.update', $workspace->organization), [
+                'name' => 'سازمان با اطلاعات محلی حفظ‌شده',
+                'timezone' => null,
+                'currency' => null,
+            ])
+            ->assertRedirect(route('workspaces.organization.edit', $workspace))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'name' => 'سازمان با اطلاعات محلی حفظ‌شده',
+            'timezone' => 'Asia/Tehran',
+            'currency' => 'IRR',
+        ]);
+    }
+
+    public function test_restaurant_currency_cannot_change_after_menu_items_have_been_created(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace(
+            'فضای رستوران',
+            'restaurant',
+        );
+        $organization = $workspace->organization;
+
+        $categoryId = DB::table('restaurant_menu_categories')->insertGetId([
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'غذاهای اصلی',
+            'sort_order' => 1,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('restaurant_menu_items')->insert([
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => $categoryId,
+            'name' => 'غذای نمونه',
+            'description' => null,
+            'price' => '125.0000',
+            'currency' => 'IRR',
+            'is_available' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(UpdateOrganization::class)->execute(
+                $organization,
+                $owner,
+                ['currency' => 'USD'],
+            );
+
+            $this->fail('Changing restaurant currency must not invalidate existing menu prices.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $organization->getKey(),
+            'currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('restaurant_menu_items', [
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => $categoryId,
+            'currency' => 'IRR',
+            'price' => '125.0000',
+        ]);
+    }
+
+    public function test_organization_currency_is_normalized_to_uppercase(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        app(UpdateOrganization::class)->execute(
+            $workspace->organization,
+            $owner,
+            ['currency' => 'eur'],
+        );
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'currency' => 'EUR',
+        ]);
+    }
+
     public function test_non_owner_workspace_member_cannot_update_the_organization(): void
     {
         [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
@@ -125,9 +222,9 @@ class OrganizationAuthorizationTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Workspace}
      */
-    private function createBusinessWorkspace(string $name = 'فضای آزمایشی'): array
+    private function createBusinessWorkspace(string $name = 'فضای آزمایشی', string $businessType = 'retail'): array
     {
-        [$owner, $workspace] = $this->createBusinessWorkspaceWithTenant($name);
+        [$owner, $workspace] = $this->createBusinessWorkspaceWithTenant($name, $businessType);
 
         return [$owner, $workspace];
     }
@@ -135,7 +232,7 @@ class OrganizationAuthorizationTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Workspace, 2: \App\Models\Tenant}
      */
-    private function createBusinessWorkspaceWithTenant(string $name = 'فضای آزمایشی'): array
+    private function createBusinessWorkspaceWithTenant(string $name = 'فضای آزمایشی', string $businessType = 'retail'): array
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
@@ -150,7 +247,7 @@ class OrganizationAuthorizationTest extends TestCase
             ['name' => $name],
             [
                 'name' => 'سازمان آزمایشی',
-                'business_type' => 'retail',
+                'business_type' => $businessType,
             ],
         );
 
