@@ -97,7 +97,6 @@ class GamingCenterController extends Controller
             $data['next_status'],
             $data['reason'],
             $data['idempotency_key'],
-            isset($data['reservation_id']) ? (int) $data['reservation_id'] : null,
         );
 
         return back()->with('status', 'gaming-station-status-updated');
@@ -113,6 +112,7 @@ class GamingCenterController extends Controller
         $data = $request->validate([
             'tariff_id' => ['required', 'integer', 'min:1'],
             'reservation_id' => ['nullable', 'integer', 'min:1'],
+            'waitlist_entry_id' => ['nullable', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -123,6 +123,8 @@ class GamingCenterController extends Controller
             (int) $data['tariff_id'],
             $request->user(),
             $data['idempotency_key'],
+            isset($data['reservation_id']) ? (int) $data['reservation_id'] : null,
+            isset($data['waitlist_entry_id']) ? (int) $data['waitlist_entry_id'] : null,
         );
 
         return back()->with('status', 'gaming-session-started')->with('created_session_id', $sessionId);
