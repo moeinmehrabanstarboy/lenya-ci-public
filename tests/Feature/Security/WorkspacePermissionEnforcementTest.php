@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Security;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -14,6 +15,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class WorkspacePermissionEnforcementTest extends TestCase
@@ -59,6 +61,26 @@ class WorkspacePermissionEnforcementTest extends TestCase
             $branch->getKey(),
             $unknownRoleUser,
         );
+    }
+
+    public function test_unknown_active_workspace_role_is_not_shared_as_a_module_read_capability(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('retail');
+        $unknownRoleUser = $this->attachUnknownWorkspaceRole($tenant, $workspace);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $request = Request::create('/dashboard');
+        $request->setUserResolver(fn () => $unknownRoleUser);
+
+        $shared = app(HandleInertiaRequests::class)->share($request);
+        $workspaceData = collect($shared['tenancy']['workspaces'])
+            ->firstWhere('id', $workspace->getKey());
+
+        $this->assertIsArray($workspaceData);
+        $this->assertFalse($workspaceData['canReadOperations']);
+        $this->assertFalse($workspaceData['canReadStore']);
+        $this->assertFalse($workspaceData['canViewFinancialAccounts']);
     }
 
     /**
