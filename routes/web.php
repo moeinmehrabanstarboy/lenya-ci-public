@@ -111,6 +111,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('/branches/{branch}/members', [BranchMembersController::class, 'index'])->name('branches.members.index');
     Route::post('/branches/{branch}/members', [BranchMembersController::class, 'store'])->middleware('throttle:20,1')->name('branches.members.store');
     Route::patch('/branches/{branch}/members/{member}', [BranchMembersController::class, 'update'])->middleware('throttle:20,1')->name('branches.members.update');
+    Route::post('/branches/{branch}/members/{member}/default', [BranchMembersController::class, 'makeDefault'])->middleware('throttle:15,1')->name('branches.members.default');
     Route::delete('/branches/{branch}/members/{member}', [BranchMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('branches.members.destroy');
     Route::post('/branches/{branch}/members/{member}/transfer', [BranchMembersController::class, 'transfer'])->middleware('throttle:10,1')->name('branches.members.transfer');
     Route::get('/workspaces/{workspace}/branch-reports', OrganizationBranchReportController::class)->name('workspaces.branch-reports.index');
