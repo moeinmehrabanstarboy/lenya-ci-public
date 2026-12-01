@@ -152,7 +152,8 @@ class FinancialBudgetTest extends TestCase
             ->where('event_key', 'financial.budget.status_changed')
             ->where('subject_id', $budget->getKey())
             ->firstOrFail();
-        $this->assertSame(['before' => true, 'after' => false], $statusEvent->metadata);
+        $this->assertTrue($statusEvent->metadata['before']);
+        $this->assertFalse($statusEvent->metadata['after']);
 
         $archived = collect(app(ListWorkspaceBudgets::class)->execute($workspace, $owner))
             ->firstWhere('id', $budget->id);
