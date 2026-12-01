@@ -21,7 +21,7 @@ class RestaurantWorkflowTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.restaurant.index', [$workspace->getKey(), $branch->id]))
+            ->get(route('workspaces.restaurant.data', [$workspace->getKey(), $branch->id]))
             ->assertOk()
             ->assertJsonPath('workspace.id', $workspace->getKey())
             ->assertJsonPath('branch.id', $branch->id);
@@ -237,7 +237,7 @@ class RestaurantWorkflowTest extends TestCase
 
         $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.restaurant.index', [$workspace->getKey(), $branch->id]))
+            ->get(route('workspaces.restaurant.data', [$workspace->getKey(), $branch->id]))
             ->assertOk();
 
         $this->post(route('workspaces.restaurant.menu-categories.store', [$workspace->getKey(), $branch->id]), [
@@ -248,7 +248,7 @@ class RestaurantWorkflowTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.restaurant.index', [$workspace->getKey(), $otherBranch->id]))
+            ->get(route('workspaces.restaurant.data', [$workspace->getKey(), $otherBranch->id]))
             ->assertNotFound();
 
         $this->assertDatabaseCount('restaurant_menu_categories', 0);
