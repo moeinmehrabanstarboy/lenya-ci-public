@@ -115,7 +115,7 @@ return new class extends Migration
             $table->unsignedBigInteger('from_warehouse_id');
             $table->unsignedBigInteger('to_warehouse_id');
             $table->decimal('quantity', 20, 4);
-            $table->string('reason', 255);
+            $table->string('reason', 255)->nullable();
             $table->string('idempotency_key', 100);
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
