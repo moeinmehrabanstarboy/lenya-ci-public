@@ -99,7 +99,8 @@
         ],
         "ci:check:static": [
             "Composer\\Config::disableProcessTimeout",
-            "@lint:check",
+            "@lint",
+            "npm run check:fix",
             "npm run check",
             "npm run types:check"
         ]
