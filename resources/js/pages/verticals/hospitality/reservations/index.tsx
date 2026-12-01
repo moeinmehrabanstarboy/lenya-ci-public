@@ -59,10 +59,8 @@ export default function HospitalityReservations() {
 
     const createBooking = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const parsedGuestCount = Number(guestCount);
-        if (!guestName.trim() || !arrival || !departure || arrival >= departure
-            || !Number.isInteger(parsedGuestCount) || parsedGuestCount < 1 || parsedGuestCount > 20) {
-            setNotice('نام مهمان، بازه اقامت معتبر و تعداد صحیح مهمان بین ۱ تا ۲۰ را وارد کنید.');
+        if (!guestName.trim() || !arrival || !departure || arrival >= departure || Number(guestCount) < 1) {
+            setNotice('اطلاعات رزرو نمونه را بررسی کنید؛ تاریخ خروج باید بعد از تاریخ ورود باشد.');
             return;
         }
 
@@ -125,14 +123,10 @@ export default function HospitalityReservations() {
         event.preventDefault();
         if (!editor) return;
         const booking = bookings.find(item => item.id === editor.id);
-        if (!booking
-            || (editor.mode === 'extend' && booking.state !== 'در حال اقامت')
-            || (editor.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده')
-            || !editArrival || !editDeparture || editArrival >= editDeparture
-            || (editor.mode === 'extend' && (editArrival !== booking.arrivalDate || editDeparture <= booking.departureDate))) {
+        if (!booking || editArrival >= editDeparture || (editor.mode === 'extend' && (editArrival !== booking.arrivalDate || editDeparture <= booking.departureDate))) {
             setNotice(editor.mode === 'extend'
-                ? 'برای تمدید، اقامت باید فعال باشد؛ تاریخ ورود ثابت بماند و تاریخ خروج بعد از خروج فعلی باشد.'
-                : 'فقط رزرو در انتظار تأیید یا تأییدشده قابل تغییر است و تاریخ خروج باید بعد از ورود باشد.');
+                ? 'برای تمدید، تاریخ ورود ثابت بماند و تاریخ خروج بعد از خروج فعلی باشد.'
+                : 'تاریخ خروج باید بعد از تاریخ ورود باشد.');
             return;
         }
         setPendingEdit({ id: editor.id, mode: editor.mode, arrival: editArrival, departure: editDeparture });
@@ -142,12 +136,8 @@ export default function HospitalityReservations() {
     const confirmBookingChange = () => {
         if (!pendingEdit) return;
         const booking = bookings.find(item => item.id === pendingEdit.id);
-        if (!booking
-            || (pendingEdit.mode === 'extend' && booking.state !== 'در حال اقامت')
-            || (pendingEdit.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده')
-            || !pendingEdit.arrival || !pendingEdit.departure || pendingEdit.arrival >= pendingEdit.departure
-            || (pendingEdit.mode === 'extend' && (pendingEdit.arrival !== booking.arrivalDate || pendingEdit.departure <= booking.departureDate))) {
-            setNotice('وضعیت یا بازه رزرو در فاصله بازبینی تغییر کرده است؛ دوباره بررسی کنید.');
+        if (!booking || (pendingEdit.mode === 'extend' && (pendingEdit.arrival !== booking.arrivalDate || pendingEdit.departure <= booking.departureDate))) {
+            setNotice('رزرو در فاصله بازبینی تغییر کرده است؛ دوباره بررسی کنید.');
             setPendingEdit(null);
             return;
         }
@@ -161,18 +151,15 @@ export default function HospitalityReservations() {
     };
 
     const cancelBooking = (bookingId: string) => {
-        const booking = bookings.find(item => item.id === bookingId);
-        if (!booking || (booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده')) {
-            setPendingCancel(null);
-            setCancelReason('');
-            setNotice('وضعیت این رزرو دیگر قابل لغو نیست؛ فهرست را دوباره بررسی کنید.');
-            return;
-        }
         if (!cancelReason.trim()) {
             setNotice('برای لغو نمونه، دلیل را وارد کنید.');
             return;
         }
-        setBookings(current => current.map(item => item.id === bookingId ? { ...item, state: 'لغوشده' } : item));
+        setBookings(current => current.map(booking =>
+            booking.id === bookingId && (booking.state === 'در انتظار تأیید' || booking.state === 'تأییدشده')
+                ? { ...booking, state: 'لغوشده' }
+                : booking,
+        ));
         setPendingCancel(null);
         setCancelReason('');
         setNotice(`رزرو نمونه ${bookingId} در پیش‌نمایش لغو شد؛ دلیل فقط محلی است: ${cancelReason.trim()}`);
@@ -235,7 +222,7 @@ export default function HospitalityReservations() {
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium">
                                 تعداد مهمان
-                                <input required type="number" min="1" max="20" step="1" value={guestCount} onChange={event => setGuestCount(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                <input required type="number" min="1" max="20" value={guestCount} onChange={event => setGuestCount(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                             </label>
                             <div className="flex items-end"><Button type="submit" className="w-full"><CalendarDays className="size-4" /> افزودن درخواست نمونه</Button></div>
                         </form>
