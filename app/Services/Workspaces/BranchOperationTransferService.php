@@ -224,6 +224,7 @@ class BranchOperationTransferService
             ],
             'transfers' => $transfers,
             'canManage' => $canManage,
+            'canCreate' => $canManage && $organization->isActive(),
             'destinationBranches' => $destinationBranches,
             'sourceWarehouses' => $sourceWarehouses,
             'destinationWarehouses' => $destinationWarehouses,
@@ -240,6 +241,12 @@ class BranchOperationTransferService
         return DB::transaction(function () use ($sourceBranch, $actor, $data): int {
             [$tenant, $workspace, $organization, $source] = $this->context($sourceBranch, true);
             $this->assertCanManageBranch($tenant, $workspace, $organization, $source, $actor);
+
+            if (! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'organization' => 'ایجاد انتقال جدید در سازمان غیرفعال مجاز نیست.',
+                ]);
+            }
 
             $destination = Branch::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -398,6 +405,12 @@ class BranchOperationTransferService
 
             $this->assertRouteBranch($routeBranch, $source, 'source');
             $this->assertCanManageBranch($tenant, $workspace, $organization, $source, $actor);
+
+            if (! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'organization' => 'ارسال انتقال جدید در سازمان غیرفعال مجاز نیست؛ انتقال‌های در حال حمل همچنان قابل دریافت هستند.',
+                ]);
+            }
 
             if ($transfer->status === 'in_transit') {
                 return;
@@ -627,6 +640,12 @@ class BranchOperationTransferService
             if ($transfer->status !== $expectedStatus) {
                 throw ValidationException::withMessages([
                     'status' => 'تغییر وضعیت انتقال با گردش‌کار فعلی سازگار نیست.',
+                ]);
+            }
+
+            if (in_array($nextStatus, ['requested', 'approved'], true) && ! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'organization' => 'درخواست یا تأیید انتقال جدید در سازمان غیرفعال مجاز نیست.',
                 ]);
             }
 
