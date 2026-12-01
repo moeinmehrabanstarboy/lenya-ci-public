@@ -610,6 +610,10 @@ class BranchOperationTransferService
                 ]);
             }
 
+            if ($nextStatus === 'approved' && (int) $transfer->created_by === (int) $actor->getKey()) {
+                throw new AuthorizationException('تأیید درخواست انتقال باید توسط کاربری غیر از ثبت‌کننده درخواست انجام شود.');
+            }
+
             $fields = $extraFields($transfer, $tenant, $workspace, $actor);
             DB::table('branch_operation_transfers')
                 ->where('tenant_id', $tenant->getKey())
@@ -734,6 +738,10 @@ class BranchOperationTransferService
         Branch $branch,
         User $actor,
     ): void {
+        if (! $branch->isActive()) {
+            throw new AuthorizationException('عملیات جدید فقط روی شعبه فعال مجاز است.');
+        }
+
         $membership = $this->workspaceMembership($tenant, $workspace, $actor);
 
         if (! $membership) {
