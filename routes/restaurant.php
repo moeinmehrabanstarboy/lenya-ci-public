@@ -17,6 +17,18 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.menu-items.store');
 
+        Route::post('/menu/modifier-groups', [RestaurantController::class, 'storeModifierGroup'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.restaurant.modifier-groups.store');
+
+        Route::post('/menu/modifiers', [RestaurantController::class, 'storeModifier'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.modifiers.store');
+
+        Route::post('/menu/items/{menuItem}/modifier-groups', [RestaurantController::class, 'attachModifierGroup'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.menu-items.modifier-groups.store');
+
         Route::post('/dining/areas', [RestaurantController::class, 'storeDiningArea'])
             ->middleware('throttle:20,1')
             ->name('workspaces.restaurant.dining-areas.store');
