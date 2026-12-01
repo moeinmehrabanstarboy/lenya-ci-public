@@ -1,0 +1,182 @@
+<?php
+
+namespace Tests\Feature\Workspaces;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class WorkspaceMembershipLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_member_can_leave_workspace_without_losing_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.leave', $workspace))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+        ]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.member.removed',
+            'subject_id' => $member->getKey(),
+            'actor_user_id' => $member->getKey(),
+        ]);
+    }
+
+    public function test_workspace_owner_cannot_leave_until_ownership_is_transferred(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspaceWithMember();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.members.index', $workspace))
+            ->post(route('workspaces.leave', $workspace))
+            ->assertRedirect(route('workspaces.members.index', $workspace))
+            ->assertSessionHasErrors('member');
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+        ]);
+    }
+
+    public function test_non_member_cannot_leave_another_users_workspace(): void
+    {
+        [, $tenant, $workspace] = $this->createBusinessWorkspaceWithMember();
+        $stranger = User::factory()->create();
+
+        $this->actingAs($stranger)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.leave', $workspace))
+            ->assertNotFound();
+    }
+
+    public function test_admin_cannot_revoke_and_resend_an_admin_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace, $admin] = $this->createBusinessWorkspaceWithAdmin();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'privileged-invite@example.com',
+            'admin',
+        );
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.invitations.resend', [$workspace, $created['invitation']]))
+            ->assertForbidden();
+
+        $this->assertNull($created['invitation']->fresh()->revoked_at);
+        $this->assertSame(
+            1,
+            \App\Models\WorkspaceInvitation::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('email', 'privileged-invite@example.com')
+                ->count(),
+        );
+    }
+
+    public function test_pending_invitation_can_be_resent_with_a_new_hashed_token(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspaceWithMember();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'resend@example.com',
+            'manager',
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.invitations.resend', [$workspace, $created['invitation']]))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotNull($created['invitation']->fresh()->revoked_at);
+
+        $replacement = \App\Models\WorkspaceInvitation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('email', 'resend@example.com')
+            ->whereNull('revoked_at')
+            ->whereNull('accepted_at')
+            ->firstOrFail();
+
+        $this->assertNotSame($created['invitation']->token_hash, $replacement->token_hash);
+        Notification::assertSentOnDemand(\App\Notifications\WorkspaceInvitationNotification::class);
+    }
+
+    private function createBusinessWorkspaceWithAdmin(): array
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+
+        $admin = User::factory()->create(['email' => 'workspace-admin@example.com']);
+        $tenant->users()->attach($admin->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($admin->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        return [$owner, $tenant, $workspace, $admin];
+    }
+
+    private function createBusinessWorkspaceWithMember(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای چرخه عضویت'],
+            [
+                'name' => 'سازمان چرخه عضویت',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $member = User::factory()->create(['email' => 'workspace-member@example.com']);
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        return [$owner, $tenant, $workspace, $member];
+    }
+}

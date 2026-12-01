@@ -10,6 +10,7 @@ use App\Models\WorkspaceInvitation;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
+use App\Services\Workspaces\LeaveWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
@@ -50,6 +51,7 @@ class WorkspaceMembersController extends Controller
                     'email' => $user->email,
                     'role' => $user->pivot->role,
                     'status' => $user->pivot->status,
+                    'isCurrentUser' => (int) $user->getKey() === (int) $request->user()->getKey(),
                     'canReceiveOwnership' => $user->pivot->role !== 'owner' && $user->pivot->status === 'active',
                     'canManage' => $actorRole === 'owner'
                         || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
@@ -116,6 +118,60 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-invitation-revoked');
+    }
+
+    public function resendInvitation(
+        Request $request,
+        Workspace $workspace,
+        WorkspaceInvitation $invitation,
+        CurrentTenant $currentTenant,
+        RevokeWorkspaceInvitation $revokeInvitation,
+        CreateWorkspaceInvitation $createInvitation,
+    ): RedirectResponse {
+        $tenant = $currentTenant->require();
+        $email = $invitation->email;
+        $role = $invitation->role;
+
+        if ($role === 'admin') {
+            $actorMembership = $workspace->users()
+                ->whereKey($request->user()->getKey())
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->firstOrFail();
+
+            abort_unless($actorMembership->pivot->role === 'owner', 403);
+        }
+
+        $revokeInvitation->execute(
+            $workspace,
+            $tenant,
+            $request->user(),
+            $invitation,
+        );
+
+        $createInvitation->execute(
+            $workspace,
+            $tenant,
+            $request->user(),
+            $email,
+            $role,
+        );
+
+        return back()->with('status', 'workspace-invitation-resent');
+    }
+
+    public function leave(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        LeaveWorkspace $leaveWorkspace,
+    ): RedirectResponse {
+        $leaveWorkspace->execute(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+        );
+
+        return to_route('dashboard')->with('status', 'workspace-left');
     }
 
     public function update(

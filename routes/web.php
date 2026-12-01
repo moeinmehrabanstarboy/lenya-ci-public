@@ -125,6 +125,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::delete('/workspaces/{workspace}/invitations/{invitation}', [WorkspaceMembersController::class, 'revokeInvitation'])
         ->middleware('throttle:10,1')
         ->name('workspaces.invitations.destroy');
+    Route::post('/workspaces/{workspace}/invitations/{invitation}/resend', [WorkspaceMembersController::class, 'resendInvitation'])
+        ->middleware('throttle:5,1')
+        ->name('workspaces.invitations.resend');
+    Route::post('/workspaces/{workspace}/leave', [WorkspaceMembersController::class, 'leave'])
+        ->middleware('throttle:5,1')
+        ->name('workspaces.leave');
     Route::post('/workspaces/{workspace}/members/{user}/transfer-ownership', [WorkspaceMembersController::class, 'transferOwnership'])
         ->middleware('throttle:5,1')
         ->name('workspaces.members.transfer-ownership');

@@ -15,6 +15,7 @@ type Member = {
     status: string;
     canReceiveOwnership: boolean;
     canManage: boolean;
+    isCurrentUser: boolean;
 };
 
 type Invitation = {
@@ -84,9 +85,11 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
         if (member.role === 'owner' || value === member[field]) return;
 
         const confirmation = field === 'role'
-            ? value === 'manager'
-                ? 'نقش «' + member.name + '» به مدیر ارتقا یابد؟ مدیر به عملیات مدیریتی این فضای کاری دسترسی خواهد داشت.'
-                : 'نقش «' + member.name + '» به عضو تغییر کند؟ دسترسی‌های مدیریتی او حذف می‌شود.'
+            ? value === 'admin'
+                ? 'نقش «' + member.name + '» به مدیر ارشد ارتقا یابد؟ مدیر ارشد می‌تواند تنظیمات، اعضا و عملیات Workspace را مدیریت کند اما مالکیت و اشتراک در اختیار مالک باقی می‌ماند.'
+                : value === 'manager'
+                    ? 'نقش «' + member.name + '» به مدیر ارتقا یابد؟ مدیر به عملیات مدیریتی مجاز این فضای کاری دسترسی خواهد داشت.'
+                    : 'نقش «' + member.name + '» به عضو تغییر کند؟ دسترسی‌های مدیریتی او حذف می‌شود.'
             : value === 'inactive'
                 ? 'عضویت «' + member.name + '» غیرفعال شود؟ دسترسی او به این فضای کاری قطع می‌شود.'
                 : 'عضویت «' + member.name + '» دوباره فعال شود؟';
@@ -116,6 +119,44 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
             'عضویت «' + member.name + '» حذف شد.',
             'حذف عضویت انجام نشد. وضعیت و مجوز دسترسی را بررسی کنید.',
             (options) => router.delete('/workspaces/' + workspace.id + '/members/' + member.id, options),
+        );
+    }
+
+    function resendInvitation(invitation: Invitation) {
+        if (pendingMutation !== null) return;
+
+        if (!window.confirm(
+            'برای «' + invitation.email + '» دعوت تازه‌ای با یک پیوند جدید ارسال شود؟ پیوند قبلی باطل خواهد شد.',
+        )) return;
+
+        runMutation(
+            'resend:' + invitation.id,
+            'دعوت‌نامه تازه برای ' + invitation.email + ' ایجاد و ارسال شد.',
+            'ارسال مجدد دعوت‌نامه انجام نشد. وضعیت دعوت و تنظیمات ایمیل را بررسی کنید.',
+            (options) => router.post(
+                '/workspaces/' + workspace.id + '/invitations/' + invitation.id + '/resend',
+                {},
+                options,
+            ),
+        );
+    }
+
+    function leaveWorkspace(member: Member) {
+        if (!member.isCurrentUser || member.role === 'owner' || pendingMutation !== null) return;
+
+        if (!window.confirm(
+            'از فضای کاری «' + workspace.name + '» خارج شوید؟ دسترسی شما به این فضا قطع می‌شود و عضویت شما در فضای حساب حفظ خواهد شد.',
+        )) return;
+
+        runMutation(
+            'leave:' + member.id,
+            'در حال خروج از فضای کاری...',
+            'خروج از فضای کاری انجام نشد. اگر مالک هستید، ابتدا مالکیت را منتقل کنید.',
+            (options) => router.post(
+                '/workspaces/' + workspace.id + '/leave',
+                {},
+                options,
+            ),
         );
     }
 
@@ -224,9 +265,14 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     {invitation.role === 'admin' ? 'مدیر ارشد' : invitation.role === 'manager' ? 'مدیر' : 'عضو'} · انقضا: {new Date(invitation.expiresAt).toLocaleString('fa-IR')}
                                 </p>
                             </div>
-                            <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
-                                {pendingMutation === 'invitation:' + invitation.id ? 'در حال لغو...' : 'لغو دعوت'}
-                            </Button>
+                            <div className="flex flex-wrap gap-2">
+                                <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => resendInvitation(invitation)}>
+                                    {pendingMutation === 'resend:' + invitation.id ? 'در حال ارسال...' : 'ارسال مجدد'}
+                                </Button>
+                                <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
+                                    {pendingMutation === 'invitation:' + invitation.id ? 'در حال لغو...' : 'لغو دعوت'}
+                                </Button>
+                            </div>
                         </div>
                     ))}
                 </section>
@@ -246,7 +292,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                 {member.role === 'owner' && (
                                     <>
                                         <span className="mt-1 inline-block text-xs text-primary">مالک فضای کاری</span>
-                                        <p className="mt-1 text-xs text-muted-foreground">نقش مالک اصلی قابل تغییر یا حذف نیست.</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">نقش مالک اصلی قابل تغییر یا حذف نیست؛ برای خروج ابتدا مالکیت را منتقل کنید.</p>
                                     </>
                                 )}
                             </div>
@@ -260,7 +306,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                 >
                                     <option value="member">عضو</option>
                                     <option value="manager">مدیر</option>
-                                    {member.role === 'admin' && <option value="admin">مدیر ارشد</option>}
+                                    {(canGrantAdmin || member.role === 'admin') && <option value="admin">مدیر ارشد</option>}
                                     {member.role === 'owner' && <option value="owner">مالک</option>}
                                 </select>
                                 <select
@@ -283,6 +329,17 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     >
                                         <Crown aria-hidden="true" className="ml-1 size-4" />
                                         {pendingMutation === 'ownership:' + member.id ? 'در حال انتقال...' : 'انتقال مالکیت'}
+                                    </Button>
+                                )}
+                                {member.isCurrentUser && member.role !== 'owner' && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={pendingMutation !== null}
+                                        onClick={() => leaveWorkspace(member)}
+                                    >
+                                        {pendingMutation === 'leave:' + member.id ? 'در حال خروج...' : 'خروج از فضا'}
                                     </Button>
                                 )}
                                 <Button
