@@ -68,15 +68,28 @@ class SecurityController extends Controller
     }
 
     /**
-     * Update the user's password.
+     * Update the user's password and immediately revoke other database sessions.
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
+        $user = $request->user();
+        $currentSessionId = $request->session()->getId();
+
         Auth::logoutOtherDevices($request->validated('current_password'));
 
-        $request->user()->update([
+        $user->update([
             'password' => $request->password,
         ]);
+
+        // Keep this session authenticated after the password hash changes.
+        $request->session()->put('password_hash_web', $user->getAuthPassword());
+
+        if (config('session.driver') === 'database') {
+            $this->sessionQuery()
+                ->where('user_id', $user->getKey())
+                ->where('id', '!=', $currentSessionId)
+                ->delete();
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
@@ -145,6 +158,7 @@ class SecurityController extends Controller
         return $this->sessionQuery()
             ->where('user_id', $request->user()->getKey())
             ->orderByDesc('last_activity')
+            ->limit(50)
             ->get(['id', 'ip_address', 'user_agent', 'last_activity'])
             ->map(fn ($session): array => [
                 'reference' => hash_hmac(
