@@ -30,20 +30,46 @@ class ShowWorkspaceBranchesController extends Controller
 
         abort_unless($organization, 422, 'Workspace has no organization.');
 
+        $filters = $request->validate([
+            'search' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'status' => ['sometimes', 'nullable', 'in:active,inactive'],
+            'per_page' => ['sometimes', 'integer', 'in:15,30,50'],
+        ]);
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? null;
+        $perPage = (int) ($filters['per_page'] ?? 15);
+
+        $branches = $workspace->branches()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('organization_id', $organization->getKey())
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('code', 'like', '%'.$search.'%')
+                        ->orWhere('city', 'like', '%'.$search.'%')
+                        ->orWhere('phone', 'like', '%'.$search.'%')
+                        ->orWhere('email', 'like', '%'.$search.'%');
+                });
+            })
+            ->orderByDesc('is_main')
+            ->orderBy('name')
+            ->paginate($perPage)
+            ->withQueryString();
+
         return Inertia::render('workspaces/branches/index', [
             'workspace' => [
                 'id' => $workspace->id,
                 'name' => $workspace->name,
                 'organization' => $organization->name,
             ],
-            'branches' => $workspace->branches()
-                ->orderByDesc('is_main')
-                ->orderBy('name')
-                ->get([
-                    'id', 'name', 'code', 'phone', 'email',
-                    'country_code', 'province', 'city', 'address',
-                    'postal_code', 'is_main', 'status',
-                ]),
+            'branches' => $branches,
+            'filters' => [
+                'search' => $search,
+                'status' => $status ?? 'all',
+                'per_page' => $perPage,
+            ],
         ]);
     }
 }
