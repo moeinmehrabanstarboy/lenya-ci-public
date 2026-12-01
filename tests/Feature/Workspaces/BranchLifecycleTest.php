@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -14,6 +15,7 @@ use App\Services\Workspaces\DeleteBranch;
 use App\Services\Workspaces\UpdateBranch;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -218,6 +220,69 @@ class BranchLifecycleTest extends TestCase
         $this->expectException(ValidationException::class);
 
         app(DeleteBranch::class)->execute($mainBranch, $owner);
+    }
+
+    public function test_branch_with_financial_account_cannot_be_deleted(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN', true);
+        $branch = $this->createBranch($workspace, $owner, 'شعبه دارای حساب', 'ACCOUNT-BRANCH', false);
+
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق شعبه',
+            'type' => 'cash',
+            'currency' => 'EUR',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        try {
+            app(DeleteBranch::class)->execute($branch, $owner);
+            $this->fail('A branch with a financial account must not be physically deleted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseMissing('audit_events', [
+            'event_key' => 'workspace.branch.deleted',
+            'subject_id' => $branch->getKey(),
+        ]);
+    }
+
+    public function test_branch_with_restaurant_dining_area_cannot_be_deleted(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN', true);
+        $branch = $this->createBranch($workspace, $owner, 'شعبه رستوران', 'RESTAURANT-BRANCH', false);
+
+        DB::table('restaurant_dining_areas')->insert([
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'name' => 'سالن اصلی',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(DeleteBranch::class)->execute($branch, $owner);
+            $this->fail('A branch with restaurant records must not be physically deleted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseHas('restaurant_dining_areas', [
+            'branch_id' => $branch->getKey(),
+            'name' => 'سالن اصلی',
+        ]);
     }
 
     public function test_deleting_a_non_main_branch_is_recorded_in_the_workspace_audit_log(): void
