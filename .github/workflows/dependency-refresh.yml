@@ -6,6 +6,10 @@ on:
       - development
     paths:
       - .github/workflows/dependency-refresh.yml
+      - package.json
+      - package-lock.json
+      - composer.json
+      - composer.lock
 
 permissions:
   contents: write
