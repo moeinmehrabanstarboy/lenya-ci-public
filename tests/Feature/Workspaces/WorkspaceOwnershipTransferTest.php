@@ -386,10 +386,8 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'id' => $transfer->getKey(),
             'status' => 'cancelled',
         ]);
-        $this->assertDatabaseHas('workspaces', [
-            'id' => $workspace->getKey(),
-            'archived_at' => now(),
-        ]);
+        $workspace->refresh();
+        $this->assertTrue($workspace->isArchived());
     }
 
     public function test_expired_ownership_request_cannot_be_accepted(): void
