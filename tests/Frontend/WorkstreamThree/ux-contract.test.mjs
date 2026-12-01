@@ -101,3 +101,12 @@ void test('live operations announce validation failures as alerts and expose key
     assert.match(source, /aria-live=\{Object\.keys\(props\.errors \?\? \{\}\)\.length \|\| feedbackType === 'alert' \? 'assertive' : 'polite'\}/);
     assert.match(source, /focus-visible:ring-2 focus-visible:ring-ring/);
 });
+
+void test('live operations render readable record cards on mobile and tables on desktop', () => {
+    const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.match(source, /className="hidden overflow-x-auto rounded-xl border md:block"/);
+    assert.match(source, /className="divide-y rounded-xl border md:hidden"/);
+    assert.match(source, /<dl className="space-y-3">/);
+    assert.match(source, /<dt className="text-xs leading-5 text-muted-foreground">\{col\.label\}<\/dt>/);
+    assert.match(source, /<dd className="min-w-0 break-words text-sm">/);
+});

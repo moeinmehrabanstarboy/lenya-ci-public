@@ -45,7 +45,52 @@ function SelectField({ label, value, onChange, options, required = false }: { la
 }
 function DataTable({ data, columns, empty }: { data: Row[]; columns: { key: string; label: string; render?: (row: Row) => ReactNode }[]; empty: string }) {
     if (!data.length) return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
-    return <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[640px] text-right text-sm"><thead className="bg-muted/50"><tr>{columns.map((col) => <th key={col.key} scope="col" className="whitespace-nowrap px-3 py-3 font-medium text-muted-foreground">{col.label}</th>)}</tr></thead><tbody className="divide-y">{data.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map((col) => <td key={col.key} className="whitespace-nowrap px-3 py-3">{col.render ? col.render(row) : display(row[col.key])}</td>)}</tr>)}</tbody></table></div>;
+
+    return (
+        <>
+            <div className="hidden overflow-x-auto rounded-xl border md:block">
+                <table className="w-full min-w-[640px] text-right text-sm">
+                    <thead className="bg-muted/50">
+                        <tr>
+                            {columns.map((col) => (
+                                <th key={col.key} scope="col" className="whitespace-nowrap px-3 py-3 font-medium text-muted-foreground">
+                                    {col.label}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                        {data.map((row, i) => (
+                            <tr key={String(row.id ?? i)}>
+                                {columns.map((col) => (
+                                    <td key={col.key} className="whitespace-nowrap px-3 py-3">
+                                        {col.render ? col.render(row) : display(row[col.key])}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="divide-y rounded-xl border md:hidden">
+                {data.map((row, i) => (
+                    <article key={String(row.id ?? i)} className="p-4">
+                        <dl className="space-y-3">
+                            {columns.map((col) => (
+                                <div key={col.key} className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-start gap-3">
+                                    <dt className="text-xs leading-5 text-muted-foreground">{col.label}</dt>
+                                    <dd className="min-w-0 break-words text-sm">
+                                        {col.render ? col.render(row) : display(row[col.key])}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </article>
+                ))}
+            </div>
+        </>
+    );
 }
 function Pager({ value }: { value: unknown }) {
     if (!value || typeof value !== 'object' || !('links' in value) || !Array.isArray((value as { links: unknown }).links)) return null;
