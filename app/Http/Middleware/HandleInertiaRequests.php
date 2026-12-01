@@ -150,9 +150,9 @@ class HandleInertiaRequests extends Middleware
                     && $permissions->allows($workspace['role'], 'operations.manage')
                     && ! $isReadOnly;
                 $workspace['canReadGaming'] = $isGaming
-                    && $permissions->allows($workspace['role'], 'operations.view');
+                    && $permissions->allows($workspace['role'], 'gaming.view');
                 $workspace['canWriteGaming'] = $isGaming
-                    && $permissions->allows($workspace['role'], 'operations.manage')
+                    && $permissions->allows($workspace['role'], 'gaming.manage')
                     && ! $isReadOnly;
                 $workspace['canViewReports'] = $permissions->allows($workspace['role'], 'reports.view');
 
