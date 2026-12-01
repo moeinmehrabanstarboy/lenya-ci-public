@@ -50,8 +50,7 @@ export default function BranchMembersPage({
 }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status);
-    const [userId, setUserId] = useState('');
-    const [role, setRole] = useState<Role>('employee');
+    const [notice, setNotice] = useState('');
     const [destinationBranchId, setDestinationBranchId] = useState('');
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
 
@@ -68,16 +67,13 @@ export default function BranchMembersPage({
 
     function addMember(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (addForm.processing || userId === '') return;
-
-        addForm.setData('user_id', Number(userId));
-        addForm.setData('role', role);
+        if (addForm.processing || addForm.data.user_id === 0) return;
+        setNotice('');
         addForm.post('/branches/' + branch.id + '/members', {
             preserveScroll: true,
             onSuccess: () => {
-                setUserId('');
-                setRole('employee');
                 addForm.reset();
+                setNotice('کارمند با موفقیت به شعبه افزوده شد.');
             },
         });
     }
@@ -86,13 +82,19 @@ export default function BranchMembersPage({
         router.patch('/branches/' + branch.id + '/members/' + member.user_id, {
             role: nextRole,
             status: member.status,
-        }, { preserveScroll: true });
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('نقش کارمند به‌روزرسانی شد.'),
+            onError: () => setNotice('تغییر نقش انجام نشد؛ سطح دسترسی یا عضویت را بررسی کنید.'),
+        });
     }
 
     function deactivateMember(member: Member) {
         if (!window.confirm('عضویت «' + member.name + '» در این شعبه غیرفعال شود؟')) return;
         router.delete('/branches/' + branch.id + '/members/' + member.user_id, {
             preserveScroll: true,
+            onSuccess: () => setNotice('عضویت کارمند در این شعبه غیرفعال شد.'),
+            onError: () => setNotice('غیرفعال‌سازی عضویت انجام نشد.'),
         });
     }
 
@@ -103,7 +105,11 @@ export default function BranchMembersPage({
 
         router.post('/branches/' + branch.id + '/members/' + member.user_id + '/transfer', {
             destination_branch_id: Number(destinationBranchId),
-        }, { preserveScroll: true });
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('انتقال عضویت کارمند ثبت شد.'),
+            onError: () => setNotice('انتقال کارمند انجام نشد؛ دسترسی هر دو شعبه را بررسی کنید.'),
+        });
     }
 
     return (
@@ -132,8 +138,8 @@ export default function BranchMembersPage({
                             <Label htmlFor="branch-member-user">کاربر Workspace</Label>
                             <select
                                 id="branch-member-user"
-                                value={userId}
-                                onChange={(event) => setUserId(event.target.value)}
+                                value={addForm.data.user_id || ''}
+                                onChange={(event) => addForm.setData('user_id', Number(event.target.value))
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 required
                             >
@@ -148,18 +154,19 @@ export default function BranchMembersPage({
                             <Label htmlFor="branch-member-role">نقش شعبه‌ای</Label>
                             <select
                                 id="branch-member-role"
-                                value={role}
-                                onChange={(event) => setRole(event.target.value as Role)}
+                                value={addForm.data.role}
+                                onChange={(event) => addForm.setData('role', event.target.value as Role)
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             >
                                 {roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                             </select>
                         </div>
-                        <Button type="submit" disabled={addForm.processing || userId === ''}>
+                        <Button type="submit" disabled={addForm.processing || addForm.data.user_id === 0}>
                             <UserPlus aria-hidden="true" className="ml-2 size-4" />
                             {addForm.processing ? 'در حال افزودن…' : 'افزودن کارمند'}
                         </Button>
                     </form>
+                    {notice && <p role="status" className="mt-3 text-sm text-green-700">{notice}</p>}
                     {Object.keys(addForm.errors).length > 0 && (
                         <p role="alert" className="mt-3 text-sm text-destructive">
                             {addForm.errors.user_id ?? addForm.errors.role ?? 'افزودن کارمند انجام نشد.'}
