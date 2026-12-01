@@ -16,6 +16,7 @@ use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\DeleteBranchController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
+use App\Http\Controllers\Workspaces\OrganizationBranchReportController;
 use App\Http\Controllers\Workspaces\StoreBranchController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceBranchesController;
 use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
@@ -112,6 +113,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::patch('/branches/{branch}/members/{member}', [BranchMembersController::class, 'update'])->middleware('throttle:20,1')->name('branches.members.update');
     Route::delete('/branches/{branch}/members/{member}', [BranchMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('branches.members.destroy');
     Route::post('/branches/{branch}/members/{member}/transfer', [BranchMembersController::class, 'transfer'])->middleware('throttle:10,1')->name('branches.members.transfer');
+    Route::get('/workspaces/{workspace}/branch-reports', OrganizationBranchReportController::class)->name('workspaces.branch-reports.index');
     Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
     Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)
         ->middleware('throttle:20,1')
