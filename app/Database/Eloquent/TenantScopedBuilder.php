@@ -17,6 +17,7 @@ class TenantScopedBuilder extends Builder
 {
     public function update(array $values)
     {
+        $this->assertBulkMutationAllowed();
         $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($values);
 
@@ -25,6 +26,7 @@ class TenantScopedBuilder extends Builder
 
     public function increment($column, $amount = 1, array $extra = [])
     {
+        $this->assertBulkMutationAllowed();
         $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($extra);
 
@@ -39,6 +41,7 @@ class TenantScopedBuilder extends Builder
 
     public function decrement($column, $amount = 1, array $extra = [])
     {
+        $this->assertBulkMutationAllowed();
         $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($extra);
 
@@ -53,6 +56,7 @@ class TenantScopedBuilder extends Builder
 
     public function incrementEach(array $columns, array $extra = [])
     {
+        $this->assertBulkMutationAllowed();
         $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($columns);
         $this->assertTenantImmutable($extra);
@@ -62,6 +66,7 @@ class TenantScopedBuilder extends Builder
 
     public function decrementEach(array $columns, array $extra = [])
     {
+        $this->assertBulkMutationAllowed();
         $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($columns);
         $this->assertTenantImmutable($extra);
@@ -106,6 +111,7 @@ class TenantScopedBuilder extends Builder
 
     public function delete()
     {
+        $this->assertBulkMutationAllowed();
         $this->applyActiveTenantConstraint();
 
         return parent::delete();
@@ -113,6 +119,7 @@ class TenantScopedBuilder extends Builder
 
     public function forceDelete()
     {
+        $this->assertBulkMutationAllowed();
         // Laravel's default forceDelete deliberately bypasses global scopes.
         // Tenant-owned models must keep their tenant filter even for hard deletes.
         $this->applyActiveTenantConstraint();
@@ -146,6 +153,20 @@ class TenantScopedBuilder extends Builder
         throw new AuthorizationException(
             'Truncating tenant-owned tables through Eloquent is not permitted.'
         );
+    }
+
+    private function assertBulkMutationAllowed(): void
+    {
+        $model = $this->getModel();
+
+        if (
+            $model instanceof \App\Models\LedgerEntry
+            || $model instanceof \App\Models\LedgerLine
+        ) {
+            throw new AuthorizationException(
+                'Posted ledger records are immutable and cannot be changed through bulk queries.'
+            );
+        }
     }
 
     private function applyActiveTenantConstraint(): void
