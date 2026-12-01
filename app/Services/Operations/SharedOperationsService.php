@@ -35,8 +35,14 @@ class SharedOperationsService
             ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
             ->where('status', 'active')->first();
         if (! $membership) throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
-        if ($write && ! $this->permissions->allows($membership->role, 'operations.manage')) {
-            throw new AuthorizationException('مجوز مدیریت عملیات این فضای کاری را ندارید.');
+        $requiredPermission = $write ? 'operations.manage' : 'operations.view';
+
+        if (! $this->permissions->allows($membership->role, $requiredPermission)) {
+            throw new AuthorizationException(
+                $write
+                    ? 'مجوز مدیریت عملیات این فضای کاری را ندارید.'
+                    : 'مجوز مشاهده عملیات این فضای کاری را ندارید.',
+            );
         }
 
         if ($write) {
