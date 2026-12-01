@@ -1082,6 +1082,20 @@ class HospitalityService
                 throw ValidationException::withMessages(['departure_date' => 'تمدید اقامت باید تاریخ خروج را افزایش دهد.']);
             }
 
+            $room = DB::table('hospitality_rooms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $reservation->room_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($room, 404);
+            $expectedRoomStatus = $reservation->status === 'checked_in' ? 'occupied' : null;
+            if ($expectedRoomStatus !== null && $room->operational_status !== $expectedRoomStatus) {
+                throw ValidationException::withMessages(['room' => 'وضعیت عملیاتی اتاق با اقامت فعال سازگار نیست.']);
+            }
+
             $roomType = DB::table('hospitality_room_types')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
