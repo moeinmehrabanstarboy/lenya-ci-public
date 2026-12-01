@@ -19,6 +19,10 @@ class WorkspaceOwnershipTransferController extends Controller
         CurrentTenant $currentTenant,
         RespondToWorkspaceOwnershipTransfer $respond,
     ): RedirectResponse {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ]);
+
         $respond->execute($transfer, $currentTenant->require(), $request->user(), true);
 
         return to_route('dashboard')->with('status', 'workspace-ownership-transfer-accepted');
