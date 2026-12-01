@@ -86,8 +86,9 @@ class AcceptWorkspaceInvitation
 
             $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
 
-            // Invitations created before a plan downgrade remain valid. Accepting one
-            // may add membership, but the over-quota workspace stays read-only.
+            // A pending invitation cannot increase membership in a read-only workspace.
+            // The invite remains pending and can be accepted after the workspace is writable.
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
             $this->entitlements->assertCanAddWorkspaceMember(
                 $tenant,
                 $workspace,
