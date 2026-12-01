@@ -74,9 +74,11 @@ The workflow also ran on pushes and pull requests targeting `development` only, 
 ## 4. CI evidence and current status
 
 - A GitHub Actions run on commit `9378a8204dff4a868a72a7a59c0e3839f86a7e54` failed during `composer setup` / migrations because `database/migrations/2026_12_01_173000_enforce_gaming_session_integrity.php` imported global `RuntimeException`, producing a PHP warning promoted to an exception.
-- The subsequent Development commit `60cb6862385aa1e3ecd5870f539d6e48b502f8fb` removes the redundant import. This is a source-level correction; the new head's workflow runs were still in progress at the time of this reassessment.
-- On `9378a820`, the dependency-audit workflow completed successfully, but its previous npm lockfile regeneration behavior is the issue corrected above.
-- Earlier successful test counts recorded in `security-audit-2026-11-30.md` apply to earlier branch revisions only; they are not represented here as evidence for the current Development head.
+- The subsequent Development commit `60cb6862385aa1e3ecd5870f539d6e48b502f8fb` removes that redundant import. The migration issue is therefore corrected in the current source.
+- On `60cb686`, the standard `tests` workflow still failed during the frontend build: `resources/js/pages/verticals/restaurant/index.tsx:112` has adjacent JSX elements without a fragment/container. This is in the Restaurant UX page owned by the UX workstream and is intentionally not changed by this security/QA branch.
+- The `operations-mysql` workflow on `60cb686` failed before running tests because PHPUnit reported a PHP parse error at `tests/Feature/Gaming/GamingSessionWorkflowTest.php:314` on the fully qualified `QueryException::class` reference. This branch now imports `Illuminate\\Database\\QueryException` explicitly and uses `QueryException::class`; the PR CI run is required to verify the correction.
+- The dependency-audit workflow on `60cb686` completed successfully, but its previous npm lockfile regeneration behavior is the assurance gap corrected above. The new exact-lockfile workflow still needs a successful PR run.
+- Earlier successful test counts recorded in `security-audit-2026-11-30.md` apply to earlier branch revisions only; they are not evidence for the current Development head.
 
 ## 5. Release and governance gates still open
 
