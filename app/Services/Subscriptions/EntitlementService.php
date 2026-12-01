@@ -12,6 +12,142 @@ use Illuminate\Validation\ValidationException;
 class EntitlementService
 {
     /**
+     * Resolve the authoritative subscription snapshot for the active Tenant.
+     * Consumers should use this service instead of interpreting plan rows
+     * independently in controllers or frontend-facing middleware.
+     *
+     * @return array<string, mixed>
+     */
+    public function snapshotForTenant(Tenant $tenant): array
+    {
+        $this->assertActiveTenant($tenant);
+
+        $subscription = $this->activeSubscription($tenant);
+        $features = [];
+
+        foreach ($subscription?->plan?->entitlements ?? collect() as $entitlement) {
+            $features[$entitlement->feature_key] = is_array($entitlement->value)
+                ? $entitlement->value
+                : [];
+        }
+
+        $businessWorkspaceEntitlement = $features['business_workspaces'] ?? [];
+        $mode = ($businessWorkspaceEntitlement['mode'] ?? null) === 'multi'
+            ? 'multi'
+            : (((int) ($businessWorkspaceEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
+        $limit = $mode === 'multi'
+            ? null
+            : (isset($businessWorkspaceEntitlement['limit'])
+                ? max(0, (int) $businessWorkspaceEntitlement['limit'])
+                : 0);
+        $used = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'business')
+            ->count();
+
+        return [
+            'tenant_id' => (int) $tenant->getKey(),
+            'subscription' => $subscription ? [
+                'id' => (int) $subscription->getKey(),
+                'status' => $subscription->status,
+                'plan' => [
+                    'id' => (int) $subscription->plan->getKey(),
+                    'code' => $subscription->plan->code,
+                    'name' => $subscription->plan->name,
+                    'level' => (int) $subscription->plan->level,
+                ],
+                'starts_at' => $subscription->starts_at?->toIso8601String(),
+                'ends_at' => $subscription->ends_at?->toIso8601String(),
+                'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
+            ] : null,
+            'features' => $features,
+            'quotas' => [
+                'business_workspaces' => [
+                    'mode' => $mode,
+                    'limit' => $limit,
+                    'used' => $used,
+                    'remaining' => $limit === null ? null : max(0, $limit - $used),
+                    'exceeded' => $limit !== null && $used > $limit,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Resolve one feature using the canonical server-side entitlement rules.
+     */
+    public function allows(Tenant $tenant, string $featureKey, ?Workspace $workspace = null): bool
+    {
+        $this->assertActiveTenant($tenant);
+
+        if ($workspace && (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('Workspace does not belong to the active tenant.');
+        }
+
+        $subscription = $this->activeSubscription($tenant);
+        $value = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', $featureKey)?->value;
+
+        if (! is_array($value)) {
+            return false;
+        }
+
+        if (array_key_exists('enabled', $value)) {
+            return $value['enabled'] === true;
+        }
+
+        if (($value['mode'] ?? null) === 'multi') {
+            return true;
+        }
+
+        return isset($value['limit']) && is_numeric($value['limit'])
+            && (int) $value['limit'] > 0;
+    }
+
+    /**
+     * Fail closed when a feature is not included in the active subscription.
+     */
+    public function assertFeature(
+        Tenant $tenant,
+        string $featureKey,
+        ?Workspace $workspace = null,
+    ): void {
+        if (! $this->allows($tenant, $featureKey, $workspace)) {
+            throw new AuthorizationException(
+                'The requested feature is not included in the active subscription.'
+            );
+        }
+    }
+
+    private function activeSubscription(Tenant $tenant, bool $lock = false): ?Subscription
+    {
+        $query = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            });
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
+    }
+
+    private function assertActiveTenant(Tenant $tenant): void
+    {
+        if (app(\\App\\Support\\Tenancy\\CurrentTenant::class)->id() !== (int) $tenant->getKey()) {
+            throw new AuthorizationException(
+                'The active tenant does not match the entitlement owner.'
+            );
+        }
+    }
+
+    /**
      * Enforce a business-workspace quota inside the caller's transaction.
      * The tenant's subscription row is locked to serialize quota checks.
      */
