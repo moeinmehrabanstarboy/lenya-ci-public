@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { Clock3, Gamepad2, Monitor, Plus, RefreshCw, Square } from 'lucide-react';
 
@@ -212,7 +212,11 @@ export default function GamingLiveOperations() {
                         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">عملیات گیم‌نت</h1><Badge variant="outline">متصل به سرور</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · زمان نشست از ساعت سرور</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" asChild><Link href={base + '/reservations'}>رزرو ایستگاه</Link></Button>
+                        <Button type="button" variant="outline" asChild><Link href={base + '/waitlist'}>صف انتظار</Link></Button>
+                        <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
+                    </div>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>}
@@ -336,7 +340,7 @@ export default function GamingLiveOperations() {
                 </Card>
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                    رزرو، صف انتظار، تعرفه و بسته زمانی، خدمات جانبی، صورتحساب و ثبت درآمد هنوز API و سیاست مالی تأییدشده ندارند. پایان نشست فقط زمان/مدت را ثبت می‌کند و هیچ مبلغی محاسبه یا به دفترکل ارسال نمی‌شود.
+                    رزرو و صف انتظار به گردش‌کار واقعی متصل‌اند؛ شروع نشست از روی رزرو یا نوبت صف، تعرفه را Snapshot می‌کند و پایان نشست مبلغ را در سرور محاسبه می‌کند. تسویه نشست از حساب مالی انتخاب‌شده به دفترکل مشترک ثبت می‌شود. بسته‌های زمانی، خدمات جانبی، مالیات، تخفیف و فاکتور تفصیلی در قرارداد فعلی این عمودی وجود ندارند.
                 </div>
             </main>
         </>
