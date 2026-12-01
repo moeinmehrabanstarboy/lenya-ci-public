@@ -544,33 +544,6 @@ class GamingCenterService
 
             abort_unless($station, 404);
 
-            $tariff = DB::table('gaming_tariffs')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $tariffId)
-                ->where('is_active', true)
-                ->where(function ($query) use ($branch): void {
-                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
-                })
-                ->lockForUpdate()
-                ->first();
-
-            if (! $tariff || $tariff->device_type !== $station->device_type) {
-                throw ValidationException::withMessages([
-                    'tariff_id' => 'تعرفه فعال و سازگار با نوع ایستگاه انتخاب کنید.',
-                ]);
-            }
-
-            $organizationCurrency = strtoupper((string) DB::table('organizations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->value('currency'));
-            if ($tariff->currency !== $organizationCurrency) {
-                throw ValidationException::withMessages([
-                    'tariff_id' => 'واحد پول تعرفه با واحد پول سازمان یکسان نیست.',
-                ]);
-            }
-
             if ((int) $station->revision !== $expectedRevision) {
                 abort(409, 'وضعیت ایستگاه توسط کاربر دیگری تغییر کرده است؛ اطلاعات را تازه‌سازی کنید.');
             }
@@ -709,6 +682,33 @@ class GamingCenterService
                 ->first();
 
             abort_unless($station, 404);
+
+            $tariff = DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $tariffId)
+                ->where('is_active', true)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tariff || $tariff->device_type !== $station->device_type) {
+                throw ValidationException::withMessages([
+                    'tariff_id' => 'تعرفه فعال و سازگار با نوع ایستگاه انتخاب کنید.',
+                ]);
+            }
+
+            $organizationCurrency = strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'));
+            if ($tariff->currency !== $organizationCurrency) {
+                throw ValidationException::withMessages([
+                    'tariff_id' => 'واحد پول تعرفه با واحد پول سازمان یکسان نیست.',
+                ]);
+            }
 
             if ($station->status !== 'available') {
                 throw ValidationException::withMessages([
