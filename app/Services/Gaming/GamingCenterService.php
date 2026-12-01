@@ -534,6 +534,12 @@ class GamingCenterService
                 return;
             }
 
+            if ($reservationId !== null && $waitlistEntryId !== null) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'یک نشست نمی‌تواند هم‌زمان به رزرو و صف انتظار متصل باشد.',
+                ]);
+            }
+
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -627,6 +633,7 @@ class GamingCenterService
         User $actor,
         string $idempotencyKey,
         ?int $reservationId = null,
+        ?int $waitlistEntryId = null,
     ): int {
         return DB::transaction(function () use (
             $workspaceId,
@@ -636,6 +643,7 @@ class GamingCenterService
             $actor,
             $idempotencyKey,
             $reservationId,
+            $waitlistEntryId,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
 
@@ -645,6 +653,7 @@ class GamingCenterService
                 'station_id' => $stationId,
                 'tariff_id' => $tariffId,
                 'reservation_id' => $reservationId,
+                'waitlist_entry_id' => $waitlistEntryId,
             ], JSON_THROW_ON_ERROR));
 
             $existing = DB::table('gaming_sessions')
@@ -737,7 +746,7 @@ class GamingCenterService
                         'reservation_id' => 'رزرو حاضر و معتبر برای این ایستگاه و زمان پیدا نشد.',
                     ]);
                 }
-            } else {
+            } elseif ($waitlistEntryId === null) {
                 $reservedStation = DB::table('gaming_reservations')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -750,6 +759,26 @@ class GamingCenterService
                 if ($reservedStation) {
                     throw ValidationException::withMessages([
                         'station_id' => 'این ایستگاه برای رزرو فعلی یا آینده نگه داشته شده است.',
+                    ]);
+                }
+            }
+
+            $waitlistEntry = null;
+            if ($waitlistEntryId !== null) {
+                $waitlistEntry = DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $waitlistEntryId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $waitlistEntry || $waitlistEntry->status !== 'assigned'
+                    || (int) $waitlistEntry->station_id !== (int) $station->id
+                    || $waitlistEntry->device_type !== $station->device_type
+                    || (int) $waitlistEntry->party_size > (int) $station->capacity) {
+                    throw ValidationException::withMessages([
+                        'waitlist_entry_id' => 'نوبت تخصیص‌یافته با ایستگاه انتخاب‌شده سازگار نیست.',
                     ]);
                 }
             }
@@ -776,6 +805,7 @@ class GamingCenterService
                 'branch_id' => $branch->id,
                 'station_id' => $station->id,
                 'reservation_id' => $reservation?->id,
+                'waitlist_entry_id' => $waitlistEntry?->id,
                 'tariff_id' => $tariff->id,
                 'rate_snapshot' => $tariff->rate_amount,
                 'currency_snapshot' => $tariff->currency,
@@ -826,6 +856,39 @@ class GamingCenterService
                     $tenant->getKey(), $workspace->getKey(), $branch->id,
                     (int) $reservation->id, $actor, 'arrived', 'in_session',
                     (int) $station->id, null, $reservationEventKey, $reservationHash,
+                );
+            }
+
+            if ($waitlistEntry !== null) {
+                DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $waitlistEntry->id)
+                    ->update([
+                        'status' => 'in_session',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => $startedAt,
+                    ]);
+
+                $waitlistEventKey = hash('sha256', 'gaming.waitlist.session-started:'.$sessionId);
+                $waitlistHash = hash('sha256', json_encode([
+                    'session_id' => $sessionId,
+                    'entry_id' => (int) $waitlistEntry->id,
+                    'station_id' => (int) $station->id,
+                ], JSON_THROW_ON_ERROR));
+                $this->recordWaitlistEvent(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $branch->id,
+                    (int) $waitlistEntry->id,
+                    $actor,
+                    'assigned',
+                    'in_session',
+                    (int) $station->id,
+                    null,
+                    $waitlistEventKey,
+                    $waitlistHash,
                 );
             }
 
@@ -1014,6 +1077,48 @@ class GamingCenterService
                 }
             }
 
+            if ($session->waitlist_entry_id !== null) {
+                $entry = DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $session->waitlist_entry_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($entry && $entry->status === 'in_session') {
+                    DB::table('gaming_waitlist_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('branch_id', $branch->id)
+                        ->where('id', $entry->id)
+                        ->update([
+                            'status' => 'completed',
+                            'revision' => DB::raw('revision + 1'),
+                            'updated_at' => $endedAt,
+                        ]);
+
+                    $waitlistEventKey = hash('sha256', 'gaming.waitlist.session-ended:'.$session->id);
+                    $waitlistHash = hash('sha256', json_encode([
+                        'session_id' => (int) $session->id,
+                        'entry_id' => (int) $entry->id,
+                    ], JSON_THROW_ON_ERROR));
+                    $this->recordWaitlistEvent(
+                        $tenant->getKey(),
+                        $workspace->getKey(),
+                        $branch->id,
+                        (int) $entry->id,
+                        $actor,
+                        'in_session',
+                        'completed',
+                        (int) $session->station_id,
+                        null,
+                        $waitlistEventKey,
+                        $waitlistHash,
+                    );
+                }
+            }
+
             DB::table('gaming_session_events')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -1165,6 +1270,7 @@ class GamingCenterService
             'id' => (int) $session->id,
             'stationId' => (int) $session->station_id,
             'reservationId' => $session->reservation_id === null ? null : (int) $session->reservation_id,
+            'waitlistEntryId' => $session->waitlist_entry_id === null ? null : (int) $session->waitlist_entry_id,
             'status' => $session->status,
             'revision' => (int) $session->revision,
             'startedAt' => CarbonImmutable::parse((string) $session->started_at, config('app.timezone'))
@@ -1226,66 +1332,249 @@ class GamingCenterService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $branchManager = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'branch_manager')
+            ->where('status', 'active')
+            ->exists();
+        $organizationManager = DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $branch->organization_id)
+            ->exists();
+        $canManage = $this->permissions->allows((string) $workspaceRole, 'gaming.manage')
+            || $branchManager
+            || $organizationManager;
+
+        $reservations = DB::table('gaming_reservations')
+            ->where('gaming_reservations.tenant_id', $tenant->getKey())
+            ->where('gaming_reservations.workspace_id', $workspace->getKey())
+            ->where('gaming_reservations.branch_id', $branch->id)
+            ->leftJoin('gaming_stations', function ($join): void {
+                $join->on('gaming_stations.id', '=', 'gaming_reservations.station_id')
+                    ->on('gaming_stations.tenant_id', '=', 'gaming_reservations.tenant_id')
+                    ->on('gaming_stations.workspace_id', '=', 'gaming_reservations.workspace_id')
+                    ->on('gaming_stations.branch_id', '=', 'gaming_reservations.branch_id');
+            })
+            ->orderBy('gaming_reservations.starts_at')
+            ->limit(200)
+            ->get([
+                'gaming_reservations.id',
+                'gaming_reservations.guest_name',
+                'gaming_reservations.contact',
+                'gaming_reservations.device_type',
+                'gaming_reservations.party_size',
+                'gaming_reservations.starts_at',
+                'gaming_reservations.ends_at',
+                'gaming_reservations.status',
+                'gaming_reservations.revision',
+                'gaming_reservations.preferred_station_id',
+                'gaming_reservations.station_id',
+                'gaming_stations.code as station_code',
+                'gaming_stations.name as station_name',
+            ]);
+
+        $reservationEvents = DB::table('gaming_reservation_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->whereIn('events.reservation_id', $reservations->pluck('id'))
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.reservation_id',
+                'events.from_status',
+                'events.to_status',
+                'events.station_id',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->groupBy('reservation_id');
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        return [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'currency' => $currency,
+            ],
+            'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
+            'timezone' => $timezone ?: config('app.timezone'),
+            'canManage' => $canManage,
+            'stations' => DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->orderBy('code')
+                ->get(['id', 'code', 'name', 'device_type', 'capacity', 'status']),
+            'tariffs' => DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->orderBy('device_type')
+                ->orderBy('name')
+                ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units']),
+            'reservations' => $reservations->map(fn (object $reservation): array => [
+                ...(array) $reservation,
+                'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
+                    'id' => (int) $event->id,
+                    'fromStatus' => $event->from_status,
+                    'toStatus' => $event->to_status,
+                    'stationId' => $event->station_id === null ? null : (int) $event->station_id,
+                    'reason' => $event->reason,
+                    'actorName' => $event->actor_name,
+                    'occurredAt' => $event->occurred_at,
+                ])->values(),
+            ])->values(),
+        ];
+    }
+
+
+    public function waitlistData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $branchManager = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'branch_manager')
+            ->where('status', 'active')
+            ->exists();
+        $organizationManager = DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $branch->organization_id)
+            ->exists();
+        $canManage = $this->permissions->allows((string) $workspaceRole, 'gaming.manage')
+            || $branchManager
+            || $organizationManager;
+
+        $entries = DB::table('gaming_waitlist_entries')
+            ->where('gaming_waitlist_entries.tenant_id', $tenant->getKey())
+            ->where('gaming_waitlist_entries.workspace_id', $workspace->getKey())
+            ->where('gaming_waitlist_entries.branch_id', $branch->id)
+            ->leftJoin('gaming_stations', function ($join): void {
+                $join->on('gaming_stations.id', '=', 'gaming_waitlist_entries.station_id')
+                    ->on('gaming_stations.tenant_id', '=', 'gaming_waitlist_entries.tenant_id')
+                    ->on('gaming_stations.workspace_id', '=', 'gaming_waitlist_entries.workspace_id')
+                    ->on('gaming_stations.branch_id', '=', 'gaming_waitlist_entries.branch_id');
+            })
+            ->orderBy('gaming_waitlist_entries.joined_at')
+            ->limit(200)
+            ->get([
+                'gaming_waitlist_entries.id',
+                'gaming_waitlist_entries.guest_name',
+                'gaming_waitlist_entries.contact',
+                'gaming_waitlist_entries.device_type',
+                'gaming_waitlist_entries.party_size',
+                'gaming_waitlist_entries.status',
+                'gaming_waitlist_entries.revision',
+                'gaming_waitlist_entries.joined_at',
+                'gaming_waitlist_entries.station_id',
+                'gaming_stations.code as station_code',
+                'gaming_stations.name as station_name',
+            ]);
+
+        $waitlistEvents = DB::table('gaming_waitlist_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->whereIn('events.entry_id', $entries->pluck('id'))
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.entry_id',
+                'events.from_status',
+                'events.to_status',
+                'events.station_id',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->groupBy('entry_id');
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
             'timezone' => $timezone ?: config('app.timezone'),
+            'canManage' => $canManage,
             'stations' => DB::table('gaming_stations')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)->orderBy('code')
-                ->get(['id', 'code', 'name', 'device_type', 'capacity', 'status']),
-            'reservations' => DB::table('gaming_reservations')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
-                ->leftJoin('gaming_stations', function ($join): void {
-                    $join->on('gaming_stations.id', '=', 'gaming_reservations.station_id')
-                        ->on('gaming_stations.tenant_id', '=', 'gaming_reservations.tenant_id')
-                        ->on('gaming_stations.workspace_id', '=', 'gaming_reservations.workspace_id')
-                        ->on('gaming_stations.branch_id', '=', 'gaming_reservations.branch_id');
+                ->orderBy('code')
+                ->get(['id', 'code', 'name', 'device_type', 'capacity', 'status']),
+            'tariffs' => DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
                 })
-                ->orderBy('gaming_reservations.starts_at')->limit(200)
-                ->get([
-                    'gaming_reservations.id', 'gaming_reservations.guest_name', 'gaming_reservations.contact',
-                    'gaming_reservations.device_type', 'gaming_reservations.party_size',
-                    'gaming_reservations.starts_at', 'gaming_reservations.ends_at',
-                    'gaming_reservations.status', 'gaming_reservations.revision',
-                    'gaming_reservations.preferred_station_id', 'gaming_reservations.station_id',
-                    'gaming_stations.code as station_code', 'gaming_stations.name as station_name',
-                ]),
+                ->orderBy('device_type')
+                ->orderBy('name')
+                ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units']),
+            'entries' => $entries->map(fn (object $entry): array => [
+                ...(array) $entry,
+                'events' => $waitlistEvents->get($entry->id, collect())->map(fn (object $event): array => [
+                    'id' => (int) $event->id,
+                    'fromStatus' => $event->from_status,
+                    'toStatus' => $event->to_status,
+                    'stationId' => $event->station_id === null ? null : (int) $event->station_id,
+                    'reason' => $event->reason,
+                    'actorName' => $event->actor_name,
+                    'occurredAt' => $event->occurred_at,
+                ])->values(),
+            ])->values(),
         ];
     }
 
-    public function waitlistData(int $workspaceId, int $branchId, User $actor): array
-    {
-        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
-        return [
-            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
-            'stations' => DB::table('gaming_stations')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)->where('status', 'available')
-                ->orderBy('code')->get(['id', 'code', 'name', 'device_type', 'capacity']),
-            'entries' => DB::table('gaming_waitlist_entries')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->leftJoin('gaming_stations', function ($join): void {
-                    $join->on('gaming_stations.id', '=', 'gaming_waitlist_entries.station_id')
-                        ->on('gaming_stations.tenant_id', '=', 'gaming_waitlist_entries.tenant_id')
-                        ->on('gaming_stations.workspace_id', '=', 'gaming_waitlist_entries.workspace_id')
-                        ->on('gaming_stations.branch_id', '=', 'gaming_waitlist_entries.branch_id');
-                })
-                ->orderBy('gaming_waitlist_entries.joined_at')->limit(200)
-                ->get([
-                    'gaming_waitlist_entries.id', 'gaming_waitlist_entries.guest_name',
-                    'gaming_waitlist_entries.contact', 'gaming_waitlist_entries.device_type',
-                    'gaming_waitlist_entries.party_size', 'gaming_waitlist_entries.status',
-                    'gaming_waitlist_entries.revision', 'gaming_waitlist_entries.joined_at',
-                    'gaming_waitlist_entries.station_id', 'gaming_stations.code as station_code',
-                    'gaming_stations.name as station_name',
-                ]),
-        ];
-    }
 
     public function createReservation(int $workspaceId, int $branchId, User $actor, array $data): int
     {

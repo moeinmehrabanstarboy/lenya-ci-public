@@ -120,18 +120,24 @@ return new class extends Migration
 
         Schema::table('gaming_sessions', function (Blueprint $table): void {
             $table->unsignedBigInteger('reservation_id')->nullable()->after('station_id');
+            $table->unsignedBigInteger('waitlist_entry_id')->nullable()->after('reservation_id');
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'reservation_id'], 'gaming_sessions_reservation_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('gaming_reservations')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'reservation_id'], 'gaming_sessions_reservation_unique');
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'waitlist_entry_id'], 'gaming_sessions_waitlist_entry_fk')
+                ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('gaming_waitlist_entries')->restrictOnDelete();
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'waitlist_entry_id'], 'gaming_sessions_waitlist_entry_unique');
         });
     }
 
     public function down(): void
     {
         Schema::table('gaming_sessions', function (Blueprint $table): void {
+            $table->dropUnique('gaming_sessions_waitlist_entry_unique');
+            $table->dropForeign('gaming_sessions_waitlist_entry_fk');
             $table->dropUnique('gaming_sessions_reservation_unique');
             $table->dropForeign('gaming_sessions_reservation_fk');
-            $table->dropColumn('reservation_id');
+            $table->dropColumn(['reservation_id', 'waitlist_entry_id']);
         });
 
         Schema::dropIfExists('gaming_waitlist_events');
