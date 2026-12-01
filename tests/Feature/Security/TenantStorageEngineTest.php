@@ -34,7 +34,7 @@ class TenantStorageEngineTest extends TestCase
 
         foreach ($tables as $table) {
             $this->assertSame(
-                'InnoDB',
+                'INNODB',
                 strtoupper((string) $table->ENGINE),
                 sprintf('Tenant-owned table [%s] must use InnoDB.', $table->TABLE_NAME),
             );
