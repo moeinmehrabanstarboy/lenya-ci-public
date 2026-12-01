@@ -144,6 +144,55 @@ class UpdateBranch
                     ]);
                 }
 
+                $hasOpenPurchaseOrder = DB::table('operations_purchase_orders as orders')
+                    ->join('operations_warehouses as warehouses', function ($join): void {
+                        $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                            ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                            ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+                    })
+                    ->where('orders.tenant_id', $tenant->getKey())
+                    ->where('orders.workspace_id', $workspace->getKey())
+                    ->where('warehouses.branch_id', $lockedBranch->getKey())
+                    ->whereIn('orders.status', ['draft', 'ordered', 'partially_received'])
+                    ->exists();
+
+                if ($hasOpenPurchaseOrder) {
+                    throw ValidationException::withMessages([
+                        'status' => 'ابتدا سفارش‌های خرید باز این شعبه را دریافت یا لغو کنید.',
+                    ]);
+                }
+
+                $hasOpenSaleOrder = DB::table('operations_sales_orders as orders')
+                    ->join('operations_warehouses as warehouses', function ($join): void {
+                        $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                            ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                            ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+                    })
+                    ->where('orders.tenant_id', $tenant->getKey())
+                    ->where('orders.workspace_id', $workspace->getKey())
+                    ->where('warehouses.branch_id', $lockedBranch->getKey())
+                    ->where('orders.status', 'draft')
+                    ->exists();
+
+                if ($hasOpenSaleOrder) {
+                    throw ValidationException::withMessages([
+                        'status' => 'ابتدا پیش‌نویس‌های فروش این شعبه را نهایی یا لغو کنید.',
+                    ]);
+                }
+
+                $hasOpenRestaurantOrder = DB::table('restaurant_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready'])
+                    ->exists();
+
+                if ($hasOpenRestaurantOrder) {
+                    throw ValidationException::withMessages([
+                        'status' => 'ابتدا سفارش‌های باز رستوران این شعبه را تکمیل یا لغو کنید.',
+                    ]);
+                }
+
                 $hasOpenCashShift = DB::table('operations_cash_shifts')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
