@@ -79,6 +79,5 @@ jobs:
       - name: Run migrations against MySQL 8.4
         run: php artisan migrate --force
 
-      - name: Run Operations and Financial integrity tests against MySQL 8.4
-        run: |
-          php artisan test tests/Feature/Workspaces tests/Feature/Subscriptions tests/Feature/Invitations tests/Feature/Audit tests/Feature/Security
+      - name: Run full Laravel suite against MySQL 8.4
+        run: php artisan test
