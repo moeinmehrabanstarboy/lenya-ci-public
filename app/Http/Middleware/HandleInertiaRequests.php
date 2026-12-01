@@ -130,6 +130,22 @@ class HandleInertiaRequests extends Middleware
                     && $permissions->allows($workspace['role'], 'operations.manage')
                     && ! $isReadOnly;
 
+                $businessType = $workspace['organization']['business_type'] ?? null;
+                $isRestaurant = $isBusiness && in_array($businessType, ['restaurant', 'cafe'], true);
+                $isStore = $isBusiness && in_array($businessType, ['retail', 'store', 'shop'], true);
+
+                $workspace['canReadRestaurant'] = $isRestaurant
+                    && $permissions->allows($workspace['role'], 'restaurant.view');
+                $workspace['canWriteRestaurant'] = $isRestaurant
+                    && $permissions->allows($workspace['role'], 'restaurant.manage')
+                    && ! $isReadOnly;
+                $workspace['canReadStore'] = $isStore
+                    && $permissions->allows($workspace['role'], 'operations.view');
+                $workspace['canWriteStore'] = $isStore
+                    && $permissions->allows($workspace['role'], 'operations.manage')
+                    && ! $isReadOnly;
+                $workspace['canViewReports'] = $permissions->allows($workspace['role'], 'reports.view');
+
                 return $workspace;
             })
             ->values();
