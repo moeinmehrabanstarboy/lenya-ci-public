@@ -9,6 +9,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UpdateOrganization
 {
@@ -50,6 +51,19 @@ class UpdateOrganization
             array_flip($allowedFields)
         );
 
+        // Locale columns are NOT NULL. A blank optional form control may be
+        // normalized to null, which means "leave unchanged", not SQL NULL.
+        foreach (['timezone', 'currency'] as $requiredLocaleField) {
+            if (array_key_exists($requiredLocaleField, $updates)
+                && $updates[$requiredLocaleField] === null) {
+                unset($updates[$requiredLocaleField]);
+            }
+        }
+
+        if (array_key_exists('currency', $updates)) {
+            $updates['currency'] = strtoupper(trim((string) $updates['currency']));
+        }
+
         return DB::transaction(function () use (
             $organization,
             $tenant,
@@ -77,7 +91,23 @@ class UpdateOrganization
                 ->firstOrFail();
 
             $lockedOrganization->fill($updates);
-            $changedFields = array_keys($lockedOrganization->getDirty());
+            $dirtyAttributes = $lockedOrganization->getDirty();
+
+            // Restaurant menu items snapshot their currency and are linked to
+            // historical order lines. Never silently change the organization's
+            // currency while those records exist; conversion requires an
+            // explicit, audited product workflow and a defined exchange policy.
+            if (array_key_exists('currency', $dirtyAttributes)
+                && DB::table('restaurant_menu_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw ValidationException::withMessages([
+                    'currency' => 'ارز سازمان با وجود آیتم‌های منوی رستوران قابل تغییر نیست؛ ابتدا فرایند رسمی تبدیل ارز و قیمت‌ها باید تعریف شود.',
+                ]);
+            }
+
+            $changedFields = array_keys($dirtyAttributes);
 
             if ($changedFields === []) {
                 return $lockedOrganization;
