@@ -39,6 +39,34 @@ class GamingCenterController extends Controller
         return back()->with('status', 'gaming-station-created')->with('created_station_id', $id);
     }
 
+    public function updateStationStatus(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $station,
+        GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'next_status' => ['required', 'in:available,needs_review,out_of_service'],
+            'reason' => ['required', 'string', 'min:2', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $gaming->transitionStationStatus(
+            $workspace,
+            $branch,
+            $station,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data['next_status'],
+            $data['reason'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'gaming-station-status-updated');
+    }
+
     public function startSession(
         Request $request,
         int $workspace,
