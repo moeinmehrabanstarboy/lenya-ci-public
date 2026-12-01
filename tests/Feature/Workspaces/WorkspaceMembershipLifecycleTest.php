@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -25,10 +27,11 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('workspace_user', [
+        $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $member->getKey(),
+            'status' => 'inactive',
         ]);
         $this->assertDatabaseHas('tenant_user', [
             'tenant_id' => $tenant->getKey(),
@@ -40,6 +43,43 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             'event_key' => 'workspace.member.removed',
             'subject_id' => $member->getKey(),
             'actor_user_id' => $member->getKey(),
+        ]);
+    }
+
+    public function test_leaving_workspace_deactivates_branch_membership_without_deleting_history(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خروج کارمند',
+            'code' => 'LEAVE-BRANCH',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $member->getKey(),
+            'employee',
+        );
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.leave', $workspace))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+            'is_default' => false,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.branch.member.workspace_access_revoked',
+            'subject_id' => $member->getKey(),
         ]);
     }
 
