@@ -94,9 +94,14 @@ class StoreCatalogExtensionService
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }
 
-        $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
-            || $canViewWorkspace
-            || DB::table('branch_memberships as membership')
+        $hasAnyBranchMembership = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        $isOrganizationManager = DB::table('branch_memberships as membership')
                 ->join('branches', function ($join): void {
                     $join->on('branches.id', '=', 'membership.branch_id')
                         ->on('branches.tenant_id', '=', 'membership.tenant_id')
@@ -109,6 +114,10 @@ class StoreCatalogExtensionService
                 ->where('membership.status', 'active')
                 ->where('branches.organization_id', $organization->id)
                 ->exists();
+
+        $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
+            || (! $hasAnyBranchMembership && $canViewWorkspace)
+            || $isOrganizationManager;
 
         $allowedBranchIds = $canViewAllBranches ? null : DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
