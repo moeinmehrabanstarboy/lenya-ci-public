@@ -221,12 +221,13 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                 <p className="text-sm text-muted-foreground">{member.email}</p>
                                 {member.role === 'owner' && (
                                     <span className="mt-1 inline-block text-xs text-primary">مالک فضای کاری</span>
+                                    <p className="mt-1 text-xs text-muted-foreground">نقش مالک اصلی قابل تغییر یا حذف نیست.</p>
                                 )}
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <select
                                     aria-label={'نقش ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     value={member.role}
                                     disabled={member.role === 'owner' || pendingMutation !== null}
                                     onChange={(event) => update(member, 'role', event.target.value)}
@@ -237,7 +238,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                 </select>
                                 <select
                                     aria-label={'وضعیت ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     value={member.status}
                                     disabled={member.role === 'owner' || pendingMutation !== null}
                                     onChange={(event) => update(member, 'status', event.target.value)}
