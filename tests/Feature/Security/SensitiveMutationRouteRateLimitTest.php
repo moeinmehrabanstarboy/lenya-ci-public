@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 class SensitiveMutationRouteRateLimitTest extends TestCase
 {
-    public function test_financial_and_operations_mutations_have_explicit_rate_limits(): void
+    public function test_financial_operations_and_restaurant_mutations_have_explicit_rate_limits(): void
     {
         $limits = [
             'personal-finance.accounts.store' => 'throttle:20,1',
@@ -50,6 +50,15 @@ class SensitiveMutationRouteRateLimitTest extends TestCase
             'workspaces.operations.sales.store' => 'throttle:30,1',
             'workspaces.operations.shifts.open' => 'throttle:10,1',
             'workspaces.operations.shifts.close' => 'throttle:10,1',
+            'workspaces.restaurant.menu-categories.store' => 'throttle:20,1',
+            'workspaces.restaurant.menu-items.store' => 'throttle:30,1',
+            'workspaces.restaurant.modifier-groups.store' => 'throttle:20,1',
+            'workspaces.restaurant.modifiers.store' => 'throttle:30,1',
+            'workspaces.restaurant.menu-items.modifier-groups.store' => 'throttle:30,1',
+            'workspaces.restaurant.dining-areas.store' => 'throttle:20,1',
+            'workspaces.restaurant.dining-tables.store' => 'throttle:30,1',
+            'workspaces.restaurant.orders.store' => 'throttle:30,1',
+            'workspaces.restaurant.orders.status' => 'throttle:30,1',
         ];
 
         foreach ($limits as $routeName => $expectedMiddleware) {
