@@ -105,7 +105,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'transfer_id'], 'branch_transfer_items_transfer_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])
                 ->on('branch_operation_transfers')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'product_id'], 'branch_transfer_items_product_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])
                 ->on('operations_products')
