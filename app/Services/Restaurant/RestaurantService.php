@@ -78,11 +78,17 @@ class RestaurantService
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
         }
 
-        if ($write) {
-            if (! $this->permissions->allows($membership->role, 'restaurant.manage')) {
-                throw new AuthorizationException('مجوز مدیریت عملیات رستوران را ندارید.');
-            }
+        $requiredPermission = $write ? 'restaurant.manage' : 'restaurant.view';
 
+        if (! $this->permissions->allows($membership->role, $requiredPermission)) {
+            throw new AuthorizationException(
+                $write
+                    ? 'مجوز مدیریت عملیات رستوران را ندارید.'
+                    : 'مجوز مشاهده عملیات رستوران را ندارید.',
+            );
+        }
+
+        if ($write) {
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }
 
