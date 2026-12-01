@@ -27,7 +27,7 @@
 - خروجی مانده حساب در Workspace و Personal Finance با `DecimalAmount` و قالب دقیق `DECIMAL(20,4)` استاندارد شده است؛ بدون محاسبه شناور.
 - Workflow مستقل MySQL از Build/npm جدا شد تا آزمون‌های دیتابیس به نصب Frontend وابسته نباشند. در اجرای MySQL 8.4 روی Commit `1d043d57bd38aeee9eb6eea81d353b4e33be625d`، Migrationها و مجموعه عملیات/مالی **۸۷ تست و ۶۹۲ assertion** موفق شدند.
 - Workflow اصلی و ممیزی npm در بررسی اخیر هنوز به‌علت ناسازگاری `package.json` با `package-lock.json` و حل‌نشدن زنجیره peer dependency مربوط به `vite-plus@1.5.1` سبز نشده‌اند؛ جزئیات و هماهنگی در [Issue #16](https://github.com/moeinmehrabanstarboy/lenya-project/issues/16) ثبت شده است. فایل‌های npm در این مأموریت Backend تغییر داده نشده‌اند.
-- Commit `844fac42c67daa76e04047184e74267d5a595c0c`: Workflow مستقل، کل مجموعه Laravel را روی MySQL 8.4 اجرا کرد؛ **۲۲۹ تست و ۱۴۶۲ assertion موفق**، شامل Tenant/Security، Subscriptions، Operations، Financial، Personal Finance و Restaurant.
+- Commit `516356e3645a8a505bc47c1208508a82bc665fb9`: Workflow مستقل، کل مجموعه Laravel را روی MySQL 8.4 اجرا کرد؛ **۲۴۸ تست و ۱۶۷۰ assertion موفق**، شامل Tenant/Security، Subscriptions، Operations، Financial، Personal Finance و Restaurant.
 - این اجرای کامل MySQL آزمون رقابت هم‌زمان چند اتصال واقعی در محیط Production یا اجرای محلی WAMP را به‌تنهایی اثبات نمی‌کند.
 
 ## ۲. اصول معماری غیرقابل نقض
