@@ -194,6 +194,23 @@ class TenantIsolationTest extends TestCase
         }
     }
 
+    public function test_force_delete_cannot_delete_a_workspace_from_another_tenant(): void
+    {
+        [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB, $workspaceB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        Workspace::query()
+            ->whereKey($workspaceB->getKey())
+            ->forceDelete();
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceB->getKey(),
+            'tenant_id' => $tenantB->getKey(),
+        ]);
+    }
+
     public function test_a_tenant_cannot_read_another_tenants_workspace_by_identifier(): void
     {
         [, $tenantA, $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');

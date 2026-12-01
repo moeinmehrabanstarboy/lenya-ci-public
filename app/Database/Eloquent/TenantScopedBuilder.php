@@ -120,6 +120,13 @@ class TenantScopedBuilder extends Builder
         return parent::upsert($rows, $uniqueColumns, $update);
     }
 
+    public function forceDelete()
+    {
+        // Laravel's default forceDelete deliberately bypasses global scopes.
+        // Tenant-owned models must keep their tenant filter even for hard deletes.
+        return $this->toBase()->delete();
+    }
+
     public function updateOrInsert(array $attributes, array $values = [])
     {
         throw new AuthorizationException(
