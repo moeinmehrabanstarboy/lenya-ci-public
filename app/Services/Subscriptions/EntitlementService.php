@@ -41,10 +41,17 @@ class EntitlementService
             : (isset($businessWorkspaceEntitlement['limit'])
                 ? max(0, (int) $businessWorkspaceEntitlement['limit'])
                 : 0);
-        $used = Workspace::withoutGlobalScopes()
+        $businessWorkspaceIds = Workspace::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->where('type', 'business')
-            ->count();
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id);
+        $used = $businessWorkspaceIds->count();
+        $writableIds = $mode === 'multi'
+            ? $businessWorkspaceIds
+            : $businessWorkspaceIds->take($limit ?? 0)->values();
 
         return [
             'tenant_id' => (int) $tenant->getKey(),
@@ -62,6 +69,7 @@ class EntitlementService
                 'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
             ] : null,
             'features' => $features,
+            'writable_business_workspace_ids' => $writableIds->all(),
             'quotas' => [
                 'business_workspaces' => [
                     'mode' => $mode,
