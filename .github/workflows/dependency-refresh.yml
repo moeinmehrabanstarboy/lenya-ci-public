@@ -63,25 +63,11 @@ jobs:
       - name: Audit Composer dependencies
         run: composer audit --locked --no-interaction --abandoned=report
 
-      - name: Install PHP dependencies without changing the lockfile
-        run: composer install --no-interaction --prefer-dist
+      # Commit only after npm and Composer audits pass. Application build/test failures
+      # remain visible in their own CI steps and cannot silently block this security fix.
+      - name: Verify lockfile patch formatting
+        run: git diff --check -- package-lock.json
 
-      - name: Prepare test environment
-        run: |
-          cp .env.example .env
-          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
-
-      - name: Generate Wayfinder TypeScript definitions
-        run: php artisan wayfinder:generate --with-form
-
-      - name: Build frontend
-        run: npm run build
-
-      - name: Verify patch formatting
-        run: git diff --check
-
-      # Commit the audited npm lockfile before unrelated application-contract tests.
-      # This lets the normal CI install the patched dependency tree reproducibly.
       - name: Commit verified npm lockfile update
         run: |
           if git diff --quiet -- package-lock.json; then
@@ -96,6 +82,20 @@ jobs:
           git fetch origin development
           git rebase origin/development
           git push origin HEAD:development
+
+      - name: Install PHP dependencies without changing the lockfile
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare test environment
+        run: |
+          cp .env.example .env
+          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
+
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Build frontend
+        run: npm run build
 
       - name: Run PHP, frontend, and feature checks
         run: composer ci:check
