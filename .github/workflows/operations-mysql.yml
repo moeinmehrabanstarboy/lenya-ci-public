@@ -3,6 +3,7 @@ name: operations-mysql
 on:
   pull_request:
     branches:
+      - main
       - development
     paths:
       - 'app/**'
@@ -17,7 +18,7 @@ on:
       - '.github/workflows/operations-mysql.yml'
   push:
     branches:
-      - development
+      - main
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -29,10 +30,9 @@ on:
       - 'composer.lock'
       - 'phpunit.xml'
       - '.github/workflows/operations-mysql.yml'
-  workflow_dispatch:
 
 concurrency:
-  group: operations-mysql-${{ github.event.pull_request.number || github.ref }}
+  group: mysql-${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -41,6 +41,7 @@ permissions:
 jobs:
   mysql:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       mysql:
         image: mysql:8.4
@@ -63,40 +64,27 @@ jobs:
       DB_PASSWORD: root
     steps:
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
           tools: composer:v2
           coverage: none
 
-      - name: Install PHP application
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
         run: |
-          composer install --no-interaction --prefer-dist
           cp .env.example .env
           php artisan key:generate
 
       - name: Run migrations against MySQL 8.4
         run: php artisan migrate --force
 
-      - name: Run branch and operations integration tests against MySQL 8.4
-        run: >-
-          php artisan test --stop-on-failure
-          tests/Feature/Workspaces/BranchLifecycleTest.php
-          tests/Feature/Workspaces/BranchMembershipTest.php
-          tests/Feature/Workspaces/BranchOperationTransferTest.php
-          tests/Feature/Workspaces/BranchReportAccessTest.php
-          tests/Feature/Security/BranchMembershipIsolationTest.php
-          tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php
-          tests/Feature/Operations/SharedOperationsServiceTest.php
-          tests/Feature/Operations/StoreVerticalRoutesTest.php
-          tests/Feature/Gaming/GamingCenterBranchAccessTest.php
-          tests/Feature/Gaming/GamingSessionWorkflowTest.php
-          tests/Feature/Restaurant/RestaurantBranchAccessTest.php
-          tests/Feature/Restaurant/RestaurantWorkflowTest.php
-          tests/Feature/Invitations/WorkspaceInvitationDeclineTest.php
-          tests/Feature/Workspaces/MainBranchConcurrencyTest.php
+      - name: Run full Laravel suite against MySQL 8.4
+        run: php artisan test
