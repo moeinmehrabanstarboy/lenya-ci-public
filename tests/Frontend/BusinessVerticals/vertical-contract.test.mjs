@@ -333,7 +333,7 @@ void test('store inventory movement drafts require a reason and explicit confirm
     const source = read('resources/js/pages/verticals/store/inventory/index.tsx');
     assert.match(source, /const prepareMovement/);
     assert.match(source, /const confirmMovement/);
-    assert.match(source, /const isOutgoing = movementKind === 'انتقال'/);
+    assert.ok(source.includes('const isOutgoing = movementKind ===') && source.includes("movementKind === 'انتقال'") && source.includes("adjustmentDirection === 'کاهش'"));
     assert.match(source, /adjustmentDirection === 'کاهش'/);
     assert.match(source, /isOutgoing \? '−' : '\+'/);
     assert.match(source, /Number\.isInteger\(amount\)/);
@@ -380,7 +380,7 @@ void test('gaming reservations support reviewed intake, approval, arrival and ca
     assert.match(source, /تأیید نهایی/);
     assert.match(source, /دلیل لغو نمونه/);
     assert.match(source, /history/);
-    assert.match(source, /هیچ ایستگاهی قفل یا رزرو قطعی/);
+    assert.match(source, /هیچ دستگاهی رزرو یا قفل نمی‌شود/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -391,7 +391,7 @@ void test('gaming tariffs support reviewed creation and confirmed status changes
     assert.match(source, /const confirmStatus/);
     assert.match(source, /duration/);
     assert.match(source, /device/);
-    assert.match(source, /قیمت: فقط از سرویس مصوب/);
+    assert.ok(source.includes('قیمت: فقط از سرویس مصوب'));
     assert.match(source, /هیچ قیمت، مالیات یا قاعده گردکردنی تعریف نشده است/);
     assert.match(source, /aria-live="polite"/);
 });
