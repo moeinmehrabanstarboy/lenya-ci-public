@@ -22,6 +22,11 @@ class RecordAuditEvent
         'workspace.member.updated' => 'user',
         'workspace.member.reactivated' => 'user',
         'workspace.member.removed' => 'user',
+        'workspace.ownership_transfer.requested' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.accepted' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.declined' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.cancelled' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.expired' => 'workspace_ownership_transfer',
         'workspace.invitation.created' => 'workspace_invitation',
         'workspace.invitation.accepted' => 'workspace_invitation',
         'workspace.invitation.revoked' => 'workspace_invitation',
@@ -83,6 +88,11 @@ class RecordAuditEvent
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.reactivated' => ['before', 'after'],
         'workspace.member.removed' => ['role', 'status'],
+        'workspace.ownership_transfer.requested' => ['from_user_id', 'to_user_id'],
+        'workspace.ownership_transfer.accepted' => [],
+        'workspace.ownership_transfer.declined' => [],
+        'workspace.ownership_transfer.cancelled' => [],
+        'workspace.ownership_transfer.expired' => [],
         'workspace.invitation.created' => ['email', 'role', 'expires_at'],
         'workspace.invitation.accepted' => ['role'],
         'workspace.invitation.revoked' => ['email', 'role'],
@@ -205,6 +215,11 @@ class RecordAuditEvent
                 ->where('user_id', $subjectId)
                 ->exists(),
             'workspace_invitation' => DB::table('workspace_invitations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_ownership_transfer' => DB::table('workspace_ownership_transfers')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -415,6 +430,17 @@ class RecordAuditEvent
                 'role' => $this->role($metadata['role'] ?? null),
                 'status' => $this->status($metadata['status'] ?? null),
             ];
+        }
+
+        if ($eventKey === 'workspace.ownership_transfer.requested') {
+            return [
+                'from_user_id' => $this->positiveIdentifier($metadata['from_user_id'] ?? null),
+                'to_user_id' => $this->positiveIdentifier($metadata['to_user_id'] ?? null),
+            ];
+        }
+
+        if (str_starts_with($eventKey, 'workspace.ownership_transfer.')) {
+            return [];
         }
 
         if (in_array($eventKey, ['workspace.member.updated', 'workspace.member.reactivated'], true)) {
