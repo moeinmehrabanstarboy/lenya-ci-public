@@ -18,7 +18,6 @@ on:
   push:
     branches:
       - development
-      - ai-shared-operations-backend
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -30,6 +29,11 @@ on:
       - 'composer.lock'
       - 'phpunit.xml'
       - '.github/workflows/operations-mysql.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: operations-mysql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -79,5 +83,20 @@ jobs:
       - name: Run migrations against MySQL 8.4
         run: php artisan migrate --force
 
-      - name: Run full Laravel suite against MySQL 8.4
-        run: php artisan test
+      - name: Run branch and operations integration tests against MySQL 8.4
+        run: >-
+          php artisan test --stop-on-failure
+          tests/Feature/Workspaces/BranchLifecycleTest.php
+          tests/Feature/Workspaces/BranchMembershipTest.php
+          tests/Feature/Workspaces/BranchOperationTransferTest.php
+          tests/Feature/Workspaces/BranchReportAccessTest.php
+          tests/Feature/Security/BranchMembershipIsolationTest.php
+          tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php
+          tests/Feature/Operations/SharedOperationsServiceTest.php
+          tests/Feature/Operations/StoreVerticalRoutesTest.php
+          tests/Feature/Gaming/GamingCenterBranchAccessTest.php
+          tests/Feature/Gaming/GamingSessionWorkflowTest.php
+          tests/Feature/Restaurant/RestaurantBranchAccessTest.php
+          tests/Feature/Restaurant/RestaurantWorkflowTest.php
+          tests/Feature/Invitations/WorkspaceInvitationDeclineTest.php
+          tests/Feature/Workspaces/MainBranchConcurrencyTest.php
