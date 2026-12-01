@@ -47,18 +47,11 @@ jobs:
           rm package-lock.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Install PHP dependencies without changing the lockfile
-        run: composer install --no-interaction --prefer-dist
-
       - name: Install JavaScript dependencies
         run: npm ci
 
       - name: Apply non-breaking npm security fixes
         run: npm audit fix --audit-level=high
-
-      # Abandoned packages remain visible in the report; only unresolved security advisories block the gate.
-      - name: Audit Composer dependencies
-        run: composer audit --locked --no-interaction --abandoned=report
 
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
@@ -66,6 +59,12 @@ jobs:
       - name: Verify patched Vite+ version in lockfile
         run: |
           node -e "const version = require('./package-lock.json').packages['node_modules/vite-plus']?.version; if (version !== '1.5.1') { console.error('Expected patched vite-plus 1.5.1, found:', version); process.exit(1); }"
+
+      - name: Audit Composer dependencies
+        run: composer audit --locked --no-interaction --abandoned=report
+
+      - name: Install PHP dependencies without changing the lockfile
+        run: composer install --no-interaction --prefer-dist
 
       - name: Prepare test environment
         run: |
@@ -78,21 +77,25 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-      - name: Run PHP, frontend, and feature checks
-        run: composer ci:check
-
       - name: Verify patch formatting
         run: git diff --check
 
-      - name: Commit verified lockfile updates
+      # Commit the audited npm lockfile before unrelated application-contract tests.
+      # This lets the normal CI install the patched dependency tree reproducibly.
+      - name: Commit verified npm lockfile update
         run: |
-          if git diff --quiet -- composer.lock package-lock.json; then
-            echo "No lockfile updates were needed."
+          if git diff --quiet -- package-lock.json; then
+            echo "No npm lockfile updates were needed."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+users.noreply.github.com"
-          git add composer.lock package-lock.json
-          git commit -m "chore: update dependencies after security audit"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: update npm lockfile after security audit"
+          git fetch origin development
+          git rebase origin/development
           git push origin HEAD:development
+
+      - name: Run PHP, frontend, and feature checks
+        run: composer ci:check
