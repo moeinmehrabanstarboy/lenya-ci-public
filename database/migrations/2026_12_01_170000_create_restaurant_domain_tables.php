@@ -28,7 +28,7 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_menu_categories_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'name'], 'restaurant_menu_categories_name_unique');
-            $table->foreign(['tenant_id', 'workspace_id'])
+            $table->foreign(['tenant_id', 'workspace_id'], 'restaurant_menu_categories_workspace_fk')
                 ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
             $table->index(['tenant_id', 'workspace_id', 'status', 'sort_order'], 'restaurant_menu_categories_list_index');
         });
@@ -47,9 +47,9 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_menu_items_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'name'], 'restaurant_menu_items_name_unique');
-            $table->foreign(['tenant_id', 'workspace_id'])
+            $table->foreign(['tenant_id', 'workspace_id'], 'restaurant_menu_items_workspace_fk')
                 ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'category_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'category_id'], 'restaurant_menu_items_category_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])
                 ->on('restaurant_menu_categories')->restrictOnDelete();
             $table->index(['tenant_id', 'workspace_id', 'category_id', 'is_available'], 'restaurant_menu_items_category_index');
@@ -69,9 +69,9 @@ return new class extends Migration
                 'restaurant_dining_areas_scope_id_unique',
             );
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'name'], 'restaurant_dining_areas_name_unique');
-            $table->foreign(['tenant_id', 'workspace_id'])
+            $table->foreign(['tenant_id', 'workspace_id'], 'restaurant_dining_areas_workspace_fk')
                 ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'branch_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id'], 'restaurant_dining_areas_branch_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('branches')->restrictOnDelete();
         });
 
@@ -95,7 +95,7 @@ return new class extends Migration
                 ['tenant_id', 'workspace_id', 'branch_id', 'table_number'],
                 'restaurant_dining_tables_number_unique',
             );
-            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'area_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'area_id'], 'restaurant_dining_tables_area_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
                 ->on('restaurant_dining_areas')->restrictOnDelete();
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'status'], 'restaurant_dining_tables_status_index');
@@ -119,9 +119,9 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_orders_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key'], 'restaurant_orders_idempotency_unique');
-            $table->foreign(['tenant_id', 'workspace_id', 'branch_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id'], 'restaurant_orders_branch_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('branches')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'table_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'table_id'], 'restaurant_orders_table_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
                 ->on('restaurant_dining_tables')->restrictOnDelete();
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'status', 'created_at'], 'restaurant_orders_queue_index');
@@ -140,9 +140,9 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
 
-            $table->foreign(['tenant_id', 'workspace_id', 'order_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'order_id'], 'restaurant_order_items_order_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('restaurant_orders')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'menu_item_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'menu_item_id'], 'restaurant_order_items_menu_item_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('restaurant_menu_items')->restrictOnDelete();
             $table->index(['tenant_id', 'workspace_id', 'order_id'], 'restaurant_order_items_order_index');
         });
@@ -160,7 +160,7 @@ return new class extends Migration
             $table->timestamp('occurred_at');
             $table->timestamps();
 
-            $table->foreign(['tenant_id', 'workspace_id', 'order_id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'order_id'], 'restaurant_order_events_order_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('restaurant_orders')->restrictOnDelete();
             $table->foreignId('actor_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'order_id', 'idempotency_key'], 'restaurant_order_events_idempotency_unique');
