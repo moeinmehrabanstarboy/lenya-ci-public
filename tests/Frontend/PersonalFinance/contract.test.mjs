@@ -251,3 +251,16 @@ void test('Personal Finance shared tables render accessible mobile cards', () =>
     assert.match(source, /hidden overflow-x-auto rounded-xl border md:block/);
     assert.match(source, /scope="col"/);
 });
+
+void test('Personal Finance mutation failures use assertive live announcements', () => {
+    for (const path of [
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+    ]) {
+        const source = read(path);
+        assert.match(source, /role=\{statusFeedback\.type\}/);
+        assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+        assert.match(source, /aria-atomic="true"/);
+    }
+});
