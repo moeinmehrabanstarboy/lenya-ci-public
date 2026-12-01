@@ -194,6 +194,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     };
     const panel = (title: string, description: string, children: ReactNode) => <Card><CardHeader><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader><CardContent className="space-y-4">{children}</CardContent></Card>;
     const optionRows = (source: Row[]) => toOptions(source);
+    const transferDestinationOptions = optionRows(warehouses.filter((warehouse) => String(warehouse.id) !== val('from_warehouse_id')));
     const orderLines = (orderId: unknown) => orderItems.filter((line) => Number(line[section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id']) === Number(orderId));
 
     const content = (() => {
@@ -236,8 +237,8 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             </form>)}
             {panel('انتقال بین انبارها', 'انتقال خروج و ورود در یک تراکنش اتمیک انجام می‌شود.', <form onSubmit={submitConfirmed('/inventory/transfers', () => ({ product_id: Number(val('transfer_product_id')), from_warehouse_id: Number(val('from_warehouse_id')), to_warehouse_id: Number(val('to_warehouse_id')), quantity: val('transfer_quantity'), idempotency_key: key() }), 'انتقال موجودی ثبت شود؟ خروج از انبار مبدأ و ورود به انبار مقصد در یک تراکنش انجام می‌شود.')} className="grid gap-3 md:grid-cols-4">
                 <SelectField label="کالا" value={val('transfer_product_id')} onChange={(v) => set('transfer_product_id', v)} options={optionRows(products.filter((p) => p.track_inventory))} required />
-                <SelectField label="از انبار" value={val('from_warehouse_id')} onChange={(v) => set('from_warehouse_id', v)} options={optionRows(warehouses)} required />
-                <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={optionRows(warehouses)} required />
+                <SelectField label="از انبار" value={val('from_warehouse_id')} onChange={(v) => { set('from_warehouse_id', v); if (v === val('to_warehouse_id')) set('to_warehouse_id', ''); }} options={optionRows(warehouses)} required />
+                <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={transferDestinationOptions} required />
                 <Field label="مقدار" type="number" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage || processing}>انتقال موجودی</Button>
             </form>)}
             {panel('مانده موجودی', 'موجودی به تفکیک انبار و کالا.', <><DataTable data={balances} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'quantity', label: 'موجودی' }]} /><Pager value={records.balances} /></>)}
