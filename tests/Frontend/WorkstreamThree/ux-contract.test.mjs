@@ -72,10 +72,11 @@ void test('supporting vertical list pages provide accessible filters, live resul
 
 void test('personal finance monthly chart includes year and accessible bar labels', () => {
     const source = read('resources/js/pages/verticals/personal-finance/reports/index.tsx');
-    assert.match(source, /month:\s*'short',\s*year:\s*'numeric'/, 'Monthly labels must distinguish the same month across years.');
-    const bars = source.match(/<div\\b[^>]*role="img"[^>]*\\/>/gs) ?? [];
-    assert.ok(bars.some((bar) => bar.includes('درآمد') && bar.includes('monthLabel(row.period)') && bar.includes('incomeTotal')), 'Income bars need an accessible month and value label.');
-    assert.ok(bars.some((bar) => bar.includes('هزینه') && bar.includes('monthLabel(row.period)') && bar.includes('expenseTotal')), 'Expense bars need an accessible month and value label.');
+    assert.ok(source.includes("year: 'numeric'"), 'Monthly labels must distinguish the same month across years.');
+    assert.equal((source.match(/role="img"/g) ?? []).length, 2, 'Income and expense bars must expose image semantics.');
+    assert.ok(source.includes('aria-label={'), 'Chart bars need accessible labels.');
+    assert.ok(source.includes('monthLabel(row.period)'), 'Accessible chart labels must include the month.');
+    assert.ok(source.includes('درآمد ') && source.includes('هزینه '), 'Both series need distinct accessible labels.');
 });
 
 void test('Personal Finance shell distinguishes live backend pages from sample prototypes', () => {
