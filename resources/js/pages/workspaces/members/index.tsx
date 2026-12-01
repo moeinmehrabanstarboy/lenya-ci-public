@@ -188,6 +188,25 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
         );
     }
 
+    function cancelOwnershipTransfer(transfer: OwnershipTransfer) {
+        if (pendingMutation !== null) return;
+
+        if (!window.confirm(
+            'درخواست انتقال مالکیت به «' + (transfer.recipientName ?? transfer.recipientEmail ?? 'عضو') + '» لغو شود؟',
+        )) return;
+
+        runMutation(
+            'ownership-cancel:' + transfer.id,
+            'درخواست انتقال مالکیت لغو شد.',
+            'لغو درخواست انتقال مالکیت انجام نشد.',
+            (options) => router.post(
+                '/workspaces/' + workspace.id + '/ownership-transfers/' + transfer.id + '/cancel',
+                {},
+                options,
+            ),
+        );
+    }
+
     function revoke(invitation: Invitation) {
         if (!window.confirm('دعوت ' + invitation.email + ' لغو شود؟')) return;
 
