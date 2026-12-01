@@ -129,12 +129,13 @@ class RestaurantService
             ->where('branches.organization_id', $organization->id)
             ->exists();
 
-        if ($write) {
-            $workspaceCanManage = $this->permissions->allows($membership->role, 'restaurant.manage');
-            $branchCanManage = $organizationManager
-                || ($branchMembership && $branchMembership->role === 'branch_manager');
+        $workspaceCanManage = $this->permissions->allows($membership->role, 'restaurant.manage');
+        $branchCanManage = $organizationManager
+            || ($branchMembership && $branchMembership->role === 'branch_manager');
+        $canManage = $workspaceCanManage || $branchCanManage;
 
-            if (! $workspaceCanManage && ! $branchCanManage) {
+        if ($write) {
+            if (! $canManage) {
                 throw new AuthorizationException('مجوز مدیریت عملیات رستوران در این شعبه را ندارید.');
             }
 
@@ -143,7 +144,7 @@ class RestaurantService
             throw new AuthorizationException('برای مشاهده عملیات رستوران این شعبه، عضویت شعبه‌ای فعال لازم است.');
         }
 
-        return [$tenant, $workspace, $branch, strtoupper($organization->currency)];
+        return [$tenant, $workspace, $branch, strtoupper($organization->currency), $canManage];
     }
 
     public function pageData(int $workspaceId, int $branchId, User $actor): array
@@ -1439,47 +1440,150 @@ class RestaurantService
 
     public function reservationsData(int $workspaceId, int $branchId, User $actor): array
     {
-        [$tenant, $workspace, $branch, $currency] = $this->context($workspaceId, $branchId, $actor);
+        [$tenant, $workspace, $branch, $currency, $canManage] = $this->context($workspaceId, $branchId, $actor);
         $timezone = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('timezone');
 
+        $reservations = DB::table('restaurant_reservations')
+            ->where('restaurant_reservations.tenant_id', $tenant->getKey())
+            ->where('restaurant_reservations.workspace_id', $workspace->getKey())
+            ->where('restaurant_reservations.branch_id', $branch->id)
+            ->leftJoin('restaurant_dining_areas', function ($join): void {
+                $join->on('restaurant_dining_areas.id', '=', 'restaurant_reservations.area_id')
+                    ->on('restaurant_dining_areas.tenant_id', '=', 'restaurant_reservations.tenant_id')
+                    ->on('restaurant_dining_areas.workspace_id', '=', 'restaurant_reservations.workspace_id')
+                    ->on('restaurant_dining_areas.branch_id', '=', 'restaurant_reservations.branch_id');
+            })
+            ->leftJoin('restaurant_dining_tables', function ($join): void {
+                $join->on('restaurant_dining_tables.id', '=', 'restaurant_reservations.table_id')
+                    ->on('restaurant_dining_tables.tenant_id', '=', 'restaurant_reservations.tenant_id')
+                    ->on('restaurant_dining_tables.workspace_id', '=', 'restaurant_reservations.workspace_id')
+                    ->on('restaurant_dining_tables.branch_id', '=', 'restaurant_reservations.branch_id');
+            })
+            ->orderBy('restaurant_reservations.starts_at')
+            ->limit(200)
+            ->get([
+                'restaurant_reservations.id',
+                'restaurant_reservations.guest_name',
+                'restaurant_reservations.contact',
+                'restaurant_reservations.party_size',
+                'restaurant_reservations.starts_at',
+                'restaurant_reservations.ends_at',
+                'restaurant_reservations.status',
+                'restaurant_reservations.revision',
+                'restaurant_reservations.source',
+                'restaurant_reservations.table_id',
+                'restaurant_reservations.area_id',
+                'restaurant_dining_areas.name as area_name',
+                'restaurant_dining_tables.table_number',
+            ]);
+
+        $reservationIds = $reservations->pluck('id');
+        $reservationEvents = DB::table('restaurant_reservation_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->whereIn('events.reservation_id', $reservationIds)
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.reservation_id',
+                'events.from_status',
+                'events.to_status',
+                'events.table_id',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->groupBy('reservation_id');
+
+        $waitlistEntries = DB::table('restaurant_waitlist_entries')
+            ->where('restaurant_waitlist_entries.tenant_id', $tenant->getKey())
+            ->where('restaurant_waitlist_entries.workspace_id', $workspace->getKey())
+            ->where('restaurant_waitlist_entries.branch_id', $branch->id)
+            ->leftJoin('restaurant_dining_areas', function ($join): void {
+                $join->on('restaurant_dining_areas.id', '=', 'restaurant_waitlist_entries.area_id')
+                    ->on('restaurant_dining_areas.tenant_id', '=', 'restaurant_waitlist_entries.tenant_id')
+                    ->on('restaurant_dining_areas.workspace_id', '=', 'restaurant_waitlist_entries.workspace_id')
+                    ->on('restaurant_dining_areas.branch_id', '=', 'restaurant_waitlist_entries.branch_id');
+            })
+            ->orderBy('restaurant_waitlist_entries.joined_at')
+            ->limit(200)
+            ->get([
+                'restaurant_waitlist_entries.id',
+                'restaurant_waitlist_entries.guest_name',
+                'restaurant_waitlist_entries.contact',
+                'restaurant_waitlist_entries.party_size',
+                'restaurant_waitlist_entries.area_id',
+                'restaurant_waitlist_entries.status',
+                'restaurant_waitlist_entries.revision',
+                'restaurant_waitlist_entries.joined_at',
+                'restaurant_dining_areas.name as area_name',
+            ]);
+
+        $waitlistIds = $waitlistEntries->pluck('id');
+        $waitlistEvents = DB::table('restaurant_waitlist_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->whereIn('events.entry_id', $waitlistIds)
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.entry_id',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->groupBy('entry_id');
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $currency],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
             'timezone' => $timezone ?: config('app.timezone'),
+            'canManage' => $canManage,
             'areas' => DB::table('restaurant_dining_areas')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)->where('status', 'active')->orderBy('name')->get(['id', 'name']),
-            'tables' => DB::table('restaurant_dining_tables')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)->orderBy('table_number')
-                ->get(['id', 'area_id', 'table_number', 'capacity', 'status', 'revision']),
-            'reservations' => DB::table('restaurant_reservations')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
-                ->leftJoin('restaurant_dining_areas', function ($join): void {
-                    $join->on('restaurant_dining_areas.id', '=', 'restaurant_reservations.area_id')
-                        ->on('restaurant_dining_areas.tenant_id', '=', 'restaurant_reservations.tenant_id')
-                        ->on('restaurant_dining_areas.workspace_id', '=', 'restaurant_reservations.workspace_id')
-                        ->on('restaurant_dining_areas.branch_id', '=', 'restaurant_reservations.branch_id');
-                })
-                ->leftJoin('restaurant_dining_tables', function ($join): void {
-                    $join->on('restaurant_dining_tables.id', '=', 'restaurant_reservations.table_id')
-                        ->on('restaurant_dining_tables.tenant_id', '=', 'restaurant_reservations.tenant_id')
-                        ->on('restaurant_dining_tables.workspace_id', '=', 'restaurant_reservations.workspace_id')
-                        ->on('restaurant_dining_tables.branch_id', '=', 'restaurant_reservations.branch_id');
-                })
-                ->orderBy('restaurant_reservations.starts_at')->limit(200)
-                ->get([
-                    'restaurant_reservations.id', 'restaurant_reservations.guest_name',
-                    'restaurant_reservations.contact', 'restaurant_reservations.party_size',
-                    'restaurant_reservations.starts_at', 'restaurant_reservations.ends_at',
-                    'restaurant_reservations.status', 'restaurant_reservations.revision',
-                    'restaurant_reservations.source', 'restaurant_reservations.table_id',
-                    'restaurant_dining_areas.name as area_name', 'restaurant_dining_tables.table_number',
-                ]),
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'tables' => DB::table('restaurant_dining_tables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->orderBy('table_number')
+                ->get(['id', 'area_id', 'table_number', 'capacity', 'status', 'revision']),
+            'reservations' => $reservations->map(fn (object $reservation): array => [
+                ...(array) $reservation,
+                'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
+                    'id' => (int) $event->id,
+                    'fromStatus' => $event->from_status,
+                    'toStatus' => $event->to_status,
+                    'tableId' => $event->table_id === null ? null : (int) $event->table_id,
+                    'reason' => $event->reason,
+                    'actorName' => $event->actor_name,
+                    'occurredAt' => $event->occurred_at,
+                ])->values(),
+            ])->values(),
+            'waitlistEntries' => $waitlistEntries->map(fn (object $entry): array => [
+                ...(array) $entry,
+                'events' => $waitlistEvents->get($entry->id, collect())->map(fn (object $event): array => [
+                    'id' => (int) $event->id,
+                    'fromStatus' => $event->from_status,
+                    'toStatus' => $event->to_status,
+                    'reason' => $event->reason,
+                    'actorName' => $event->actor_name,
+                    'occurredAt' => $event->occurred_at,
+                ])->values(),
+            ])->values(),
         ];
     }
 
@@ -1498,7 +1602,7 @@ class RestaurantService
             $partySize = (int) $data['party_size'];
             $areaId = isset($data['area_id']) ? (int) $data['area_id'] : null;
 
-            if ($startsAt->lessThanOrEqualTo(now()->utc()) || $endsAt->lessThanOrEqualTo($startsAt)
+            if ($endsAt->lessThanOrEqualTo($startsAt)
                 || $minutes > 1440 || $guestName === '' || $partySize < 1 || $partySize > 100) {
                 throw ValidationException::withMessages(['reservation' => 'زمان، نام مهمان یا تعداد نفرات معتبر نیست.']);
             }
@@ -1524,6 +1628,12 @@ class RestaurantService
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای رزرو دیگری استفاده شده است.']);
                 }
                 return (int) $existing->id;
+            }
+
+            if ($startsAt->lessThanOrEqualTo(now()->utc())) {
+                throw ValidationException::withMessages([
+                    'starts_at' => 'زمان شروع رزرو باید در آینده باشد.',
+                ]);
             }
 
             $id = (int) DB::table('restaurant_reservations')->insertGetId([
@@ -1653,6 +1763,24 @@ class RestaurantService
             }
             if ($nextStatus === 'arrived' && ($reservation->starts_at > now() || $reservation->ends_at <= now())) {
                 throw ValidationException::withMessages(['reservation' => 'ثبت حضور فقط در بازه رزرو ممکن است.']);
+            }
+
+            if ($nextStatus === 'no_show' && $reservation->ends_at > now()) {
+                throw ValidationException::withMessages(['reservation' => 'ثبت عدم حضور فقط پس از پایان بازه رزرو مجاز است.']);
+            }
+
+            if ($reservation->status === 'arrived' && $nextStatus === 'cancelled'
+                && $reservation->table_id !== null
+                && DB::table('restaurant_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('table_id', $reservation->table_id)
+                    ->where('created_at', '>=', $reservation->starts_at)
+                    ->where('created_at', '<=', $reservation->ends_at)
+                    ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed'])
+                    ->exists()) {
+                throw ValidationException::withMessages(['reservation' => 'پس از شروع سفارش روی میز، لغو رزرو از این مسیر مجاز نیست.']);
             }
 
             DB::table('restaurant_reservations')
