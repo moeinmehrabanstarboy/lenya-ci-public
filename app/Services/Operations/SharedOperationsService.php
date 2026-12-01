@@ -680,16 +680,51 @@ class SharedOperationsService
         });
     }
 
-    public function storeProduct(int $workspaceId, User $actor, array $data): int
+    private function resolveProductUnit(int $tenantId, int $workspaceId, array $data): object
     {
-        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
-            $unit = DB::table('operations_units')->where('tenant_id', $tenant->id)
-                ->where('workspace_id', $workspace->id)->where('id', $data['unit_id'])
+        if (! empty($data['unit_id'])) {
+            $unit = DB::table('operations_units')->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)->where('id', $data['unit_id'])
                 ->where('status', 'active')->first();
             if (! $unit) {
                 throw ValidationException::withMessages(['unit_id' => 'واحد فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
+
+            return $unit;
+        }
+
+        // Preserve the existing service contract for internal callers that
+        // still supply a free-text unit while the UI uses the unit catalog.
+        $legacyName = trim((string) ($data['unit'] ?? ''));
+        if ($legacyName === '') {
+            throw ValidationException::withMessages(['unit' => 'واحد اندازه‌گیری الزامی است.']);
+        }
+
+        $code = 'legacy-'.substr(hash('sha256', $legacyName), 0, 24);
+        DB::table('operations_units')->insertOrIgnore([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'code' => $code,
+            'name' => $legacyName,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $unit = DB::table('operations_units')->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)->where('code', $code)->first();
+        if (! $unit) {
+            throw ValidationException::withMessages(['unit' => 'واحد اندازه‌گیری معتبر نیست.']);
+        }
+
+        return $unit;
+    }
+
+    public function storeProduct(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data);
 
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
             if (! empty($data['category_id']) && ! DB::table('operations_categories')
@@ -717,7 +752,7 @@ class SharedOperationsService
                 'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
                 'attributes' => json_encode($data['attributes'] ?? [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'type' => $data['type'],
-                'unit' => $unit->code,
+                'unit' => $unit->name,
                 'unit_id' => $unit->id,
                 'track_inventory' => $tracked,
                 'status' => 'active',
@@ -1013,14 +1048,14 @@ class SharedOperationsService
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $data['warehouse_id']]) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $delta = $data['direction'] === 'in' ? $data['quantity'] : '-'.$data['quantity'];
-            $reason = trim($data['reason']);
+            $reason = filled($data['reason'] ?? null) ? trim($data['reason']) : null;
             $this->applyStock(
                 $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['warehouse_id'],
                 $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason,
             );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.adjusted', 'operations_product', (int) $data['product_id'], [
                 'direction' => $data['direction'],
-                'has_reason' => $reason !== '',
+                'has_reason' => $reason !== null,
             ]);
         });
     }
@@ -1046,7 +1081,7 @@ class SharedOperationsService
             }
 
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
-            $reason = trim($data['reason']);
+            $reason = filled($data['reason'] ?? null) ? trim($data['reason']) : null;
             if (DB::table('operations_inventory_transfers')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این انتقال قبلاً ثبت شده است.']);
