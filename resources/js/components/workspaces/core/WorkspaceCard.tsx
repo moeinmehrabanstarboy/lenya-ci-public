@@ -26,14 +26,20 @@ export default function WorkspaceCard({ workspace }: Props) {
                     {!isPersonal && <span className="font-medium text-foreground">{workspace.branches_count.toLocaleString('fa-IR')}</span>}
                 </div>
                 {isPersonal ? (
-                    <Button asChild className="w-full">
-                        <Link href="/personal-finance">
-                            <Wallet aria-hidden="true" className="ml-2 size-4" />
-                            ورود به امور مالی شخصی
-                            <ArrowLeft aria-hidden="true" className="mr-auto size-4" />
-                        </Link>
-                    </Button>
-                ) : (
+                    workspace.canViewFinancialAccounts ? (
+                        <Button asChild className="w-full">
+                            <Link href="/personal-finance">
+                                <Wallet aria-hidden="true" className="ml-2 size-4" />
+                                ورود به امور مالی شخصی
+                                <ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                            </Link>
+                        </Button>
+                    ) : (
+                        <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                            امور مالی شخصی در پلن فعلی فعال نیست.
+                        </p>
+                    )
+                ) : workspace.canViewFinancialAccounts ? (
                     <Button asChild variant="outline" className="w-full">
                         <Link href={'/workspaces/' + workspace.id + '/financial-accounts'}>
                             <Wallet aria-hidden="true" className="ml-2 size-4" />
@@ -41,15 +47,15 @@ export default function WorkspaceCard({ workspace }: Props) {
                             <ArrowLeft aria-hidden="true" className="mr-auto size-4" />
                         </Link>
                     </Button>
-                )}
-                {!isPersonal && workspace.organization?.business_type === 'retail' && (
+                ) : null}
+                {!isPersonal && workspace.canReadOperations && workspace.organization?.business_type === 'retail' && (
                     <Button asChild className="w-full">
                         <Link href={'/workspaces/' + workspace.id + '/store'}>
                             <ShoppingBag aria-hidden="true" className="ml-2 size-4" />ورود به فروشگاه<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
                         </Link>
                     </Button>
                 )}
-                {!isPersonal && (
+                {!isPersonal && workspace.canReadOperations && (
                     <Button asChild variant="outline" className="w-full">
                         <Link href={'/workspaces/' + workspace.id + '/operations/parties'}>
                             <ClipboardList aria-hidden="true" className="ml-2 size-4" />عملیات مشترک کسب‌وکار<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
@@ -58,9 +64,21 @@ export default function WorkspaceCard({ workspace }: Props) {
                 )}
                 {!isPersonal && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <Button asChild variant="outline" className="w-full"><Link href={'/workspaces/' + workspace.id + '/organization'}>تنظیمات سازمان</Link></Button>
-                        <Button asChild variant="outline" className="w-full"><Link href={'/workspaces/' + workspace.id + '/branches'}>مدیریت شعب</Link></Button>
-                        <Button asChild variant="outline" className="w-full sm:col-span-2"><Link href={'/workspaces/' + workspace.id + '/members'}>مدیریت اعضا</Link></Button>
+                        {workspace.canViewWorkspaceSettings && (
+                            <Button asChild variant="outline" className="w-full">
+                                <Link href={'/workspaces/' + workspace.id + '/organization'}>تنظیمات سازمان</Link>
+                            </Button>
+                        )}
+                        {workspace.canViewBranches && (
+                            <Button asChild variant="outline" className="w-full">
+                                <Link href={'/workspaces/' + workspace.id + '/branches'}>مدیریت شعب</Link>
+                            </Button>
+                        )}
+                        {workspace.canViewMembers && (
+                            <Button asChild variant="outline" className="w-full sm:col-span-2">
+                                <Link href={'/workspaces/' + workspace.id + '/members'}>مدیریت اعضا</Link>
+                            </Button>
+                        )}
                     </div>
                 )}
             </CardContent>
