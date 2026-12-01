@@ -55,6 +55,8 @@ export type SubscriptionSummary = {
 
 export type WorkspaceOwnershipTransferSummary = {
     id: number;
+    tenantId: number;
+    tenantName: string | null;
     workspaceId: number;
     workspaceName: string | null;
     senderName: string | null;
