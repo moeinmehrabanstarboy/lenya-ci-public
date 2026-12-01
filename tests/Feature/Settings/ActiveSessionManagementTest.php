@@ -48,7 +48,9 @@ class ActiveSessionManagementTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
-            ->delete(route('sessions.destroy', ['reference' => $reference]))
+            ->delete(route('sessions.destroy', ['reference' => $reference]), [
+                'current_password' => 'password',
+            ])
             ->assertRedirect();
 
         $this->assertDatabaseMissing('sessions', ['id' => $targetSessionId]);
@@ -74,7 +76,9 @@ class ActiveSessionManagementTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
-            ->delete(route('sessions.destroy-all'))
+            ->delete(route('sessions.destroy-all'), [
+                'current_password' => 'password',
+            ])
             ->assertRedirect(route('login'));
 
         $this->assertGuest();
