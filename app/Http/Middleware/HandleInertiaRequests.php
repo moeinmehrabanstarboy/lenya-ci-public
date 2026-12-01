@@ -181,6 +181,27 @@ class HandleInertiaRequests extends Middleware
             })
             ->values();
 
+        $availableWorkspaceIds = $workspaces->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $currentWorkspaceId = $request->session()->get('current_workspace_id');
+
+        if (! $tenant || $availableWorkspaceIds === []) {
+            $request->session()->forget('current_workspace_id');
+            $currentWorkspaceId = null;
+        } elseif (! in_array((int) $currentWorkspaceId, $availableWorkspaceIds, true)) {
+            $defaultWorkspace = $workspaces->firstWhere('type', 'personal')
+                ?? $workspaces->first();
+            $currentWorkspaceId = (int) $defaultWorkspace['id'];
+            $request->session()->put('current_workspace_id', $currentWorkspaceId);
+        } else {
+            $currentWorkspaceId = (int) $currentWorkspaceId;
+        }
+
+        $currentWorkspace = $currentWorkspaceId === null
+            ? null
+            : $workspaces->firstWhere('id', $currentWorkspaceId);
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -191,6 +212,13 @@ class HandleInertiaRequests extends Middleware
                     : null,
                 'tenants' => $tenants,
                 'workspaces' => $workspaces,
+                'currentWorkspaceId' => $currentWorkspaceId,
+                'currentWorkspace' => $currentWorkspace ? [
+                    'id' => $currentWorkspace['id'],
+                    'name' => $currentWorkspace['name'],
+                    'type' => $currentWorkspace['type'],
+                    'isArchived' => $currentWorkspace['isArchived'],
+                ] : null,
                 'subscription' => $subscription && $subscription->plan
                     ? [
                         'status' => $subscription->status,
