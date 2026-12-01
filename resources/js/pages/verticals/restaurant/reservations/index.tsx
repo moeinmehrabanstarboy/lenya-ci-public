@@ -1,186 +1,416 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { CalendarClock, RotateCcw, Search, Users } from 'lucide-react';
+import { CalendarClock, Clock3, Plus, RefreshCw, Search, Users } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-type ReservationState = 'تأییدشده' | 'در انتظار' | 'حاضر' | 'لغوشده';
-type Reservation = { id: string; guest: string; date: string; time: string; party: number; zone: string; state: ReservationState; source: string; history: string[] };
-type PendingAction = { id: string; kind: 'confirm' | 'arrive' | 'cancel' } | null;
+type Area = { id: number; name: string };
+type DiningTable = {
+    id: number;
+    area_id: number;
+    table_number: string;
+    capacity: number;
+    status: string;
+    revision: number;
+};
+type ReservationEvent = {
+    id: number;
+    fromStatus: string | null;
+    toStatus: string;
+    tableId: number | null;
+    reason: string | null;
+    actorName: string | null;
+    occurredAt: string;
+};
+type Reservation = {
+    id: number;
+    guest_name: string;
+    contact: string | null;
+    party_size: number;
+    starts_at: string;
+    ends_at: string;
+    status: string;
+    revision: number;
+    source: string;
+    table_id: number | null;
+    area_id: number | null;
+    area_name: string | null;
+    table_number: string | null;
+    events: ReservationEvent[];
+};
+type WaitlistEvent = {
+    id: number;
+    fromStatus: string | null;
+    toStatus: string;
+    reason: string | null;
+    actorName: string | null;
+    occurredAt: string;
+};
+type WaitlistEntry = {
+    id: number;
+    guest_name: string;
+    contact: string | null;
+    party_size: number;
+    area_id: number | null;
+    status: string;
+    revision: number;
+    joined_at: string;
+    area_name: string | null;
+    events: WaitlistEvent[];
+};
+type PageProps = {
+    workspace: { id: number; name: string; currency: string };
+    branch: { id: number; name: string };
+    timezone: string;
+    canManage: boolean;
+    areas: Area[];
+    tables: DiningTable[];
+    reservations: Reservation[];
+    waitlistEntries: WaitlistEntry[];
+    errors?: Record<string, string>;
+    flash?: { status?: string };
+};
 
-const initialReservations: Reservation[] = [
-    { id: 'RS-091', guest: 'مهمان نمونه A', date: 'امروز', time: '۱۹:۰۰', party: 4, zone: 'سالن اصلی', state: 'تأییدشده', source: 'تلفنی', history: ['رزرو نمونه تأیید شد'] },
-    { id: 'RS-090', guest: 'مهمان نمونه B', date: 'امروز', time: '۱۹:۳۰', party: 2, zone: 'تراس', state: 'در انتظار', source: 'حضوری', history: ['درخواست رزرو نمونه ثبت شد'] },
-    { id: 'RS-089', guest: 'مهمان نمونه C', date: 'امروز', time: '۲۰:۰۰', party: 3, zone: 'سالن اصلی', state: 'حاضر', source: 'تلفنی', history: ['مهمان نمونه اعلام حضور کرد'] },
-    { id: 'RS-088', guest: 'مهمان نمونه D', date: 'فردا', time: '۱۲:۳۰', party: 5, zone: 'تراس', state: 'لغوشده', source: 'مستقیم', history: ['رزرو نمونه لغو شد'] },
-];
+const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('restaurant-reservation-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
 
-const filters: Array<'همه' | ReservationState> = ['همه', 'تأییدشده', 'در انتظار', 'حاضر', 'لغوشده'];
-const zones = ['سالن اصلی', 'تراس', 'سالن خصوصی'];
+const reservationStatus: Record<string, string> = {
+    pending: 'در انتظار تخصیص میز',
+    confirmed: 'تأییدشده',
+    arrived: 'حاضر',
+    cancelled: 'لغوشده',
+    no_show: 'عدم حضور',
+};
+const waitlistStatus: Record<string, string> = {
+    waiting: 'در صف',
+    ready: 'آماده تخصیص میز',
+    cancelled: 'لغوشده',
+};
+const sourceLabels: Record<string, string> = {
+    direct: 'مستقیم',
+    phone: 'تلفنی',
+    walk_in: 'حضوری',
+    online: 'آنلاین',
+};
+const tableStatus: Record<string, string> = {
+    available: 'آزاد',
+    occupied: 'اشغال',
+    awaiting_payment: 'منتظر تسویه',
+};
+
+function formatDateTime(value: string, timezone: string): string {
+    const normalized = value.includes('T') ? value : value.replace(' ', 'T');
+    const date = new Date(normalized.endsWith('Z') ? normalized : normalized + 'Z');
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('fa-IR', {
+        timeZone: timezone,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(date);
+}
+
+function isPast(value: string): boolean {
+    const normalized = value.includes('T') ? value : value.replace(' ', 'T');
+    const date = new Date(normalized.endsWith('Z') ? normalized : normalized + 'Z');
+    return !Number.isNaN(date.getTime()) && date.getTime() <= Date.now();
+}
 
 export default function RestaurantReservations() {
-    const [reservations, setReservations] = useState(initialReservations);
-    const [state, setState] = useState<'همه' | ReservationState>('همه');
+    const props = usePage().props as unknown as PageProps;
+    const { workspace, branch, timezone } = props;
+    const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/restaurant';
     const [query, setQuery] = useState('');
-    const [guest, setGuest] = useState('');
+    const [reservationFilter, setReservationFilter] = useState('all');
+    const [waitlistFilter, setWaitlistFilter] = useState('all');
+    const [notice, setNotice] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    const [guestName, setGuestName] = useState('');
+    const [contact, setContact] = useState('');
+    const [partySize, setPartySize] = useState('2');
+    const [areaId, setAreaId] = useState('');
     const [date, setDate] = useState('');
-    const [time, setTime] = useState('19:00');
-    const [party, setParty] = useState('2');
-    const [zone, setZone] = useState(zones[0]);
-    const [nextId, setNextId] = useState(92);
-    const [pendingAction, setPendingAction] = useState<PendingAction>(null);
-    const [cancelReason, setCancelReason] = useState('');
-    const [notice, setNotice] = useState('رزروها و زمان‌ها نمونه‌اند؛ میز یا ظرفیت قطعی تخصیص داده نمی‌شود.');
+    const [startTime, setStartTime] = useState('19:00');
+    const [endTime, setEndTime] = useState('20:30');
+    const [source, setSource] = useState('direct');
 
-    const visible = useMemo(() => reservations.filter(item =>
-        (state === 'همه' || item.state === state) &&
-        (!query.trim() || [item.id, item.guest, item.zone, item.time].some(value =>
-            value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-        )),
-    ), [reservations, state, query]);
+    const [tableAssignments, setTableAssignments] = useState<Record<number, string>>({});
+    const [reservationReasons, setReservationReasons] = useState<Record<number, string>>({});
+    const [waitlistName, setWaitlistName] = useState('');
+    const [waitlistContact, setWaitlistContact] = useState('');
+    const [waitlistPartySize, setWaitlistPartySize] = useState('2');
+    const [waitlistAreaId, setWaitlistAreaId] = useState('');
+    const [waitlistReasons, setWaitlistReasons] = useState<Record<number, string>>({});
 
-    const counts = filters.slice(1).map(value => ({ label: value, count: reservations.filter(item => item.state === value).length }));
+    const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const visibleReservations = useMemo(() => props.reservations.filter((item) =>
+        (reservationFilter === 'all' || item.status === reservationFilter)
+        && (!query.trim() || [
+            String(item.id),
+            item.guest_name,
+            item.contact ?? '',
+            item.area_name ?? '',
+            item.table_number ?? '',
+        ].some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))),
+    ), [props.reservations, reservationFilter, query]);
 
-    const createReservation = (event: FormEvent<HTMLFormElement>) => {
+    const visibleWaitlist = useMemo(() => props.waitlistEntries.filter((item) =>
+        (waitlistFilter === 'all' || item.status === waitlistFilter)
+        && (!query.trim() || [
+            String(item.id),
+            item.guest_name,
+            item.contact ?? '',
+            item.area_name ?? '',
+        ].some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))),
+    ), [props.waitlistEntries, waitlistFilter, query]);
+
+    const reservationCounts = {
+        pending: props.reservations.filter((item) => item.status === 'pending').length,
+        confirmed: props.reservations.filter((item) => item.status === 'confirmed').length,
+        arrived: props.reservations.filter((item) => item.status === 'arrived').length,
+        noShow: props.reservations.filter((item) => item.status === 'no_show').length,
+    };
+    const waitlistCounts = {
+        waiting: props.waitlistEntries.filter((item) => item.status === 'waiting').length,
+        ready: props.waitlistEntries.filter((item) => item.status === 'ready').length,
+    };
+
+    function post(path: string, data: Record<string, unknown>, success: string, reset?: () => void) {
+        if (busy) return;
+        setBusy(true);
+        router.post(base + path, data, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice(success);
+                reset?.();
+            },
+            onError: () => setNotice('عملیات انجام نشد؛ وضعیت منابع، دسترسی و خطاهای سرور را بررسی کنید.'),
+            onFinish: () => setBusy(false),
+        });
+    }
+
+    function patch(path: string, data: Record<string, unknown>, success: string, error: string) {
+        if (busy) return;
+        setBusy(true);
+        router.patch(base + path, data, {
+            preserveScroll: true,
+            onSuccess: () => setNotice(success),
+            onError: () => setNotice(error),
+            onFinish: () => setBusy(false),
+        });
+    }
+
+    function createReservation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const guests = Number(party);
-        if (!guest.trim() || !date || !time || !Number.isInteger(guests) || guests < 1) {
-            setNotice('نام مهمان، تاریخ و زمان و تعداد صحیح و مثبت نفرات را وارد کنید.');
+        if (!date || endTime <= startTime) {
+            setNotice('تاریخ را انتخاب کنید و زمان پایان را بعد از زمان شروع قرار دهید.');
             return;
         }
-        const id = 'RS-' + String(nextId).padStart(3, '0');
-        const draft: Reservation = {
-            id, guest: guest.trim(), date, time, party: guests, zone,
-            state: 'در انتظار', source: 'پیش‌نمایش',
-            history: ['درخواست رزرو در پیش‌نمایش ایجاد شد'],
-        };
-        setReservations(current => [draft, ...current]);
-        setNextId(value => value + 1);
-        setGuest('');
-        setDate('');
-        setTime('19:00');
-        setParty('2');
-        setState('همه');
-        setQuery('');
-        setNotice('درخواست نمونه ' + id + ' به فهرست محلی اضافه شد؛ دسترس‌پذیری میز بررسی نشده است.');
-    };
 
-    const confirmAction = () => {
-        if (!pendingAction) return;
-        const item = reservations.find(row => row.id === pendingAction.id);
-        if (!item) {
-            setPendingAction(null);
+        post('/reservations', {
+            guest_name: guestName,
+            contact: contact || null,
+            party_size: Number(partySize),
+            area_id: areaId ? Number(areaId) : null,
+            starts_at: date + ' ' + startTime + ':00',
+            ends_at: date + ' ' + endTime + ':00',
+            source,
+            idempotency_key: requestKey(),
+        }, 'درخواست رزرو در وضعیت انتظار ثبت شد؛ تخصیص میز پس از بررسی ظرفیت انجام می‌شود.', () => {
+            setGuestName('');
+            setContact('');
+            setPartySize('2');
+            setAreaId('');
+            setDate('');
+            setStartTime('19:00');
+            setEndTime('20:30');
+            setSource('direct');
+        });
+    }
+
+    function confirmReservation(reservation: Reservation) {
+        const selectedTableId = tableAssignments[reservation.id] ?? '';
+        if (!selectedTableId) {
+            setNotice('برای تأیید رزرو، یک میز سازگار انتخاب کنید.');
             return;
         }
-        if (pendingAction.kind === 'confirm' && item.state === 'در انتظار') {
-            setReservations(current => current.map(row => row.id === item.id ? { ...row, state: 'تأییدشده', history: [...row.history, 'رزرو نمونه تأیید شد'] } : row));
-            setNotice('رزرو نمونه ' + item.id + ' تأیید شد؛ میز قطعی تخصیص نیافت.');
-        } else if (pendingAction.kind === 'arrive' && item.state === 'تأییدشده') {
-            setReservations(current => current.map(row => row.id === item.id ? { ...row, state: 'حاضر', history: [...row.history, 'حضور مهمان در سناریوی نمونه ثبت شد'] } : row));
-            setNotice('حضور مهمان نمونه ' + item.id + ' فقط در پیش‌نمایش ثبت شد.');
-        } else if (pendingAction.kind === 'cancel' && (item.state === 'در انتظار' || item.state === 'تأییدشده') && cancelReason.trim()) {
-            setReservations(current => current.map(row => row.id === item.id ? { ...row, state: 'لغوشده', history: [...row.history, 'لغو نمونه؛ دلیل: ' + cancelReason.trim()] } : row));
-            setNotice('رزرو نمونه ' + item.id + ' لغو شد؛ سیاست لغو یا جریمه اعمال نشده است.');
-            setCancelReason('');
-        }
-        setPendingAction(null);
-    };
+        post('/reservations/' + reservation.id + '/confirm', {
+            expected_revision: reservation.revision,
+            table_id: Number(selectedTableId),
+            idempotency_key: requestKey(),
+        }, 'رزرو پس از کنترل ظرفیت و تعارض زمانی به میز متصل شد.');
+    }
 
-    const resetDemo = () => {
-        setReservations(initialReservations);
-        setState('همه');
-        setQuery('');
-        setGuest('');
-        setDate('');
-        setTime('19:00');
-        setParty('2');
-        setZone(zones[0]);
-        setNextId(92);
-        setPendingAction(null);
-        setCancelReason('');
-        setNotice('رزروها به داده نمونه اولیه بازگشتند.');
-    };
+    function transitionReservation(reservation: Reservation, nextStatus: 'arrived' | 'cancelled' | 'no_show') {
+        const reason = reservationReasons[reservation.id] ?? '';
+        if (['cancelled', 'no_show'].includes(nextStatus) && !reason.trim()) {
+            setNotice('برای لغو یا ثبت عدم حضور، دلیل الزامی است.');
+            return;
+        }
+        if (nextStatus === 'no_show' && !isPast(reservation.ends_at)) {
+            setNotice('ثبت عدم حضور فقط پس از پایان بازه رزرو ممکن است.');
+            return;
+        }
+        if (!window.confirm(nextStatus === 'arrived'
+            ? 'حضور مهمان «' + reservation.guest_name + '» ثبت شود؟'
+            : nextStatus === 'no_show'
+                ? 'عدم حضور مهمان ثبت شود؟'
+                : 'رزرو لغو شود؟ سابقه آن حفظ خواهد شد.')) return;
+
+        patch('/reservations/' + reservation.id + '/status', {
+            expected_revision: reservation.revision,
+            next_status: nextStatus,
+            reason,
+            idempotency_key: requestKey(),
+        }, 'وضعیت رزرو به‌روزرسانی شد و رویداد آن در تاریخچه ثبت شد.', 'تغییر وضعیت رد شد؛ ممکن است بازه رزرو، سفارش مرتبط یا نسخه آن تغییر کرده باشد.');
+    }
+
+    function createWaitlistEntry(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        post('/waitlist', {
+            guest_name: waitlistName,
+            contact: waitlistContact || null,
+            party_size: Number(waitlistPartySize),
+            area_id: waitlistAreaId ? Number(waitlistAreaId) : null,
+            idempotency_key: requestKey(),
+        }, 'مهمان در انتهای صف انتظار همین شعبه ثبت شد.', () => {
+            setWaitlistName('');
+            setWaitlistContact('');
+            setWaitlistPartySize('2');
+            setWaitlistAreaId('');
+        });
+    }
+
+    function transitionWaitlist(entry: WaitlistEntry, nextStatus: 'ready' | 'cancelled') {
+        const reason = waitlistReasons[entry.id] ?? '';
+        if (nextStatus === 'cancelled' && !reason.trim()) {
+            setNotice('برای لغو نوبت، دلیل الزامی است.');
+            return;
+        }
+        patch('/waitlist/' + entry.id + '/status', {
+            expected_revision: entry.revision,
+            next_status: nextStatus,
+            reason,
+            idempotency_key: requestKey(),
+        }, nextStatus === 'ready'
+            ? 'نوبت برای تخصیص میز آماده شد؛ میز به‌صورت خودکار رزرو یا اشغال نشد.'
+            : 'نوبت از صف لغو شد و سابقه آن حفظ شد.',
+        'تغییر وضعیت صف انتظار رد شد؛ نسخه فعلی را تازه‌سازی کنید.');
+    }
 
     return (
         <>
-            <Head title="رزرو میز و انتظار | لنیا" />
+            <Head title={'رزرو میز و صف انتظار | ' + workspace.name + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">رزرو میز و صف انتظار</h1><Badge variant="outline">نمونه نمایشی</Badge></div><p className="mt-2 text-sm text-muted-foreground">ثبت درخواست، تأیید رزرو و پیگیری حضور مهمانان</p></div>
-                    <Button variant="outline" onClick={resetDemo}><RotateCcw className="size-4" /> بازنشانی سناریو</Button>
+                <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <Link href={base} className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">بازگشت به عملیات رستوران</Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl font-bold tracking-tight">رزرو میز و صف انتظار</h1>
+                            <Badge variant="outline">متصل به سرور</Badge>
+                        </div>
+                        <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · منطقه زمانی {timezone}</p>
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
                 </header>
 
-                <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
-                    نام‌ها، تاریخ‌ها و زمان‌ها ساختگی‌اند. این Prototype ظرفیت سالن، هم‌پوشانی رزروها یا تخصیص میز را بررسی نمی‌کند و هیچ میز قطعی یا پیام واقعی برای مهمان ایجاد نمی‌شود.
+                {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
+                {errors.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">درخواست‌های بررسی‌نشده</p><p className="mt-1 text-2xl font-bold tabular-nums">{reservationCounts.pending.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">رزروهای تأییدشده</p><p className="mt-1 text-2xl font-bold tabular-nums">{reservationCounts.confirmed.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">مهمانان حاضر</p><p className="mt-1 text-2xl font-bold tabular-nums">{reservationCounts.arrived.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">نوبت‌های فعال صف</p><p className="mt-1 text-2xl font-bold tabular-nums">{(waitlistCounts.waiting + waitlistCounts.ready).toLocaleString('fa-IR')}</p></CardContent></Card>
+                </section>
+
+                <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
+                    همه تاریخ‌ها بر اساس منطقه زمانی سازمان نمایش داده می‌شوند. درخواست رزرو تا زمان انتخاب میز در وضعیت انتظار است؛ سرور در زمان تأیید ظرفیت و تعارض زمانی را دوباره بررسی می‌کند. آماده شدن نوبت صف به معنی تخصیص یا اشغال میز نیست.
                 </div>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="خلاصه رزروهای نمونه">
-                    {counts.map(item => <Card key={item.label}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{item.label}</p><p className="mt-1 text-2xl font-bold tabular-nums">{item.count}</p><p className="text-xs text-muted-foreground">رزرو نمونه</p></CardContent></Card>)}
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader><CardTitle><CalendarClock className="ml-2 inline size-5" />درخواست رزرو جدید</CardTitle><CardDescription>میز و ظرفیت در مرحله تأیید نهایی بررسی و به رزرو متصل می‌شود.</CardDescription></CardHeader>
+                        <CardContent>
+                            <form onSubmit={createReservation} className="grid gap-3 sm:grid-cols-2">
+                                <label className="grid gap-1 text-sm">نام مهمان<input required maxLength={180} value={guestName} onChange={(event) => setGuestName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">راه ارتباطی (اختیاری)<input maxLength={100} value={contact} onChange={(event) => setContact(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">تعداد نفرات<input required type="number" min={1} max={100} value={partySize} onChange={(event) => setPartySize(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">زون ترجیحی<select value={areaId} onChange={(event) => setAreaId(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">بدون ترجیح</option>{props.areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
+                                <label className="grid gap-1 text-sm">تاریخ رزرو<input required type="date" value={date} onChange={(event) => setDate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">کانال دریافت درخواست<select value={source} onChange={(event) => setSource(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="direct">مستقیم</option><option value="phone">تلفنی</option><option value="walk_in">حضوری</option><option value="online">آنلاین</option></select></label>
+                                <label className="grid gap-1 text-sm">ساعت شروع<input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">ساعت پایان<input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <Button type="submit" disabled={busy || !props.canManage} className="sm:col-span-2"><Plus className="size-4" /> ثبت درخواست رزرو</Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader><CardTitle><Users className="ml-2 inline size-5" />ورود به صف انتظار</CardTitle><CardDescription>جایگاه صف توسط سرور و زمان ورود تعیین می‌شود.</CardDescription></CardHeader>
+                        <CardContent>
+                            <form onSubmit={createWaitlistEntry} className="grid gap-3 sm:grid-cols-2">
+                                <label className="grid gap-1 text-sm">نام مهمان<input required maxLength={180} value={waitlistName} onChange={(event) => setWaitlistName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">راه ارتباطی (اختیاری)<input maxLength={100} value={waitlistContact} onChange={(event) => setWaitlistContact(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">تعداد نفرات<input required type="number" min={1} max={100} value={waitlistPartySize} onChange={(event) => setWaitlistPartySize(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">زون ترجیحی<select value={waitlistAreaId} onChange={(event) => setWaitlistAreaId(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">بدون ترجیح</option>{props.areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
+                                <Button type="submit" disabled={busy || !props.canManage} className="sm:col-span-2"><Plus className="size-4" /> افزودن به صف انتظار</Button>
+                            </form>
+                        </CardContent>
+                    </Card>
                 </section>
 
                 <Card>
-                    <CardHeader><CardTitle>درخواست رزرو جدید</CardTitle><CardDescription>فرم محلی درخواست؛ تأیید نهایی و بررسی ظرفیت در سیستم واقعی به سرور وابسته است.</CardDescription></CardHeader>
-                    <CardContent>
-                        <form onSubmit={createReservation} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                            <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-1">نام مهمان نمونه
-                                <input required maxLength={80} value={guest} onChange={event => setGuest(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                            </label>
-                            <label className="grid gap-1.5 text-sm font-medium">تاریخ
-                                <input type="date" required value={date} onChange={event => setDate(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                            </label>
-                            <label className="grid gap-1.5 text-sm font-medium">زمان
-                                <input type="time" required value={time} onChange={event => setTime(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                            </label>
-                            <label className="grid gap-1.5 text-sm font-medium">تعداد نفرات
-                                <input type="number" min="1" step="1" required value={party} onChange={event => setParty(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                            </label>
-                            <label className="grid gap-1.5 text-sm font-medium">زون ترجیحی
-                                <select value={zone} onChange={event => setZone(event.target.value)} className="h-10 rounded-md border bg-background px-3 font-normal">{zones.map(value => <option key={value}>{value}</option>)}</select>
-                            </label>
-                            <div className="flex items-end sm:col-span-2 xl:col-span-5"><Button type="submit"><CalendarClock className="size-4" /> افزودن درخواست نمونه</Button></div>
-                        </form>
+                    <CardHeader><CardTitle>فهرست رزروها</CardTitle><CardDescription>تأیید میز، حضور مهمان و لغو/عدم حضور با ثبت رویداد و کنترل نسخه انجام می‌شود.</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                        <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="جست‌وجوی رزرو" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="کد، نام مهمان، تماس، سالن یا شماره میز" className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm" /></div>
+                        <div className="flex flex-wrap gap-2">
+                            {[['all','همه'],['pending','در انتظار'],['confirmed','تأییدشده'],['arrived','حاضر'],['cancelled','لغوشده'],['no_show','عدم حضور']].map(([value,label]) => <Button key={value} size="sm" variant={reservationFilter===value?'default':'outline'} aria-pressed={reservationFilter===value} onClick={() => setReservationFilter(value)}>{label}</Button>)}
+                        </div>
+                        {visibleReservations.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">رزروی برای این فیلتر وجود ندارد.</p> : visibleReservations.map((reservation) => {
+                            const possibleTables = props.tables.filter((table) =>
+                                table.status === 'available'
+                                && table.capacity >= reservation.party_size
+                                && (reservation.area_id === null || table.area_id === reservation.area_id),
+                            );
+                            return <article key={reservation.id} className="space-y-3 rounded-xl border p-4">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div><p dir="ltr" className="text-left text-sm font-semibold">#{reservation.id.toLocaleString('fa-IR')}</p><h3 className="mt-1 font-semibold">{reservation.guest_name}</h3><p className="text-sm text-muted-foreground">{reservation.contact ?? 'بدون راه ارتباطی'} · {reservation.party_size} نفر · {reservation.area_name ?? 'بدون ترجیح سالن'}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Clock3 className="size-3.5" />{formatDateTime(reservation.starts_at, timezone)} تا {formatDateTime(reservation.ends_at, timezone)} · {sourceLabels[reservation.source] ?? reservation.source}</p></div>
+                                    <div className="text-left"><Badge variant="outline">{reservationStatus[reservation.status] ?? reservation.status}</Badge><p className="mt-2 text-xs text-muted-foreground">نسخه {reservation.revision}</p>{reservation.table_number && <p className="mt-1 text-xs font-medium">میز {reservation.table_number}</p>}</div>
+                                </div>
+                                {reservation.status === 'pending' && props.canManage && <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                                    <select value={tableAssignments[reservation.id] ?? ''} onChange={(event) => setTableAssignments((current) => ({ ...current, [reservation.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm">
+                                        <option value="">انتخاب میز سازگار</option>
+                                        {possibleTables.map((table) => <option key={table.id} value={table.id}>میز {table.table_number} · ظرفیت {table.capacity}</option>)}
+                                    </select>
+                                    <Button type="button" disabled={busy || possibleTables.length===0 || !tableAssignments[reservation.id]} onClick={() => confirmReservation(reservation)}>تأیید و تخصیص میز</Button>
+                                </div>}
+                                {['confirmed','arrived'].includes(reservation.status) && props.canManage && <div className="flex flex-wrap items-end gap-2">
+                                    {reservation.status === 'confirmed' && <Button type="button" size="sm" disabled={busy} onClick={() => transitionReservation(reservation,'arrived')}>ثبت حضور</Button>}
+                                    <div className="flex min-w-[15rem] flex-1 gap-2"><input maxLength={500} value={reservationReasons[reservation.id] ?? ''} onChange={(event) => setReservationReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="دلیل لغو یا عدم حضور" className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(reservationReasons[reservation.id] ?? '').trim()} onClick={() => transitionReservation(reservation, 'cancelled')}>لغو رزرو</Button>
+                                    {reservation.status === 'confirmed' && isPast(reservation.ends_at) && <Button type="button" size="sm" variant="outline" disabled={busy || !(reservationReasons[reservation.id] ?? '').trim()} onClick={() => transitionReservation(reservation,'no_show')}>ثبت عدم حضور</Button>}</div>
+                                </div>}
+                                {reservation.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه رزرو ({reservation.events.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{reservation.events.map((event) => <li key={event.id}><p>{reservationStatus[event.toStatus] ?? event.toStatus} · {formatDateTime(event.occurredAt, timezone)} · {event.actorName ?? 'کاربر'}</p>{event.tableId && <p className="text-muted-foreground">میز #{event.tableId}</p>}{event.reason && <p className="text-muted-foreground">دلیل: {event.reason}</p>}</li>)}</ol></details>}
+                            </article>;
+                        })}
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle>فهرست رزروها</CardTitle><CardDescription>جست‌وجو با کد، نام مهمان یا سالن</CardDescription></CardHeader>
+                    <CardHeader><CardTitle>صف انتظار و پیگیری نوبت‌ها</CardTitle><CardDescription>آماده‌سازی نوبت، تخصیص میز را انجام نمی‌دهد و صف را به‌صورت خودکار به سفارش تبدیل نمی‌کند.</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
-                        <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="جست‌وجوی رزرو" value={query} onChange={event => setQuery(event.target.value)} placeholder="کد رزرو، نام مهمان یا سالن..." className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
-                        <div className="flex flex-wrap gap-2" aria-label="فیلتر وضعیت رزرو">{filters.map(value => <Button key={value} size="sm" variant={state === value ? 'default' : 'outline'} aria-pressed={state === value} onClick={() => setState(value)}>{value}</Button>)}</div>
-                        {visible.length ? <div className="grid gap-3 md:grid-cols-2">
-                            {visible.map(item => <article key={item.id} className="rounded-xl border p-4">
-                                <div className="flex items-start justify-between gap-2"><div><p dir="ltr" className="text-left text-sm font-semibold">{item.id}</p><h3 className="mt-1 font-medium">{item.guest}</h3></div><Badge variant="outline">{item.state}</Badge></div>
-                                <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                                    <div><p className="text-xs text-muted-foreground">زمان</p><p className="mt-1">{item.date} · {item.time}</p></div>
-                                    <div><p className="text-xs text-muted-foreground">تعداد نفرات</p><p className="mt-1 inline-flex items-center gap-1"><Users className="size-3.5" />{item.party} نفر</p></div>
-                                    <div><p className="text-xs text-muted-foreground">زون ترجیحی</p><p className="mt-1">{item.zone}</p></div>
-                                    <div><p className="text-xs text-muted-foreground">کانال</p><p className="mt-1">{item.source}</p></div>
-                                </div>
-                                <div className="mt-3 border-t pt-3"><p className="text-xs font-medium text-muted-foreground">تاریخچه نمونه</p><ul className="mt-1 space-y-1 text-xs text-muted-foreground">{item.history.map((entry, index) => <li key={index}>{entry}</li>)}</ul></div>
-                                {pendingAction?.id === item.id ? (
-                                    <div className="mt-3 rounded-lg border border-primary/30 bg-muted/40 p-3" role="group" aria-label="تأیید عملیات رزرو">
-                                        <p className="text-sm font-medium">{pendingAction.kind === 'confirm' ? 'تأیید این رزرو نمونه؟' : pendingAction.kind === 'arrive' ? 'حضور مهمان نمونه ثبت شود؟' : 'لغو رزرو نمونه را تأیید می‌کنید؟'}</p>
-                                        {pendingAction.kind === 'cancel' ? <label className="mt-2 grid gap-1 text-sm">دلیل لغو نمونه<input value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={240} className="h-9 rounded-md border bg-background px-3" /></label> : null}
-                                        <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant={pendingAction.kind === 'cancel' ? 'destructive' : 'default'} disabled={pendingAction.kind === 'cancel' && !cancelReason.trim()} onClick={confirmAction}>تأیید نمونه</Button><Button size="sm" variant="outline" onClick={() => { setPendingAction(null); setCancelReason(''); }}>انصراف</Button></div>
-                                    </div>
-                                ) : (
-                                    <div className="mt-3 flex flex-wrap gap-2">
-                                        {item.state === 'در انتظار' && <Button size="sm" onClick={() => setPendingAction({ id: item.id, kind: 'confirm' })}>تأیید رزرو</Button>}
-                                        {item.state === 'تأییدشده' && <Button size="sm" onClick={() => setPendingAction({ id: item.id, kind: 'arrive' })}>ثبت حضور</Button>}
-                                        {(item.state === 'در انتظار' || item.state === 'تأییدشده') && <Button size="sm" variant="outline" onClick={() => { setCancelReason(''); setPendingAction({ id: item.id, kind: 'cancel' }); }}>لغو رزرو</Button>}
-                                        {item.state === 'حاضر' && <span className="self-center text-xs text-muted-foreground">مهمان در سناریوی نمونه حاضر است.</span>}
-                                        {item.state === 'لغوشده' && <span className="self-center text-xs text-muted-foreground">رزرو لغو شده است.</span>}
-                                    </div>
-                                )}
-                            </article>)}
-                        </div> : <div className="rounded-lg border border-dashed p-8 text-center"><p className="font-medium">رزروی با این فیلتر پیدا نشد.</p><p className="mt-1 text-sm text-muted-foreground">فیلترها را تغییر دهید یا درخواست نمونه بسازید.</p><Button className="mt-3" size="sm" variant="outline" onClick={() => { setQuery(''); setState('همه'); }}>پاک‌کردن فیلترها</Button></div>}
+                        <div className="flex flex-wrap gap-2">{[['all','همه'],['waiting','در صف'],['ready','آماده تخصیص'],['cancelled','لغوشده']].map(([value,label]) => <Button key={value} size="sm" variant={waitlistFilter===value?'default':'outline'} aria-pressed={waitlistFilter===value} onClick={() => setWaitlistFilter(value)}>{label}</Button>)}</div>
+                        {visibleWaitlist.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">نوبتی در صف انتظار نیست.</p> : visibleWaitlist.map((entry) => <article key={entry.id} className="space-y-2 rounded-lg border p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{entry.guest_name} · {entry.party_size} نفر</p><p className="text-xs text-muted-foreground">{entry.contact ?? 'بدون راه ارتباطی'} · {entry.area_name ?? 'بدون ترجیح سالن'} · ورود به صف {formatDateTime(entry.joined_at, timezone)}</p></div><Badge variant="outline">{waitlistStatus[entry.status] ?? entry.status}</Badge></div>
+                            {props.canManage && entry.status !== 'cancelled' && <div className="flex flex-wrap items-end gap-2">
+                                {entry.status === 'waiting' && <Button type="button" size="sm" disabled={busy} onClick={() => transitionWaitlist(entry, 'ready')}>آماده برای تخصیص میز</Button>}
+                                <div className="flex min-w-[14rem] flex-1 gap-2"><input maxLength={500} value={waitlistReasons[entry.id] ?? ''} onChange={(event) => setWaitlistReasons((current) => ({ ...current, [entry.id]: event.target.value }))} placeholder="دلیل لغو" className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(waitlistReasons[entry.id] ?? '').trim()} onClick={() => transitionWaitlist(entry, 'cancelled')}>لغو نوبت</Button></div>
+                            </div>}
+                            {entry.events?.length > 0 && <details className="rounded-md bg-muted/30 p-2 text-xs"><summary className="cursor-pointer">تاریخچه صف ({entry.events.length})</summary><ol className="mt-2 space-y-1">{entry.events.map((event) => <li key={event.id}>{waitlistStatus[event.toStatus] ?? event.toStatus} · {formatDateTime(event.occurredAt,timezone)} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
+                        </article>)}
                     </CardContent>
                 </Card>
-
-                <p className="rounded-lg bg-muted/40 p-3 text-sm leading-6 text-muted-foreground" role="status" aria-live="polite">{notice}</p>
-                <p className="text-xs leading-5 text-muted-foreground">در اتصال واقعی، ظرفیت، تعارض زمانی، تخصیص میز، timezone و پیام‌رسانی باید سمت سرور و در محدوده Tenant/Workspace/Branch کنترل شوند؛ ایجاد و تغییر وضعیت به idempotency، revision، مجوز و audit نیاز دارند.</p>
             </main>
         </>
     );
