@@ -105,6 +105,7 @@ class WorkspaceCapabilitySharingTest extends TestCase
 
         $request = Request::create('/dashboard');
         $request->setUserResolver(fn () => $user);
+        $request->setLaravelSession(app('session')->driver());
 
         $shared = app(HandleInertiaRequests::class)->share($request);
         $workspaceData = collect($shared['tenancy']['workspaces'])
