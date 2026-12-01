@@ -187,6 +187,8 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
 require __DIR__.'/operations.php';
 
+require __DIR__.'/business-finance.php';
+
 require __DIR__.'/restaurant.php';
 
 require __DIR__.'/gaming.php';
