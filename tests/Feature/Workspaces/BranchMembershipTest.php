@@ -174,6 +174,25 @@ class BranchMembershipTest extends TestCase
         ]);
     }
 
+    public function test_branch_membership_cannot_be_reactivated_without_active_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        $service = app(ManageBranchMembers::class);
+        $service->add($branch, $owner, (int) $staff->getKey(), 'employee');
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $staff->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(ValidationException::class);
+
+        $service->update($branch, $owner, $staff, 'employee', 'active');
+    }
+
     public function test_inactive_workspace_member_cannot_use_stale_branch_access_to_view_staff(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createScenario();

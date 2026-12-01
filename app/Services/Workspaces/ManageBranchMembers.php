@@ -213,6 +213,12 @@ class ManageBranchMembers
 
             abort_unless($membership, 404);
 
+            if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
+                throw ValidationException::withMessages([
+                    'status' => 'برای فعال‌سازی عضویت شعبه، عضویت فعال Workspace الزامی است.',
+                ]);
+            }
+
             if (in_array($membership->role, ['organization_manager', 'branch_manager'], true)
                 && ! in_array($actorAuthority, ['workspace_admin', 'organization_manager'], true)) {
                 throw new AuthorizationException('مدیر شعبه اجازه تغییر نقش مدیران را ندارد.');
