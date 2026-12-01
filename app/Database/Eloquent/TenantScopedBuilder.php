@@ -26,6 +26,48 @@ class TenantScopedBuilder extends Builder
         return parent::update($values);
     }
 
+    public function increment($column, $amount = 1, array $extra = [])
+    {
+        $this->assertTenantImmutable($extra);
+
+        if (! is_string($column) || $this->columnName($column) === 'tenant_id') {
+            throw new AuthorizationException(
+                'Tenant ownership cannot be changed through an increment.'
+            );
+        }
+
+        return parent::increment($column, $amount, $extra);
+    }
+
+    public function decrement($column, $amount = 1, array $extra = [])
+    {
+        $this->assertTenantImmutable($extra);
+
+        if (! is_string($column) || $this->columnName($column) === 'tenant_id') {
+            throw new AuthorizationException(
+                'Tenant ownership cannot be changed through a decrement.'
+            );
+        }
+
+        return parent::decrement($column, $amount, $extra);
+    }
+
+    public function incrementEach(array $columns, array $extra = [])
+    {
+        $this->assertTenantImmutable($columns);
+        $this->assertTenantImmutable($extra);
+
+        return parent::incrementEach($columns, $extra);
+    }
+
+    public function decrementEach(array $columns, array $extra = [])
+    {
+        $this->assertTenantImmutable($columns);
+        $this->assertTenantImmutable($extra);
+
+        return parent::decrementEach($columns, $extra);
+    }
+
     public function insert(array $values): bool
     {
         return $this->toBase()->insert($this->tenantRows($values));
@@ -104,6 +146,25 @@ class TenantScopedBuilder extends Builder
         throw new AuthorizationException(
             'Truncating tenant-owned tables through Eloquent is not permitted.'
         );
+    }
+
+    private function assertTenantImmutable(array $values): void
+    {
+        foreach (array_keys($values) as $column) {
+            if ($this->columnName((string) $column) === 'tenant_id') {
+                throw new AuthorizationException(
+                    'Tenant ownership cannot be changed through a bulk write.'
+                );
+            }
+        }
+    }
+
+    private function columnName(string $column): string
+    {
+        $column = str_replace(['`', '"'], '', $column);
+        $segments = explode('.', $column);
+
+        return (string) end($segments);
     }
 
     /**

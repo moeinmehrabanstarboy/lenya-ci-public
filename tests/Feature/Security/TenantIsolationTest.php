@@ -96,6 +96,31 @@ class TenantIsolationTest extends TestCase
         }
     }
 
+    public function test_increment_and_decrement_cannot_change_tenant_ownership(): void
+    {
+        [, $tenant] = $this->createTenantWithPersonalWorkspace('Tenant immutable');
+
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'personal')
+            ->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            Workspace::query()
+                ->whereKey($workspace->getKey())
+                ->increment('tenant_id');
+
+            $this->fail('Increment must not be able to change tenant ownership.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspaces', [
+                'id' => $workspace->getKey(),
+                'tenant_id' => $tenant->getKey(),
+            ]);
+        }
+    }
+
     public function test_bulk_inserts_cannot_create_a_workspace_for_another_tenant(): void
     {
         [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
