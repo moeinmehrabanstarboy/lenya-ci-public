@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 
 const root = process.cwd();
-const read = (path) => readFileSync(resolve(root, path), 'utf8');
+const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 const pages = [
     'index.tsx',
     'goals/index.tsx',
@@ -214,7 +214,8 @@ void test('Personal Finance account status changes require confirmation and expo
     assert.match(source, /setUpdatingAccountId\(account\.id\)/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
     assert.match(source, /disabled=\{updatingAccountId !== null\}/);
-    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-atomic=\"true\"/);
 });
 
 void test('Personal Finance budget archive and activation are confirmed and single-flight', () => {
@@ -223,7 +224,8 @@ void test('Personal Finance budget archive and activation are confirmed and sing
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /disabled=\{updatingBudgetId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
-    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-atomic=\"true\"/);
 });
 
 void test('Personal Finance goal archive and activation are confirmed and single-flight', () => {
@@ -232,7 +234,8 @@ void test('Personal Finance goal archive and activation are confirmed and single
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /disabled=\{updatingId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
-    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-atomic=\"true\"/);
 });
 
 void test('Personal Finance account type and currency are locked after ledger activity', () => {
