@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,7 +53,7 @@ class BranchMembershipIsolationTest extends TestCase
         }
     }
 
-    public function test_removing_workspace_membership_cascades_branch_memberships(): void
+    public function test_workspace_membership_cannot_be_deleted_while_branch_history_exists(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessBranch();
 
@@ -75,14 +76,40 @@ class BranchMembershipIsolationTest extends TestCase
             'is_default' => true,
         ]);
 
-        DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $member->getKey())
-            ->delete();
+        try {
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $member->getKey())
+                ->delete();
 
-        $this->assertDatabaseMissing('branch_memberships', [
+            $this->fail('The database must preserve the parent row while branch history references it.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $member->getKey(),
+                'status' => 'active',
+            ]);
+        }
+
+        app(ManageWorkspaceMembers::class)->remove(
+            $workspace,
+            $tenant,
+            $owner,
+            $member,
+        );
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
             'id' => $membership->getKey(),
+            'status' => 'inactive',
+            'is_default' => false,
         ]);
     }
 
