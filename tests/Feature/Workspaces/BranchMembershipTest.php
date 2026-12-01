@@ -1,0 +1,212 @@
+<?php
+
+namespace Tests\Feature\Workspaces;
+
+use App\Models\Branch;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class BranchMembershipTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_branch_membership_requires_active_tenant_and_workspace_memberships(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $outsider = User::factory()->create();
+
+        try {
+            app(ManageBranchMembers::class)->add(
+                $branch,
+                $owner,
+                (int) $outsider->getKey(),
+                'employee',
+            );
+
+            $this->fail('A user outside the active tenant must not be assigned to a branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('user_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $outsider->getKey(),
+        ]);
+    }
+
+    public function test_staff_can_be_assigned_to_multiple_branches_with_only_one_default(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $secondBranch = $this->createBranch($workspace, $owner, 'شعبه دوم', 'STAFF-SECOND');
+
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        $manager = app(ManageBranchMembers::class);
+        $manager->add($branch, $owner, (int) $staff->getKey(), 'employee');
+        $manager->add($secondBranch, $owner, (int) $staff->getKey(), 'supervisor');
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondBranch->getKey(),
+            'user_id' => $staff->getKey(),
+            'role' => 'supervisor',
+            'status' => 'active',
+            'is_default' => false,
+        ]);
+
+        $this->assertSame(
+            1,
+            $staff->branchMemberships()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_default', true)
+                ->count(),
+        );
+    }
+
+    public function test_staff_transfer_deactivates_source_and_preserves_role_and_default_in_destination(): void
+    {
+        [$owner, $tenant, $workspace, $source] = $this->createScenario();
+        $destination = $this->createBranch($workspace, $owner, 'شعبه مقصد', 'STAFF-DESTINATION');
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        $manager = app(ManageBranchMembers::class);
+        $manager->add($source, $owner, (int) $staff->getKey(), 'supervisor');
+        $manager->transfer($source, $owner, $staff, (int) $destination->getKey());
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'branch_id' => $source->getKey(),
+            'user_id' => $staff->getKey(),
+            'role' => 'supervisor',
+            'status' => 'inactive',
+            'is_default' => false,
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
+            'branch_id' => $destination->getKey(),
+            'user_id' => $staff->getKey(),
+            'role' => 'supervisor',
+            'status' => 'active',
+            'is_default' => true,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.branch.member.transferred_out',
+            'subject_id' => $staff->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.branch.member.transferred_in',
+            'subject_id' => $staff->getKey(),
+        ]);
+    }
+
+    public function test_branch_manager_cannot_grant_another_manager_role(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $branchManager = $this->addWorkspaceMember($tenant, $workspace);
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        $service = app(ManageBranchMembers::class);
+        $service->add($branch, $owner, (int) $branchManager->getKey(), 'branch_manager');
+
+        $this->expectException(AuthorizationException::class);
+
+        $service->add($branch, $branchManager, (int) $staff->getKey(), 'branch_manager');
+    }
+
+    public function test_branch_manager_cannot_manage_staff_in_another_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $otherBranch = $this->createBranch($workspace, $owner, 'شعبه دیگر', 'STAFF-OTHER');
+        $branchManager = $this->addWorkspaceMember($tenant, $workspace);
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        $service = app(ManageBranchMembers::class);
+        $service->add($branch, $owner, (int) $branchManager->getKey(), 'branch_manager');
+
+        $this->expectException(AuthorizationException::class);
+
+        $service->add($otherBranch, $branchManager, (int) $staff->getKey(), 'employee');
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: Branch}
+     */
+    private function createScenario(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری کارکنان شعب'],
+            [
+                'name' => 'سازمان کارکنان شعب',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $branch = $this->createBranch($workspace, $owner, 'شعبه اول', 'STAFF-FIRST');
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+
+    private function createBranch(
+        \App\Models\Workspace $workspace,
+        User $owner,
+        string $name,
+        string $code,
+    ): Branch {
+        return app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => $name,
+                'code' => $code,
+                'is_main' => false,
+                'status' => 'active',
+            ],
+        );
+    }
+
+    private function addWorkspaceMember(
+        \App\Models\Tenant $tenant,
+        \App\Models\Workspace $workspace,
+    ): User {
+        $staff = User::factory()->create();
+        $tenant->users()->attach($staff->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($staff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        return $staff;
+    }
+}
