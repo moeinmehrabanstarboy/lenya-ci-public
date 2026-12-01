@@ -117,6 +117,17 @@ class BranchMembersController extends Controller
         return back()->with('status', 'branch-member-deactivated');
     }
 
+    public function makeDefault(
+        Request $request,
+        Branch $branch,
+        User $member,
+        ManageBranchMembers $members,
+    ): RedirectResponse {
+        $members->makeDefault($branch, $request->user(), $member);
+
+        return back()->with('status', 'branch-member-default-updated');
+    }
+
     public function transfer(
         Request $request,
         Branch $branch,
