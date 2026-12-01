@@ -198,6 +198,7 @@ export default function WorkspaceFinancialReport({
                                 </article>
                             ))}
                         </div>
+                        </>
                     )}
                 </section>
 
@@ -208,6 +209,7 @@ export default function WorkspaceFinancialReport({
                             در فیلتر انتخاب‌شده دسته‌بندی مالی ثبت نشده است.
                         </div>
                     ) : (
+                        <>
                         <div className="space-y-3 md:hidden">
                             {categories.map((item) => (
                                 <article key={item.id + '-' + item.currency} className="rounded-xl border p-4">
