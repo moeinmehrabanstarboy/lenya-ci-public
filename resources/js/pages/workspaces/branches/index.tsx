@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowRight, Plus, Search, X } from 'lucide-react';
 
@@ -11,7 +11,22 @@ import BranchCard, { type CoreBranch } from '@/components/workspaces/core/Branch
 import WorkspaceEmptyState from '@/components/workspaces/core/WorkspaceEmptyState';
 
 type Branch = CoreBranch;
-type Props = { workspace: { id: number; name: string; organization: string }; branches: Branch[] };
+type BranchPage = {
+    data: Branch[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+type Props = {
+    workspace: { id: number; name: string; organization: string };
+    branches: BranchPage;
+    replacementBranches: Pick<Branch, 'id' | 'name' | 'code'>[];
+    filters: { search: string; status: 'all' | 'active' | 'inactive'; per_page: number };
+};
 type BranchForm = {
     name: string;
     code: string;
@@ -43,26 +58,29 @@ const textFields: { key: keyof Omit<BranchForm, 'is_main' | 'status'>; label: st
     { key: 'postal_code', label: 'کد پستی' },
 ];
 
-export default function WorkspaceBranches({ workspace, branches }: Props) {
+export default function WorkspaceBranches({ workspace, branches, replacementBranches, filters }: Props) {
     const [editing, setEditing] = useState<Branch | null>(null);
     const [pendingDelete, setPendingDelete] = useState<Branch | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [replacementBranchId, setReplacementBranchId] = useState<number | ''>('');
     const [deleteError, setDeleteError] = useState('');
     const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
-    const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+    const [search, setSearch] = useState(filters.search);
+    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>(filters.status);
     const form = useForm<BranchForm>(defaults);
+    const visibleBranches = branches.data;
 
-    const visibleBranches = useMemo(() => {
-        const term = search.trim().toLocaleLowerCase();
-        return branches.filter((branch) => {
-            const matchesSearch = !term || [branch.name, branch.code, branch.city ?? '', branch.phone ?? '', branch.email ?? '']
-                .some((value) => value.toLocaleLowerCase().includes(term));
-            const matchesStatus = statusFilter === 'all' || branch.status === statusFilter;
-            return matchesSearch && matchesStatus;
+    function applyFilters() {
+        router.get('/workspaces/' + workspace.id + '/branches', {
+            search: search.trim(),
+            status: statusFilter === 'all' ? '' : statusFilter,
+            per_page: filters.per_page,
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
         });
-    }, [branches, search, statusFilter]);
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -126,7 +144,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     function requestDelete(branch: Branch) {
         if (deleting) return;
         const replacement = branch.is_main
-            ? branches.find((candidate) => candidate.id !== branch.id && candidate.status === 'active')
+            ? replacementBranches.find((candidate) => candidate.id !== branch.id)
             : undefined;
         setReplacementBranchId(replacement?.id ?? '');
         setDeleteError('');
@@ -235,13 +253,13 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                 <section className="space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <h2 className="text-lg font-semibold">فهرست شعب ({branches.length.toLocaleString('fa-IR')})</h2>
+                            <h2 className="text-lg font-semibold">فهرست شعب ({branches.total.toLocaleString('fa-IR')})</h2>
                             <p className="mt-1 text-sm text-muted-foreground">شعبه اصلی در ابتدای فهرست نمایش داده می‌شود.</p>
                             <p className="mt-1 text-xs text-muted-foreground" aria-live="polite" aria-atomic="true">
-                                نمایش {visibleBranches.length.toLocaleString('fa-IR')} از {branches.length.toLocaleString('fa-IR')} شعبه
+                                نمایش {branches.from ?? 0} تا {branches.to ?? 0} از {branches.total.toLocaleString('fa-IR')} شعبه
                             </p>
                         </div>
-                        <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem]">
+                        <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
                             <div className="relative">
                                 <Search aria-hidden="true" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input aria-label="جست‌وجوی شعب" placeholder="جست‌وجو بر اساس نام، کد یا شهر" value={search}
@@ -253,6 +271,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                                 <option value="active">فعال</option>
                                 <option value="inactive">غیرفعال</option>
                             </select>
+                            <Button type="button" variant="outline" onClick={applyFilters}>اعمال فیلتر</Button>
                         </div>
                     </div>
 
@@ -269,6 +288,16 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                     ) : (
                         <div className="grid gap-3">
                             {visibleBranches.map((branch) => <BranchCard key={branch.id} branch={branch} onEdit={edit} onDelete={requestDelete} />)}
+                        </div>
+                    )}
+
+                    {branches.last_page > 1 && (
+                        <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm text-muted-foreground">صفحه {branches.current_page.toLocaleString('fa-IR')} از {branches.last_page.toLocaleString('fa-IR')}</p>
+                            <div className="flex gap-2">
+                                {branches.prev_page_url && <Link href={branches.prev_page_url} preserveScroll className="rounded-md border px-3 py-2 text-sm hover:bg-muted">صفحه قبل</Link>}
+                                {branches.next_page_url && <Link href={branches.next_page_url} preserveScroll className="rounded-md border px-3 py-2 text-sm hover:bg-muted">صفحه بعد</Link>}
+                            </div>
                         </div>
                     )}
                 </section>
