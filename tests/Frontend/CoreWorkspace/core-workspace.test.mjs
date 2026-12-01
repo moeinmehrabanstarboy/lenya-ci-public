@@ -260,3 +260,18 @@ await test('read-only workspaces explain preserved data and disabled writes', ()
     assert.match(source, /دسترسی شما به این فضا فقط برای مشاهده است/);
     assert.match(source, /role="note"/);
 });
+
+await test('financial reports and ledger provide mobile record cards', () => {
+    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+    assert.match(ledger, /className="space-y-3 md:hidden"/);
+    assert.match(ledger, /<article key=\{entry\.id\}/);
+    assert.match(ledger, /function reverseEntry\(entry: Entry\)/);
+    assert.match(ledger, /pendingReverseId !== null/);
+    assert.match(ledger, /aria-live=\{reverseFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(ledger, /<th scope="col"/);
+
+    const reports = read('resources/js/pages/workspaces/financial-reports/index.tsx');
+    assert.match(reports, /className="space-y-3 md:hidden"/);
+    assert.match(reports, /<article key=\{item\.id \+ '-' \+ item\.currency\}/);
+    assert.match(reports, /<th scope="col"/);
+});
