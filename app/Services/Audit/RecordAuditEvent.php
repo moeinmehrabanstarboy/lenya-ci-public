@@ -48,6 +48,9 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => 'restaurant_modifier_group',
         'restaurant.modifier.created' => 'restaurant_modifier',
         'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
+        'gaming.station.created' => 'gaming_station',
+        'gaming.session.started' => 'gaming_session',
+        'gaming.session.ended' => 'gaming_session',
     ];
 
     private const METADATA_KEYS = [
@@ -86,6 +89,9 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
+        'gaming.station.created' => ['device_type', 'capacity'],
+        'gaming.session.started' => ['station_id', 'device_type'],
+        'gaming.session.ended' => ['duration_seconds'],
     ];
 
     /**
@@ -207,6 +213,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'restaurant_modifier' => DB::table('restaurant_modifiers')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_station' => DB::table('gaming_stations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_session' => DB::table('gaming_sessions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -406,6 +422,45 @@ class RecordAuditEvent
                 'to_status' => $expectedStatus,
                 'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
             ];
+        }
+
+        if ($eventKey === 'gaming.station.created') {
+            $deviceType = $metadata['device_type'] ?? null;
+            $capacity = $metadata['capacity'] ?? null;
+
+            if (! is_string($deviceType)
+                || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
+                || ! is_int($capacity)
+                || $capacity < 1
+                || $capacity > 50) {
+                throw new InvalidArgumentException('Invalid gaming station audit metadata.');
+            }
+
+            return ['device_type' => $deviceType, 'capacity' => $capacity];
+        }
+
+        if ($eventKey === 'gaming.session.started') {
+            $stationId = $metadata['station_id'] ?? null;
+            $deviceType = $metadata['device_type'] ?? null;
+
+            if (! is_int($stationId)
+                || $stationId < 1
+                || ! is_string($deviceType)
+                || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1) {
+                throw new InvalidArgumentException('Invalid gaming session start audit metadata.');
+            }
+
+            return ['station_id' => $stationId, 'device_type' => $deviceType];
+        }
+
+        if ($eventKey === 'gaming.session.ended') {
+            $duration = $metadata['duration_seconds'] ?? null;
+
+            if (! is_int($duration) || $duration < 0 || $duration > 31536000) {
+                throw new InvalidArgumentException('Invalid gaming session duration audit metadata.');
+            }
+
+            return ['duration_seconds' => $duration];
         }
 
         if ($eventKey === 'restaurant.menu_category.created') {
