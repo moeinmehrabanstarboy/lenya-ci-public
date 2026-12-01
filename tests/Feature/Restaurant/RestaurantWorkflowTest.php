@@ -127,6 +127,109 @@ class RestaurantWorkflowTest extends TestCase
         $this->assertDatabaseCount('restaurant_orders', 1);
     }
 
+    public function test_order_modifiers_obey_group_limits_and_are_snapshotted(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->restaurant();
+
+        $categoryId = DB::table('restaurant_menu_categories')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'نوشیدنی',
+            'sort_order' => 1,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $menuItemId = DB::table('restaurant_menu_items')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => $categoryId,
+            'name' => 'چای',
+            'description' => null,
+            'price' => '100.0000',
+            'currency' => 'IRR',
+            'is_available' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.restaurant.modifier-groups.store', [$workspace->getKey(), $branch->id]), [
+                'name' => 'افزودنی‌ها',
+                'min_selections' => 1,
+                'max_selections' => 2,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $group = DB::table('restaurant_modifier_groups')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->firstOrFail();
+
+        $this->post(route('workspaces.restaurant.modifiers.store', [$workspace->getKey(), $branch->id]), [
+            'group_id' => $group->id,
+            'name' => 'شیر',
+            'price_delta' => '10.0000',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $modifier = DB::table('restaurant_modifiers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->firstOrFail();
+
+        $this->post(route('workspaces.restaurant.menu-items.modifier-groups.store', [
+            $workspace->getKey(),
+            $branch->id,
+            $menuItemId,
+        ]), [
+            'group_id' => $group->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $payload = [
+            'channel' => 'takeaway',
+            'idempotency_key' => 'restaurant-modifier-order-001',
+            'items' => [[
+                'menu_item_id' => $menuItemId,
+                'quantity' => 1,
+                'modifier_ids' => [$modifier->id],
+            ]],
+        ];
+
+        $this->post(route('workspaces.restaurant.orders.store', [$workspace->getKey(), $branch->id]), $payload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $order = DB::table('restaurant_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', $payload['idempotency_key'])
+            ->firstOrFail();
+        $orderItem = DB::table('restaurant_order_items')
+            ->where('order_id', $order->id)
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('restaurant_order_item_modifiers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'order_item_id' => $orderItem->id,
+            'modifier_id' => $modifier->id,
+            'modifier_name' => 'شیر',
+            'price_delta' => '10.0000',
+            'currency' => 'IRR',
+        ]);
+
+        $this->post(route('workspaces.restaurant.orders.store', [$workspace->getKey(), $branch->id]), [
+            'channel' => 'takeaway',
+            'idempotency_key' => 'restaurant-modifier-order-002',
+            'items' => [[
+                'menu_item_id' => $menuItemId,
+                'quantity' => 1,
+            ]],
+        ])->assertSessionHasErrors('items');
+
+        $this->assertDatabaseCount('restaurant_orders', 1);
+    }
+
     public function test_order_state_transitions_require_revision_and_cancellation_reason(): void
     {
         [$owner, $tenant, $workspace, $branch, $order, $table] = $this->createOrderFixture();
