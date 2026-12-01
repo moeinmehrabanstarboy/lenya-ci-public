@@ -301,6 +301,49 @@ class ManageBranchMembers
         });
     }
 
+    public function makeDefault(Branch $branch, User $actor, User $member): void
+    {
+        DB::transaction(function () use ($branch, $actor, $member): void {
+            [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
+            $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
+
+            $activeMember = $this->activeWorkspaceMembership($tenant, $workspace, $member);
+
+            if (! $activeMember) {
+                throw ValidationException::withMessages([
+                    'member' => 'کاربر باید عضویت فعال در همین Tenant و Workspace داشته باشد.',
+                ]);
+            }
+
+            $membership = $this->membership($targetBranch, $tenant, $workspace, $member);
+
+            if (! $membership || $membership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'member' => 'برای تعیین شعبه پیش‌فرض، عضویت فعال کاربر در این شعبه لازم است.',
+                ]);
+            }
+
+            if ($membership->is_default) {
+                return;
+            }
+
+            $this->setDefaultBranch($tenant, $workspace, $targetBranch, $member, $actor);
+            $membership->refresh();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.branch.member.default_changed',
+                (int) $member->getKey(),
+                [
+                    'branch_id' => (int) $targetBranch->getKey(),
+                    'is_default' => true,
+                ],
+            );
+        });
+    }
+
     public function remove(Branch $branch, User $actor, User $member): void
     {
         $this->update(
