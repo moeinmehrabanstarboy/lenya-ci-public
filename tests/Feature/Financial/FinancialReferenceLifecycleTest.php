@@ -75,6 +75,7 @@ class FinancialReferenceLifecycleTest extends TestCase
             'is_active' => true,
         ])->assertRedirect();
 
+        app(CurrentTenant::class)->set($tenant);
         app(RecordFinancialTransaction::class)->execute(
             $workspace,
             $owner,
