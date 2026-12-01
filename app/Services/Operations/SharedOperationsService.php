@@ -885,14 +885,36 @@ class SharedOperationsService
             abort_unless($warehouse, 404);
 
             if ($status === 'inactive') {
+                $hasStock = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
+                    ->where('quantity', '>', 0)->exists();
+                if ($hasStock) {
+                    throw ValidationException::withMessages(['status' => 'تا زمانی که موجودی مثبت در انبار باقی مانده باشد، امکان غیرفعال‌سازی وجود ندارد.']);
+                }
+
                 $hasPendingOrders = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
                     ->whereIn('status', ['draft', 'ordered', 'partially_received'])->exists()
                     || DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)
                         ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
-                        ->where('status', 'draft')->exists();
+                        ->where('status', 'draft')->exists()
+                    || DB::table('branch_operation_transfers as transfers')
+                        ->leftJoin('branch_operation_transfer_items as items', function ($join): void {
+                            $join->on('items.transfer_id', '=', 'transfers.id')
+                                ->on('items.tenant_id', '=', 'transfers.tenant_id')
+                                ->on('items.workspace_id', '=', 'transfers.workspace_id');
+                        })
+                        ->where('transfers.tenant_id', $tenant->id)
+                        ->where('transfers.workspace_id', $workspace->id)
+                        ->whereIn('transfers.status', ['draft', 'requested', 'approved', 'in_transit', 'received'])
+                        ->where(function ($query) use ($warehouseId): void {
+                            $query->where('transfers.transit_warehouse_id', $warehouseId)
+                                ->orWhere('items.source_warehouse_id', $warehouseId)
+                                ->orWhere('items.destination_warehouse_id', $warehouseId);
+                        })
+                        ->exists();
                 if ($hasPendingOrders) {
-                    throw ValidationException::withMessages(['status' => 'تا تعیین تکلیف اسناد باز، انبار قابل غیرفعال‌سازی نیست.']);
+                    throw ValidationException::withMessages(['status' => 'تا تعیین تکلیف اسناد باز یا انتقال‌های بین‌شعب، انبار قابل غیرفعال‌سازی نیست.']);
                 }
             }
 
@@ -1100,7 +1122,7 @@ class SharedOperationsService
 
                 $systemQuantity = (string) $balance->quantity;
                 $countedQuantity = (string) $item['counted_quantity'];
-                $difference = Decimal::subtract($countedQuantity, $systemQuantity);
+                $difference = Decimal::add($countedQuantity, '-'.$systemQuantity);
                 DB::table('operations_stocktake_items')->insert([
                     'tenant_id' => $tenant->id,
                     'workspace_id' => $workspace->id,
