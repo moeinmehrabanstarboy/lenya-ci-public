@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, Search, UserPlus, Users, ArrowLeftRight, UserX } from 'lucide-react';
+import { ArrowRight, Search, UserPlus, Users, ArrowLeftRight, UserX, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -97,6 +97,14 @@ export default function BranchMembersPage({
             preserveScroll: true,
             onSuccess: () => setNotice(nextStatus === 'active' ? 'عضویت کارمند فعال شد.' : 'عضویت کارمند غیرفعال شد.'),
             onError: () => setNotice('تغییر وضعیت عضویت انجام نشد.'),
+        });
+    }
+
+    function makeDefault(member: Member) {
+        router.post('/branches/' + branch.id + '/members/' + member.user_id + '/default', {}, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('شعبه پیش‌فرض کارمند تغییر کرد.'),
+            onError: () => setNotice('تغییر شعبه پیش‌فرض انجام نشد.'),
         });
     }
 
@@ -246,6 +254,11 @@ export default function BranchMembersPage({
                                             </div>
                                             {member.status === 'active' ? (
                                                 <>
+                                                    {!member.is_default && (
+                                                        <Button type="button" size="sm" variant="outline" onClick={() => makeDefault(member)}>
+                                                            <Star aria-hidden="true" className="ml-2 size-4" />شعبه پیش‌فرض
+                                                        </Button>
+                                                    )}
                                                     <Button type="button" variant="outline" disabled={destinationBranchId === ''} onClick={() => transferMember(member)}>
                                                         <ArrowLeftRight aria-hidden="true" className="ml-2 size-4" />انتقال
                                                     </Button>
