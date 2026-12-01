@@ -142,7 +142,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                     <p className="text-sm text-muted-foreground">{workspace.name}</p>
                 </div>
                 {feedback && (
-                    <p role={feedback.type} aria-live="polite" aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    <p role={feedback.type} aria-live={feedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
                         {feedback.message}
                     </p>
                 )}
