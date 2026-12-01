@@ -42,9 +42,14 @@ export function FinanceShell({ title, subtitle, children, active = '/personal-fi
                         </Link>;
                     })}
                 </nav>
-                <div className="hidden rounded-2xl border bg-muted/30 p-4 text-xs leading-6 text-muted-foreground xl:block">
-                    <div className="mb-2 flex items-center gap-2 font-medium text-foreground"><CircleHelp className="size-4" /> محیط آزمایشی</div>
-                    اعداد برای نمایش تجربه کاربری ساخته شده‌اند و نماینده وضعیت مالی واقعی نیستند.
+                <div className="hidden rounded-2xl border bg-muted/30 p-4 text-xs leading-6 text-muted-foreground xl:block" role="note">
+                    <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
+                        <CircleHelp className="size-4" />
+                        {live ? 'اتصال به دفتر مالی' : 'محیط آزمایشی'}
+                    </div>
+                    {live
+                        ? 'اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود. مبالغ هر ارز جداگانه نمایش داده می‌شوند.'
+                        : 'اعداد و رویدادهای این بخش نمونه‌اند و نماینده وضعیت مالی واقعی نیستند.'}
                 </div>
             </aside>
             <section className="min-w-0 space-y-6">

@@ -73,6 +73,14 @@ void test('supporting vertical list pages provide accessible filters, live resul
 void test('personal finance monthly chart includes year and accessible bar labels', () => {
     const source = read('resources/js/pages/verticals/personal-finance/reports/index.tsx');
     assert.match(source, /month:\s*'short',\s*year:\s*'numeric'/, 'Monthly labels must distinguish the same month across years.');
-    assert.match(source, /role="img"[\s\S]*?aria-label=\{\s*'درآمد '\s*\+\s*monthLabel\(row\.period\)/, 'Income bars need an accessible month and value label.');
-    assert.match(source, /role="img"[\s\S]*?aria-label=\{\s*'هزینه '\s*\+\s*monthLabel\(row\.period\)/, 'Expense bars need an accessible month and value label.');
+    const bars = source.match(/<div\\b[^>]*role="img"[^>]*\\/>/gs) ?? [];
+    assert.ok(bars.some((bar) => bar.includes('درآمد') && bar.includes('monthLabel(row.period)') && bar.includes('incomeTotal')), 'Income bars need an accessible month and value label.');
+    assert.ok(bars.some((bar) => bar.includes('هزینه') && bar.includes('monthLabel(row.period)') && bar.includes('expenseTotal')), 'Expense bars need an accessible month and value label.');
+});
+
+void test('Personal Finance shell distinguishes live backend pages from sample prototypes', () => {
+    const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
+    assert.match(source, /{live \\? 'اتصال به دفتر مالی' : 'محیط آزمایشی'}/);
+    assert.match(source, /{live[\\s\\S]*?اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود/);
+    assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
 });
