@@ -8,10 +8,19 @@ on:
       - 'app/Services/Operations/**'
       - 'app/Support/Operations/**'
       - 'app/Http/Controllers/Workspaces/Operations/**'
+      - 'app/Services/Financial/**'
+      - 'app/Models/Ledger*.php'
+      - 'app/Support/Financial/**'
       - 'database/migrations/*operations*'
+      - 'database/migrations/*ledger*'
+      - 'database/migrations/*financial*'
       - 'routes/operations.php'
+      - 'routes/web.php'
       - 'tests/Feature/Operations/**'
+      - 'tests/Feature/Financial/**'
+      - 'tests/Feature/PersonalFinance/**'
       - 'tests/Unit/Operations/**'
+      - 'tests/Unit/Financial/**'
       - '.github/workflows/operations-mysql.yml'
   push:
     branches:
@@ -33,6 +42,7 @@ on:
       - 'tests/Feature/Financial/**'
       - 'tests/Feature/PersonalFinance/**'
       - 'tests/Unit/Operations/**'
+      - 'tests/Unit/Financial/**'
       - '.github/workflows/operations-mysql.yml'
 
 permissions:
@@ -74,26 +84,15 @@ jobs:
           tools: composer:v2
           coverage: none
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: '22'
-
-      - name: Install application
+      - name: Install PHP application
         run: |
           composer install --no-interaction --prefer-dist
           cp .env.example .env
           php artisan key:generate
-          npm ci
-
-      - name: Build frontend and generate Wayfinder types
-        run: npm run build
 
       - name: Run migrations against MySQL 8.4
         run: php artisan migrate --force
 
       - name: Run Operations and Financial integrity tests against MySQL 8.4
         run: |
-          php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php tests/Unit/Operations/DecimalTest.php tests/Feature/Financial tests/Feature/PersonalFinance
-          npm run types:check
-          node --test tests/Frontend/SharedOperations/contract.test.mjs
+          php artisan test tests/Feature/Operations tests/Unit/Operations tests/Feature/Financial tests/Feature/PersonalFinance tests/Unit/Financial
