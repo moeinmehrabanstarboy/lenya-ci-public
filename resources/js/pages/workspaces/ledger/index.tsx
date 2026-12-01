@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatCurrencyAmount } from '@/lib/finance';
 
 type EntryType = 'income' | 'expense' | 'transfer' | 'reversal';
 type PostableEntryType = Exclude<EntryType, 'reversal'>;
@@ -710,7 +711,7 @@ export default function WorkspaceLedger({
                                             <p className="text-xs text-muted-foreground">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: workspace.timezone }).format(new Date(entry.occurredAt))}</p>
                                             <p className="mt-1 font-medium">{typeLabels[entry.type]}</p>
                                         </div>
-                                        <p className="font-semibold tabular-nums" dir="ltr">{entry.amount} {entry.currency}</p>
+                                        <p className="font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(entry.amount, entry.currency)}</p>
                                     </div>
                                     <p className="mt-3 text-sm leading-6">{entry.description || '—'}</p>
                                     <dl className="mt-3 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
@@ -752,7 +753,7 @@ export default function WorkspaceLedger({
                                             <td className="p-3">{entry.description || '—'}</td>
                                             <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>
                                             <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
-                                            <td className="whitespace-nowrap p-3 font-medium tabular-nums">{entry.amount} {entry.currency}</td>
+                                            <td className="whitespace-nowrap p-3 font-medium tabular-nums">{formatCurrencyAmount(entry.amount, entry.currency)}</td>
                                             <td className="whitespace-nowrap p-3">
                                                 {entry.type !== 'reversal' && !entry.reversedById ? (
                                                     <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>

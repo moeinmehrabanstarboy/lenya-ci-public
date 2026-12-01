@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatCurrencyAmount } from '@/lib/finance';
 
 type Option = { id: number; name: string };
 
@@ -303,13 +304,13 @@ export default function WorkspaceBudgets({
                                         <div>
                                             <p className="text-muted-foreground">مصرف واقعی</p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {budget.actualAmount} {budget.currency}
+                                                {formatCurrencyAmount(budget.actualAmount, budget.currency)}
                                             </p>
                                         </div>
                                         <div>
                                             <p className="text-muted-foreground">سقف بودجه</p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {budget.targetAmount} {budget.currency}
+                                                {formatCurrencyAmount(budget.targetAmount, budget.currency)}
                                             </p>
                                         </div>
                                     </div>
