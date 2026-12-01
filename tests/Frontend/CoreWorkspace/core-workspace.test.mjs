@@ -115,7 +115,7 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'حذف شعبه انجام نشد',
         'role="group"',
         'aria-labelledby="delete-branch-title"',
-        'aria-live="polite"',
+        'aria-live={deleteError ? \'assertive\' : \'polite\'}',
         'aria-atomic="true"',
         'پاک‌کردن جست‌وجو و فیلترها',
     ]) {
@@ -127,7 +127,7 @@ await test('business workspace cards expose only implemented shared operations a
     const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
     assert.match(source, /operations\/parties/);
     assert.match(source, /عملیات مشترک کسب‌وکار/);
-    assert.match(source, /business_type === 'retail'/);
+    assert.match(source, /workspace\.canAccessStore/);
     assert.match(source, /\/store/);
     assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);
 });
