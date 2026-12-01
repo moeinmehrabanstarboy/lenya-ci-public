@@ -86,6 +86,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::patch('/workspaces/{workspace}/settings', [WorkspaceSettingsController::class, 'update'])
         ->middleware('throttle:15,1')
         ->name('workspaces.settings.update');
+    Route::post('/workspaces/{workspace}/archive', [WorkspaceSettingsController::class, 'archive'])
+        ->middleware('throttle:5,1')
+        ->name('workspaces.archive');
+    Route::post('/workspaces/{workspace}/restore', [WorkspaceSettingsController::class, 'restore'])
+        ->middleware('throttle:5,1')
+        ->name('workspaces.restore');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
     Route::get('/branches/{branch}/members', [BranchMembersController::class, 'index'])->name('branches.members.index');
     Route::post('/branches/{branch}/members', [BranchMembersController::class, 'store'])->middleware('throttle:20,1')->name('branches.members.store');

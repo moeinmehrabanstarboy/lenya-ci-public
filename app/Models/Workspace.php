@@ -15,6 +15,13 @@ class Workspace extends Model
     use HasFactory;
     use HasTenantScope;
 
+    protected function casts(): array
+    {
+        return [
+            'archived_at' => 'datetime',
+        ];
+    }
+
     protected $fillable = [
         'tenant_id',
         'type',
@@ -61,5 +68,10 @@ class Workspace extends Model
     public function isBusiness(): bool
     {
         return $this->type === 'business';
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
     }
 }

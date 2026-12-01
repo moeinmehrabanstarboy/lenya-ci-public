@@ -21,12 +21,43 @@ class AcceptWorkspaceInvitation
     public function execute(string $token, User $user): WorkspaceInvitation
     {
         return DB::transaction(function () use ($token, $user): WorkspaceInvitation {
+            $tokenHash = hash('sha256', $token);
+            $candidate = WorkspaceInvitation::query()
+                ->where('token_hash', $tokenHash)
+                ->first();
+
+            if (! $candidate || ! $candidate->isPending()) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این دعوت معتبر نیست یا مهلت آن به پایان رسیده است.',
+                ]);
+            }
+
+            // Lock in the same order used by create, revoke, and archive:
+            // Workspace first, then its invitation row.
+            $workspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $candidate->tenant_id)
+                ->whereKey($candidate->workspace_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($workspace->isArchived()) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این فضای کاری بایگانی شده و پذیرش دعوت در آن امکان‌پذیر نیست.',
+                ]);
+            }
+
             $invitation = WorkspaceInvitation::query()
-                ->where('token_hash', hash('sha256', $token))
+                ->whereKey($candidate->getKey())
+                ->where('token_hash', $tokenHash)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $invitation || ! $invitation->isPending()) {
+            if (
+                ! $invitation
+                || ! $invitation->isPending()
+                || (int) $invitation->tenant_id !== (int) $workspace->tenant_id
+                || (int) $invitation->workspace_id !== (int) $workspace->getKey()
+            ) {
                 throw ValidationException::withMessages([
                     'invitation' => 'این دعوت معتبر نیست یا مهلت آن به پایان رسیده است.',
                 ]);
@@ -76,10 +107,6 @@ class AcceptWorkspaceInvitation
             ])->save();
 
             $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
-            $workspace = Workspace::withoutGlobalScopes()
-                ->where('tenant_id', $tenant->getKey())
-                ->whereKey($invitation->workspace_id)
-                ->firstOrFail();
 
             $this->auditEvents->execute(
                 $tenant,

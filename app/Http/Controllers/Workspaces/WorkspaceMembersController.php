@@ -235,6 +235,8 @@ class WorkspaceMembersController extends Controller
     private function auditTitle(string $eventKey): string
     {
         return match ($eventKey) {
+            'workspace.archived' => 'فضای کاری بایگانی شد',
+            'workspace.restored' => 'فضای کاری بازیابی شد',
             'workspace.member.added' => 'عضو جدید اضافه شد',
             'workspace.member.updated' => 'دسترسی یک عضو تغییر کرد',
             'workspace.member.removed' => 'عضویت یک عضو حذف شد',

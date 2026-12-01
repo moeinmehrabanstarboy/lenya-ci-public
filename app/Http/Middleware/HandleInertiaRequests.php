@@ -37,13 +37,14 @@ class HandleInertiaRequests extends Middleware
                 ->orderBy('workspaces.id')
                 ->with(['organization:id,workspace_id,name,business_type'])
                 ->withCount('branches')
-                ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug'])
+                ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug', 'workspaces.archived_at'])
                 ->map(fn ($workspace) => [
                     'id' => $workspace->id,
                     'type' => $workspace->type,
                     'role' => $workspace->pivot->role,
                     'name' => $workspace->name,
                     'slug' => $workspace->slug,
+                    'archivedAt' => $workspace->archived_at?->toIso8601String(),
                     'branches_count' => $workspace->branches_count,
                     'organization' => $workspace->organization
                         ? [
@@ -109,27 +110,40 @@ class HandleInertiaRequests extends Middleware
                 $permissions,
             ): array {
                 $isBusiness = $workspace['type'] === 'business';
+                $isArchived = $workspace['archivedAt'] !== null;
                 $isReadOnly = $isBusiness
-                    && ! $writableBusinessWorkspaceIds->contains((int) $workspace['id']);
+                    && (
+                        $isArchived
+                        || ! $writableBusinessWorkspaceIds->contains((int) $workspace['id'])
+                    );
                 $isWorkspaceManager = $isBusiness
+                    && ! $isArchived
                     && $permissions->allows($workspace['role'], 'workspace.manage');
                 $canManageFinanceRole = $permissions->allows($workspace['role'], 'finance.manage');
 
+                $workspace['isArchived'] = $isArchived;
+                $workspace['canRestore'] = $isArchived
+                    && $workspace['role'] === 'owner'
+                    && $writableBusinessWorkspaceIds->contains((int) $workspace['id']);
                 $workspace['isReadOnly'] = $isReadOnly;
                 $workspace['canViewWorkspaceSettings'] = $isWorkspaceManager;
                 $workspace['canViewBranches'] = $isWorkspaceManager;
                 $workspace['canViewMembers'] = $isWorkspaceManager;
-                $workspace['canViewFinancialAccounts'] = $canManageFinanceRole
+                $workspace['canViewFinancialAccounts'] = ! $isArchived
+                    && $canManageFinanceRole
                     && ($isBusiness || $personalFinanceEnabled);
                 $workspace['canManageWorkspaceSettings'] = $isWorkspaceManager && ! $isReadOnly;
                 $workspace['canManageBranches'] = $isWorkspaceManager && ! $isReadOnly;
-                $workspace['canManageMembers'] = $isWorkspaceManager;
+                $workspace['canManageMembers'] = $isWorkspaceManager && ! $isArchived;
                 $workspace['canInviteMembers'] = $isWorkspaceManager && ! $isReadOnly;
-                $workspace['canManageFinancialAccounts'] = $canManageFinanceRole
+                $workspace['canManageFinancialAccounts'] = ! $isArchived
+                    && $canManageFinanceRole
                     && ($isBusiness ? ! $isReadOnly : $personalFinanceEnabled);
                 $workspace['canReadOperations'] = $isBusiness
+                    && ! $isArchived
                     && $permissions->allows($workspace['role'], 'operations.view');
                 $workspace['canWriteOperations'] = $isBusiness
+                    && ! $isArchived
                     && $permissions->allows($workspace['role'], 'operations.manage')
                     && ! $isReadOnly;
 
@@ -138,23 +152,30 @@ class HandleInertiaRequests extends Middleware
                 $isStore = $isBusiness && in_array($businessType, ['retail', 'store', 'shop'], true);
                 $isGaming = $isBusiness && in_array($businessType, ['gaming', 'gaming_center', 'game_net', 'game-net', 'گیم نت', 'گیم‌نت'], true);
 
-                $workspace['canReadRestaurant'] = $isRestaurant
+                $workspace['canReadRestaurant'] = ! $isArchived
+                    && $isRestaurant
                     && $permissions->allows($workspace['role'], 'restaurant.view');
-                $workspace['canWriteRestaurant'] = $isRestaurant
+                $workspace['canWriteRestaurant'] = ! $isArchived
+                    && $isRestaurant
                     && $permissions->allows($workspace['role'], 'restaurant.manage')
                     && ! $isReadOnly;
-                $workspace['canReadStore'] = $isStore
+                $workspace['canReadStore'] = ! $isArchived
+                    && $isStore
                     && $permissions->allows($workspace['role'], 'operations.view');
                 $workspace['canAccessStore'] = $workspace['canReadStore'];
-                $workspace['canWriteStore'] = $isStore
+                $workspace['canWriteStore'] = ! $isArchived
+                    && $isStore
                     && $permissions->allows($workspace['role'], 'operations.manage')
                     && ! $isReadOnly;
-                $workspace['canReadGaming'] = $isGaming
+                $workspace['canReadGaming'] = ! $isArchived
+                    && $isGaming
                     && $permissions->allows($workspace['role'], 'gaming.view');
-                $workspace['canWriteGaming'] = $isGaming
+                $workspace['canWriteGaming'] = ! $isArchived
+                    && $isGaming
                     && $permissions->allows($workspace['role'], 'gaming.manage')
                     && ! $isReadOnly;
-                $workspace['canViewReports'] = $permissions->allows($workspace['role'], 'reports.view');
+                $workspace['canViewReports'] = ! $isArchived
+                    && $permissions->allows($workspace['role'], 'reports.view');
 
                 return $workspace;
             })

@@ -15,6 +15,8 @@ export type WorkspaceSummary = {
     slug: string;
     branches_count: number;
     isReadOnly: boolean;
+    isArchived: boolean;
+    canRestore: boolean;
     canViewWorkspaceSettings: boolean;
     canViewBranches: boolean;
     canViewMembers: boolean;

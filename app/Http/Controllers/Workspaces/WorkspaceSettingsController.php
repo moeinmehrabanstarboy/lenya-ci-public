@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Workspaces\UpdateBusinessWorkspace;
+use App\Services\Workspaces\ArchiveBusinessWorkspace;
+use App\Services\Workspaces\RestoreBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +29,10 @@ class WorkspaceSettingsController extends Controller
             $tenant,
             $request->user(),
         );
+        $membership = $workspace->users()
+            ->whereKey($request->user()->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->firstOrFail();
 
         return Inertia::render('workspaces/settings/edit', [
             'workspace' => [
@@ -34,8 +40,30 @@ class WorkspaceSettingsController extends Controller
                 'name' => $workspace->name,
                 'slug' => $workspace->slug,
                 'type' => $workspace->type,
+                'isArchived' => $workspace->isArchived(),
             ],
+            'canArchive' => $membership->pivot->role === 'owner',
         ]);
+    }
+
+    public function archive(
+        Request $request,
+        Workspace $workspace,
+        ArchiveBusinessWorkspace $archiveWorkspace,
+    ): RedirectResponse {
+        $archiveWorkspace->execute($workspace, $request->user());
+
+        return to_route('dashboard')->with('status', 'workspace-archived');
+    }
+
+    public function restore(
+        Request $request,
+        Workspace $workspace,
+        RestoreBusinessWorkspace $restoreWorkspace,
+    ): RedirectResponse {
+        $restoreWorkspace->execute($workspace, $request->user());
+
+        return to_route('dashboard')->with('status', 'workspace-restored');
     }
 
     public function update(

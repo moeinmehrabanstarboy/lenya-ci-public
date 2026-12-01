@@ -15,6 +15,8 @@ class RecordAuditEvent
     private const SUBJECT_TYPES = [
         'tenant.switched' => 'tenant',
         'workspace.updated' => 'workspace',
+        'workspace.archived' => 'workspace',
+        'workspace.restored' => 'workspace',
         'workspace.organization.updated' => 'organization',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
@@ -58,6 +60,8 @@ class RecordAuditEvent
     private const METADATA_KEYS = [
         'tenant.switched' => [],
         'workspace.updated' => ['changed_fields'],
+        'workspace.archived' => [],
+        'workspace.restored' => [],
         'workspace.organization.updated' => ['changed_fields'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
@@ -297,7 +301,7 @@ class RecordAuditEvent
      */
     private function normalizeMetadata(string $eventKey, array $metadata): array
     {
-        if ($eventKey === 'tenant.switched') {
+        if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
         }
 

@@ -1,4 +1,5 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { ArrowLeft, Building2, CircleUserRound, ClipboardList, Settings, ShoppingBag, Store, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +8,19 @@ import type { WorkspaceSummary } from '@/types';
 type Props = { workspace: WorkspaceSummary };
 
 export default function WorkspaceCard({ workspace }: Props) {
+    const [restoring, setRestoring] = useState(false);
+
+    function restoreWorkspace() {
+        if (!workspace.canRestore || restoring) return;
+        if (!window.confirm('فضای کاری «' + workspace.name + '» دوباره فعال شود؟ داده‌های قبلی بدون حذف حفظ شده‌اند.')) return;
+
+        setRestoring(true);
+        router.post('/workspaces/' + workspace.id + '/restore', {}, {
+            preserveScroll: true,
+            onFinish: () => setRestoring(false),
+        });
+    }
+
     const isPersonal = workspace.type === 'personal';
     const hasManagementLinks = workspace.canViewWorkspaceSettings || workspace.canViewBranches || workspace.canViewMembers;
     const isViewOnly = workspace.isReadOnly || (workspace.canReadOperations && !workspace.canWriteOperations);
@@ -19,7 +33,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                     </span>
                     <div className="flex flex-wrap justify-end gap-2">
                         <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{isPersonal ? 'شخصی' : 'کسب‌وکار'}</span>
-                        {!isPersonal && isViewOnly && (
+                        {!isPersonal && workspace.isArchived && (
+                            <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">بایگانی‌شده</span>
+                        )}
+                        {!isPersonal && !workspace.isArchived && isViewOnly && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">فقط مشاهده</span>
                         )}
                     </div>
@@ -28,11 +45,25 @@ export default function WorkspaceCard({ workspace }: Props) {
                 <CardDescription>{isPersonal ? 'فضای مدیریت امور شخصی' : (workspace.organization?.name ?? 'فضای مدیریت کسب‌وکار')}</CardDescription>
             </CardHeader>
             <CardContent className="mt-auto space-y-3">
-                {!isPersonal && workspace.isReadOnly && (
+                {!isPersonal && workspace.isArchived && (
+                    <div className="space-y-3 rounded-lg border border-dashed bg-muted/40 px-3 py-3">
+                        <p role="note" className="text-xs leading-5 text-muted-foreground">
+                            این فضای کاری بایگانی شده است. اطلاعات سازمانی و مالی حذف نشده‌اند و تا زمان بازیابی، عملیات آن غیرفعال است.
+                        </p>
+                        {workspace.canRestore ? (
+                            <Button className="w-full" disabled={restoring} onClick={restoreWorkspace}>
+                                {restoring ? 'در حال بازیابی...' : 'بازیابی فضای کاری'}
+                            </Button>
+                        ) : (
+                            <p className="text-xs leading-5 text-muted-foreground">
+                                برای بازیابی، مالک Workspace باید اقدام کند و پلن فعلی باید سهمیه لازم را داشته باشد.
+                            </p>
+                        )}
+                    </div>
+                )}
+                {!isPersonal && !workspace.isArchived && workspace.isReadOnly && (
                     <p role="note" className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
-                        {workspace.isReadOnly
-                            ? 'این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.'
-                            : 'دسترسی شما به این فضا فقط برای مشاهده است. برای ثبت یا تغییر اطلاعات با مالک یا مدیر فضا تماس بگیرید.'}
+                        این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.
                     </p>
                 )}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">

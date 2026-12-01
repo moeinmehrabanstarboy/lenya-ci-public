@@ -44,7 +44,7 @@ class GamingCenterService
         }
 
         $workspace = $workspaceQuery->firstOrFail();
-        abort_unless($workspace->isBusiness(), 404);
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())

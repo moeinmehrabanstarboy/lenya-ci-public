@@ -30,7 +30,7 @@ class SharedOperationsService
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
         if ($write) $workspaceQuery->lockForUpdate();
         $workspace = $workspaceQuery->firstOrFail();
-        abort_unless($workspace->isBusiness(), 404);
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $membership = DB::table('workspace_user')->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
             ->where('status', 'active')->first();

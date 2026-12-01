@@ -1,4 +1,5 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import { ArrowRight, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -13,11 +14,25 @@ type Props = {
         name: string;
         slug: string;
         type: 'business';
+        isArchived: boolean;
     };
+    canArchive: boolean;
 };
 
-export default function EditWorkspaceSettings({ workspace }: Props) {
+export default function EditWorkspaceSettings({ workspace, canArchive }: Props) {
+    const [archiving, setArchiving] = useState(false);
     const form = useForm({ name: workspace.name });
+
+    function archiveWorkspace() {
+        if (!canArchive || archiving) return;
+        if (!window.confirm('فضای کاری «' + workspace.name + '» بایگانی شود؟ داده‌های مالی، سازمانی و شعب حذف نخواهند شد؛ فقط دسترسی عملیاتی متوقف می‌شود.')) return;
+
+        setArchiving(true);
+        router.post('/workspaces/' + workspace.id + '/archive', {}, {
+            preserveScroll: true,
+            onFinish: () => setArchiving(false),
+        });
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -84,6 +99,20 @@ export default function EditWorkspaceSettings({ workspace }: Props) {
                         </Button>
                     </div>
                 </form>
+
+                {canArchive && (
+                    <section className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5">
+                        <div>
+                            <h2 className="font-semibold">بایگانی فضای کاری</h2>
+                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                                با بایگانی، ثبت و تغییر اطلاعات در این فضای کاری متوقف می‌شود. اطلاعات مالی، سازمان، شعب و سوابق حفظ می‌شوند و مالک می‌تواند در صورت داشتن سهمیه، فضا را بازیابی کند.
+                            </p>
+                        </div>
+                        <Button type="button" variant="destructive" disabled={archiving} onClick={archiveWorkspace}>
+                            {archiving ? 'در حال بایگانی...' : 'بایگانی فضای کاری'}
+                        </Button>
+                    </section>
+                )}
             </main>
         </>
     );

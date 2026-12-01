@@ -46,6 +46,8 @@ class WorkspaceAuthorization
             'This operation is only available for business workspaces.'
         );
 
+        abort_unless(! $workspace->isArchived(), 404);
+
         if ($forWrite) {
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }

@@ -461,7 +461,7 @@ class ManageBranchMembers
 
         $lockedBranch = $branchQuery->firstOrFail();
 
-        abort_unless($workspace->isBusiness(), 404);
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         return [$tenant, $workspace, $organization, $lockedBranch];
     }
