@@ -435,6 +435,39 @@ class SharedOperationsService
             $shiftsQuery->whereIn('branch_id', $allowedBranchIds);
         }
         $shifts = $shiftsQuery->orderByDesc('id')->paginate(20)->withQueryString();
+        $transfersQuery = DB::table('operations_inventory_transfers')
+            ->where('operations_inventory_transfers.tenant_id', $tenant->id)
+            ->where('operations_inventory_transfers.workspace_id', $workspace->id)
+            ->join('operations_products', function ($join): void {
+                $join->on('operations_products.id', '=', 'operations_inventory_transfers.product_id')
+                    ->on('operations_products.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
+                    ->on('operations_products.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
+            })
+            ->join('operations_warehouses as source_warehouses', function ($join): void {
+                $join->on('source_warehouses.id', '=', 'operations_inventory_transfers.from_warehouse_id')
+                    ->on('source_warehouses.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
+                    ->on('source_warehouses.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
+            })
+            ->join('operations_warehouses as destination_warehouses', function ($join): void {
+                $join->on('destination_warehouses.id', '=', 'operations_inventory_transfers.to_warehouse_id')
+                    ->on('destination_warehouses.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
+                    ->on('destination_warehouses.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
+            })
+            ->leftJoin('users as transfer_actors', 'transfer_actors.id', '=', 'operations_inventory_transfers.created_by')
+            ->select(
+                'operations_inventory_transfers.*',
+                'operations_products.name as product_name',
+                'operations_products.sku',
+                'source_warehouses.name as source_warehouse_name',
+                'destination_warehouses.name as destination_warehouse_name',
+                'transfer_actors.name as actor_name',
+            );
+        if ($allowedBranchIds !== null) {
+            $transfersQuery
+                ->whereIn('operations_inventory_transfers.from_warehouse_id', $visibleWarehouseIds)
+                ->whereIn('operations_inventory_transfers.to_warehouse_id', $visibleWarehouseIds);
+        }
+        $transfers = $transfersQuery->orderByDesc('operations_inventory_transfers.created_at')->paginate(20)->withQueryString();
         $stocktakesQuery = DB::table('operations_stocktakes')
             ->where('operations_stocktakes.tenant_id', $tenant->id)
             ->where('operations_stocktakes.workspace_id', $workspace->id)
@@ -481,6 +514,7 @@ class SharedOperationsService
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
+                'transfers' => $transfers,
                 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
