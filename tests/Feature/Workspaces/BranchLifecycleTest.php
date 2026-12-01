@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -149,6 +150,42 @@ class BranchLifecycleTest extends TestCase
             ->firstOrFail();
         $this->assertSame(true, $demotedEvent->metadata['before']['is_main']);
         $this->assertSame(false, $demotedEvent->metadata['after']['is_main']);
+    }
+
+    public function test_failed_main_branch_promotion_rolls_back_the_previous_main_demotion(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $first = $this->createBranch($workspace, $owner, 'شعبه اصلی فعلی', 'MAIN-ROLLBACK-A', true);
+        $second = $this->createBranch($workspace, $owner, 'شعبه جایگزین', 'MAIN-ROLLBACK-B', false);
+
+        $audit = $this->mock(RecordAuditEvent::class);
+        $audit->shouldReceive('execute')
+            ->once()
+            ->andThrow(new \RuntimeException('Simulated audit failure.'));
+
+        try {
+            app(UpdateBranch::class)->execute($second, $owner, ['is_main' => true]);
+            $this->fail('A failed audit must abort the main branch promotion transaction.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Simulated audit failure.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $first->getKey(),
+            'is_main' => true,
+        ]);
+        $this->assertDatabaseHas('branches', [
+            'id' => $second->getKey(),
+            'is_main' => false,
+        ]);
+        $this->assertSame(
+            1,
+            Branch::query()
+                ->where('organization_id', $first->organization_id)
+                ->where('is_main', true)
+                ->count(),
+        );
     }
 
     public function test_only_the_workspace_owner_can_create_a_branch(): void
