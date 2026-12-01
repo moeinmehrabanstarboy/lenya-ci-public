@@ -33,7 +33,7 @@ class WorkspaceCapabilitiesTest extends TestCase
                 ->where('tenancy.workspaces.1.canViewFinancialAccounts', true)
                 ->where('tenancy.workspaces.1.canManageWorkspaceSettings', true)
                 ->where('tenancy.workspaces.1.canManageBranches', true)
-                ->where('tenancy.workspaces.1.canManageMembers', true)
+                ->where('tenancy.workspaces.1.canManageMembers', false)
                 ->where('tenancy.workspaces.1.canInviteMembers', true)
                 ->where('tenancy.workspaces.1.canManageFinancialAccounts', true)
                 ->where('tenancy.workspaces.1.canReadOperations', true)
@@ -154,6 +154,23 @@ class WorkspaceCapabilitiesTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
      */
+    public function test_personal_finance_capabilities_require_an_active_subscription(): void
+    {
+        [$owner, $tenant] = $this->createBusinessWorkspace();
+        $tenant->subscription()->firstOrFail()->update([
+            'status' => 'expired',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces.0.type', 'personal')
+                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
+                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false));
+    }
+
     private function createBusinessWorkspace(): array
     {
         $owner = User::factory()->create();
