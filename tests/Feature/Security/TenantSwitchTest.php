@@ -97,6 +97,23 @@ class TenantSwitchTest extends TestCase
         }
     }
 
+    public function test_middleware_discards_a_session_tenant_the_user_is_no_longer_a_member_of(): void
+    {
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $otherOwner = User::factory()->create();
+        $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $otherTenant->getKey()])
+            ->get(route('personal-finance.index'))
+            ->assertForbidden()
+            ->assertSessionMissing('current_tenant_id');
+
+        $this->assertNull(app(CurrentTenant::class)->id());
+    }
+
     public function test_user_cannot_switch_to_a_tenant_they_do_not_belong_to(): void
     {
         $user = User::factory()->create();

@@ -162,6 +162,24 @@ class TenantIsolationTest extends TestCase
         ]);
     }
 
+    public function test_current_tenant_context_is_reset_between_scoped_worker_lifecycles(): void
+    {
+        [, $tenant] = $this->createTenantWithPersonalWorkspace('Tenant lifecycle');
+
+        $currentTenant = app(CurrentTenant::class);
+        $currentTenant->set($tenant);
+
+        $this->assertSame($currentTenant, app(CurrentTenant::class));
+        $this->assertSame((int) $tenant->getKey(), app(CurrentTenant::class)->id());
+
+        $this->app->forgetScopedInstances();
+
+        $nextLifecycleTenant = app(CurrentTenant::class);
+
+        $this->assertNotSame($currentTenant, $nextLifecycleTenant);
+        $this->assertNull($nextLifecycleTenant->id());
+    }
+
     private function createTenantWithPersonalWorkspace(string $name): array
     {
         $user = User::factory()->create();

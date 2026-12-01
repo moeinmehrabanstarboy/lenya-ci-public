@@ -4,19 +4,14 @@ namespace App\Support\Tenancy;
 
 use App\Models\Tenant;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\App;
 
 class CurrentTenant
 {
+    private ?int $tenantId = null;
+
     public function id(): ?int
     {
-        if (! App::bound('currentTenantId')) {
-            return null;
-        }
-
-        $id = App::make('currentTenantId');
-
-        return $id ? (int) $id : null;
+        return $this->tenantId;
     }
 
     public function get(): ?Tenant
@@ -28,7 +23,9 @@ class CurrentTenant
 
     public function set(?Tenant $tenant): void
     {
-        App::instance('currentTenantId', $tenant?->id);
+        $this->tenantId = $tenant === null
+            ? null
+            : (int) $tenant->getKey();
     }
 
     public function require(): Tenant
