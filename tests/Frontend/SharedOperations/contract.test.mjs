@@ -95,3 +95,14 @@ void test('retail vertical routes resolve to live shared operations pages', () =
         assert.ok(controller.includes("'section' => '" + section + "'"), 'Missing Shared Operations section ' + section);
     }
 });
+
+void test('shared operations mutations use a single-flight request guard and visible processing state', () => {
+    const content = source(componentPath);
+    assert.match(content, /useRef/);
+    assert.match(content, /if \(processingRef\.current\) return/);
+    assert.match(content, /processingRef\.current = true/);
+    assert.match(content, /onFinish:/);
+    assert.match(content, /setProcessing\(false\)/);
+    assert.match(content, /در حال ثبت عملیات/);
+    assert.match(content, /disabled=\{!canManage \|\| processing\}/);
+});

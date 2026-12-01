@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -77,12 +77,32 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const [lineItems, setLineItems] = useState<DraftLine[]>([{ product_id: '', quantity: '1', unit_price: '' }]);
     const [query, setQuery] = useState('');
     const [feedback, setFeedback] = useState('');
+    const [processing, setProcessing] = useState(false);
+    const processingRef = useRef(false);
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) => setValues((old) => ({ ...old, [name]: value }));
     const filteredParties = useMemo(() => parties.filter((row) => [row.name, row.code, row.phone].some((v) => display(v).toLocaleLowerCase('fa').includes(query.toLocaleLowerCase('fa')))), [parties, query]);
     const send = (path: string, data: OperationPayload, method: 'post' | 'patch' = 'post') => {
-        setFeedback('');
-        const options = { preserveScroll: true, onSuccess: () => { setFeedback('عملیات با موفقیت ثبت شد.'); setValues({}); setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]); }, onError: (errors: Record<string, string>) => setFeedback(Object.values(errors).join(' · ') || 'اعتبارسنجی انجام نشد.') };
+        if (processingRef.current) return;
+
+        processingRef.current = true;
+        setProcessing(true);
+        setFeedback('در حال ثبت عملیات...');
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => {
+                setFeedback('عملیات با موفقیت ثبت شد.');
+                setValues({});
+                setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]);
+            },
+            onError: (errors: Record<string, string>) => {
+                setFeedback(Object.values(errors).join(' · ') || 'اعتبارسنجی انجام نشد.');
+            },
+            onFinish: () => {
+                processingRef.current = false;
+                setProcessing(false);
+            },
+        };
         if (method === 'patch') router.patch(base + path, data, options);
         else router.post(base + path, data, options);
     };
@@ -99,41 +119,41 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <SelectField label="نوع" value={val('type', 'customer')} onChange={(v) => set('type', v)} options={[{ value: 'customer', label: 'مشتری' }, { value: 'supplier', label: 'تأمین‌کننده' }, { value: 'both', label: 'هر دو' }]} />
                 <Field label="تلفن" value={val('phone')} onChange={(v) => set('phone', v)} />
                 <Field label="ایمیل" type="email" value={val('email')} onChange={(v) => set('email', v)} />
-                <Button type="submit" className="self-end" disabled={!canManage}>ثبت طرف تجاری</Button>
+                <Button type="submit" className="self-end" disabled={!canManage || processing}>ثبت طرف تجاری</Button>
             </form>)}
             {panel('فهرست طرف‌های تجاری', 'جست‌وجو در نتایج صفحه جاری؛ صفحه‌بندی از سرور.', <><form onSubmit={(event) => { event.preventDefault(); router.get(`${base}/${section}`, { search: query, status: val('party_status') }, { preserveState: true, preserveScroll: true, replace: true }); }} className="flex flex-wrap items-end gap-2"><div className="min-w-[220px] flex-1"><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جست‌وجوی نام، کد یا تلفن..." /></div><div className="min-w-[150px]"><SelectField label="وضعیت" value={val('party_status')} onChange={(v) => set('party_status', v)} options={[{ value: 'active', label: 'فعال' }, { value: 'inactive', label: 'غیرفعال' }]} /></div><Button type="submit" variant="outline">جست‌وجو</Button></form><DataTable data={filteredParties} empty="طرف تجاری ثبت نشده است." columns={[
                 { key: 'name', label: 'نام' }, { key: 'code', label: 'کد' }, { key: 'type', label: 'نوع' }, { key: 'phone', label: 'تلفن' }, { key: 'email', label: 'ایمیل' },
-                { key: 'status', label: 'وضعیت', render: (row) => <div className="flex items-center gap-2"><Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge><Button size="sm" variant="outline" disabled={!canManage} onClick={() => send(`/parties/${row.id}/status`, { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>تغییر</Button></div> },
+                { key: 'status', label: 'وضعیت', render: (row) => <div className="flex items-center gap-2"><Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge><Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => send(`/parties/${row.id}/status`, { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>تغییر</Button></div> },
             ]} /><Pager value={records.parties} /></>)}
         </>;
         if (section === 'catalog') return <>
-            {panel('دسته‌بندی', 'نام دسته در همین Workspace یکتا است.', <form onSubmit={submit('/catalog/categories', () => ({ name: val('category_name') }))} className="flex flex-wrap items-end gap-3"><div className="min-w-[220px] flex-1"><Field label="نام دسته" value={val('category_name')} onChange={(v) => set('category_name', v)} required /></div><Button disabled={!canManage}>ثبت دسته</Button></form>)}
+            {panel('دسته‌بندی', 'نام دسته در همین Workspace یکتا است.', <form onSubmit={submit('/catalog/categories', () => ({ name: val('category_name') }))} className="flex flex-wrap items-end gap-3"><div className="min-w-[220px] flex-1"><Field label="نام دسته" value={val('category_name')} onChange={(v) => set('category_name', v)} required /></div><Button disabled={!canManage || processing}>ثبت دسته</Button></form>)}
             {panel('ثبت کالا یا خدمت', 'قیمت یا ارز پیش‌فرضی اعمال نمی‌شود؛ خدمات بدون موجودی هستند.', <form onSubmit={submit('/catalog/products', () => ({ sku: val('sku'), name: val('name'), type: val('type', 'product'), unit: val('unit', 'عدد'), category_id: val('category_id') ? Number(val('category_id')) : null, track_inventory: val('track_inventory', '1') === '1' }))} className="grid gap-3 md:grid-cols-3">
                 <Field label="کد کالا (SKU)" value={val('sku')} onChange={(v) => set('sku', v)} required /><Field label="نام" value={val('name')} onChange={(v) => set('name', v)} required />
                 <SelectField label="نوع" value={val('type', 'product')} onChange={(v) => { set('type', v); if (v === 'service') set('track_inventory', '0'); }} options={[{ value: 'product', label: 'کالا' }, { value: 'service', label: 'خدمت' }]} />
                 <Field label="واحد" value={val('unit', 'عدد')} onChange={(v) => set('unit', v)} required />
                 <SelectField label="دسته‌بندی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(categories)} />
                 <SelectField label="کنترل موجودی" value={val('track_inventory', '1')} onChange={(v) => set('track_inventory', v)} options={[{ value: '1', label: 'دارد' }, { value: '0', label: 'ندارد' }]} />
-                <Button className="md:col-span-3" disabled={!canManage}>ثبت کالا / خدمت</Button>
+                <Button className="md:col-span-3" disabled={!canManage || processing}>ثبت کالا / خدمت</Button>
             </form>)}
-            {panel('کاتالوگ', 'اقلام فعال و غیرفعال همین فضا.', <><form onSubmit={(event) => { event.preventDefault(); router.get(`${base}/${section}`, { search: query, status: val('product_status') }, { preserveState: true, preserveScroll: true, replace: true }); }} className="flex flex-wrap items-end gap-2"><div className="min-w-[220px] flex-1"><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جست‌وجوی نام یا SKU..." /></div><div className="min-w-[150px]"><SelectField label="وضعیت" value={val('product_status')} onChange={(v) => set('product_status', v)} options={[{ value: 'active', label: 'فعال' }, { value: 'inactive', label: 'غیرفعال' }]} /></div><Button type="submit" variant="outline">جست‌وجو</Button></form><DataTable data={products} empty="کالا یا خدمتی ثبت نشده است." columns={[{ key: 'sku', label: 'کد' }, { key: 'name', label: 'نام' }, { key: 'type', label: 'نوع' }, { key: 'unit', label: 'واحد' }, { key: 'track_inventory', label: 'موجودی', render: (r) => r.track_inventory ? 'کنترل می‌شود' : 'بدون موجودی' }, { key: 'status', label: 'وضعیت', render: (row) => <div className="flex items-center gap-2"><Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge><Button size="sm" variant="outline" disabled={!canManage} onClick={() => send(`/catalog/products/${row.id}/status`, { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>تغییر</Button></div> }]} /><Pager value={records.products} /></>)}
+            {panel('کاتالوگ', 'اقلام فعال و غیرفعال همین فضا.', <><form onSubmit={(event) => { event.preventDefault(); router.get(`${base}/${section}`, { search: query, status: val('product_status') }, { preserveState: true, preserveScroll: true, replace: true }); }} className="flex flex-wrap items-end gap-2"><div className="min-w-[220px] flex-1"><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جست‌وجوی نام یا SKU..." /></div><div className="min-w-[150px]"><SelectField label="وضعیت" value={val('product_status')} onChange={(v) => set('product_status', v)} options={[{ value: 'active', label: 'فعال' }, { value: 'inactive', label: 'غیرفعال' }]} /></div><Button type="submit" variant="outline">جست‌وجو</Button></form><DataTable data={products} empty="کالا یا خدمتی ثبت نشده است." columns={[{ key: 'sku', label: 'کد' }, { key: 'name', label: 'نام' }, { key: 'type', label: 'نوع' }, { key: 'unit', label: 'واحد' }, { key: 'track_inventory', label: 'موجودی', render: (r) => r.track_inventory ? 'کنترل می‌شود' : 'بدون موجودی' }, { key: 'status', label: 'وضعیت', render: (row) => <div className="flex items-center gap-2"><Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge><Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => send(`/catalog/products/${row.id}/status`, { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>تغییر</Button></div> }]} /><Pager value={records.products} /></>)}
         </>;
         if (section === 'inventory') return <>
             {panel('ایجاد انبار', 'انبار می‌تواند به یک شعبه فعال همین Workspace متصل شود.', <form onSubmit={submit('/inventory/warehouses', () => ({ code: val('code'), name: val('name'), branch_id: val('branch_id') ? Number(val('branch_id')) : null }))} className="grid gap-3 md:grid-cols-3">
                 <Field label="کد انبار" value={val('code')} onChange={(v) => set('code', v)} required /><Field label="نام انبار" value={val('name')} onChange={(v) => set('name', v)} required />
-                <SelectField label="شعبه" value={val('branch_id')} onChange={(v) => set('branch_id', v)} options={optionRows(branches)} /><Button disabled={!canManage}>ثبت انبار</Button>
+                <SelectField label="شعبه" value={val('branch_id')} onChange={(v) => set('branch_id', v)} options={optionRows(branches)} /><Button disabled={!canManage || processing}>ثبت انبار</Button>
             </form>)}
             {panel('ثبت گردش موجودی', 'ورود و خروج با قفل ردیف موجودی و جلوگیری از موجودی منفی.', <form onSubmit={submit('/inventory/adjustments', () => ({ product_id: Number(val('product_id')), warehouse_id: Number(val('warehouse_id')), direction: val('direction', 'in'), quantity: val('quantity'), idempotency_key: key() }))} className="grid gap-3 md:grid-cols-4">
                 <SelectField label="کالا" value={val('product_id')} onChange={(v) => set('product_id', v)} options={optionRows(products.filter((p) => p.track_inventory && p.status === 'active'))} required />
                 <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses)} required />
                 <SelectField label="نوع گردش" value={val('direction', 'in')} onChange={(v) => set('direction', v)} options={[{ value: 'in', label: 'ورود' }, { value: 'out', label: 'خروج' }]} />
-                <Field label="مقدار" type="number" value={val('quantity')} onChange={(v) => set('quantity', v)} required /><Button disabled={!canManage}>ثبت گردش</Button>
+                <Field label="مقدار" type="number" value={val('quantity')} onChange={(v) => set('quantity', v)} required /><Button disabled={!canManage || processing}>ثبت گردش</Button>
             </form>)}
             {panel('انتقال بین انبارها', 'انتقال خروج و ورود در یک تراکنش اتمیک انجام می‌شود.', <form onSubmit={submit('/inventory/transfers', () => ({ product_id: Number(val('transfer_product_id')), from_warehouse_id: Number(val('from_warehouse_id')), to_warehouse_id: Number(val('to_warehouse_id')), quantity: val('transfer_quantity'), idempotency_key: key() }))} className="grid gap-3 md:grid-cols-4">
                 <SelectField label="کالا" value={val('transfer_product_id')} onChange={(v) => set('transfer_product_id', v)} options={optionRows(products.filter((p) => p.track_inventory))} required />
                 <SelectField label="از انبار" value={val('from_warehouse_id')} onChange={(v) => set('from_warehouse_id', v)} options={optionRows(warehouses)} required />
                 <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={optionRows(warehouses)} required />
-                <Field label="مقدار" type="number" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage}>انتقال موجودی</Button>
+                <Field label="مقدار" type="number" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage || processing}>انتقال موجودی</Button>
             </form>)}
             {panel('مانده موجودی', 'موجودی به تفکیک انبار و کالا.', <><DataTable data={balances} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'quantity', label: 'موجودی' }]} /><Pager value={records.balances} /></>)}
             {panel('تاریخچه گردش موجودی', 'تمام ورودها، خروج‌ها و انتقال‌های ثبت‌شده در این فضای کاری.', <><DataTable data={movements} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'created_at', label: 'زمان' }, { key: 'product_name', label: 'کالا' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'type', label: 'نوع گردش' }, { key: 'quantity', label: 'تغییر مقدار' }, { key: 'reference_type', label: 'مرجع' }]} /><Pager value={records.movements} /></>)}
@@ -148,15 +168,15 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                     <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses)} required />
                     <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => set('currency', v.toUpperCase())} placeholder="کد مورد توافق" required /></div>
                     <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} />
-                    <Button disabled={!canManage}>ایجاد پیش‌نویس</Button>
+                    <Button disabled={!canManage || processing}>ایجاد پیش‌نویس</Button>
                 </form>)}
                 {panel('اسناد', 'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.', <><DataTable data={orders} empty="سفارشی وجود ندارد." columns={[
                     { key: 'number', label: 'شماره سند' }, { key: 'party_name', label: 'طرف تجاری' }, { key: 'status', label: 'وضعیت' }, { key: 'total_amount', label: 'جمع سند' }, { key: 'currency', label: 'واحد پول' },
                     { key: 'actions', label: 'عملیات', render: (row) => <div className="flex flex-wrap gap-2">
-                        {purchase && ['draft', 'ordered', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.quantity) - Number(line.received_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/purchasing/${row.id}/receipts`, { idempotency_key: key(), items: lines }); else setFeedback('قلمی برای دریافت وجود ندارد.'); }}>دریافت همه اقلام</Button> : null}
-                        {!purchase && row.status === 'draft' ? <Button size="sm" disabled={!canManage} onClick={() => section === 'pos' ? send(`/pos/sales/${row.id}/post`, { payment_amount: String(row.total_amount), financial_account_id: Number(val('pos_account')), category_id: Number(val('pos_category')) }) : send(`/sales/${row.id}/post`, {})}>نهایی‌سازی {section === 'pos' ? 'فروش و دریافت' : 'فروش'}</Button> : null}
-                        {purchase && ['received', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.received_quantity ?? 0) - Number(line.returned_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/purchasing/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
-                        {!purchase && row.status === 'posted' ? <Button size="sm" variant="outline" disabled={!canManage} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.quantity) - Number(line.returned_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/sales/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
+                        {purchase && ['draft', 'ordered', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.quantity) - Number(line.received_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/purchasing/${row.id}/receipts`, { idempotency_key: key(), items: lines }); else setFeedback('قلمی برای دریافت وجود ندارد.'); }}>دریافت همه اقلام</Button> : null}
+                        {!purchase && row.status === 'draft' ? <Button size="sm" disabled={!canManage || processing} onClick={() => section === 'pos' ? send(`/pos/sales/${row.id}/post`, { payment_amount: String(row.total_amount), financial_account_id: Number(val('pos_account')), category_id: Number(val('pos_category')) }) : send(`/sales/${row.id}/post`, {})}>نهایی‌سازی {section === 'pos' ? 'فروش و دریافت' : 'فروش'}</Button> : null}
+                        {purchase && ['received', 'partially_received'].includes(String(row.status)) ? <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.received_quantity ?? 0) - Number(line.returned_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/purchasing/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
+                        {!purchase && row.status === 'posted' ? <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => { const lines = orderLines(row.id).map((line) => ({ order_item_id: Number(line.id), quantity: Math.max(0, Number(line.quantity) - Number(line.returned_quantity ?? 0)).toFixed(4) })).filter((line) => Number(line.quantity) > 0); if (lines.length) send(`/sales/${row.id}/returns`, { idempotency_key: key(), reason: 'برگشت ثبت‌شده از پنل عملیات', items: lines }); }}>برگشت اقلام</Button> : null}
                     </div> },
                 ]} /><Pager value={records.orders} /></>)}
             </>;
@@ -165,7 +185,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             {panel('شروع شیفت صندوق', 'حساب مالی و شعبه باید متعلق به همین Workspace باشند.', <form onSubmit={submit('/cash-register/shifts', () => ({ financial_account_id: Number(val('financial_account_id')), branch_id: val('branch_id') ? Number(val('branch_id')) : null, opening_amount: val('opening_amount') }))} className="grid gap-3 md:grid-cols-4">
                 <SelectField label="حساب صندوق" value={val('financial_account_id')} onChange={(v) => set('financial_account_id', v)} options={optionRows(accounts)} required />
                 <SelectField label="شعبه" value={val('branch_id')} onChange={(v) => set('branch_id', v)} options={optionRows(branches)} />
-                <Field label="موجودی آغازین (ورودی)" type="number" value={val('opening_amount')} onChange={(v) => set('opening_amount', v)} required /><Button disabled={!canManage}>شروع شیفت</Button>
+                <Field label="موجودی آغازین (ورودی)" type="number" value={val('opening_amount')} onChange={(v) => set('opening_amount', v)} required /><Button disabled={!canManage || processing}>شروع شیفت</Button>
             </form>)}
             {panel('ثبت دریافت / پرداخت', 'اثر مالی از سرویس دفترکل موجود عبور می‌کند؛ ثبت تکراری با کلید یکتا رد می‌شود.', <form onSubmit={submit(`/cash-register/shifts/${val('shift_id')}/movements`, () => ({ direction: val('direction', 'in'), amount: val('amount'), currency: val('currency').toUpperCase(), category_id: Number(val('category_id')), reason: val('reason'), idempotency_key: key() }))} className="grid gap-3 md:grid-cols-3">
                 <SelectField label="شیفت باز" value={val('shift_id')} onChange={(v) => set('shift_id', v)} options={optionRows(shifts.filter((s) => s.status === 'open'))} required />
@@ -173,11 +193,11 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <Field label="مبلغ" type="number" value={val('amount')} onChange={(v) => set('amount', v)} required />
                 <Field label="واحد پول" value={val('currency')} onChange={(v) => set('currency', v.toUpperCase())} required />
                 <SelectField label="دسته مالی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(val('direction', 'in') === 'in' ? incomeCategories : expenseCategories)} required />
-                <Field label="شرح" value={val('reason')} onChange={(v) => set('reason', v)} /><Button disabled={!canManage}>ثبت گردش صندوق</Button>
+                <Field label="شرح" value={val('reason')} onChange={(v) => set('reason', v)} /><Button disabled={!canManage || processing}>ثبت گردش صندوق</Button>
             </form>)}
             {panel('شیفت‌ها', 'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.', <DataTable data={shifts} empty="شیفتی ثبت نشده است." columns={[
                 { key: 'id', label: 'شناسه' }, { key: 'financial_account_id', label: 'حساب مالی' }, { key: 'status', label: 'وضعیت' }, { key: 'opening_amount', label: 'موجودی آغازین' }, { key: 'closing_amount', label: 'موجودی پایان' },
-                { key: 'actions', label: 'عملیات', render: (row) => row.status === 'open' ? <div className="flex items-center gap-2"><Input aria-label="موجودی پایان شیفت" type="number" value={val(`close_${row.id}`)} onChange={(e) => set(`close_${row.id}`, e.target.value)} placeholder="موجودی پایان" /><Button size="sm" variant="outline" disabled={!canManage || !val(`close_${row.id}`)} onClick={() => send(`/cash-register/shifts/${row.id}/close`, { closing_amount: val(`close_${row.id}`) })}>بستن شیفت</Button></div> : '—' },
+                { key: 'actions', label: 'عملیات', render: (row) => row.status === 'open' ? <div className="flex items-center gap-2"><Input aria-label="موجودی پایان شیفت" type="number" value={val(`close_${row.id}`)} onChange={(e) => set(`close_${row.id}`, e.target.value)} placeholder="موجودی پایان" /><Button size="sm" variant="outline" disabled={!canManage || processing || !val(`close_${row.id}`)} onClick={() => send(`/cash-register/shifts/${row.id}/close`, { closing_amount: val(`close_${row.id}`) })}>بستن شیفت</Button></div> : '—' },
             ]} />)}
         </>;
     })();
