@@ -10,7 +10,6 @@ use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Support\Tenancy\CurrentTenant;
-use App\Support\Financial\FinancialAccountAuthorization;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\CreatePersonalSavingGoal;
@@ -812,7 +811,7 @@ class EntitlementTest extends TestCase
         }
     }
 
-    public function test_pending_invitation_can_be_accepted_after_downgrade_but_grants_read_only_access(): void
+    public function test_pending_invitation_cannot_be_accepted_after_downgrade_makes_workspace_read_only(): void
     {
         Notification::fake();
         [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
@@ -860,28 +859,20 @@ class EntitlementTest extends TestCase
             ]);
         }
 
-        app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
-
-        $this->assertDatabaseHas('workspace_user', [
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'user_id' => $invitee->getKey(),
-            'role' => 'manager',
-            'status' => 'active',
-        ]);
-
         try {
-            app(FinancialAccountAuthorization::class)->assertCanManage(
-                $workspace,
-                $tenant,
-                $invitee,
-                true,
-            );
-            $this->fail('A manager invited before downgrade must remain read-only in an over-quota workspace.');
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A pending invitation must not increase membership in a read-only workspace.');
         } catch (AuthorizationException) {
-            $this->assertDatabaseMissing('financial_accounts', [
+            $this->assertDatabaseMissing('workspace_user', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
+                'user_id' => $invitee->getKey(),
+            ]);
+            $this->assertDatabaseHas('workspace_invitations', [
+                'id' => $existingInvitation['invitation']->getKey(),
+                'accepted_at' => null,
+                'revoked_at' => null,
+                'declined_at' => null,
             ]);
         }
     }
