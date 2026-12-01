@@ -12,6 +12,7 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -39,6 +40,8 @@ class PersonalFinanceSavingGoalTest extends TestCase
             'target_amount' => '500.0000',
             'target_date' => now()->addMonths(6)->toDateString(),
         ])->assertRedirect()->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $goal = PersonalSavingGoal::query()->firstOrFail();
         $this->assertSame($tenant->getKey(), $goal->tenant_id);
@@ -76,6 +79,7 @@ class PersonalFinanceSavingGoalTest extends TestCase
                 ->where('goals.0.currency', 'EUR')
                 ->where('goals.0.isActive', true));
 
+        app(CurrentTenant::class)->set($tenant);
         app(ReverseFinancialTransaction::class)->execute(
             $workspace,
             $expense,
@@ -91,6 +95,8 @@ class PersonalFinanceSavingGoalTest extends TestCase
         $this->patch(route('personal-finance.goals.status', $goal), [
             'is_active' => false,
         ])->assertRedirect()->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertDatabaseHas('personal_saving_goals', [
             'id' => $goal->getKey(),
