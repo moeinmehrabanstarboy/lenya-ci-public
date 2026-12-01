@@ -252,6 +252,10 @@ class WorkspaceMembersController extends Controller
         CurrentTenant $currentTenant,
         TransferWorkspaceOwnership $transferOwnership,
     ): RedirectResponse {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ]);
+
         $transferOwnership->execute(
             $workspace,
             $currentTenant->require(),
