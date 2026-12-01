@@ -55,7 +55,7 @@ class CreateWorkspaceInvitation
             $email,
             $role,
         ): array {
-            $lockedWorkspace = Workspace::query()
+            $lockedWorkspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()

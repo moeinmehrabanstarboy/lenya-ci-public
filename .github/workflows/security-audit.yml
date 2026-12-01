@@ -1,16 +1,6 @@
 name: security-audit
 
 on:
-  push:
-    branches:
-      - main
-      - development
-    paths:
-      - 'composer.json'
-      - 'composer.lock'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/security-audit.yml'
   pull_request:
     branches:
       - main
@@ -21,10 +11,21 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/security-audit.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/security-audit.yml'
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
 
 concurrency:
-  group: security-audit-${{ github.event.pull_request.number || github.ref }}
+  group: security-audit-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -34,6 +35,7 @@ jobs:
   dependency-audit:
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,12 +53,14 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          cache: npm
 
       - name: Audit Composer dependencies
-        run: composer audit --locked --no-interaction --abandoned=report
-
-      - name: Install JavaScript dependencies from the committed lockfile
-        run: npm ci --ignore-scripts
+        run: |
+          composer install --no-interaction --prefer-dist
+          composer audit --locked --no-interaction --abandoned=report
 
       - name: Audit npm dependencies
-        run: npm audit --audit-level=high
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
