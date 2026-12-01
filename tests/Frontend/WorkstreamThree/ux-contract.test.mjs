@@ -93,6 +93,14 @@ void test('inventory transfer UX prevents selecting the same source and destinat
     assert.match(source, /label="به انبار"[^>]*options=\{transferDestinationOptions\}/);
 });
 
+void test('quantity and unit-price inputs expose positive and non-negative numeric constraints', () => {
+    const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.match(source, /min\?: number; step\?: number \| 'any'/);
+    assert.match(source, /label="تعداد" type="number" min=\{0\.0001\} step="any"/);
+    assert.match(source, /label="مقدار" type="number" min=\{0\.0001\} step="any"/);
+    assert.match(source, /label="قیمت واحد \(ورودی\)" type="number" min=\{0\} step="any"/);
+});
+
 void test('live operations preserve unrelated drafts after inline mutations', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.match(source, /clearDrafts = false/);
