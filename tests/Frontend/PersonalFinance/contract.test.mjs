@@ -209,7 +209,7 @@ void test('Personal Finance dashboard formats date ranges and budget dates in Pe
 
 void test('Personal Finance account status changes require confirmation and expose single-flight state', () => {
     const source = read('resources/js/pages/verticals/personal-finance/accounts/index.tsx');
-    assert.match(source, /function toggleStatus\(account: Account\)/);
+    assert.match(source, /const toggleStatus = \(account: Account\) =>/);
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /setUpdatingAccountId\(account\.id\)/);
     assert.match(source, /onError: \(\) => setStatusFeedback/);
