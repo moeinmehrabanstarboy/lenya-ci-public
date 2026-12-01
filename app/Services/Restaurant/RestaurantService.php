@@ -104,7 +104,18 @@ class RestaurantService
             ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed'])
             ->orderByDesc('id')
             ->limit(100)
-            ->get();
+            ->get([
+                'id',
+                'branch_id',
+                'table_id',
+                'channel',
+                'status',
+                'revision',
+                'currency',
+                'notes',
+                'created_at',
+                'updated_at',
+            ]);
         $orderItems = DB::table('restaurant_order_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -395,6 +406,7 @@ class RestaurantService
             $existing = DB::table('restaurant_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
                 ->where('idempotency_key', $data['idempotency_key'])
                 ->lockForUpdate()
                 ->first();
