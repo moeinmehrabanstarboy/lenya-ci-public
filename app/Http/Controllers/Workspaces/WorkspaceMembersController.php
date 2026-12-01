@@ -7,6 +7,7 @@ use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
@@ -55,6 +56,20 @@ class WorkspaceMembersController extends Controller
                     'canReceiveOwnership' => $user->pivot->role !== 'owner' && $user->pivot->status === 'active',
                     'canManage' => $actorRole === 'owner'
                         || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
+                ]),
+            'ownershipTransfers' => WorkspaceOwnershipTransfer::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'pending')
+                ->where('expires_at', '>', now())
+                ->with('recipient:id,name,email')
+                ->orderBy('expires_at')
+                ->get()
+                ->map(fn (WorkspaceOwnershipTransfer $transfer) => [
+                    'id' => $transfer->id,
+                    'recipientName' => $transfer->recipient?->name,
+                    'recipientEmail' => $transfer->recipient?->email,
+                    'expiresAt' => $transfer->expires_at->toIso8601String(),
                 ]),
             'invitations' => WorkspaceInvitation::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -213,7 +228,7 @@ class WorkspaceMembersController extends Controller
             $user,
         );
 
-        return back()->with('status', 'workspace-ownership-transferred');
+        return back()->with('status', 'workspace-ownership-transfer-requested');
     }
 
     public function destroy(
