@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
-use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -22,7 +21,6 @@ class BusinessFinancialIntegrationService
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly RecordFinancialTransaction $financialTransactions,
-        private readonly FinancialAccountAuthorization $financialAuthorization,
     ) {
     }
 
@@ -162,8 +160,10 @@ class BusinessFinancialIntegrationService
             'canPay' => $this->permissions->allows($role, 'finance.manage')
                 && $this->permissions->allows($role, 'operations.manage'),
             'orders' => $orders->map(function (object $order) use ($payments, $canViewFinance): array {
-                $paid = $payments->get($order->id, collect())->sum('amount');
-                $paid = number_format((float) $paid, 4, '.', '');
+                $paid = '0.0000';
+                foreach ($payments->get($order->id, collect()) as $payment) {
+                    $paid = Decimal::add($paid, (string) $payment->amount);
+                }
 
                 return [
                     'id' => (int) $order->id,
