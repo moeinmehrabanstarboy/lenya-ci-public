@@ -626,6 +626,7 @@ class GamingCenterService
         int $tariffId,
         User $actor,
         string $idempotencyKey,
+        ?int $reservationId = null,
     ): int {
         return DB::transaction(function () use (
             $workspaceId,
@@ -634,6 +635,7 @@ class GamingCenterService
             $tariffId,
             $actor,
             $idempotencyKey,
+            $reservationId,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
 
@@ -642,6 +644,7 @@ class GamingCenterService
                 'actor_id' => $actor->getKey(),
                 'station_id' => $stationId,
                 'tariff_id' => $tariffId,
+                'reservation_id' => $reservationId,
             ], JSON_THROW_ON_ERROR));
 
             $existing = DB::table('gaming_sessions')
@@ -716,6 +719,41 @@ class GamingCenterService
                 ]);
             }
 
+            $reservation = null;
+            if ($reservationId !== null) {
+                $reservation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservationId)
+                    ->where('station_id', $station->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $reservation || $reservation->status !== 'arrived'
+                    || $reservation->device_type !== $station->device_type
+                    || $reservation->starts_at > now() || $reservation->ends_at <= now()) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو حاضر و معتبر برای این ایستگاه و زمان پیدا نشد.',
+                    ]);
+                }
+            } else {
+                $reservedStation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('station_id', $station->id)
+                    ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
+                    ->where('ends_at', '>', now())
+                    ->exists();
+
+                if ($reservedStation) {
+                    throw ValidationException::withMessages([
+                        'station_id' => 'این ایستگاه برای رزرو فعلی یا آینده نگه داشته شده است.',
+                    ]);
+                }
+            }
+
             $activeSession = DB::table('gaming_sessions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -737,6 +775,7 @@ class GamingCenterService
                 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branch->id,
                 'station_id' => $station->id,
+                'reservation_id' => $reservation?->id,
                 'tariff_id' => $tariff->id,
                 'rate_snapshot' => $tariff->rate_amount,
                 'currency_snapshot' => $tariff->currency,
@@ -768,6 +807,27 @@ class GamingCenterService
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => $startedAt,
                 ]);
+
+            if ($reservation !== null) {
+                DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservation->id)
+                    ->update(['status' => 'in_session', 'revision' => DB::raw('revision + 1'), 'updated_at' => $startedAt]);
+
+                $reservationEventKey = hash('sha256', 'gaming.reservation.session-started:'.$sessionId);
+                $reservationHash = hash('sha256', json_encode([
+                    'session_id' => $sessionId,
+                    'reservation_id' => (int) $reservation->id,
+                    'station_id' => (int) $station->id,
+                ], JSON_THROW_ON_ERROR));
+                $this->recordReservationEvent(
+                    $tenant->getKey(), $workspace->getKey(), $branch->id,
+                    (int) $reservation->id, $actor, 'arrived', 'in_session',
+                    (int) $station->id, null, $reservationEventKey, $reservationHash,
+                );
+            }
 
             DB::table('gaming_session_events')->insert([
                 'tenant_id' => $tenant->getKey(),
@@ -923,6 +983,37 @@ class GamingCenterService
                     'updated_at' => $endedAt,
                 ]);
 
+            if ($session->reservation_id !== null) {
+                $reservation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $session->reservation_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($reservation && $reservation->status === 'in_session') {
+                    DB::table('gaming_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('branch_id', $branch->id)
+                        ->where('id', $reservation->id)
+                        ->update(['status' => 'completed', 'revision' => DB::raw('revision + 1'), 'updated_at' => $endedAt]);
+
+                    $reservationEventKey = hash('sha256', 'gaming.reservation.session-ended:'.$session->id);
+                    $reservationHash = hash('sha256', json_encode([
+                        'session_id' => (int) $session->id,
+                        'reservation_id' => (int) $reservation->id,
+                        'status' => 'completed',
+                    ], JSON_THROW_ON_ERROR));
+                    $this->recordReservationEvent(
+                        $tenant->getKey(), $workspace->getKey(), $branch->id,
+                        (int) $reservation->id, $actor, 'in_session', 'completed',
+                        (int) $station->id, null, $reservationEventKey, $reservationHash,
+                    );
+                }
+            }
+
             DB::table('gaming_session_events')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -1073,6 +1164,7 @@ class GamingCenterService
         return [
             'id' => (int) $session->id,
             'stationId' => (int) $session->station_id,
+            'reservationId' => $session->reservation_id === null ? null : (int) $session->reservation_id,
             'status' => $session->status,
             'revision' => (int) $session->revision,
             'startedAt' => CarbonImmutable::parse((string) $session->started_at, config('app.timezone'))
