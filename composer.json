@@ -96,6 +96,13 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "ci:check:static": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -l app/Services/Audit/RecordAuditEvent.php",
+            "@php -l tests/Feature/Workspaces/BusinessWorkspaceCreationTest.php",
+            "npm run check",
+            "npm run types:check"
         ]
     },
     "extra": {
