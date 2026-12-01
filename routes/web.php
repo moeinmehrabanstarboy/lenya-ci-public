@@ -14,6 +14,7 @@ use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\DeleteBranchController;
+use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\StoreBranchController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceBranchesController;
 use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
@@ -86,6 +87,11 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:15,1')
         ->name('workspaces.settings.update');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
+    Route::get('/branches/{branch}/members', [BranchMembersController::class, 'index'])->name('branches.members.index');
+    Route::post('/branches/{branch}/members', [BranchMembersController::class, 'store'])->middleware('throttle:20,1')->name('branches.members.store');
+    Route::patch('/branches/{branch}/members/{member}', [BranchMembersController::class, 'update'])->middleware('throttle:20,1')->name('branches.members.update');
+    Route::delete('/branches/{branch}/members/{member}', [BranchMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('branches.members.destroy');
+    Route::post('/branches/{branch}/members/{member}/transfer', [BranchMembersController::class, 'transfer'])->middleware('throttle:10,1')->name('branches.members.transfer');
     Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
     Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)
         ->middleware('throttle:20,1')
