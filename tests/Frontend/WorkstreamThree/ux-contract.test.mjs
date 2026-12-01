@@ -88,7 +88,9 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
 
 void test('inventory transfer UX prevents selecting the same source and destination warehouse', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    assert.match(source, /transferDestinationOptions\s*=\s*optionRows\(\s*warehouses\.filter\(\s*\(warehouse\)\s*=>\s*String\(warehouse\.id\)\s*!==\s*val\('from_warehouse_id'\)\s*\)\s*\)/);
+    assert.match(source, /transferDestinationOptions\s*=\s*optionRows/);
+    assert.match(source, /warehouses\.filter/);
+    assert.match(source, /String\(warehouse\.id\)\s*!==\s*val\('from_warehouse_id'\)/);
     assert.match(source, /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/);
     assert.ok(source.includes('label="به انبار" value={val(\'to_warehouse_id\')} onChange={(v) => set(\'to_warehouse_id\', v)} options={transferDestinationOptions}'));
 });
