@@ -4,16 +4,22 @@ on:
   push:
     branches:
       - main
-      - development
   pull_request:
+    branches:
+      - main
+      - development
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  ci:
+  quality:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,12 +37,26 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          cache: npm
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install frontend dependencies
+        run: npm ci
 
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Run static and frontend contract checks
+        run: |
+          composer ci:check:static
+          npm run test:frontend:contracts
+
+      - name: Build frontend
+        run: npm run build

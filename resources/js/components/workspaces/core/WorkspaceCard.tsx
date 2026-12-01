@@ -61,9 +61,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                         )}
                     </div>
                 )}
-                {!isPersonal && !workspace.isArchived && workspace.isReadOnly && (
+                {!isPersonal && !workspace.isArchived && isViewOnly && (
                     <p role="note" className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
-                        این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.
+                        {workspace.isReadOnly
+                            ? 'این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.'
+                            : 'دسترسی شما به این فضا فقط برای مشاهده است. برای ثبت یا تغییر اطلاعات با مالک یا مدیر فضا تماس بگیرید.'}
                     </p>
                 )}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
