@@ -42,7 +42,7 @@ class ReverseFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
 
             $original = LedgerEntry::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -70,6 +70,8 @@ class ReverseFinancialTransaction
                     'lines.costCenter',
                 ]);
             }
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lines = $original->lines()
                 ->orderBy('line_number')
