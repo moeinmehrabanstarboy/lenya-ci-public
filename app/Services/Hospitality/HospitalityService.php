@@ -319,7 +319,7 @@ class HospitalityService
         ]);
     }
 
-    private function createHousekeepingTask(
+    private function persistHousekeepingTask(
         int $tenantId,
         int $workspaceId,
         int $branchId,
@@ -1656,7 +1656,7 @@ class HospitalityService
             }
 
             $taskKey = hash('sha256', 'hospitality.checkout.cleaning:'.$idempotencyKey);
-            $taskId = $this->createHousekeepingTask(
+            $taskId = $this->persistHousekeepingTask(
                 $tenant->getKey(),
                 $workspace->getKey(),
                 $branch->id,
