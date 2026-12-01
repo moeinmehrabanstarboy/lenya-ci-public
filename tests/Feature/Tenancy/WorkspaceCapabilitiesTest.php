@@ -1,0 +1,176 @@
+<?php
+
+namespace Tests\Feature\Tenancy;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class WorkspaceCapabilitiesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_workspace_owner_receives_only_capabilities_allowed_by_the_active_workspace_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces.0.id', $workspace->getKey())
+                ->where('tenancy.workspaces.0.role', 'owner')
+                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', true)
+                ->where('tenancy.workspaces.0.canViewBranches', true)
+                ->where('tenancy.workspaces.0.canViewMembers', true)
+                ->where('tenancy.workspaces.0.canViewFinancialAccounts', true)
+                ->where('tenancy.workspaces.0.canManageWorkspaceSettings', true)
+                ->where('tenancy.workspaces.0.canManageBranches', true)
+                ->where('tenancy.workspaces.0.canManageMembers', true)
+                ->where('tenancy.workspaces.0.canInviteMembers', true)
+                ->where('tenancy.workspaces.0.canManageFinancialAccounts', true)
+                ->where('tenancy.workspaces.0.canReadOperations', true)
+                ->where('tenancy.workspaces.0.canWriteOperations', true)
+                ->where('tenancy.workspaces.0.isReadOnly', false));
+    }
+
+    public function test_manager_and_member_receive_distinct_finance_and_operations_capabilities(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $manager = User::factory()->create();
+        $member = User::factory()->create();
+
+        foreach ([$manager, $member] as $user) {
+            $tenant->users()->attach($user->getKey(), ['role' => 'member']);
+        }
+
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces.0.role', 'manager')
+                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', false)
+                ->where('tenancy.workspaces.0.canManageFinancialAccounts', true)
+                ->where('tenancy.workspaces.0.canReadOperations', true)
+                ->where('tenancy.workspaces.0.canWriteOperations', true));
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces.0.role', 'member')
+                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', false)
+                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
+                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false)
+                ->where('tenancy.workspaces.0.canReadOperations', true)
+                ->where('tenancy.workspaces.0.canWriteOperations', false));
+    }
+
+    public function test_read_only_business_workspace_retains_read_capabilities_but_loses_write_capabilities(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        DB::table('plan_entitlements')
+            ->where('plan_id', $plan->getKey())
+            ->where('feature_key', 'business_workspaces')
+            ->update(['value' => json_encode(['mode' => 'limited', 'limit' => 0], JSON_THROW_ON_ERROR)]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces.0.id', $workspace->getKey())
+                ->where('tenancy.workspaces.0.isReadOnly', true)
+                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', true)
+                ->where('tenancy.workspaces.0.canManageWorkspaceSettings', false)
+                ->where('tenancy.workspaces.0.canManageBranches', false)
+                ->where('tenancy.workspaces.0.canManageMembers', true)
+                ->where('tenancy.workspaces.0.canInviteMembers', false)
+                ->where('tenancy.workspaces.0.canViewFinancialAccounts', true)
+                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false)
+                ->where('tenancy.workspaces.0.canReadOperations', true)
+                ->where('tenancy.workspaces.0.canWriteOperations', false));
+    }
+
+    public function test_inactive_and_other_tenant_workspace_memberships_are_not_shared(): void
+    {
+        [$user, $tenant, $activeWorkspace] = $this->createBusinessWorkspace();
+        $inactiveWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $user,
+            ['name' => 'فضای غیرفعال'],
+            ['name' => 'سازمان غیرفعال', 'business_type' => 'retail'],
+        );
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $inactiveWorkspace->getKey())
+            ->where('user_id', $user->getKey())
+            ->update(['status' => 'inactive']);
+
+        $otherOwner = User::factory()->create();
+        $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
+        app(CurrentTenant::class)->set($otherTenant);
+        $otherGrowthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $otherTenant->subscription()->firstOrFail()->update(['plan_id' => $otherGrowthPlan->getKey()]);
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $otherOwner,
+            ['name' => 'فضای Tenant دیگر'],
+            ['name' => 'سازمان Tenant دیگر', 'business_type' => 'retail'],
+        );
+        $otherTenant->users()->attach($user->getKey(), ['role' => 'member']);
+        $otherWorkspace->users()->attach($user->getKey(), [
+            'tenant_id' => $otherTenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('tenancy.workspaces', 1)
+                ->where('tenancy.workspaces.0.id', $activeWorkspace->getKey()));
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
+     */
+    private function createBusinessWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری قابلیت‌ها'],
+            ['name' => 'سازمان قابلیت‌ها', 'business_type' => 'retail'],
+        );
+
+        return [$owner, $tenant, $workspace];
+    }
+}
