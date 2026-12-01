@@ -12,6 +12,10 @@ return new class extends Migration
             $table->unsignedBigInteger('parent_product_id')->nullable()->after('category_id');
             $table->string('barcode', 100)->nullable()->after('sku');
             $table->json('attributes')->nullable()->after('unit');
+            $table->unsignedInteger('revision')->default(1);
+            $table->string('variant_idempotency_key', 64)->nullable();
+            $table->char('variant_payload_hash', 64)->nullable();
+            $table->unique(['tenant_id', 'workspace_id', 'variant_idempotency_key'], 'ops_products_variant_idem_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'parent_product_id'], 'ops_products_parent_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_products')->restrictOnDelete();
             $table->index(['tenant_id', 'workspace_id', 'barcode'], 'ops_products_barcode_index');
@@ -30,6 +34,8 @@ return new class extends Migration
             $table->string('code', 64);
             $table->string('name', 150);
             $table->char('currency', 3);
+            $table->string('idempotency_key', 64);
+            $table->char('payload_hash', 64);
             $table->date('valid_from')->nullable();
             $table->date('valid_until')->nullable();
             $table->string('status', 20)->default('active');
@@ -40,6 +46,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id'], 'ops_price_lists_branch_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('branches')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'ops_price_lists_scope_id_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'ops_price_lists_idem_unique');
             $table->unique(['tenant_id', 'workspace_id', 'code'], 'ops_price_lists_code_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'status'], 'ops_price_lists_scope_status_index');
         });
