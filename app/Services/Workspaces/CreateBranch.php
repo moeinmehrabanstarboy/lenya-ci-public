@@ -61,6 +61,12 @@ class CreateBranch
                 ]);
             }
 
+            if (! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'workspace' => 'برای ایجاد شعبه جدید، ابتدا سازمان را فعال کنید.',
+                ]);
+            }
+
             $hasMainBranch = Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
