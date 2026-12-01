@@ -1,4 +1,5 @@
 import test from 'node:test';
+import '../BusinessVerticals/vertical-contract.test.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -6,133 +7,180 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const pages = [
-    ['parties', 'parties'],
-    ['catalog', 'catalog'],
-    ['inventory', 'inventory'],
-    ['purchasing', 'purchasing'],
-    ['sales', 'sales'],
-    ['cash-register', 'cash-register'],
-    ['pos', 'pos'],
+    'resources/js/pages/workspaces/operations/index.tsx',
+    'resources/js/pages/workspaces/operations/parties/index.tsx',
+    'resources/js/pages/workspaces/operations/catalog/index.tsx',
+    'resources/js/pages/workspaces/operations/inventory/index.tsx',
+    'resources/js/pages/workspaces/operations/purchasing/index.tsx',
+    'resources/js/pages/workspaces/operations/sales/index.tsx',
+    'resources/js/pages/workspaces/operations/pos/index.tsx',
+    'resources/js/pages/workspaces/operations/cash-register/index.tsx',
 ];
-const componentPath = 'resources/js/components/workspaces/operations/operations-live-page.tsx';
-const servicePath = 'app/Services/Operations/SharedOperationsService.php';
-const controllerPath = 'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php';
-const routesPath = 'routes/operations.php';
+const kitPath = 'resources/js/components/workspaces/operations/operations-kit.tsx';
+const sourcePaths = [...pages, kitPath];
 const source = (path) => readFileSync(resolve(root, path), 'utf8');
 
-void test('all required operations pages use the live Inertia component', () => {
-    for (const [path, section] of pages) {
-        const file = `resources/js/pages/workspaces/operations/${path}/index.tsx`;
-        assert.ok(existsSync(resolve(root, file)), `Missing page: ${file}`);
-        const content = source(file);
-        assert.match(content, /OperationsLivePage/);
-        assert.match(content, new RegExp(`section="${section}"`));
-        assert.doesNotMatch(content, /sampleParties|sampleProducts|useState/);
+void test('all eight shared operations prototype pages exist', () => {
+    for (const path of pages) {
+        assert.ok(existsSync(resolve(root, path)), `Missing page: ${path}`);
+        const content = source(path);
+        assert.match(content, /<Head\b/, `Missing page title in ${path}`);
+        assert.match(content, /OperationsShell/, `Missing operations shell in ${path}`);
     }
 });
 
-void test('the live operations UI posts real actions and consumes server state', () => {
-    const content = source(componentPath);
-    assert.match(content, /usePage\(\)/);
-    assert.match(content, /router\.post\(/);
-    assert.match(content, /props\.records/);
-    assert.match(content, /props\.canManage/);
-    assert.match(content, /onError:/);
-    assert.match(content, /idempotency_key/);
-    for (const endpoint of ['/parties', '/catalog/products', '/inventory/adjustments', '/inventory/transfers', '/purchasing', '/sales', '/cash-register/shifts']) {
-        assert.ok(content.includes(endpoint), `Missing live endpoint ${endpoint}`);
+void test('the dedicated operations kit exports every required building block', () => {
+    assert.ok(existsSync(resolve(root, kitPath)));
+    const content = source(kitPath);
+    for (const component of [
+        'OperationsShell', 'StatusBadge', 'MetricCard', 'FilterBar', 'DataTable',
+        'EmptyState', 'ConfirmDialog', 'DetailPanel', 'FormSection', 'Timeline', 'SummaryPanel',
+    ]) {
+        assert.match(content, new RegExp(`export function ${component}\\b`), `Missing ${component}`);
+    }
+    assert.match(content, /نمونه نمایشی/);
+    assert.match(content, /بدون اتصال عملیاتی/);
+});
+
+void test('prototype sources do not perform network or browser persistence operations', () => {
+    const forbidden = [
+        /\bfetch\s*\(/i,
+        /\baxios\b/i,
+        /\blocalStorage\b/i,
+        /\bsessionStorage\b/i,
+        /\bindexedDB\b/i,
+        /\bXMLHttpRequest\b/i,
+        /\bsendBeacon\b/i,
+    ];
+    for (const path of sourcePaths) {
+        const content = source(path);
+        for (const pattern of forbidden) {
+            assert.doesNotMatch(content, pattern, `Forbidden operation in ${path}: ${pattern}`);
+        }
     }
 });
 
-void test('backend routes cover all operations sections and sensitive actions', () => {
-    const content = source(routesPath);
-    for (const section of ['parties', 'catalog', 'inventory', 'purchasing', 'sales', 'cash-register', 'pos']) {
-        assert.ok(content.includes(section), `Missing route section ${section}`);
+void test('interactive pages expose local state and user controls', () => {
+    for (const path of pages.slice(1)) {
+        const content = source(path);
+        assert.match(content, /useState/);
+        assert.match(content, /onChange|onClick|onSelect/);
     }
-    for (const action of ['receivePurchase', 'returnPurchase', 'postSale', 'returnSale', 'postPosSale', 'cashMovement', 'closeShift']) {
-        assert.match(content, new RegExp(action));
+    assert.match(source(pages[6]), /مرحله پرداخت نمایشی/);
+    assert.match(source(pages[6]), /هیچ درگاه/);
+    assert.match(source(pages[7]), /وجه مورد انتظار/);
+    assert.match(source(pages[7]), /کسری|اضافه/);
+});
+
+void test('docs explicitly describe prototype limitations and acceptance coverage', () => {
+    const docPaths = [
+        'docs/product/operations/shared-operations-ux.md',
+        'docs/product/operations/parties-catalog.md',
+        'docs/product/operations/inventory-purchasing.md',
+        'docs/product/operations/sales-pos-cash-register.md',
+        'docs/product/operations/qa-handoff.md',
+    ];
+    for (const path of docPaths) {
+        assert.ok(existsSync(resolve(root, path)), `Missing document: ${path}`);
+        const content = source(path);
+        assert.match(content, /Prototype|نمونه|نمایشی/);
     }
+    const main = source(docPaths[0]);
+    assert.match(main, /معیارهای پذیرش/);
+    assert.match(main, /حالت خالی و خطا|حالت خالی|خطا/);
 });
 
-void test('service scopes every write, locks stock, uses transactions and records audit', () => {
-    const content = source(servicePath);
-    assert.match(content, /tenant_id/);
-    assert.match(content, /workspace_id/);
-    assert.match(content, /lockForUpdate\(\)/);
-    assert.match(content, /DB::transaction\(/);
-    assert.match(content, /operations_inventory_movements/);
-    assert.match(content, /AuditEvent::query\(\)->create/);
-    assert.match(content, /RecordFinancialTransaction/);
-    assert.match(content, /Decimal::/);
+void test('inventory movements require validation and an explicit local confirmation step', () => {
+    const content = source('resources/js/pages/workspaces/operations/inventory/index.tsx');
+    assert.match(content, /function addMovement/);
+    assert.match(content, /function confirmMovement/);
+    assert.match(content, /function cancelPendingMovement/);
+    assert.match(content, /sourceWarehouse/);
+    assert.match(content, /destinationWarehouse/);
+    assert.match(content, /sourceWarehouse === destinationWarehouse/);
+    assert.match(content, /adjustmentDirection/);
+    assert.match(content, /پیش‌نویس گردش آماده بازبینی است/);
+    assert.match(content, /موجودی واقعی تغییر نکرد/);
+    assert.match(content, /تأیید و افزودن گردش نمونه/);
+    assert.match(content, /aria-live|role="status"/);
 });
 
-void test('controller validates request data and delegates to the domain service', () => {
-    const content = source(controllerPath);
-    assert.match(content, /\$request->validate/);
-    assert.match(content, /Rule::in/);
-    assert.match(content, /SharedOperationsService/);
-    assert.match(content, /returnPurchase/);
-    assert.match(content, /returnSale/);
+void test('party creation and status changes use an explicit local review step', () => {
+    const content = source('resources/js/pages/workspaces/operations/parties/index.tsx');
+    assert.match(content, /function saveParty/);
+    assert.match(content, /function confirmNewParty/);
+    assert.match(content, /function requestStatusChange/);
+    assert.match(content, /function confirmStatusChange/);
+    assert.match(content, /pendingParty/);
+    assert.match(content, /pendingStatus/);
+    assert.match(content, /بازبینی طرف حساب/);
+    assert.match(content, /تأیید و افزودن محلی/);
+    assert.match(content, /تأیید تغییر وضعیت/);
 });
 
-
-void test('shared operations select controls expose visible keyboard focus', () => {
-    const content = source(componentPath);
-    for (const token of ['focus-visible:outline-none', 'focus-visible:ring-2', 'focus-visible:ring-ring']) {
-        assert.ok(content.includes(token), 'Missing keyboard focus class ' + token);
-    }
+void test('catalog creation and status changes use an explicit local review step', () => {
+    const content = source('resources/js/pages/workspaces/operations/catalog/index.tsx');
+    assert.match(content, /function saveProduct/);
+    assert.match(content, /function confirmNewProduct/);
+    assert.match(content, /function requestStatusChange/);
+    assert.match(content, /function confirmStatusChange/);
+    assert.match(content, /pendingProduct/);
+    assert.match(content, /pendingStatus/);
+    assert.match(content, /بازبینی قلم/);
+    assert.match(content, /تأیید و افزودن محلی/);
+    assert.match(content, /تأیید تغییر وضعیت/);
+    assert.match(content, /واحد نامشخص/);
 });
 
-void test('retail vertical routes resolve to live shared operations pages', () => {
-    const routes = source(routesPath);
-    const controller = source(controllerPath);
-    assert.match(routes, /prefix\('\/workspaces\/\{workspace\}\/store'\)/);
-    for (const page of ['products', 'inventory', 'purchases', 'sales', 'orders', 'customers', 'suppliers']) {
-        assert.ok(routes.includes(page), 'Missing retail route ' + page);
-        assert.ok(controller.includes("'verticals/store/live/"), 'Missing live store component mapping');
-    }
-    for (const section of ['catalog', 'inventory', 'purchasing', 'pos', 'sales', 'parties']) {
-        assert.ok(controller.includes("'section' => '" + section + "'"), 'Missing Shared Operations section ' + section);
-    }
+void test('purchasing receipt and supplier return require review and confirmation', () => {
+    const content = source('resources/js/pages/workspaces/operations/purchasing/index.tsx');
+    assert.match(content, /pendingAction/);
+    assert.match(content, /confirmPendingAction/);
+    assert.match(content, /receive-full/);
+    assert.match(content, /receive-partial/);
+    assert.match(content, /مرجوعی نمونه/);
+    assert.match(content, /دلیل مرجوعی نمونه/);
+    assert.match(content, /ConfirmDialog/);
+    assert.doesNotMatch(content, /updateOrder\(selected, 'لغوشده', 'returnReason'/);
+    assert.match(content, /موجودی واقعی تغییر نکرد/);
 });
 
-void test('shared operations mutations use a single-flight request guard and visible processing state', () => {
-    const content = source(componentPath);
-    assert.match(content, /useRef/);
-    assert.match(content, /if \(!canManage \|\| processingRef\.current\) return/);
-    assert.match(content, /processingRef\.current = true/);
-    assert.match(content, /onFinish:/);
-    assert.match(content, /setProcessing\(false\)/);
-    assert.match(content, /در حال ثبت عملیات/);
-    assert.match(content, /disabled=\{!canManage \|\| processing\}/);
+void test('sales delivery and returns require a valid local transition and confirmation', () => {
+    const content = source('resources/js/pages/workspaces/operations/sales/index.tsx');
+    assert.match(content, /pendingAction/);
+    assert.match(content, /confirmPendingAction/);
+    assert.match(content, /selected\.status !== 'ثبت‌شده'/);
+    assert.match(content, /selected\.status !== 'تکمیل‌شده'/);
+    assert.match(content, /علت مرجوعی را بنویسید|دلیل معتبر لازم است/);
+    assert.match(content, /ConfirmDialog/);
+    assert.match(content, /هیچ برگشت وجه یا موجودی واقعی انجام نشد/);
 });
 
-void test('shared operations confirms high-impact inventory, sales and cash mutations', () => {
-    const content = source(componentPath);
-    assert.ok(content.includes('const confirmAndSend'));
-    assert.ok(content.includes('const submitConfirmed'));
-    assert.ok(content.includes('window.confirm(message)'));
-    assert.ok(content.includes('گردش موجودی ثبت شود'));
-    assert.ok(content.includes('انتقال موجودی ثبت شود'));
-    assert.ok(content.includes('شیفت صندوق بسته شود'));
+void test('POS supports split payment allocation without performing a transaction', () => {
+    const content = source('resources/js/pages/workspaces/operations/pos/index.tsx');
+    assert.match(content, /type PaymentPart/);
+    assert.match(content, /type PaymentMethod/);
+    assert.match(content, /function addPaymentPart/);
+    assert.match(content, /paymentParts/);
+    assert.match(content, /allocated/);
+    assert.match(content, /remaining/);
+    assert.match(content, /paymentBalanced/);
+    assert.match(content, /نقدی نمونه/);
+    assert.match(content, /کارت‌خوان نمایشی/);
+    assert.match(content, /انتقال نمایشی/);
+    assert.match(content, /هیچ درگاه/);
+    assert.match(content, /هیچ فروش، تراکنش یا پرداختی ثبت نشد/);
 });
 
-void test('purchase and sales returns require a user-entered reason', () => {
-    const content = source(componentPath);
-    assert.ok(content.includes('دلیل مرجوعی خرید'));
-    assert.ok(content.includes('دلیل مرجوعی فروش'));
-    assert.ok(content.includes('purchase_return_reason_'));
-    assert.ok(content.includes('sale_return_reason_'));
-    assert.ok(content.includes('reason: val('));
-    assert.ok(!content.includes('برگشت ثبت‌شده از پنل عملیات'));
-});
-
-void test('confirmed shared operations preserve unrelated form drafts', () => {
-    const content = source(componentPath);
-    const start = content.indexOf('const submitConfirmed');
-    const end = content.indexOf('const confirmAndSend', start);
-    assert.ok(start >= 0 && end > start, 'Confirmed form helper should exist.');
-    const helper = content.slice(start, end);
-    assert.ok(helper.includes("send(path, build(), 'post')"), 'Confirmed actions should preserve other form drafts.');
-    assert.ok(!helper.includes("send(path, build(), 'post', true)"), 'Confirmed actions must not clear every form.');
+void test('cash register opening, movements and closing require explicit confirmation', () => {
+    const content = source('resources/js/pages/workspaces/operations/cash-register/index.tsx');
+    assert.match(content, /type PendingCashAction/);
+    assert.match(content, /setPendingAction\(\{ type: 'open'/);
+    assert.ok(content.includes("setPendingAction({ type: 'movement'") && content.includes('movementType'));
+    assert.match(content, /setPendingAction\(\{ type: 'close'/);
+    assert.match(content, /function confirmPendingAction/);
+    assert.match(content, /current\.status !== 'باز'/);
+    assert.match(content, /expectedNow/);
+    assert.match(content, /ConfirmDialog/);
+    assert.match(content, /صندوق واقعی تغییری نکرد/);
 });
