@@ -13,6 +13,7 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class BranchReportAccessTest extends TestCase
@@ -72,6 +73,36 @@ class BranchReportAccessTest extends TestCase
         } catch (AuthorizationException) {
             $this->assertTrue(true);
         }
+    }
+
+    public function test_branch_manager_with_inactive_workspace_membership_cannot_view_branch_report(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->scenario();
+        $manager = User::factory()->create();
+
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $manager->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BuildOrganizationBranchReport::class)->execute($workspace, $manager);
     }
 
     public function test_workspace_member_without_report_permission_cannot_view_branch_comparison(): void
