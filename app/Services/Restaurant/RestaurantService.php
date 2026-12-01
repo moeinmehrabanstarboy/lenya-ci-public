@@ -85,7 +85,7 @@ class RestaurantService
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات رستوران لازم است.');
         }
 
-        $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $workspaceWideRole = $this->permissions->allows($membership->role, 'restaurant.view');
         $branchMembership = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
