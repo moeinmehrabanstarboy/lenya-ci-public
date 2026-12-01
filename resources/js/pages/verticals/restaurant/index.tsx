@@ -135,6 +135,7 @@ export default function RestaurantOverview() {
                                     </tbody>
                                 </table>
                             </div>
+                            </>
                         )}
                     </CardContent>
                 </Card>
