@@ -254,8 +254,9 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
 
 await test('read-only workspaces explain preserved data and disabled writes', () => {
     const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
-    assert.match(source, /workspace\.isReadOnly &&/);
+    assert.match(source, /isViewOnly &&/);
     assert.match(source, /فقط مشاهده/);
     assert.match(source, /اطلاعات قبلی حفظ شده‌اند/);
+    assert.match(source, /دسترسی شما به این فضا فقط برای مشاهده است/);
     assert.match(source, /role="note"/);
 });
