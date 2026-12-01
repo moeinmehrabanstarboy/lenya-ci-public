@@ -65,6 +65,12 @@ class ShowWorkspaceBranchesController extends Controller
                 'organization' => $organization->name,
             ],
             'branches' => $branches,
+            'replacementBranches' => $workspace->branches()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('organization_id', $organization->getKey())
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name', 'code']),
             'filters' => [
                 'search' => $search,
                 'status' => $status ?? 'all',
