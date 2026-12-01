@@ -62,6 +62,76 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-menu-item-created');
     }
 
+    public function storeModifierGroup(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'min_selections' => ['required', 'integer', 'min:0', 'max:20'],
+            'max_selections' => ['required', 'integer', 'min:1', 'max:20', 'gte:min_selections'],
+        ]);
+
+        $restaurant->createModifierGroup(
+            $workspace,
+            $branch,
+            $request->user(),
+            $data['name'],
+            (int) $data['min_selections'],
+            (int) $data['max_selections'],
+        );
+
+        return back()->with('status', 'restaurant-modifier-group-created');
+    }
+
+    public function storeModifier(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'group_id' => ['required', 'integer', 'min:1'],
+            'name' => ['required', 'string', 'max:120'],
+            'price_delta' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+        ]);
+
+        $restaurant->createModifier(
+            $workspace,
+            $branch,
+            $request->user(),
+            (int) $data['group_id'],
+            $data['name'],
+            (string) $data['price_delta'],
+        );
+
+        return back()->with('status', 'restaurant-modifier-created');
+    }
+
+    public function attachModifierGroup(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $menuItem,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'group_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $restaurant->attachModifierGroup(
+            $workspace,
+            $branch,
+            $request->user(),
+            $menuItem,
+            (int) $data['group_id'],
+        );
+
+        return back()->with('status', 'restaurant-modifier-group-attached');
+    }
+
     public function storeDiningArea(
         Request $request,
         int $workspace,
@@ -121,6 +191,8 @@ class RestaurantController extends Controller
             'items.*.menu_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
+            'items.*.modifier_ids' => ['sometimes', 'array', 'max:20'],
+            'items.*.modifier_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
         ]);
 
         $orderId = $restaurant->createOrder(
