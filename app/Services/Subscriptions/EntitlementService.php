@@ -18,7 +18,7 @@ class EntitlementService
      */
     public function assertCanCreateBusinessWorkspace(Tenant $tenant): void
     {
-        $subscription = Subscription::query()
+        $subscription = Subscription::withoutGlobalScopes()
             ->with(['plan.entitlements'])
             ->where('tenant_id', $tenant->getKey())
             ->where('status', Subscription::STATUS_ACTIVE)
@@ -59,7 +59,8 @@ class EntitlementService
             ]);
         }
 
-        $currentCount = $tenant->workspaces()
+        $currentCount = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
             ->where('type', 'business')
             ->count();
 
@@ -80,7 +81,7 @@ class EntitlementService
         Tenant $tenant,
         bool $lockSubscription = false,
     ): Collection {
-        $subscriptionQuery = Subscription::query()
+        $subscriptionQuery = Subscription::withoutGlobalScopes()
             ->with(['plan.entitlements'])
             ->where('tenant_id', $tenant->getKey())
             ->where('status', Subscription::STATUS_ACTIVE)
@@ -102,7 +103,8 @@ class EntitlementService
             return collect();
         }
 
-        $workspaces = $tenant->workspaces()
+        $workspaces = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
             ->where('type', 'business')
             ->orderBy('created_at')
             ->orderBy('id');
@@ -145,7 +147,7 @@ class EntitlementService
             );
         }
 
-        $subscriptionQuery = Subscription::query()
+        $subscriptionQuery = Subscription::withoutGlobalScopes()
             ->with(['plan.entitlements'])
             ->where('tenant_id', $tenant->getKey())
             ->where('status', Subscription::STATUS_ACTIVE)
@@ -194,7 +196,7 @@ class EntitlementService
             throw new \InvalidArgumentException('At least one additional workspace seat must be reserved.');
         }
 
-        $subscription = Subscription::query()
+        $subscription = Subscription::withoutGlobalScopes()
             ->with(['plan.entitlements'])
             ->where('tenant_id', $tenant->getKey())
             ->where('status', Subscription::STATUS_ACTIVE)
