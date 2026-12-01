@@ -106,3 +106,23 @@ void test('shared operations mutations use a single-flight request guard and vis
     assert.match(content, /در حال ثبت عملیات/);
     assert.match(content, /disabled=\{!canManage \|\| processing\}/);
 });
+
+void test('shared operations confirms high-impact inventory, sales and cash mutations', () => {
+    const content = source(componentPath);
+    assert.ok(content.includes('const confirmAndSend'));
+    assert.ok(content.includes('const submitConfirmed'));
+    assert.ok(content.includes('window.confirm(message)'));
+    assert.ok(content.includes('گردش موجودی ثبت شود'));
+    assert.ok(content.includes('انتقال موجودی ثبت شود'));
+    assert.ok(content.includes('شیفت صندوق بسته شود'));
+});
+
+void test('purchase and sales returns require a user-entered reason', () => {
+    const content = source(componentPath);
+    assert.ok(content.includes('دلیل مرجوعی خرید'));
+    assert.ok(content.includes('دلیل مرجوعی فروش'));
+    assert.ok(content.includes('purchase_return_reason_'));
+    assert.ok(content.includes('sale_return_reason_'));
+    assert.ok(content.includes('reason: val('));
+    assert.ok(!content.includes('برگشت ثبت‌شده از پنل عملیات'));
+});
