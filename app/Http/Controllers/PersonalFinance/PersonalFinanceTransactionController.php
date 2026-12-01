@@ -12,9 +12,11 @@ use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -43,6 +45,18 @@ class PersonalFinanceTransactionController extends Controller
             'search' => ['nullable', 'string', 'max:120'],
         ]);
 
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $fromUtc = ! empty($filters['from'])
+            ? CarbonImmutable::parse($filters['from'], $timezone)->startOfDay()->utc()->toDateTimeString()
+            : null;
+        $toExclusiveUtc = ! empty($filters['to'])
+            ? CarbonImmutable::parse($filters['to'], $timezone)->addDay()->startOfDay()->utc()->toDateTimeString()
+            : null;
+
         $entriesQuery = LedgerEntry::query()
             ->with([
                 'lines.financialAccount:id,name',
@@ -51,12 +65,12 @@ class PersonalFinanceTransactionController extends Controller
             ])
             ->where('workspace_id', $workspace->getKey());
 
-        if (! empty($filters['from'])) {
-            $entriesQuery->whereDate('occurred_at', '>=', $filters['from']);
+        if ($fromUtc !== null) {
+            $entriesQuery->where('occurred_at', '>=', $fromUtc);
         }
 
-        if (! empty($filters['to'])) {
-            $entriesQuery->whereDate('occurred_at', '<=', $filters['to']);
+        if ($toExclusiveUtc !== null) {
+            $entriesQuery->where('occurred_at', '<', $toExclusiveUtc);
         }
 
         if (! empty($filters['type'])) {
