@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import WorkspaceCard from '@/components/workspaces/core/WorkspaceCard';
 import WorkspaceEmptyState from '@/components/workspaces/core/WorkspaceEmptyState';
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
+import WorkspaceOwnershipRequests from '@/components/workspaces/core/WorkspaceOwnershipRequests';
 import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenantSwitcher';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
@@ -92,6 +93,8 @@ export default function Dashboard() {
                     canCreate={canCreate}
                     mode={quota?.mode ?? 'none'}
                 />
+
+                <WorkspaceOwnershipRequests transfers={tenancy.pendingOwnershipTransfers ?? []} />
 
                 {workspaces.length === 0 ? (
                     <WorkspaceEmptyState
