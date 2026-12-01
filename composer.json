@@ -98,7 +98,7 @@
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
         "ci:check:static": [
-            "Composer\\\\Config::disableProcessTimeout",
+            "Composer\\Config::disableProcessTimeout",
             "@lint:check",
             "npm run check",
             "npm run types:check"
