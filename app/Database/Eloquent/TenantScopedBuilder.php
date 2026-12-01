@@ -162,6 +162,7 @@ class TenantScopedBuilder extends Builder
         if (
             $model instanceof \App\Models\LedgerEntry
             || $model instanceof \App\Models\LedgerLine
+            || $model instanceof \App\Models\SubscriptionEvent
         ) {
             throw new AuthorizationException(
                 'Posted ledger records are immutable and cannot be changed through bulk queries.'
