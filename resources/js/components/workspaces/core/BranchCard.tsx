@@ -32,7 +32,7 @@ export default function BranchCard({ branch, onEdit, onDelete }: Props) {
                 </div>
                 <div className="flex shrink-0 gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
-                    <Button type="button" size="sm" variant="destructive" disabled={branch.is_main} onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'شعبه اصلی قابل حذف نیست' : undefined}>
+                    <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'حذف شعبه اصلی نیازمند تعیین شعبه جایگزین است' : undefined}>
                         <Trash2 aria-hidden="true" className="ml-1 size-4" />حذف
                     </Button>
                 </div>
