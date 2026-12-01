@@ -99,6 +99,20 @@ class RestaurantService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
 
+        $orders = $scope(DB::table('restaurant_orders'))
+            ->where('branch_id', $branch->id)
+            ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed'])
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+        $orderItems = DB::table('restaurant_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('order_id', $orders->pluck('id'))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('order_id');
+
         return [
             'workspace' => [
                 'id' => $workspace->getKey(),
@@ -127,22 +141,12 @@ class RestaurantService
                 ->where('branch_id', $branch->id)
                 ->orderBy('table_number')
                 ->get(['id', 'area_id', 'table_number', 'capacity', 'status', 'revision']),
-            'orders' => $scope(DB::table('restaurant_orders'))
-                ->where('branch_id', $branch->id)
-                ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed'])
-                ->orderByDesc('id')
-                ->limit(100)
-                ->get()
-                ->map(function (object $order) use ($tenant, $workspace): array {
-                    $order->items = DB::table('restaurant_order_items')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('order_id', $order->id)
-                        ->orderBy('id')
-                        ->get(['id', 'item_name', 'quantity', 'unit_price', 'currency', 'notes']);
-
-                    return (array) $order;
-                }),
+            'orders' => $orders->map(fn (object $order): array => [
+                ... (array) $order,
+                'items' => $orderItems->get($order->id, collect())
+                    ->map(fn (object $item): array => (array) $item)
+                    ->values(),
+            ])->values(),
         ];
     }
 
@@ -513,7 +517,7 @@ class RestaurantService
                 'from_status' => null,
                 'to_status' => 'submitted',
                 'reason' => null,
-                'idempotency_key' => 'created:'.$data['idempotency_key'],
+                'idempotency_key' => 'created',
                 'payload_hash' => $payloadHash,
                 'occurred_at' => now(),
                 'created_at' => now(),
