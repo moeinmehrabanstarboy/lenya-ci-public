@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Unit\Workspaces;
+
+use App\Support\Workspaces\WorkspacePermission;
+use PHPUnit\Framework\TestCase;
+
+class WorkspacePermissionTest extends TestCase
+{
+    public function test_owner_has_all_platform_workspace_permissions(): void
+    {
+        $permissions = new WorkspacePermission();
+
+        foreach ([
+            'workspace.manage',
+            'members.manage',
+            'branches.manage',
+            'finance.manage',
+            'operations.manage',
+            'restaurant.manage',
+            'subscription.manage',
+        ] as $permission) {
+            $this->assertTrue($permissions->allows('owner', $permission), $permission);
+        }
+    }
+
+    public function test_manager_can_manage_day_to_day_modules_but_not_workspace_ownership(): void
+    {
+        $permissions = new WorkspacePermission();
+
+        foreach (['finance.manage', 'operations.manage', 'restaurant.manage', 'reports.view'] as $permission) {
+            $this->assertTrue($permissions->allows('manager', $permission), $permission);
+        }
+
+        foreach (['workspace.manage', 'members.manage', 'branches.manage', 'subscription.manage'] as $permission) {
+            $this->assertFalse($permissions->allows('manager', $permission), $permission);
+        }
+    }
+
+    public function test_member_is_read_only_for_operational_areas_and_cannot_access_financial_data(): void
+    {
+        $permissions = new WorkspacePermission();
+
+        $this->assertTrue($permissions->allows('member', 'workspace.view'));
+        $this->assertTrue($permissions->allows('member', 'branches.view'));
+        $this->assertTrue($permissions->allows('member', 'operations.view'));
+        $this->assertTrue($permissions->allows('member', 'restaurant.view'));
+
+        foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'reports.view'] as $permission) {
+            $this->assertFalse($permissions->allows('member', $permission), $permission);
+        }
+    }
+
+    public function test_unknown_roles_fail_closed(): void
+    {
+        $permissions = new WorkspacePermission();
+
+        $this->assertSame([], $permissions->permissionsFor('custom'));
+        $this->assertFalse($permissions->allows('custom', 'operations.view'));
+        $this->assertFalse($permissions->allows(null, 'workspace.view'));
+    }
+}
