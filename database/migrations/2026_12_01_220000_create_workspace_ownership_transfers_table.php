@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('workspace_id');
-            $table->foreignId('from_user_id')->constrained('users')->restrictOnDelete();
-            $table->foreignId('to_user_id')->constrained('users')->restrictOnDelete();
+            $table->foreignId('from_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('to_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('status', 20)->default('pending');
             $table->timestamp('expires_at');
             $table->timestamp('accepted_at')->nullable();
@@ -27,21 +27,8 @@ return new class extends Migration
                 ->on('workspaces')
                 ->cascadeOnDelete();
 
-            $table->foreign(
-                ['tenant_id', 'workspace_id', 'from_user_id'],
-                'workspace_ownership_transfer_from_membership_fk',
-            )
-                ->references(['tenant_id', 'workspace_id', 'user_id'])
-                ->on('workspace_user')
-                ->restrictOnDelete();
-
-            $table->foreign(
-                ['tenant_id', 'workspace_id', 'to_user_id'],
-                'workspace_ownership_transfer_to_membership_fk',
-            )
-                ->references(['tenant_id', 'workspace_id', 'user_id'])
-                ->on('workspace_user')
-                ->restrictOnDelete();
+            // Ownership transfer history must survive membership removal and user deletion.
+            // Active membership is validated under row locks by the transfer services.
 
             $table->unique(['id', 'tenant_id', 'workspace_id'], 'workspace_ownership_transfer_context_unique');
             $table->index(['tenant_id', 'to_user_id', 'status', 'expires_at'], 'workspace_ownership_transfer_recipient_index');
