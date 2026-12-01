@@ -696,7 +696,8 @@ export default function WorkspaceLedger({
                             </p>
                         </div>
                     ) : (
-                        {reverseFeedback && (
+                        <>
+                            {reverseFeedback && (
                             <p role={reverseFeedback.type} aria-live={reverseFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="mb-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
                                 {reverseFeedback.message}
                             </p>
@@ -768,6 +769,7 @@ export default function WorkspaceLedger({
                                 </tbody>
                             </table>
                         </div>
+                        </>
                     )}
                     <div className="flex flex-wrap gap-2">
                         {entries.links.map((link, index) => (
