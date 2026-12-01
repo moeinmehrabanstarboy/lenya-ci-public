@@ -2,6 +2,7 @@
 
 namespace App\Services\Workspaces;
 
+use App\Models\BranchMembership;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -46,6 +47,35 @@ class LeaveWorkspace
                 ]);
             }
 
+            $branchMemberships = BranchMembership::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $user->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($branchMemberships as $branchMembership) {
+                $wasDefault = $branchMembership->is_default;
+                $branchMembership->forceFill([
+                    'status' => 'inactive',
+                    'is_default' => false,
+                ])->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $user,
+                    'workspace.branch.member.workspace_access_revoked',
+                    (int) $user->getKey(),
+                    [
+                        'branch_id' => (int) $branchMembership->branch_id,
+                        'role' => $branchMembership->role,
+                        'was_default' => $wasDefault,
+                    ],
+                );
+            }
+
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
@@ -63,7 +93,10 @@ class LeaveWorkspace
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('user_id', $user->getKey())
-                ->delete();
+                ->update([
+                    'status' => 'inactive',
+                    'updated_at' => now(),
+                ]);
         });
     }
 }
