@@ -534,3 +534,12 @@ void test('business dashboard disabled actions expose an accessible backend-depe
     const restaurant = read('resources/js/pages/verticals/restaurant/index.tsx');
     assert.doesNotMatch(restaurant, /<button[^>]*disabled/, 'Static table status tiles must not be exposed as disabled actions.');
 });
+
+void test('restaurant prototype order list is responsive and accessible', () => {
+    const source = read('resources/js/pages/verticals/restaurant/index.tsx');
+    assert.match(source, /className="grid gap-3 md:hidden"/);
+    assert.match(source, /<article key=\{order\.id\}/);
+    assert.match(source, /زمان نمونه: \{order\.elapsed\}/);
+    assert.match(source, /hidden overflow-x-auto rounded-lg border md:block/);
+    assert.match(source, /<th scope="col"/);
+});
