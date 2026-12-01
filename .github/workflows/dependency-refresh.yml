@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: development
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
@@ -69,6 +69,8 @@ jobs:
         run: git diff --check -- package-lock.json
 
       - name: Commit verified npm lockfile update
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- package-lock.json; then
             echo "No npm lockfile updates were needed."
@@ -79,9 +81,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
           git commit -m "chore: update npm lockfile after security audit"
-          git fetch origin development
+
+          # Expose the write token only after dependency install, audit and build
+          # steps have completed. Checkout deliberately does not persist credentials.
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" fetch origin development
           git rebase origin/development
-          git push origin HEAD:development
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:development
 
       - name: Install PHP dependencies without changing the lockfile
         run: composer install --no-interaction --prefer-dist
