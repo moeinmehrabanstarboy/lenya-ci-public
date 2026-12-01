@@ -6,8 +6,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 
 class BuildPersonalFinanceReport
 {
@@ -22,33 +22,56 @@ class BuildPersonalFinanceReport
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
 
-        $monthExpression = match (DB::connection()->getDriverName()) {
-            'mysql', 'mariadb' => "DATE_FORMAT(entries.occurred_at, '%Y-%m')",
-            'sqlite' => "strftime('%Y-%m', entries.occurred_at)",
-            default => throw new LogicException('Unsupported database driver for personal finance reports.'),
-        };
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
 
-        $query = DB::table('ledger_entries as entries')
-            ->leftJoin('ledger_entries as original', function ($join): void {
-                $join->on('original.tenant_id', '=', 'entries.tenant_id')
-                    ->on('original.workspace_id', '=', 'entries.workspace_id')
-                    ->on('original.id', '=', 'entries.reversal_of_id');
-            })
-            ->where('entries.tenant_id', $tenant->getKey())
-            ->where('entries.workspace_id', $workspace->getKey())
-            ->whereIn('entries.type', ['income', 'expense', 'reversal']);
+        $fromLocal = CarbonImmutable::parse(
+            $filters['from'] ?? now($timezone)->startOfMonth()->toDateString(),
+            $timezone,
+        )->startOfDay();
+        $toExclusiveLocal = CarbonImmutable::parse(
+            $filters['to'] ?? now($timezone)->toDateString(),
+            $timezone,
+        )->addDay()->startOfDay();
 
-        if (! empty($filters['from'])) {
-            $query->whereDate('entries.occurred_at', '>=', $filters['from']);
+        if ($fromLocal->greaterThanOrEqualTo($toExclusiveLocal)) {
+            return ['monthly' => []];
         }
 
-        if (! empty($filters['to'])) {
-            $query->whereDate('entries.occurred_at', '<=', $filters['to']);
-        }
+        $monthly = [];
 
-        return [
-            'monthly' => $query
-                ->selectRaw($monthExpression.' AS period')
+        for (
+            $monthStart = $fromLocal->startOfMonth();
+            $monthStart->lessThan($toExclusiveLocal);
+            $monthStart = $monthStart->addMonth()->startOfMonth()
+        ) {
+            $monthEnd = $monthStart->addMonth()->startOfMonth();
+            $periodStart = $monthStart->greaterThan($fromLocal)
+                ? $monthStart
+                : $fromLocal;
+            $periodEnd = $monthEnd->lessThan($toExclusiveLocal)
+                ? $monthEnd
+                : $toExclusiveLocal;
+
+            $periodStartUtc = $periodStart->utc()->toDateTimeString();
+            $periodEndUtc = $periodEnd->utc()->toDateTimeString();
+            $period = $monthStart->format('Y-m');
+
+            $query = DB::table('ledger_entries as entries')
+                ->leftJoin('ledger_entries as original', function ($join): void {
+                    $join->on('original.tenant_id', '=', 'entries.tenant_id')
+                        ->on('original.workspace_id', '=', 'entries.workspace_id')
+                        ->on('original.id', '=', 'entries.reversal_of_id');
+                })
+                ->where('entries.tenant_id', $tenant->getKey())
+                ->where('entries.workspace_id', $workspace->getKey())
+                ->whereIn('entries.type', ['income', 'expense', 'reversal'])
+                ->where('entries.occurred_at', '>=', $periodStartUtc)
+                ->where('entries.occurred_at', '<', $periodEndUtc)
+                ->selectRaw('? AS period', [$period])
                 ->addSelect('entries.currency')
                 ->selectRaw("
                     SUM(
@@ -79,20 +102,23 @@ class BuildPersonalFinanceReport
                         END
                     ) AS net_total
                 ")
-                ->groupBy('entries.currency')
-                ->groupByRaw($monthExpression)
-                ->orderBy('period')
-                ->orderBy('entries.currency')
-                ->get()
-                ->map(fn ($row): array => [
+                ->groupBy('entries.currency');
+
+            foreach ($query->get() as $row) {
+                $monthly[] = [
                     'period' => $row->period,
                     'currency' => $row->currency,
                     'incomeTotal' => (string) $row->income_total,
                     'expenseTotal' => (string) $row->expense_total,
                     'netTotal' => (string) $row->net_total,
-                ])
-                ->values()
-                ->all(),
-        ];
+                ];
+            }
+        }
+
+        usort($monthly, static fn (array $left, array $right): int =>
+            [$left['period'], $left['currency']] <=> [$right['period'], $right['currency']]
+        );
+
+        return ['monthly' => $monthly];
     }
 }
