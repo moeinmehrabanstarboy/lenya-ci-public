@@ -17,9 +17,11 @@ use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,6 +53,18 @@ class WorkspaceLedgerController extends Controller
             'search' => ['nullable', 'string', 'max:120'],
         ]);
 
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $fromUtc = ! empty($validatedFilters['from'])
+            ? CarbonImmutable::parse($validatedFilters['from'], $timezone)->startOfDay()->utc()->toDateTimeString()
+            : null;
+        $toExclusiveUtc = ! empty($validatedFilters['to'])
+            ? CarbonImmutable::parse($validatedFilters['to'], $timezone)->addDay()->startOfDay()->utc()->toDateTimeString()
+            : null;
+
         $entriesQuery = LedgerEntry::query()
             ->with([
                 'lines.financialAccount:id,name',
@@ -60,12 +74,12 @@ class WorkspaceLedgerController extends Controller
             ])
             ->where('workspace_id', $workspace->getKey());
 
-        if (! empty($validatedFilters['from'])) {
-            $entriesQuery->whereDate('occurred_at', '>=', $validatedFilters['from']);
+        if ($fromUtc !== null) {
+            $entriesQuery->where('occurred_at', '>=', $fromUtc);
         }
 
-        if (! empty($validatedFilters['to'])) {
-            $entriesQuery->whereDate('occurred_at', '<=', $validatedFilters['to']);
+        if ($toExclusiveUtc !== null) {
+            $entriesQuery->where('occurred_at', '<', $toExclusiveUtc);
         }
 
         if (! empty($validatedFilters['type'])) {
