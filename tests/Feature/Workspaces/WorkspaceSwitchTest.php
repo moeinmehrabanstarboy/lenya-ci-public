@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workspaces;
 
+use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -17,6 +18,8 @@ class WorkspaceSwitchTest extends TestCase
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
 
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
@@ -61,7 +64,7 @@ class WorkspaceSwitchTest extends TestCase
             ->post(route('workspace.switch'), ['workspace_id' => $otherWorkspace->getKey()])
             ->assertForbidden()
             ->assertSessionHas('current_tenant_id', $tenant->getKey())
-            ->assertSessionMissing('current_workspace_id', $otherWorkspace->getKey());
+            ->assertSessionHas('current_workspace_id', $tenant->workspaces()->where('type', 'personal')->value('id'));
     }
 
     public function test_switching_tenant_clears_the_previous_active_workspace_selection(): void
