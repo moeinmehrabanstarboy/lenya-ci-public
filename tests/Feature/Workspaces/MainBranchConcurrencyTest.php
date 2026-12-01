@@ -18,6 +18,9 @@ class MainBranchConcurrencyTest extends TestCase
 {
     use DatabaseTruncation;
 
+    /** @var list<string> */
+    protected array $exceptTables = ['plans', 'plan_entitlements'];
+
     protected function setUp(): void
     {
         parent::setUp();
