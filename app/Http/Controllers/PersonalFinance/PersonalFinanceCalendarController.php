@@ -94,7 +94,8 @@ class PersonalFinanceCalendarController extends Controller
             ->flatMap(function (FinancialBudget $budget) use ($monthStart, $monthEnd): array {
                 $events = [];
 
-                if ($budget->starts_on->betweenIncluded($monthStart, $monthEnd)) {
+                if ($budget->starts_on->toDateString() >= $monthStart->toDateString()
+                    && $budget->starts_on->toDateString() <= $monthEnd->toDateString()) {
                     $events[] = [
                         'id' => 'budget-start-'.$budget->getKey(),
                         'date' => $budget->starts_on->toDateString(),
@@ -106,7 +107,8 @@ class PersonalFinanceCalendarController extends Controller
                     ];
                 }
 
-                if ($budget->ends_on->betweenIncluded($monthStart, $monthEnd)) {
+                if ($budget->ends_on->toDateString() >= $monthStart->toDateString()
+                    && $budget->ends_on->toDateString() <= $monthEnd->toDateString()) {
                     $events[] = [
                         'id' => 'budget-end-'.$budget->getKey(),
                         'date' => $budget->ends_on->toDateString(),
