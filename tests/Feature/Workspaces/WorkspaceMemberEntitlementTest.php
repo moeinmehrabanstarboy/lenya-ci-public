@@ -5,6 +5,7 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\PlanEntitlement;
 use App\Models\User;
+use App\Services\Tenancy\CurrentTenant;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -75,6 +76,7 @@ class WorkspaceMemberEntitlementTest extends TestCase
         );
         $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
         $invitee = User::factory()->create(['email' => 'first.member@example.com']);
+        app(ProvisionPersonalTenant::class)->execute($invitee);
 
         app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
 
@@ -84,6 +86,8 @@ class WorkspaceMemberEntitlementTest extends TestCase
             'user_id' => $invitee->getKey(),
             'status' => 'active',
         ]);
+
+        app(CurrentTenant::class)->set($tenant);
 
         try {
             app(CreateWorkspaceInvitation::class)->execute(
@@ -112,7 +116,9 @@ class WorkspaceMemberEntitlementTest extends TestCase
         PlanEntitlement::query()
             ->where('plan_id', $growthPlan->getKey())
             ->where('feature_key', 'workspace_members')
-            ->update(['value' => ['limit' => $limit]]);
+            ->firstOrFail()
+            ->forceFill(['value' => ['limit' => $limit]])
+            ->save();
 
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
