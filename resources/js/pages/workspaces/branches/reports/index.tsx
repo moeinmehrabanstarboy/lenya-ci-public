@@ -86,6 +86,7 @@ type Props = {
     availableBranches: { id: number; name: string; code: string; status: string }[];
     summary: Summary;
     canViewFinancials: boolean;
+    canManageStaff: boolean;
     filters: {
         from: string;
         to: string;
@@ -118,6 +119,7 @@ export default function OrganizationBranchReport({
     availableBranches,
     summary,
     canViewFinancials,
+    canManageStaff,
     filters,
 }: Props) {
     const form = useForm({
@@ -329,9 +331,11 @@ export default function OrganizationBranchReport({
                                             <p className="mt-1 text-xs text-muted-foreground">کد شعبه: {branch.code}</p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
+{canManageStaff && (
                                             <Button type="button" size="sm" variant="outline" asChild>
                                                 <Link href={'/branches/' + branch.id + '/members'}>کارکنان شعبه</Link>
                                             </Button>
+                                            )}
                                             <Button type="button" size="sm" variant="outline" asChild>
                                                 <Link href={'/branches/' + branch.id + '/transfers'}>انتقال‌ها</Link>
                                             </Button>
