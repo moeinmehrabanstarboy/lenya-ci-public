@@ -496,6 +496,16 @@ class RestaurantService
                     ]);
             }
 
+            if ($order->reservation_id !== null) {
+                DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $order->reservation_id)
+                    ->where('status', 'seated')
+                    ->update(['status' => 'completed', 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+            }
+
             DB::table('restaurant_order_events')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -944,6 +954,7 @@ class RestaurantService
             $normalized = [
                 'channel' => $data['channel'],
                 'table_id' => $data['table_id'] ?? null,
+                'reservation_id' => $data['reservation_id'] ?? null,
                 'notes' => trim((string) ($data['notes'] ?? '')),
                 'items' => collect($data['items'])->map(fn (array $item): array => [
                     'menu_item_id' => (int) $item['menu_item_id'],
@@ -1002,6 +1013,51 @@ class RestaurantService
                         'table_id' => 'میز انتخاب‌شده در این شعبه در دسترس نیست.',
                     ]);
                 }
+
+                if ($normalized['reservation_id'] !== null) {
+                    $reservation = DB::table('restaurant_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('branch_id', $branch->id)
+                        ->where('id', (int) $normalized['reservation_id'])
+                        ->where('table_id', $table->id)
+                        ->where('status', 'arrived')
+                        ->where('starts_at', '<=', now())
+                        ->where('ends_at', '>', now())
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $reservation) {
+                        throw ValidationException::withMessages([
+                            'reservation_id' => 'رزرو حاضر و معتبر برای این میز و زمان پیدا نشد.',
+                        ]);
+                    }
+                } else {
+                    $reservedNow = DB::table('restaurant_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('branch_id', $branch->id)
+                        ->where('table_id', $table->id)
+                        ->whereIn('status', ['confirmed', 'arrived', 'seated'])
+                        ->where('starts_at', '<=', now())
+                        ->where('ends_at', '>', now())
+                        ->exists();
+
+                    if ($reservedNow) {
+                        throw ValidationException::withMessages([
+                            'table_id' => 'این میز در بازه جاری به رزرو دیگری اختصاص دارد.',
+                        ]);
+                    }
+                }
+            }
+
+            if ($normalized['reservation_id'] !== null && (
+                $normalized['channel'] !== 'dine_in' || $normalized['table_id'] === null
+            )) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'ارجاع رزرو فقط برای سفارش سالن دارای میز مجاز است.',
+                ]);
+            }
             }
 
             $itemIds = array_values(array_unique(array_column($normalized['items'], 'menu_item_id')));
@@ -1092,6 +1148,7 @@ class RestaurantService
                 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branch->id,
                 'table_id' => $table?->id,
+                'reservation_id' => $normalized['reservation_id'],
                 'created_by' => $actor->getKey(),
                 'channel' => $normalized['channel'],
                 'status' => 'submitted',
@@ -1103,6 +1160,42 @@ class RestaurantService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            if ($normalized['reservation_id'] !== null) {
+                $reservation = DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', (int) $normalized['reservation_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $reservation || $reservation->status !== 'arrived' || (int) $reservation->table_id !== (int) $table->id) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو پیش از ثبت سفارش تغییر کرده است.',
+                    ]);
+                }
+
+                DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', (int) $normalized['reservation_id'])
+                    ->update(['status' => 'seated', 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+
+                $reservationEventKey = hash('sha256', 'restaurant.reservation.seated:'.$orderId);
+                $reservationHash = hash('sha256', json_encode([
+                    'order_id' => $orderId,
+                    'reservation_id' => (int) $normalized['reservation_id'],
+                    'status' => 'seated',
+                ], JSON_THROW_ON_ERROR));
+                $this->recordReservationEvent(
+                    $tenant->getKey(), $workspace->getKey(), $branch->id,
+                    (int) $normalized['reservation_id'], $actor,
+                    'arrived', 'seated', (int) $table->id, null,
+                    $reservationEventKey, $reservationHash,
+                );
+            }
 
             foreach ($normalized['items'] as $line) {
                 $menuItem = $menuItems->get($line['menu_item_id']);
