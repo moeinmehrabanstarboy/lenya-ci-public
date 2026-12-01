@@ -24,7 +24,7 @@ class SharedOperationsService
         private readonly WorkspacePermission $permissions,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = true): array
+    private function context(int $workspaceId, User $actor, bool $write = true, array $requiredBranchIds = []): array
     {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
@@ -38,17 +38,77 @@ class SharedOperationsService
         $requiredPermission = $write ? 'operations.manage' : 'operations.view';
 
         if (! $this->permissions->allows($membership->role, $requiredPermission)) {
-            throw new AuthorizationException(
-                $write
-                    ? 'مجوز مدیریت عملیات این فضای کاری را ندارید.'
-                    : 'مجوز مشاهده عملیات این فضای کاری را ندارید.',
-            );
+            $canManageRequiredBranches = $write
+                && $requiredBranchIds !== []
+                && $this->canManageRequiredBranches(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    array_map('intval', $requiredBranchIds),
+                );
+
+            if (! $canManageRequiredBranches) {
+                throw new AuthorizationException(
+                    $write
+                        ? 'مجوز مدیریت عملیات این فضای کاری یا همه شعب انتخاب‌شده را ندارید.'
+                        : 'مجوز مشاهده عملیات این فضای کاری را ندارید.',
+                );
+            }
         }
 
         if ($write) {
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }
         return [$tenant, $workspace];
+    }
+
+    private function canManageRequiredBranches(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        array $branchIds,
+    ): bool {
+        foreach (array_unique($branchIds) as $branchId) {
+            $branch = DB::table('branches')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->whereKey($branchId)
+                ->where('status', 'active')
+                ->first(['id', 'organization_id']);
+
+            if (! $branch) {
+                return false;
+            }
+
+            $isOrganizationManager = DB::table('branch_memberships as membership')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'membership.branch_id')
+                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
+                })
+                ->where('membership.tenant_id', $tenantId)
+                ->where('membership.workspace_id', $workspaceId)
+                ->where('membership.user_id', $actorId)
+                ->where('membership.role', 'organization_manager')
+                ->where('membership.status', 'active')
+                ->where('branches.organization_id', $branch->organization_id)
+                ->exists();
+
+            $isBranchManager = DB::table('branch_memberships')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('branch_id', $branchId)
+                ->where('user_id', $actorId)
+                ->where('role', 'branch_manager')
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $isOrganizationManager && ! $isBranchManager) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function audit(int $tenantId, int $workspaceId, int $actorId, string $event, string $subject, int $id, array $metadata = []): void
@@ -284,6 +344,123 @@ class SharedOperationsService
             $this->applyStock($tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['from_warehouse_id'], '-'.$data['quantity'], hash('sha256', $data['idempotency_key'].':out'), $actor->id, 'transfer_out');
             $this->applyStock($tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['to_warehouse_id'], $data['quantity'], hash('sha256', $data['idempotency_key'].':in'), $actor->id, 'transfer_in');
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_product', (int) $data['product_id']);
+        });
+    }
+
+    /**
+     * Apply the inventory legs of a branch transfer using the same stock,
+     * locking, decimal and immutable movement ledger rules as normal operations.
+     *
+     * @param  list<array{id:int,product_id:int,source_warehouse_id:int,destination_warehouse_id:int,quantity:string}>  $items
+     * @param  list<int>  $branchIds
+     */
+    public function applyBranchTransferInventory(
+        int $workspaceId,
+        User $actor,
+        int $tenantId,
+        int $transferId,
+        int $transitWarehouseId,
+        array $items,
+        array $branchIds,
+        string $phase,
+    ): void {
+        if (! in_array($phase, ['ship', 'receive'], true)) {
+            throw ValidationException::withMessages([
+                'phase' => 'مرحله ثبت گردش موجودی انتقال معتبر نیست.',
+            ]);
+        }
+
+        DB::transaction(function () use (
+            $workspaceId,
+            $actor,
+            $tenantId,
+            $transferId,
+            $transitWarehouseId,
+            $items,
+            $branchIds,
+            $phase,
+        ): void {
+            [$tenant, $workspace] = $this->context(
+                $workspaceId,
+                $actor,
+                true,
+                $branchIds,
+            );
+
+            if ((int) $tenant->getKey() !== $tenantId) {
+                throw new AuthorizationException('انتقال به Tenant فعال تعلق ندارد.');
+            }
+
+            foreach ($items as $item) {
+                $itemId = (int) $item['id'];
+                $productId = (int) $item['product_id'];
+                $quantity = (string) $item['quantity'];
+                $baseKey = 'branch-transfer-'.$transferId.'-item-'.$itemId;
+
+                if ($phase === 'ship') {
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        (int) $item['source_warehouse_id'],
+                        '-'.$quantity,
+                        $baseKey.'-source-out',
+                        (int) $actor->getKey(),
+                        'branch_transfer_out',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        $transitWarehouseId,
+                        $quantity,
+                        $baseKey.'-transit-in',
+                        (int) $actor->getKey(),
+                        'branch_transfer_in_transit',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+                } else {
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        $transitWarehouseId,
+                        '-'.$quantity,
+                        $baseKey.'-transit-out',
+                        (int) $actor->getKey(),
+                        'branch_transfer_out_transit',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        (int) $item['destination_warehouse_id'],
+                        $quantity,
+                        $baseKey.'-destination-in',
+                        (int) $actor->getKey(),
+                        'branch_transfer_received',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+                }
+            }
+
+            $this->audit(
+                $tenantId,
+                $workspaceId,
+                (int) $actor->getKey(),
+                $phase === 'ship' ? 'operations.branch_transfer.shipped' : 'operations.branch_transfer.received',
+                'branch_operation_transfer',
+                $transferId,
+                ['item_count' => count($items)],
+            );
         });
     }
 
