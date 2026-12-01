@@ -33,7 +33,7 @@ class WorkspaceCapabilitiesTest extends TestCase
                 ->where('tenancy.workspaces.1.canViewFinancialAccounts', true)
                 ->where('tenancy.workspaces.1.canManageWorkspaceSettings', true)
                 ->where('tenancy.workspaces.1.canManageBranches', true)
-                ->where('tenancy.workspaces.1.canManageMembers', false)
+                ->where('tenancy.workspaces.1.canManageMembers', true)
                 ->where('tenancy.workspaces.1.canInviteMembers', true)
                 ->where('tenancy.workspaces.1.canManageFinancialAccounts', true)
                 ->where('tenancy.workspaces.1.canReadOperations', true)
