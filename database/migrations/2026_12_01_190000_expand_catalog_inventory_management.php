@@ -231,6 +231,8 @@ return new class extends Migration
             $table->dropColumn('reason');
         });
 
+        // Keep the wider legacy label column to avoid truncating unit names
+        // created while the catalog extension was installed.
         Schema::table('operations_products', function (Blueprint $table): void {
             $table->dropForeign('ops_products_unit_fk');
             $table->dropUnique('ops_products_barcode_unique');
