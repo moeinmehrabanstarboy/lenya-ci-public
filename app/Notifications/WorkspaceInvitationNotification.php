@@ -27,7 +27,11 @@ class WorkspaceInvitationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $roleLabel = $this->role === 'manager' ? 'مدیر' : 'عضو';
+        $roleLabel = match ($this->role) {
+            'admin' => 'مدیر ارشد',
+            'manager' => 'مدیر',
+            default => 'عضو',
+        };
 
         return (new MailMessage)
             ->subject('دعوت به فضای کاری در لنیا')

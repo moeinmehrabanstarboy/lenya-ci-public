@@ -874,7 +874,7 @@ class RecordAuditEvent
 
     private function role(mixed $role): string
     {
-        if (! is_string($role) || ! in_array($role, ['owner', 'manager', 'member'], true)) {
+        if (! is_string($role) || ! in_array($role, ['owner', 'admin', 'manager', 'member'], true)) {
             throw new InvalidArgumentException('Invalid audit role metadata.');
         }
 

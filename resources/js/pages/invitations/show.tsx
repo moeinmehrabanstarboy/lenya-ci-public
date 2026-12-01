@@ -8,7 +8,7 @@ type Invitation = {
     tenantName: string;
     inviterName: string;
     email: string;
-    role: 'member' | 'manager';
+    role: 'member' | 'manager' | 'admin';
     expiresAt: string;
 };
 
@@ -50,7 +50,7 @@ export default function ShowWorkspaceInvitation({ token, invitation, emailMatche
                         </div>
                         <div className="flex justify-between gap-4">
                             <dt className="text-muted-foreground">نقش</dt>
-                            <dd className="font-medium">{invitation.role === 'manager' ? 'مدیر' : 'عضو'}</dd>
+                            <dd className="font-medium">{invitation.role === 'admin' ? 'مدیر ارشد' : invitation.role === 'manager' ? 'مدیر' : 'عضو'}</dd>
                         </div>
                         <div className="flex justify-between gap-4">
                             <dt className="text-muted-foreground">مهلت پذیرش</dt>

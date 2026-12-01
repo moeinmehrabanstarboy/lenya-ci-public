@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Audit\RecordAuditEvent;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -35,7 +36,7 @@ class CreateWorkspaceInvitation
     ): array {
         $email = Str::lower(trim($email));
 
-        if (! in_array($role, ['member', 'manager'], true)) {
+        if (! in_array($role, ['member', 'manager', 'admin'], true)) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده برای دعوت معتبر نیست.',
             ]);
@@ -61,6 +62,14 @@ class CreateWorkspaceInvitation
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $actorMembership = $lockedWorkspace->users()
+                ->whereKey($actor->getKey())
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->firstOrFail();
+
+            if ($role === 'admin' && $actorMembership->pivot->role !== 'owner') {
+                throw new AuthorizationException('Only the workspace owner can invite an admin.');
+            }
 
             $existingUser = User::query()
                 ->whereRaw('LOWER(email) = ?', [$email])

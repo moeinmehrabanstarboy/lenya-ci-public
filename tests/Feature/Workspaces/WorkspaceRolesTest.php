@@ -1,0 +1,177 @@
+<?php
+
+namespace Tests\Feature\Workspaces;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class WorkspaceRolesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_permissions_exclude_subscription_management(): void
+    {
+        $permissions = app(WorkspacePermission::class);
+
+        $this->assertTrue($permissions->allows('admin', 'workspace.manage'));
+        $this->assertTrue($permissions->allows('admin', 'members.manage'));
+        $this->assertFalse($permissions->allows('admin', 'subscription.manage'));
+    }
+
+    public function test_admin_can_manage_regular_members_but_cannot_grant_or_manage_another_admin(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $admin = $this->addMember($tenant, $workspace, 'admin', 'admin');
+        $member = $this->addMember($tenant, $workspace, 'member', 'member');
+        $otherAdmin = $this->addMember($tenant, $workspace, 'other-admin', 'admin');
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.members.update', [$workspace, $member]), [
+                'role' => 'manager',
+                'status' => 'active',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.members.update', [$workspace, $member]), [
+                'role' => 'admin',
+                'status' => 'active',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.members.update', [$workspace, $otherAdmin]), [
+                'role' => 'manager',
+                'status' => 'active',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->delete(route('workspaces.members.destroy', [$workspace, $otherAdmin]))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $otherAdmin->getKey(),
+            'role' => 'admin',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+        ]);
+    }
+
+    public function test_workspace_owner_can_promote_a_member_to_admin_and_audit_the_change(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $member = $this->addMember($tenant, $workspace, 'new-admin', 'member');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.members.update', [$workspace, $member]), [
+                'role' => 'admin',
+                'status' => 'active',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.member.updated',
+            'subject_id' => $member->getKey(),
+        ]);
+    }
+
+    public function test_admin_cannot_invite_another_admin_but_owner_can(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $admin = $this->addMember($tenant, $workspace, 'admin-inviter', 'admin');
+
+        $this->actingAs($admin)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.members.store', $workspace), [
+                'email' => 'blocked-admin@example.com',
+                'role' => 'admin',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.members.store', $workspace), [
+                'email' => 'invited-admin@example.com',
+                'role' => 'admin',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'invited-admin@example.com',
+            'role' => 'admin',
+        ]);
+    }
+
+    private function addMember($tenant, $workspace, string $suffix, string $role): User
+    {
+        $user = User::factory()->create([
+            'email' => $suffix.'@example.com',
+        ]);
+
+        $tenant->users()->attach($user->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($user->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $role,
+            'status' => 'active',
+        ]);
+
+        return $user;
+    }
+
+    private function createBusinessWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای نقش‌ها'],
+            [
+                'name' => 'سازمان نقش‌ها',
+                'business_type' => 'retail',
+            ],
+        );
+
+        return [$owner, $tenant, $workspace];
+    }
+}

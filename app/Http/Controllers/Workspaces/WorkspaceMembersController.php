@@ -31,9 +31,16 @@ class WorkspaceMembersController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $actorMembership = $workspace->users()
+            ->whereKey($request->user()->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $actorRole = $actorMembership->pivot->role;
 
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
+            'canGrantAdmin' => $actorRole === 'owner',
+            'canTransferOwnership' => $actorRole === 'owner',
             'members' => $workspace->users()
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])
@@ -44,6 +51,8 @@ class WorkspaceMembersController extends Controller
                     'role' => $user->pivot->role,
                     'status' => $user->pivot->status,
                     'canReceiveOwnership' => $user->pivot->role !== 'owner' && $user->pivot->status === 'active',
+                    'canManage' => $actorRole === 'owner'
+                        || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
                 ]),
             'invitations' => WorkspaceInvitation::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -78,7 +87,7 @@ class WorkspaceMembersController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'role' => ['required', Rule::in(['member', 'manager'])],
+            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
         ]);
 
         $invitations->execute(
@@ -117,7 +126,7 @@ class WorkspaceMembersController extends Controller
         ManageWorkspaceMembers $members
     ): RedirectResponse {
         $validated = $request->validate([
-            'role' => ['required', Rule::in(['member', 'manager'])],
+            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
 
@@ -360,6 +369,7 @@ class WorkspaceMembersController extends Controller
     {
         return match ($role) {
             'owner' => 'مالک',
+            'admin' => 'مدیر ارشد',
             'manager' => 'مدیر',
             'member' => 'عضو',
             default => 'نامشخص',

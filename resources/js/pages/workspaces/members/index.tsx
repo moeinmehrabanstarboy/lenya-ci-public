@@ -14,6 +14,7 @@ type Member = {
     role: string;
     status: string;
     canReceiveOwnership: boolean;
+    canManage: boolean;
 };
 
 type Invitation = {
@@ -36,11 +37,13 @@ type Props = {
     members: Member[];
     invitations: Invitation[];
     auditEvents: AuditActivity[];
+    canGrantAdmin: boolean;
+    canTransferOwnership: boolean;
 };
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, members, invitations, auditEvents }: Props) {
+export default function WorkspaceMembers({ workspace, members, invitations, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
     const form = useForm({ email: '', role: 'member' });
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
@@ -195,6 +198,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                             >
                                 <option value="member">عضو</option>
                                 <option value="manager">مدیر</option>
+                                {canGrantAdmin && <option value="admin">مدیر ارشد</option>}
                             </select>
                             <InputError message={form.errors.role} />
                         </div>
@@ -217,7 +221,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                             <div>
                                 <p dir="ltr" className="text-left font-medium">{invitation.email}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    {invitation.role === 'manager' ? 'مدیر' : 'عضو'} · انقضا: {new Date(invitation.expiresAt).toLocaleString('fa-IR')}
+                                    {invitation.role === 'admin' ? 'مدیر ارشد' : invitation.role === 'manager' ? 'مدیر' : 'عضو'} · انقضا: {new Date(invitation.expiresAt).toLocaleString('fa-IR')}
                                 </p>
                             </div>
                             <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
@@ -251,24 +255,25 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     aria-label={'نقش ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     value={member.role}
-                                    disabled={member.role === 'owner' || pendingMutation !== null}
+                                    disabled={member.role === 'owner' || !member.canManage || pendingMutation !== null}
                                     onChange={(event) => update(member, 'role', event.target.value)}
                                 >
                                     <option value="member">عضو</option>
                                     <option value="manager">مدیر</option>
+                                    {member.role === 'admin' && <option value="admin">مدیر ارشد</option>}
                                     {member.role === 'owner' && <option value="owner">مالک</option>}
                                 </select>
                                 <select
                                     aria-label={'وضعیت ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     value={member.status}
-                                    disabled={member.role === 'owner' || pendingMutation !== null}
+                                    disabled={member.role === 'owner' || !member.canManage || pendingMutation !== null}
                                     onChange={(event) => update(member, 'status', event.target.value)}
                                 >
                                     <option value="active">فعال</option>
                                     <option value="inactive">غیرفعال</option>
                                 </select>
-                                {member.canReceiveOwnership && (
+                                {canTransferOwnership && member.canReceiveOwnership && (
                                     <Button
                                         type="button"
                                         size="sm"
@@ -284,7 +289,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     type="button"
                                     size="sm"
                                     variant="destructive"
-                                    disabled={member.role === 'owner' || pendingMutation !== null}
+                                    disabled={member.role === 'owner' || !member.canManage || pendingMutation !== null}
                                     onClick={() => remove(member)}
                                 >
                                     <Trash2 className="ml-1 size-4" />

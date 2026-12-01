@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,6 +27,11 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+
+            if ($role === 'admin' && $actorMembership?->role !== 'owner') {
+                throw new AuthorizationException('Only the workspace owner can grant the admin role.');
+            }
 
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
@@ -78,9 +84,17 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
-            abort_unless($membership, 404);
+            abort_unless($membership && $actorMembership, 404);
+
+            if (
+                ($membership->role === 'admin' || $role === 'admin')
+                && $actorMembership->role !== 'owner'
+            ) {
+                throw new AuthorizationException('Only the workspace owner can grant or manage the admin role.');
+            }
 
             if ($membership->role === 'owner') {
                 throw ValidationException::withMessages([
@@ -102,7 +116,7 @@ class ManageWorkspaceMembers
             }
 
             $requiresWriteEntitlement = (
-                ($role === 'manager' && $membership->role !== 'manager')
+                (in_array($role, ['manager', 'admin'], true) && $membership->role !== $role)
                 || ($status === 'active' && $membership->status !== 'active')
             );
 
@@ -136,9 +150,14 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
-            abort_unless($membership, 404);
+            abort_unless($membership && $actorMembership, 404);
+
+            if ($membership->role === 'admin' && $actorMembership->role !== 'owner') {
+                throw new AuthorizationException('Only the workspace owner can remove an admin.');
+            }
 
             if ($membership->role === 'owner') {
                 throw ValidationException::withMessages([
@@ -184,7 +203,7 @@ class ManageWorkspaceMembers
 
     private function assertRole(string $role): void
     {
-        if (! in_array($role, ['member', 'manager'], true)) {
+        if (! in_array($role, ['member', 'manager', 'admin'], true)) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده معتبر نیست.',
             ]);
