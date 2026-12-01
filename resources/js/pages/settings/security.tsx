@@ -174,21 +174,38 @@ export default function Security(props: Props) {
                                         </div>
 
                                         {!session.isCurrent && (
-                                            <Form
-                                                action={`/settings/sessions/${session.reference}`}
-                                                method="delete"
-                                                options={{ preserveScroll: true }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="outline"
-                                                        disabled={processing}
-                                                    >
-                                                        Revoke session
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                            <details className="text-sm">
+                                                <summary className="cursor-pointer font-medium text-destructive">
+                                                    Revoke session
+                                                </summary>
+                                                <Form
+                                                    action={`/settings/sessions/${session.reference}`}
+                                                    method="delete"
+                                                    options={{ preserveScroll: true }}
+                                                    className="mt-3 space-y-2"
+                                                >
+                                                    {({ processing, errors }) => (
+                                                        <>
+                                                            <Label htmlFor={`session-password-${session.reference}`}>
+                                                                Current password
+                                                            </Label>
+                                                            <PasswordInput
+                                                                id={`session-password-${session.reference}`}
+                                                                name="current_password"
+                                                                autoComplete="current-password"
+                                                            />
+                                                            <InputError message={errors.current_password} />
+                                                            <Button
+                                                                type="submit"
+                                                                variant="outline"
+                                                                disabled={processing}
+                                                            >
+                                                                Confirm revocation
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                </Form>
+                                            </details>
                                         )}
                                     </div>
                                 ))}
@@ -199,24 +216,41 @@ export default function Security(props: Props) {
                             </p>
                         )}
 
-                        <Form
-                            action="/settings/sessions"
-                            method="delete"
-                            options={{ preserveScroll: true }}
-                        >
-                            {({ processing }) => (
-                                <Button
-                                    type="submit"
-                                    variant="destructive"
-                                    disabled={processing || props.activeSessions.length === 0}
-                                >
-                                    Sign out all devices
-                                </Button>
-                            )}
-                        </Form>
-                        <p className="text-xs text-muted-foreground">
-                            This action also signs out the current device and requires recent password confirmation.
-                        </p>
+                        <details className="space-y-3">
+                            <summary className="cursor-pointer text-sm font-medium text-destructive">
+                                Sign out all devices
+                            </summary>
+                            <Form
+                                action="/settings/sessions"
+                                method="delete"
+                                options={{ preserveScroll: true }}
+                                className="space-y-2"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <Label htmlFor="all-sessions-current-password">
+                                            Current password
+                                        </Label>
+                                        <PasswordInput
+                                            id="all-sessions-current-password"
+                                            name="current_password"
+                                            autoComplete="current-password"
+                                        />
+                                        <InputError message={errors.current_password} />
+                                        <Button
+                                            type="submit"
+                                            variant="destructive"
+                                            disabled={processing || props.activeSessions.length === 0}
+                                        >
+                                            Confirm sign out everywhere
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                            <p className="text-xs text-muted-foreground">
+                                This action also signs out the current device. Your current password is required.
+                            </p>
+                        </details>
                     </>
                 ) : (
                     <p className="text-sm text-muted-foreground">
