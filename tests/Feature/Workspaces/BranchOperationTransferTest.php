@@ -221,6 +221,45 @@ class BranchOperationTransferTest extends TestCase
         }
     }
 
+    public function test_branch_manager_cannot_create_transfer_to_an_unmanaged_destination(): void
+    {
+        [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $source,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory(
+            $owner,
+            $workspace,
+            $source,
+            $destination,
+            '5.0000',
+        );
+
+        try {
+            app(BranchOperationTransferService::class)->createDraft(
+                $source,
+                $manager,
+                $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '1.0000'),
+            );
+
+            $this->fail('A branch manager must be authorized for both source and destination.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('branch_operation_transfers', 0);
+        }
+    }
+
     public function test_destination_branch_manager_must_have_access_to_destination_before_approval(): void
     {
         [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
