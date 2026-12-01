@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, UserPlus, Trash2 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -37,8 +37,36 @@ type Props = {
     auditEvents: AuditActivity[];
 };
 
+type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
+
 export default function WorkspaceMembers({ workspace, members, invitations, auditEvents }: Props) {
     const form = useForm({ email: '', role: 'member' });
+    const mutationRef = useRef(false);
+    const [pendingMutation, setPendingMutation] = useState<string | null>(null);
+    const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+
+    function runMutation(
+        key: string,
+        successMessage: string,
+        errorMessage: string,
+        action: (options: MutationOptions) => void,
+    ) {
+        if (mutationRef.current) return;
+
+        mutationRef.current = true;
+        setPendingMutation(key);
+        setFeedback({ type: 'status', message: 'در حال ثبت تغییر دسترسی...' });
+
+        action({
+            preserveScroll: true,
+            onSuccess: () => setFeedback({ type: 'status', message: successMessage }),
+            onError: () => setFeedback({ type: 'alert', message: errorMessage }),
+            onFinish: () => {
+                mutationRef.current = false;
+                setPendingMutation(null);
+            },
+        });
+    }
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -49,28 +77,55 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
     }
 
     function update(member: Member, field: 'role' | 'status', value: string) {
-        router.patch(
-            '/workspaces/' + workspace.id + '/members/' + member.id,
-            {
-                role: field === 'role' ? value : member.role,
-                status: field === 'status' ? value : member.status,
-            },
-            { preserveScroll: true },
+        if (member.role === 'owner' || value === member[field]) return;
+
+        const confirmation = field === 'role'
+            ? value === 'manager'
+                ? 'نقش «' + member.name + '» به مدیر ارتقا یابد؟ مدیر به عملیات مدیریتی این فضای کاری دسترسی خواهد داشت.'
+                : 'نقش «' + member.name + '» به عضو تغییر کند؟ دسترسی‌های مدیریتی او حذف می‌شود.'
+            : value === 'inactive'
+                ? 'عضویت «' + member.name + '» غیرفعال شود؟ دسترسی او به این فضای کاری قطع می‌شود.'
+                : 'عضویت «' + member.name + '» دوباره فعال شود؟';
+
+        if (!window.confirm(confirmation)) return;
+
+        runMutation(
+            'member:' + member.id,
+            'تغییر دسترسی «' + member.name + '» با موفقیت ثبت شد.',
+            'تغییر دسترسی ثبت نشد. مجوز و وضعیت فعلی عضو را بررسی کنید.',
+            (options) => router.patch(
+                '/workspaces/' + workspace.id + '/members/' + member.id,
+                {
+                    role: field === 'role' ? value : member.role,
+                    status: field === 'status' ? value : member.status,
+                },
+                options,
+            ),
         );
     }
 
     function remove(member: Member) {
         if (!window.confirm('عضویت «' + member.name + '» از این فضای کاری حذف شود؟')) return;
-        router.delete('/workspaces/' + workspace.id + '/members/' + member.id, {
-            preserveScroll: true,
-        });
+
+        runMutation(
+            'member:' + member.id,
+            'عضویت «' + member.name + '» حذف شد.',
+            'حذف عضویت انجام نشد. وضعیت و مجوز دسترسی را بررسی کنید.',
+            (options) => router.delete('/workspaces/' + workspace.id + '/members/' + member.id, options),
+        );
     }
 
     function revoke(invitation: Invitation) {
         if (!window.confirm('دعوت ' + invitation.email + ' لغو شود؟')) return;
-        router.delete(
-            '/workspaces/' + workspace.id + '/invitations/' + invitation.id,
-            { preserveScroll: true },
+
+        runMutation(
+            'invitation:' + invitation.id,
+            'دعوت‌نامه ' + invitation.email + ' لغو شد.',
+            'لغو دعوت‌نامه انجام نشد. دوباره وضعیت آن را بررسی کنید.',
+            (options) => router.delete(
+                '/workspaces/' + workspace.id + '/invitations/' + invitation.id,
+                options,
+            ),
         );
     }
 
@@ -86,6 +141,11 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                     <h1 className="text-2xl font-bold">مدیریت اعضا</h1>
                     <p className="text-sm text-muted-foreground">{workspace.name}</p>
                 </div>
+                {feedback && (
+                    <p role={feedback.type} aria-live="polite" aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                        {feedback.message}
+                    </p>
+                )}
 
                 <section className="space-y-4 rounded-xl border p-5">
                     <h2 className="font-semibold">دعوت عضو جدید</h2>
@@ -140,8 +200,8 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     {invitation.role === 'manager' ? 'مدیر' : 'عضو'} · انقضا: {new Date(invitation.expiresAt).toLocaleString('fa-IR')}
                                 </p>
                             </div>
-                            <Button type="button" size="sm" variant="outline" onClick={() => revoke(invitation)}>
-                                لغو دعوت
+                            <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
+                                {pendingMutation === 'invitation:' + invitation.id ? 'در حال لغو...' : 'لغو دعوت'}
                             </Button>
                         </div>
                     ))}
@@ -168,7 +228,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     aria-label={'نقش ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm"
                                     value={member.role}
-                                    disabled={member.role === 'owner'}
+                                    disabled={member.role === 'owner' || pendingMutation !== null}
                                     onChange={(event) => update(member, 'role', event.target.value)}
                                 >
                                     <option value="member">عضو</option>
@@ -179,7 +239,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     aria-label={'وضعیت ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm"
                                     value={member.status}
-                                    disabled={member.role === 'owner'}
+                                    disabled={member.role === 'owner' || pendingMutation !== null}
                                     onChange={(event) => update(member, 'status', event.target.value)}
                                 >
                                     <option value="active">فعال</option>
@@ -189,7 +249,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     type="button"
                                     size="sm"
                                     variant="destructive"
-                                    disabled={member.role === 'owner'}
+                                    disabled={member.role === 'owner' || pendingMutation !== null}
                                     onClick={() => remove(member)}
                                 >
                                     <Trash2 className="ml-1 size-4" />

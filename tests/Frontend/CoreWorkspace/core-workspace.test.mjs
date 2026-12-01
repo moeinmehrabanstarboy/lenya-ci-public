@@ -150,3 +150,14 @@ await test('workspace budget dates default to the browser local calendar day', (
     assert.match(source, /starts_on: today/);
     assert.match(source, /ends_on: today/);
 });
+
+await test('workspace member access changes require confirmation and expose mutation states', () => {
+    const source = read('resources/js/pages/workspaces/members/index.tsx');
+    assert.match(source, /مدیر به عملیات مدیریتی این فضای کاری دسترسی خواهد داشت/);
+    assert.match(source, /دسترسی او به این فضای کاری قطع می‌شود/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /mutationRef\.current/);
+    assert.match(source, /onFinish: \(\) =>/);
+    assert.match(source, /role=\{feedback\.type\} aria-live="polite" aria-atomic="true"/);
+    assert.match(source, /pendingMutation !== null/);
+});
