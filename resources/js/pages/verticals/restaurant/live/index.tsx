@@ -1,0 +1,257 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
+import { CheckCircle2, Coffee, Plus, RefreshCw, Utensils } from 'lucide-react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+type MenuCategory = { id: number; name: string; sort_order: number };
+type MenuItem = { id: number; category_id: number; name: string; description: string | null; price: string | number; currency: string; is_available: boolean };
+type DiningArea = { id: number; name: string };
+type DiningTable = { id: number; area_id: number; table_number: string; capacity: number; status: string; revision: number };
+type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string };
+type OrderItem = { id: number; item_name: string; quantity: number; unit_price: string | number; currency: string; notes: string | null; modifiers: { id: number; modifier_name: string; price_delta: string | number; currency: string }[] };
+type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; items: OrderItem[] };
+type PageProps = {
+    workspace: { id: number; name: string; currency: string };
+    branch: { id: number; name: string };
+    menuCategories: MenuCategory[];
+    menuItems: MenuItem[];
+    modifierGroups: { id: number; name: string; min_selections: number; max_selections: number }[];
+    modifiers: Modifier[];
+    menuItemModifierGroups: { menu_item_id: number; group_id: number }[];
+    areas: DiningArea[];
+    tables: DiningTable[];
+    orders: RestaurantOrder[];
+    errors?: Record<string, string>;
+};
+
+const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('restaurant-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+const money = (value: string | number, currency: string) => String(value) + ' ' + currency;
+const orderStatus: Record<string, string> = {
+    submitted: 'ثبت‌شده',
+    confirmed: 'تأییدشده',
+    preparing: 'در حال آماده‌سازی',
+    ready: 'آماده تحویل',
+    completed: 'تکمیل‌شده',
+    cancelled: 'لغوشده',
+};
+const tableStatus: Record<string, string> = {
+    available: 'آزاد',
+    occupied: 'در حال سرویس',
+    awaiting_payment: 'منتظر تسویه',
+};
+
+export default function RestaurantLiveOperations() {
+    const props = usePage().props as unknown as PageProps;
+    const { workspace, branch, menuCategories, menuItems, areas, tables, orders } = props;
+    const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/restaurant';
+
+    const [categoryName, setCategoryName] = useState('');
+    const [itemName, setItemName] = useState('');
+    const [itemCategory, setItemCategory] = useState('');
+    const [itemPrice, setItemPrice] = useState('');
+    const [areaName, setAreaName] = useState('');
+    const [tableNumber, setTableNumber] = useState('');
+    const [tableArea, setTableArea] = useState('');
+    const [tableCapacity, setTableCapacity] = useState('2');
+    const [channel, setChannel] = useState('dine_in');
+    const [orderTable, setOrderTable] = useState('');
+    const [orderMenuItem, setOrderMenuItem] = useState('');
+    const [quantity, setQuantity] = useState('1');
+    const [orderNotes, setOrderNotes] = useState('');
+    const [cancelReason, setCancelReason] = useState<Record<number, string>>({});
+    const [notice, setNotice] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const availableItems = menuItems.filter((item) => item.is_available);
+    const availableTables = tables.filter((table) => table.status === 'available');
+
+    function post(path: string, data: Record<string, unknown>, successMessage: string, reset?: () => void) {
+        if (submitting) return;
+        setSubmitting(true);
+        router.post(base + path, data, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice(successMessage);
+                reset?.();
+            },
+            onError: () => setNotice('عملیات انجام نشد؛ خطاهای سرور را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function createOrder(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!orderMenuItem) {
+            setNotice('یک قلم فعال از منو انتخاب کنید.');
+            return;
+        }
+        post('/orders', {
+            channel,
+            table_id: channel === 'dine_in' ? Number(orderTable) : null,
+            notes: orderNotes,
+            idempotency_key: requestKey(),
+            items: [{ menu_item_id: Number(orderMenuItem), quantity: Number(quantity), notes: '', modifier_ids: [] }],
+        }, 'سفارش پس از تأیید سرور ثبت شد.', () => {
+            setOrderTable('');
+            setOrderMenuItem('');
+            setQuantity('1');
+            setOrderNotes('');
+        });
+    }
+
+    function transition(order: RestaurantOrder, nextStatus: string) {
+        const reason = cancelReason[order.id] ?? '';
+        if (nextStatus === 'cancelled' && !reason.trim()) {
+            setNotice('برای لغو سفارش، دلیل را وارد کنید.');
+            return;
+        }
+        setSubmitting(true);
+        router.patch(base + '/orders/' + order.id + '/status', {
+            expected_revision: order.revision,
+            expected_status: order.status,
+            next_status: nextStatus,
+            reason,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice('وضعیت سفارش پس از تأیید سرور به‌روزرسانی شد.');
+                setCancelReason((current) => ({ ...current, [order.id]: '' }));
+            },
+            onError: () => setNotice('تغییر وضعیت رد شد؛ ممکن است سفارش هم‌زمان تغییر کرده باشد. صفحه را تازه‌سازی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    return (
+        <>
+            <Head title={'عملیات رستوران | ' + workspace.name + ' | لنیا'} />
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+                <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl font-bold tracking-tight">عملیات رستوران و کافه</h1>
+                            <Badge variant="outline">متصل به سرور</Badge>
+                        </div>
+                        <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز سازمان: {workspace.currency}</p>
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                        <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
+                    </Button>
+                </header>
+
+                {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>}
+                {errors.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">اقلام فعال منو</p><p className="mt-1 text-2xl font-bold tabular-nums">{availableItems.length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">میزهای آزاد</p><p className="mt-1 text-2xl font-bold tabular-nums">{availableTables.length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">سفارش‌های باز</p><p className="mt-1 text-2xl font-bold tabular-nums">{orders.filter((order) => !['completed', 'cancelled'].includes(order.status)).length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">سفارش‌های تکمیل‌شده</p><p className="mt-1 text-2xl font-bold tabular-nums">{orders.filter((order) => order.status === 'completed').length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                </section>
+
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader><CardTitle>منوی شعبه و دسته‌بندی‌ها</CardTitle><CardDescription>اطلاعات از پایگاه داده Workspace دریافت می‌شود.</CardDescription></CardHeader>
+                        <CardContent className="space-y-4">
+                            <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+                                event.preventDefault();
+                                if (!categoryName.trim()) return;
+                                post('/menu/categories', { name: categoryName.trim() }, 'دسته منو ثبت شد.', () => setCategoryName(''));
+                            }}>
+                                <input aria-label="نام دسته منو" required maxLength={120} value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="نام دسته جدید" className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" />
+                                <Button type="submit" disabled={submitting}><Plus className="size-4" /> افزودن دسته</Button>
+                            </form>
+                            <div className="flex flex-wrap gap-2">{menuCategories.map((category) => <Badge key={category.id} variant="secondary">{category.name}</Badge>)}</div>
+                            <form className="grid gap-2 sm:grid-cols-2" onSubmit={(event) => {
+                                event.preventDefault();
+                                if (!itemCategory) return;
+                                post('/menu/items', { category_id: Number(itemCategory), name: itemName, price: itemPrice }, 'قلم منو ثبت شد.', () => { setItemName(''); setItemPrice(''); });
+                            }}>
+                                <input aria-label="نام قلم منو" required maxLength={160} value={itemName} onChange={(event) => setItemName(event.target.value)} placeholder="نام قلم منو" className="h-10 rounded-md border bg-background px-3 text-sm" />
+                                <select aria-label="دسته قلم" required value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm">
+                                    <option value="">انتخاب دسته</option>{menuCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                                </select>
+                                <label className="grid gap-1 text-sm sm:col-span-2"><span>قیمت پایه ({workspace.currency})</span><input aria-label="قیمت پایه" required inputMode="decimal" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} placeholder="مبلغ مصوب منو" className="h-10 rounded-md border bg-background px-3" /></label>
+                                <Button type="submit" disabled={submitting || menuCategories.length === 0} className="sm:col-span-2">ثبت قلم منو</Button>
+                            </form>
+                            <div className="divide-y rounded-lg border">
+                                {menuItems.length === 0 ? <p className="p-4 text-sm text-muted-foreground">هنوز قلمی در منو ثبت نشده است.</p> : menuItems.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{menuCategories.find((category) => category.id === item.category_id)?.name ?? 'بدون دسته'}</p></div><div className="text-left"><p className="font-medium tabular-nums">{money(item.price, item.currency)}</p><Badge variant={item.is_available ? 'secondary' : 'outline'}>{item.is_available ? 'موجود' : 'ناموجود'}</Badge></div></div>)}
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader><CardTitle>سالن و میزها</CardTitle><CardDescription>میزها در همین شعبه نمایش داده می‌شوند؛ آزادسازی پس از تسویه هنوز متصل نیست.</CardDescription></CardHeader>
+                        <CardContent className="space-y-4">
+                            <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+                                event.preventDefault();
+                                post('/dining/areas', { name: areaName }, 'سالن ثبت شد.', () => setAreaName(''));
+                            }}>
+                                <input aria-label="نام سالن" required maxLength={120} value={areaName} onChange={(event) => setAreaName(event.target.value)} placeholder="نام سالن یا زون" className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" />
+                                <Button type="submit" disabled={submitting}><Plus className="size-4" /> افزودن سالن</Button>
+                            </form>
+                            <form className="grid gap-2 sm:grid-cols-3" onSubmit={(event) => {
+                                event.preventDefault();
+                                post('/dining/tables', { area_id: Number(tableArea), table_number: tableNumber, capacity: Number(tableCapacity) }, 'میز ثبت شد.', () => { setTableNumber(''); setTableCapacity('2'); });
+                            }}>
+                                <select aria-label="سالن میز" required value={tableArea} onChange={(event) => setTableArea(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">سالن</option>{areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</select>
+                                <input aria-label="شماره میز" required maxLength={32} value={tableNumber} onChange={(event) => setTableNumber(event.target.value)} placeholder="شماره میز" className="h-10 rounded-md border bg-background px-3 text-sm" />
+                                <input aria-label="ظرفیت میز" required type="number" min={1} max={100} value={tableCapacity} onChange={(event) => setTableCapacity(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm" />
+                                <Button type="submit" disabled={submitting || areas.length === 0} className="sm:col-span-3">ثبت میز</Button>
+                            </form>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {tables.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground sm:col-span-2">برای این شعبه میزی ثبت نشده است.</p> : tables.map((table) => <div key={table.id} className="flex items-center justify-between gap-2 rounded-lg border p-3"><div><p className="font-medium">میز {table.table_number}</p><p className="text-xs text-muted-foreground">{areas.find((area) => area.id === table.area_id)?.name ?? 'سالن'} · ظرفیت {table.capacity}</p></div><Badge variant="outline">{tableStatus[table.status] ?? table.status}</Badge></div>)}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </section>
+
+                <Card>
+                    <CardHeader><CardTitle>ثبت سفارش جدید</CardTitle><CardDescription>قیمت‌ها و افزودنی‌ها از Snapshot سرور ثبت می‌شوند؛ این فرم فقط یک قلم را در هر سفارش جدید می‌گیرد.</CardDescription></CardHeader>
+                    <CardContent>
+                        <form onSubmit={createOrder} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                            <select aria-label="کانال سفارش" value={channel} onChange={(event) => { setChannel(event.target.value); setOrderTable(''); }} className="h-10 rounded-md border bg-background px-3 text-sm">
+                                <option value="dine_in">سالن</option><option value="takeaway">بیرون‌بر</option><option value="delivery">ارسال</option>
+                            </select>
+                            {channel === 'dine_in' && <select aria-label="میز سفارش" required value={orderTable} onChange={(event) => setOrderTable(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب میز آزاد</option>{availableTables.map((table) => <option key={table.id} value={table.id}>میز {table.table_number} · {table.capacity} نفر</option>)}</select>}
+                            <select aria-label="قلم سفارش" required value={orderMenuItem} onChange={(event) => setOrderMenuItem(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب قلم منو</option>{availableItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {money(item.price, item.currency)}</option>)}</select>
+                            <input aria-label="تعداد سفارش" type="number" min={1} max={1000} required value={quantity} onChange={(event) => setQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm" />
+                            <Button type="submit" disabled={submitting || availableItems.length === 0 || (channel === 'dine_in' && availableTables.length === 0)}><Utensils className="size-4" /> ثبت سفارش</Button>
+                            <input aria-label="یادداشت سفارش" maxLength={1000} value={orderNotes} onChange={(event) => setOrderNotes(event.target.value)} placeholder="یادداشت سفارش (اختیاری)" className="h-10 rounded-md border bg-background px-3 text-sm sm:col-span-2 xl:col-span-5" />
+                        </form>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader><CardTitle>صف سفارش‌ها</CardTitle><CardDescription>وضعیت‌ها و تاریخچه از سرور خوانده می‌شوند؛ انتقال وضعیت با revision و کلید یکتا انجام می‌شود.</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                        {orders.length === 0 ? <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground"><Coffee className="mx-auto mb-2 size-7" />سفارشی برای این شعبه ثبت نشده است.</div> : orders.map((order) => {
+                            const next = ({ submitted: 'confirmed', confirmed: 'preparing', preparing: 'ready', ready: 'completed' } as Record<string, string>)[order.status];
+                            return <article key={order.id} className="space-y-3 rounded-xl border p-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div><p className="font-semibold">سفارش #{order.id.toLocaleString('fa-IR')}</p><p className="text-xs text-muted-foreground">{order.channel === 'dine_in' ? 'سالن' : order.channel === 'takeaway' ? 'بیرون‌بر' : 'ارسال'} · {order.table_id ? 'میز مرتبط' : 'بدون میز'} · {new Date(order.created_at).toLocaleString('fa-IR')}</p></div>
+                                    <Badge variant="outline">{orderStatus[order.status] ?? order.status}</Badge>
+                                </div>
+                                <ul className="space-y-1 text-sm">{order.items.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-2"><span>{item.item_name} × {item.quantity}{item.modifiers?.length ? ' · ' + item.modifiers.map((modifier) => modifier.modifier_name).join('، ') : ''}</span><span className="tabular-nums">{money(item.unit_price, item.currency)} / واحد</span></li>)}</ul>
+                                {order.notes && <p className="text-sm text-muted-foreground">یادداشت: {order.notes}</p>}
+                                <div className="flex flex-wrap items-end gap-2 border-t pt-3">
+                                    {next && <Button size="sm" disabled={submitting} onClick={() => transition(order, next)}><CheckCircle2 className="size-4" /> {orderStatus[next]}</Button>}
+                                    {['submitted', 'confirmed', 'preparing', 'ready'].includes(order.status) && <div className="flex min-w-[14rem] flex-1 gap-2"><input aria-label={'دلیل لغو سفارش ' + order.id} maxLength={500} value={cancelReason[order.id] ?? ''} onChange={(event) => setCancelReason((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="دلیل لغو (برای لغو الزامی)" className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button size="sm" variant="outline" disabled={submitting || !(cancelReason[order.id] ?? '').trim()} onClick={() => transition(order, 'cancelled')}>لغو سفارش</Button></div>}
+                                </div>
+                            </article>;
+                        })}
+                    </CardContent>
+                </Card>
+
+                <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
+                    تسویه، صورتحساب، مالیات، تخفیف، رزرو، صف انتظار و KDS هنوز API مصوب و متصل ندارند. تکمیل سفارش به معنی تسویه یا ثبت درآمد نیست؛ میز پس از تکمیل در وضعیت «منتظر تسویه» باقی می‌ماند.
+                </div>
+            </main>
+        </>
+    );
+}
