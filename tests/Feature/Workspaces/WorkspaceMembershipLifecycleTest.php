@@ -4,6 +4,7 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -79,6 +80,61 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         ]);
         $this->assertDatabaseHas('audit_events', [
             'event_key' => 'workspace.branch.member.workspace_access_revoked',
+            'subject_id' => $member->getKey(),
+        ]);
+    }
+
+    public function test_reinvited_member_is_reactivated_without_restoring_old_branch_access(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه عضویت مجدد',
+            'code' => 'REJOIN-BRANCH',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $member->getKey(),
+            'employee',
+        );
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.leave', $workspace))
+            ->assertRedirect(route('dashboard'));
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $member->email,
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        app(AcceptWorkspaceInvitation::class)->execute($token, $member);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+            'is_default' => false,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.member.reactivated',
             'subject_id' => $member->getKey(),
         ]);
     }
