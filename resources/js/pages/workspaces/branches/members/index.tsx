@@ -53,7 +53,7 @@ export default function BranchMembersPage({
     const [userId, setUserId] = useState('');
     const [role, setRole] = useState<Role>('employee');
     const [destinationBranchId, setDestinationBranchId] = useState('');
-    const addForm = useForm({ user_id: '', role: 'employee' as Role });
+    const addForm = useForm({ user_id: 0, role: 'employee' as Role });
 
     function applyFilters() {
         router.get('/branches/' + branch.id + '/members', {
@@ -70,7 +70,8 @@ export default function BranchMembersPage({
         event.preventDefault();
         if (addForm.processing || userId === '') return;
 
-        addForm.transform(() => ({ user_id: Number(userId), role }));
+        addForm.setData('user_id', Number(userId));
+        addForm.setData('role', role);
         addForm.post('/branches/' + branch.id + '/members', {
             preserveScroll: true,
             onSuccess: () => {
