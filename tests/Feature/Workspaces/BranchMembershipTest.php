@@ -10,6 +10,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\UpdateBranch;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -253,6 +254,68 @@ class BranchMembershipTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $service->update($branch, $owner, $staff, 'employee', 'active');
+    }
+
+    public function test_deactivating_workspace_membership_deactivates_branch_memberships_and_keeps_history(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        $branchMembers = app(ManageBranchMembers::class);
+        $branchMembers->add($branch, $owner, (int) $staff->getKey(), 'employee');
+
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $staff,
+            'member',
+            'inactive',
+        );
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'inactive',
+            'is_default' => false,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.branch.member.workspace_access_revoked',
+            'subject_id' => $staff->getKey(),
+        ]);
+    }
+
+    public function test_removing_workspace_membership_preserves_inactive_branch_membership_history(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $staff->getKey(), 'employee');
+
+        app(ManageWorkspaceMembers::class)->remove(
+            $workspace,
+            $tenant,
+            $owner,
+            $staff,
+        );
+
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $staff->getKey(),
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'inactive',
+            'is_default' => false,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.branch.member.workspace_access_revoked',
+            'subject_id' => $staff->getKey(),
+        ]);
     }
 
     public function test_inactive_workspace_member_cannot_use_stale_branch_access_to_view_staff(): void
