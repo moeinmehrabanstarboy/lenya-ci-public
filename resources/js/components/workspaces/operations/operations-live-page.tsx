@@ -171,6 +171,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
         data: OperationPayload,
         method: 'post' | 'patch' = 'post',
         clearDrafts = false,
+        afterSuccess?: () => void,
     ) => {
         if (!canManage || processingRef.current) return;
 
@@ -192,6 +193,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                     setEditingUnitId(null);
                     setEditingWarehouseId(null);
                 }
+                afterSuccess?.();
             },
             onError: (errors: Record<string, string>) => {
                 setFeedbackType('alert');
@@ -234,7 +236,9 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     ) => (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!window.confirm(message)) return;
-        send(path, build(), 'post', true);
+        send(path, build(), 'post', false, () => {
+            setStocktakeLines([{ product_id: '', counted_quantity: '', note: '' }]);
+        });
     };
     const panel = (title: string, description: string, children: ReactNode) => <Card><CardHeader><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader><CardContent className="space-y-4">{children}</CardContent></Card>;
     const optionRows = (source: Row[]) => toOptions(source);
