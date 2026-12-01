@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class TenantIsolationTest extends TestCase
@@ -21,6 +22,22 @@ class TenantIsolationTest extends TestCase
         $this->actingAs($user)
             ->get(route('personal-finance.index'))
             ->assertForbidden();
+    }
+
+    public function test_current_tenant_context_is_cleared_after_an_authenticated_web_request(): void
+    {
+        [$user, $tenant] = $this->createTenantWithPersonalWorkspace('Tenant request lifecycle');
+
+        app(CurrentTenant::class)->set(null);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.currentTenant.id', $tenant->getKey()),
+            );
+
+        $this->assertNull(app(CurrentTenant::class)->id());
     }
 
     public function test_tenant_scoped_queries_return_no_records_without_an_active_tenant(): void
