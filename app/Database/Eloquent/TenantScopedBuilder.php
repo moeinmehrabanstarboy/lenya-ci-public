@@ -94,31 +94,14 @@ class TenantScopedBuilder extends Builder
 
     public function upsert(array $values, $uniqueBy, $update = null)
     {
-        if ($values === []) {
-            return 0;
-        }
-
-        $rows = $this->tenantRows($values);
-        $uniqueColumns = is_array($uniqueBy) ? $uniqueBy : [$uniqueBy];
-
-        if (! in_array('tenant_id', $uniqueColumns, true)) {
-            throw new AuthorizationException(
-                'Tenant-owned upserts must include tenant_id in their conflict key.'
-            );
-        }
-
-        if ($update !== null) {
-            foreach ($update as $column) {
-                $this->assertTenantImmutable([(string) $column => true]);
-            }
-        }
-
-        $update ??= array_values(array_diff(
-            array_keys($rows[0]),
-            ['tenant_id'],
-        ));
-
-        return parent::upsert($rows, $uniqueColumns, $update);
+        // MySQL implements upsert with ON DUPLICATE KEY UPDATE and ignores the
+        // supplied conflict target. A collision on the globally unique primary
+        // key can therefore update another Tenant's row even when uniqueBy
+        // includes tenant_id. Reject the operation on every driver so this
+        // builder never offers different isolation guarantees by database.
+        throw new AuthorizationException(
+            'Upserts are disabled for tenant-owned models. Use tenant-scoped create or update operations.'
+        );
     }
 
     public function delete()
