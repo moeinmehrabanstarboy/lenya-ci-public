@@ -93,3 +93,11 @@ void test('live operations preserve unrelated drafts after inline mutations', ()
     assert.match(source, /send\(path, build\(\), 'post', true\)/);
     assert.match(source, /processingRef\.current\) return/);
 });
+
+void test('live operations announce validation failures as alerts and expose keyboard focus', () => {
+    const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.match(source, /setFeedbackType\('alert'\)/);
+    assert.match(source, /role=\{Object\.keys\(props\.errors \?\? \{\}\)\.length \? 'alert' : feedbackType\}/);
+    assert.match(source, /aria-live=\{Object\.keys\(props\.errors \?\? \{\}\)\.length \|\| feedbackType === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /focus-visible:ring-2 focus-visible:ring-ring/);
+});

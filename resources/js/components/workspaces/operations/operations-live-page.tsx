@@ -77,6 +77,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const [lineItems, setLineItems] = useState<DraftLine[]>([{ product_id: '', quantity: '1', unit_price: '' }]);
     const [query, setQuery] = useState('');
     const [feedback, setFeedback] = useState('');
+    const [feedbackType, setFeedbackType] = useState<'status' | 'alert'>('status');
     const [processing, setProcessing] = useState(false);
     const processingRef = useRef(false);
     const val = (name: string, fallback = '') => values[name] ?? fallback;
@@ -92,10 +93,12 @@ export default function OperationsLivePage({ section }: { section: Section }) {
 
         processingRef.current = true;
         setProcessing(true);
+        setFeedbackType('status');
         setFeedback('در حال ثبت عملیات...');
         const options = {
             preserveScroll: true,
             onSuccess: () => {
+                setFeedbackType('status');
                 setFeedback('عملیات با موفقیت ثبت شد.');
                 if (clearDrafts) {
                     setValues({});
@@ -103,6 +106,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 }
             },
             onError: (errors: Record<string, string>) => {
+                setFeedbackType('alert');
                 setFeedback(Object.values(errors).join(' · ') || 'اعتبارسنجی انجام نشد.');
             },
             onFinish: () => {
@@ -214,8 +218,17 @@ export default function OperationsLivePage({ section }: { section: Section }) {
 
     return <><Head title={titles[section]} /><div dir="rtl" className="mx-auto min-w-0 max-w-7xl space-y-6 pb-10">
         <header className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">{titles[section]}</h1><p className="text-sm text-muted-foreground">{props.workspace?.name} · عملیات مشترک فضای کاری</p></div><Badge variant="outline">داده واقعی فضای کاری</Badge></div>
-            <nav aria-label="ناوبری عملیات" className="flex gap-1 overflow-x-auto rounded-xl border p-1">{(Object.keys(titles) as Section[]).map((item) => <a key={item} href={`/workspaces/${workspaceId}/operations/${item}`} aria-current={section === item ? 'page' : undefined} className={`shrink-0 rounded-lg px-3 py-2 text-sm ${section === item ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{titles[item]}</a>)}</nav></header>
-        {props.flash?.success || feedback || props.errors && Object.keys(props.errors).length ? <div role="status" aria-live="polite" className="rounded-lg border bg-muted/50 px-4 py-3 text-sm">{feedback || props.flash?.success || Object.values(props.errors ?? {}).join(' · ')}</div> : null}
+            <nav aria-label="ناوبری عملیات" className="flex gap-1 overflow-x-auto rounded-xl border p-1">{(Object.keys(titles) as Section[]).map((item) => <a key={item} href={`/workspaces/${workspaceId}/operations/${item}`} aria-current={section === item ? 'page' : undefined} className={`shrink-0 rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${section === item ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{titles[item]}</a>)}</nav></header>
+        {props.flash?.success || feedback || props.errors && Object.keys(props.errors).length ? (
+            <div
+                role={Object.keys(props.errors ?? {}).length ? 'alert' : feedbackType}
+                aria-live={Object.keys(props.errors ?? {}).length || feedbackType === 'alert' ? 'assertive' : 'polite'}
+                aria-atomic="true"
+                className="rounded-lg border bg-muted/50 px-4 py-3 text-sm"
+            >
+                {feedback || props.flash?.success || Object.values(props.errors ?? {}).join(' · ')}
+            </div>
+        ) : null}
         {content}
     </div></>;
 }
