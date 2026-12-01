@@ -88,6 +88,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertSame(2, (int) $completed->revision);
         $this->assertNotNull($completed->ended_at);
         $this->assertNotNull($completed->duration_seconds);
+        $this->assertNull($completed->active_station_key);
         $this->assertGreaterThanOrEqual(0, (int) $completed->duration_seconds);
 
         $this->assertDatabaseHas('gaming_stations', [
@@ -305,6 +306,31 @@ class GamingSessionWorkflowTest extends TestCase
             'status' => 'available',
             'revision' => 4,
         ]);
+    }
+
+    public function test_station_status_cannot_change_while_a_session_is_active(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station] = $this->activeSessionFixture();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.gaming.stations.status', [
+                $workspace->getKey(),
+                $branch->id,
+                $station->id,
+            ]), [
+                'expected_revision' => 2,
+                'next_status' => 'needs_review',
+                'reason' => 'تغییر وضعیت در زمان نشست',
+                'idempotency_key' => 'gaming-station-active-0001',
+            ])->assertSessionHasErrors('station_id');
+
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'busy',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseCount('gaming_station_events', 0);
     }
 
     public function test_database_rejects_a_second_active_session_for_the_same_station(): void
