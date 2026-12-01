@@ -89,8 +89,18 @@ class GamingCenterService
             ->where('status', 'active')
             ->exists();
 
+        $hasBranchManagerAssignment = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'branch_manager')
+            ->where('status', 'active')
+            ->exists();
+
         $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
-            || (! $hasAnyBranchMembership && $this->permissions->allows($membership->role, 'gaming.view'));
+            || (! $hasAnyBranchMembership
+                && ! $hasBranchManagerAssignment
+                && $this->permissions->allows($membership->role, 'gaming.view'));
         $branchMembership = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
