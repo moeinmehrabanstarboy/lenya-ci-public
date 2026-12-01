@@ -1,0 +1,414 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+    ArrowRight,
+    ArrowLeftRight,
+    Check,
+    ClipboardList,
+    Package,
+    Plus,
+    Send,
+    X,
+} from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+type Status =
+    | 'draft'
+    | 'requested'
+    | 'approved'
+    | 'in_transit'
+    | 'received'
+    | 'completed'
+    | 'rejected'
+    | 'cancelled';
+
+type TransferItem = {
+    product_id: number;
+    source_warehouse_id: number;
+    destination_warehouse_id: number;
+    quantity: string;
+    product_name?: string;
+    sku?: string;
+    source_warehouse_name?: string;
+    destination_warehouse_name?: string;
+};
+
+type Transfer = {
+    id: number;
+    reference: string;
+    status: Status;
+    reason: string;
+    notes: string | null;
+    created_at: string;
+    requested_at: string | null;
+    approved_at: string | null;
+    shipped_at: string | null;
+    received_at: string | null;
+    completed_at: string | null;
+    source_branch_id: number;
+    destination_branch_id: number;
+    source_branch_name: string;
+    destination_branch_name: string;
+    items: TransferItem[];
+};
+
+type Page<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
+type Props = {
+    branch: { id: number; name: string; code: string; workspace_id: number };
+    transfers: Page<Transfer>;
+    canManage: boolean;
+    destinationBranches: { id: number; name: string }[];
+    sourceWarehouses: { id: number; code: string; name: string }[];
+    destinationWarehouses: {
+        id: number;
+        branch_id: number;
+        code: string;
+        name: string;
+        branch_name: string;
+    }[];
+    products: { id: number; sku: string; name: string; unit: string }[];
+    filters: { search: string; status: Status | 'all' };
+};
+
+type DraftItem = {
+    product_id: number | '';
+    source_warehouse_id: number | '';
+    destination_warehouse_id: number | '';
+    quantity: string;
+};
+
+const statusLabels: Record<Status, string> = {
+    draft: 'پیش‌نویس',
+    requested: 'در انتظار تأیید مقصد',
+    approved: 'تأییدشده برای ارسال',
+    in_transit: 'در حال انتقال',
+    received: 'دریافت‌شده',
+    completed: 'تکمیل‌شده',
+    rejected: 'ردشده',
+    cancelled: 'لغوشده',
+};
+
+const emptyItem = (): DraftItem => ({
+    product_id: '',
+    source_warehouse_id: '',
+    destination_warehouse_id: '',
+    quantity: '',
+});
+
+export default function BranchTransfersPage({
+    branch,
+    transfers,
+    canManage,
+    destinationBranches,
+    sourceWarehouses,
+    destinationWarehouses,
+    products,
+    filters,
+}: Props) {
+    const [search, setSearch] = useState(filters.search);
+    const [status, setStatus] = useState<Status | 'all'>(filters.status);
+    const [notice, setNotice] = useState('');
+    const form = useForm({
+        destination_branch_id: 0,
+        idempotency_key: '',
+        reason: '',
+        notes: '',
+        items: [emptyItem()],
+    });
+
+    function applyFilters() {
+        router.get('/branches/' + branch.id + '/transfers', {
+            search: search.trim(),
+            status: status === 'all' ? '' : status,
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    }
+
+    function updateItem(index: number, patch: Partial<DraftItem>) {
+        form.setData('items', form.data.items.map((item, current) =>
+            current === index ? { ...item, ...patch } : item,
+        ));
+    }
+
+    function submitDraft(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.processing) return;
+
+        form.setData('idempotency_key', crypto.randomUUID());
+        form.post('/branches/' + branch.id + '/transfers', {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                form.setData('items', [emptyItem()]);
+                setNotice('پیش‌نویس انتقال ثبت شد.');
+            },
+            onError: () => setNotice('ثبت انتقال انجام نشد؛ اطلاعات کالا، انبار و مقدار را بررسی کنید.'),
+        });
+    }
+
+    function performAction(
+        transfer: Transfer,
+        action: 'request' | 'approve' | 'reject' | 'ship' | 'receive' | 'complete' | 'cancel',
+    ) {
+        const labels = {
+            request: 'درخواست انتقال ثبت شود؟',
+            approve: 'درخواست انتقال تأیید شود؟',
+            reject: 'علت رد درخواست را وارد کنید:',
+            ship: 'ارسال موجودی از مبدأ ثبت شود؟',
+            receive: 'دریافت موجودی در مقصد ثبت شود؟',
+            complete: 'انتقال تکمیل نهایی شود؟',
+            cancel: 'علت لغو درخواست را وارد کنید:',
+        };
+
+        const needsReason = action === 'reject' || action === 'cancel';
+        const confirmed = needsReason
+            ? window.prompt(labels[action])
+            : window.confirm(labels[action]);
+
+        if (needsReason && (typeof confirmed !== 'string' || !confirmed.trim())) return;
+        if (!needsReason && !confirmed) return;
+
+        const url = '/branches/' + branch.id + '/transfers/' + transfer.id + '/' + action;
+        router.post(url, needsReason ? { reason: String(confirmed).trim() } : {}, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('وضعیت انتقال «' + transfer.reference + '» به‌روزرسانی شد.'),
+            onError: () => setNotice('تغییر وضعیت انتقال انجام نشد؛ وضعیت فعلی و مجوز این شعبه را بررسی کنید.'),
+        });
+    }
+
+    function actionButtons(transfer: Transfer) {
+        if (!canManage) return null;
+
+        const source = transfer.source_branch_id === branch.id;
+        const destination = transfer.destination_branch_id === branch.id;
+        const buttons = [];
+
+        if (source && transfer.status === 'draft') {
+            buttons.push(<Button key="request" size="sm" onClick={() => performAction(transfer, 'request')}><Send aria-hidden="true" className="ml-1 size-4" />ارسال برای تأیید</Button>);
+            buttons.push(<Button key="cancel" size="sm" variant="outline" onClick={() => performAction(transfer, 'cancel')}><X aria-hidden="true" className="ml-1 size-4" />لغو</Button>);
+        }
+        if (destination && transfer.status === 'requested') {
+            buttons.push(<Button key="approve" size="sm" onClick={() => performAction(transfer, 'approve')}><Check aria-hidden="true" className="ml-1 size-4" />تأیید</Button>);
+            buttons.push(<Button key="reject" size="sm" variant="destructive" onClick={() => performAction(transfer, 'reject')}><X aria-hidden="true" className="ml-1 size-4" />رد درخواست</Button>);
+        }
+        if (source && transfer.status === 'approved') {
+            buttons.push(<Button key="ship" size="sm" onClick={() => performAction(transfer, 'ship')}><Package aria-hidden="true" className="ml-1 size-4" />ثبت ارسال</Button>);
+        }
+        if (destination && transfer.status === 'in_transit') {
+            buttons.push(<Button key="receive" size="sm" onClick={() => performAction(transfer, 'receive')}><Check aria-hidden="true" className="ml-1 size-4" />ثبت دریافت</Button>);
+        }
+        if (destination && transfer.status === 'received') {
+            buttons.push(<Button key="complete" size="sm" onClick={() => performAction(transfer, 'complete')}>تکمیل نهایی</Button>);
+        }
+
+        return buttons.length ? <div className="flex flex-wrap gap-2">{buttons}</div> : null;
+    }
+
+    return (
+        <>
+            <Head title={'انتقال عملیات ' + branch.name} />
+            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <Link href={'/workspaces'} className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                            <ArrowRight aria-hidden="true" className="size-4" />بازگشت
+                        </Link>
+                        <p className="text-sm text-muted-foreground">شعبه {branch.code}</p>
+                        <h1 className="text-2xl font-bold">انتقال عملیات بین شعب</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">{branch.name} · گردش‌کار ثبت، تأیید، ارسال، دریافت و تکمیل موجودی</p>
+                    </div>
+                    <Button type="button" variant="outline" asChild>
+                        <Link href={'/workspaces/' + branch.workspace_id + '/branches'}><ArrowLeftRight aria-hidden="true" className="ml-2 size-4" />فهرست شعب</Link>
+                    </Button>
+                </header>
+
+                {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>}
+
+                {canManage && (
+                    <section className="rounded-xl border bg-card p-4 sm:p-6">
+                        <div className="mb-5">
+                            <h2 className="font-semibold">ایجاد پیش‌نویس انتقال موجودی</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد.</p>
+                        </div>
+                        <form onSubmit={submitDraft} className="space-y-5">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="space-y-2">
+                                    <Label htmlFor="transfer-destination">شعبه مقصد</Label>
+                                    <select
+                                        id="transfer-destination"
+                                        value={form.data.destination_branch_id || ''}
+                                        onChange={(event) => {
+                                            form.setData('destination_branch_id', Number(event.target.value));
+                                            form.setData('items', form.data.items.map((item) => ({ ...item, destination_warehouse_id: '' })));
+                                        }}
+                                        required
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    >
+                                        <option value="">انتخاب شعبه مقصد</option>
+                                        {destinationBranches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="transfer-reason">علت انتقال</Label>
+                                    <Input id="transfer-reason" value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} required maxLength={2000} />
+                                </div>
+                                <div className="space-y-2 sm:col-span-2">
+                                    <Label htmlFor="transfer-notes">توضیحات تکمیلی</Label>
+                                    <textarea id="transfer-notes" rows={2} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
+                                </div>
+                            </div>
+
+                            <div className="space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="font-medium">اقلام انتقال</h3>
+                                    <Button type="button" size="sm" variant="outline" disabled={form.data.items.length >= 100} onClick={() => form.setData('items', [...form.data.items, emptyItem()])}>
+                                        <Plus aria-hidden="true" className="ml-1 size-4" />افزودن قلم
+                                    </Button>
+                                </div>
+                                {form.data.items.map((item, index) => {
+                                    const targetWarehouses = destinationWarehouses.filter((warehouse) => warehouse.branch_id === form.data.destination_branch_id);
+                                    return (
+                                        <div key={index} className="rounded-lg border p-3">
+                                            <div className="mb-3 flex items-center justify-between">
+                                                <p className="text-sm font-medium">قلم {index + 1}</p>
+                                                {form.data.items.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => form.setData('items', form.data.items.filter((_, current) => current !== index))}>حذف قلم</Button>}
+                                            </div>
+                                            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                                                <div className="space-y-1">
+                                                    <Label htmlFor={'transfer-product-' + index}>کالا</Label>
+                                                    <select id={'transfer-product-' + index} value={item.product_id} onChange={(event) => updateItem(index, { product_id: Number(event.target.value) || '' })} required className="h-10 w-full rounded-md border bg-background px-2 text-sm">
+                                                        <option value="">انتخاب کالا</option>
+                                                        {products.map((product) => <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>)}
+                                                    </select>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <Label htmlFor={'transfer-source-' + index}>انبار مبدأ</Label>
+                                                    <select id={'transfer-source-' + index} value={item.source_warehouse_id} onChange={(event) => updateItem(index, { source_warehouse_id: Number(event.target.value) || '' })} required className="h-10 w-full rounded-md border bg-background px-2 text-sm">
+                                                        <option value="">انتخاب انبار</option>
+                                                        {sourceWarehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.name} ({warehouse.code})</option>)}
+                                                    </select>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <Label htmlFor={'transfer-dest-warehouse-' + index}>انبار مقصد</Label>
+                                                    <select id={'transfer-dest-warehouse-' + index} value={item.destination_warehouse_id} onChange={(event) => updateItem(index, { destination_warehouse_id: Number(event.target.value) || '' })} required disabled={!form.data.destination_branch_id} className="h-10 w-full rounded-md border bg-background px-2 text-sm">
+                                                        <option value="">انتخاب انبار</option>
+                                                        {targetWarehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
+                                                    </select>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <Label htmlFor={'transfer-quantity-' + index}>مقدار</Label>
+                                                    <Input id={'transfer-quantity-' + index} inputMode="decimal" value={item.quantity} onChange={(event) => updateItem(index, { quantity: event.target.value })} required placeholder="مثلاً 12.5000" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {Object.keys(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive">اطلاعات انتقال معتبر نیست؛ فیلدهای فرم را بررسی کنید.</p>}
+                            <div className="flex flex-wrap gap-2">
+                                <Button type="submit" disabled={form.processing || destinationBranches.length === 0 || products.length === 0 || sourceWarehouses.length === 0}>
+                                    {form.processing ? 'در حال ثبت…' : 'ثبت پیش‌نویس انتقال'}
+                                </Button>
+                            </div>
+                        </form>
+                    </section>
+                )}
+
+                <section className="space-y-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <h2 className="text-lg font-semibold">تاریخچه انتقال‌ها ({transfers.total.toLocaleString('fa-IR')})</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">نمایش انتقال‌هایی که این شعبه مبدأ یا مقصد آن‌هاست.</p>
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_12rem_auto]">
+                            <Input aria-label="جست‌وجوی انتقال" placeholder="شماره یا علت انتقال" value={search} onChange={(event) => setSearch(event.target.value)} />
+                            <select aria-label="وضعیت انتقال" value={status} onChange={(event) => setStatus(event.target.value as Status | 'all')} className="h-10 rounded-md border bg-background px-3 text-sm">
+                                <option value="all">همه وضعیت‌ها</option>
+                                {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                            <Button type="button" variant="outline" onClick={applyFilters}>اعمال فیلتر</Button>
+                        </div>
+                    </div>
+
+                    {transfers.data.length === 0 ? (
+                        <div className="rounded-xl border border-dashed p-8 text-center">
+                            <ClipboardList aria-hidden="true" className="mx-auto size-8 text-muted-foreground" />
+                            <p className="mt-3 font-medium">انتقالی برای نمایش وجود ندارد</p>
+                            <p className="mt-1 text-sm text-muted-foreground">با ثبت یک پیش‌نویس، گردش‌کار انتقال بین شعب آغاز می‌شود.</p>
+                        </div>
+                    ) : (
+                        <div className="grid gap-3">
+                            {transfers.data.map((transfer) => (
+                                <article key={transfer.id} className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h3 className="font-semibold">{transfer.reference}</h3>
+                                                <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">{statusLabels[transfer.status]}</span>
+                                            </div>
+                                            <p className="mt-2 text-sm">{transfer.source_branch_name} <ArrowLeftRight aria-hidden="true" className="mx-1 inline size-3.5" /> {transfer.destination_branch_name}</p>
+                                            <p className="mt-1 text-sm text-muted-foreground">{transfer.reason}</p>
+                                            {transfer.notes && <p className="mt-1 text-xs text-muted-foreground">{transfer.notes}</p>}
+                                        </div>
+                                        <time className="shrink-0 text-xs text-muted-foreground" dateTime={transfer.created_at}>{new Date(transfer.created_at).toLocaleString('fa-IR')}</time>
+                                    </div>
+
+                                    <div className="overflow-x-auto rounded-lg border">
+                                        <table className="w-full min-w-[36rem] text-right text-sm">
+                                            <thead className="bg-muted/50">
+                                                <tr>
+                                                    <th className="px-3 py-2 font-medium">کالا</th>
+                                                    <th className="px-3 py-2 font-medium">انبار مبدأ</th>
+                                                    <th className="px-3 py-2 font-medium">انبار مقصد</th>
+                                                    <th className="px-3 py-2 font-medium">مقدار</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {transfer.items.map((item, index) => (
+                                                    <tr key={transfer.id + '-' + index} className="border-t">
+                                                        <td className="px-3 py-2">{item.product_name} <span className="text-xs text-muted-foreground">({item.sku})</span></td>
+                                                        <td className="px-3 py-2">{item.source_warehouse_name}</td>
+                                                        <td className="px-3 py-2">{item.destination_warehouse_name}</td>
+                                                        <td className="px-3 py-2 tabular-nums">{item.quantity}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    {actionButtons(transfer)}
+                                </article>
+                            ))}
+                        </div>
+                    )}
+
+                    {transfers.last_page > 1 && (
+                        <div className="flex items-center justify-between border-t pt-4">
+                            <p className="text-sm text-muted-foreground">صفحه {transfers.current_page.toLocaleString('fa-IR')} از {transfers.last_page.toLocaleString('fa-IR')}</p>
+                            <div className="flex gap-2">
+                                {transfers.prev_page_url && <Link href={transfers.prev_page_url} preserveScroll className="rounded-md border px-3 py-2 text-sm">صفحه قبل</Link>}
+                                {transfers.next_page_url && <Link href={transfers.next_page_url} preserveScroll className="rounded-md border px-3 py-2 text-sm">صفحه بعد</Link>}
+                            </div>
+                        </div>
+                    )}
+                </section>
+            </main>
+        </>
+    );
+}
