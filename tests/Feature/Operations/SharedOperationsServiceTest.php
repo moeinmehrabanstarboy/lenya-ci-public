@@ -218,6 +218,66 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
+    public function test_immediate_inventory_transfer_cannot_cross_branch_boundaries(): void
+    {
+        [$owner, , $workspace] = $this->business('جلوگیری از دور زدن انتقال شعب');
+
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مبدأ',
+            'code' => 'DIRECT-TRANSFER-A',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مقصد',
+            'code' => 'DIRECT-TRANSFER-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $product = $this->product($owner, $workspace, 'DIRECT-TRANSFER-SKU');
+        $source = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'DIRECT-TRANSFER-SOURCE',
+            'name' => 'انبار مبدأ',
+            'branch_id' => $branchA->getKey(),
+        ]);
+        $destination = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'DIRECT-TRANSFER-DEST',
+            'name' => 'انبار مقصد',
+            'branch_id' => $branchB->getKey(),
+        ]);
+
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $source,
+            'direction' => 'in',
+            'quantity' => '7.0000',
+            'idempotency_key' => 'direct-transfer-initial',
+        ]);
+
+        try {
+            app(SharedOperationsService::class)->transferInventory($workspace->getKey(), $owner, [
+                'product_id' => $product,
+                'from_warehouse_id' => $source,
+                'to_warehouse_id' => $destination,
+                'quantity' => '3.0000',
+                'idempotency_key' => 'direct-cross-branch-transfer',
+            ]);
+
+            $this->fail('Cross-branch stock movement must use the approval-based branch transfer workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('to_warehouse_id', $exception->errors());
+        }
+
+        $this->assertSame(
+            '7.0000',
+            (string) \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+                ->where('warehouse_id', $source)
+                ->value('quantity'),
+        );
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
+    }
+
     public function test_purchase_receipts_are_partial_idempotent_and_returns_cannot_exceed_received_quantity(): void
     {
         [$owner, , $workspace] = $this->business();
