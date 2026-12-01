@@ -1,13 +1,12 @@
 <?php
 
-namespace Tests\\Feature\\Workspaces;
+namespace Tests\Feature\Workspaces;
 
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class BusinessWorkspaceCreationTest extends TestCase
 {
@@ -28,7 +27,8 @@ class BusinessWorkspaceCreationTest extends TestCase
             ]);
 
         $response->assertRedirect(route('dashboard'))
-            ->assertSessionHas('status', 'workspace-created');
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHas('created_workspace_id');
 
         $workspaceId = session('created_workspace_id');
 
@@ -123,7 +123,7 @@ class BusinessWorkspaceCreationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \\App\\Models\\Tenant}
+     * @return array{0: User, 1: \App\Models\Tenant}
      */
     private function createOwnerTenant(): array
     {
