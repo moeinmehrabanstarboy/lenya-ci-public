@@ -123,7 +123,6 @@ class TransferWorkspaceOwnership
                 [
                     'from_user_id' => (int) $actor->getKey(),
                     'to_user_id' => (int) $newOwner->getKey(),
-                    'expires_at' => $transfer->expires_at->toDateTimeString(),
                 ],
             );
 
