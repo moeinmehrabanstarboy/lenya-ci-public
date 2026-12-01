@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')
     ->group(function (): void {
+        Route::get('/', [RestaurantController::class, 'show'])
+            ->name('workspaces.restaurant.show');
+
         Route::get('/data', [RestaurantController::class, 'index'])
             ->name('workspaces.restaurant.data');
 

@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}/branches/{branch}/gaming')
     ->group(function (): void {
+        Route::get('/', [GamingCenterController::class, 'show'])
+            ->name('workspaces.gaming.show');
+
         Route::get('/data', [GamingCenterController::class, 'index'])
             ->name('workspaces.gaming.data');
 
