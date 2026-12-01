@@ -47,7 +47,6 @@ type Props = {
     members: Member[];
     invitations: Invitation[];
     ownershipTransfers: OwnershipTransfer[];
-    memberQuota: { limit: number | null; active: number; reserved: number; available: number | null };
     auditEvents: AuditActivity[];
     canGrantAdmin: boolean;
     canTransferOwnership: boolean;
@@ -55,7 +54,7 @@ type Props = {
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, members, invitations, ownershipTransfers, memberQuota, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
+export default function WorkspaceMembers({ workspace, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
     const form = useForm({ email: '', role: 'member' });
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
@@ -285,14 +284,6 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
                 <section className="space-y-4 rounded-xl border p-5">
                     <h2 className="font-semibold">دعوت عضو جدید</h2>
                     <p className="text-sm text-muted-foreground">
-                        ظرفیت اعضا: {memberQuota.active} فعال{memberQuota.reserved > 0 ? ' · ' + memberQuota.reserved + ' صندلی رزروشده با دعوت‌های در انتظار' : ''}{memberQuota.limit === null ? ' · بدون سقف تعریف‌شده' : ' از ' + memberQuota.limit + ' صندلی'}.
-                    </p>
-                    {memberQuota.available === 0 && (
-                        <p role="status" className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-                            ظرفیت اعضای این فضا تکمیل شده است. برای دعوت عضو جدید، ابتدا دعوت در انتظار را لغو کنید یا پلن را ارتقا دهید.
-                        </p>
-                    )}
-                    <p className="text-sm text-muted-foreground">
                         با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود. ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است؛ تا پیش از تکمیل آن، دریافت ایمیل را قطعی فرض نکنید.
                         دعوت‌نامه تا ۷۲ ساعت برای پذیرش معتبر است و پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
                     </p>
@@ -322,11 +313,10 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
                             </select>
                             <InputError message={form.errors.role} />
                         </div>
-                        <Button type="submit" disabled={form.processing || memberQuota.available === 0}>
+                        <Button type="submit" disabled={form.processing}>
                             <UserPlus className="ml-2 size-4" />
                             {form.processing ? 'در حال ارسال...' : 'ارسال دعوت‌نامه'}
                         </Button>
-                        <InputError message={form.errors.members} />
                     </form>
                 </section>
 
