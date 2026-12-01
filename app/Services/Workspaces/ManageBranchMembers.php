@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
@@ -31,6 +32,7 @@ class ManageBranchMembers
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceAuthorization $workspaceAuthorization,
         private readonly WorkspacePermission $workspacePermissions,
+        private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
     ) {
     }
@@ -525,6 +527,8 @@ class ManageBranchMembers
         }
 
         if ($this->hasOrganizationManager($tenant, $workspace, $organization, $actor)) {
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+
             return 'organization_manager';
         }
 
@@ -540,6 +544,8 @@ class ManageBranchMembers
         if (! $isBranchManager) {
             throw new AuthorizationException('مجوز مدیریت کارکنان این شعبه را ندارید.');
         }
+
+        $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
 
         return 'branch_manager';
     }
