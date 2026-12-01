@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\\Feature\\Workspaces;
+
+use App\\Models\\Plan;
+use App\\Models\\User;
+use App\\Services\\Tenancy\\ProvisionPersonalTenant;
+use App\\Services\\Workspaces\\CreateBusinessWorkspace;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Tests\\TestCase;
+
+class BusinessWorkspaceCreationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_tenant_owner_can_create_a_business_workspace_through_the_http_flow(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $response = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فروشگاه مرکزی',
+                'organization' => [
+                    'name' => 'سازمان فروشگاه مرکزی',
+                    'business_type' => 'retail',
+                ],
+            ]);
+
+        $response->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created');
+
+        $workspaceId = session('created_workspace_id');
+
+        $this->assertNotNull($workspaceId);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceId,
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'فروشگاه مرکزی',
+        ]);
+        $this->assertDatabaseHas('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'سازمان فروشگاه مرکزی',
+            'business_type' => 'retail',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_non_owner_tenant_member_cannot_open_or_create_a_business_workspace(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+        $member = User::factory()->create();
+
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فضای غیرمجاز',
+                'organization' => [
+                    'name' => 'سازمان غیرمجاز',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'فضای غیرمجاز',
+        ]);
+        $this->assertDatabaseMissing('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'سازمان غیرمجاز',
+        ]);
+    }
+
+    public function test_business_workspace_creation_respects_the_active_plan_quota(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $entitlement = $plan->entitlements()->where('feature_key', 'business_workspaces')->firstOrFail();
+        $entitlement->update([
+            'value' => ['mode' => 'limited', 'limit' => 0],
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فضای خارج از سهمیه',
+                'organization' => [
+                    'name' => 'سازمان خارج از سهمیه',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('plan');
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'فضای خارج از سهمیه',
+        ]);
+        $this->assertDatabaseMissing('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'سازمان خارج از سهمیه',
+        ]);
+    }
+
+    /**
+     * @return array{0: User, 1: \\App\\Models\\Tenant}
+     */
+    private function createOwnerTenant(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        return [$owner, $tenant];
+    }
+}
