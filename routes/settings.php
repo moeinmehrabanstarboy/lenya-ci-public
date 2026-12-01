@@ -36,12 +36,12 @@ Route::middleware($verifiedSettingsMiddleware)->group(function () {
         ->name('user-password.update');
 
     Route::delete('settings/sessions', [SecurityController::class, 'destroyAllSessions'])
-        ->middleware([RequirePassword::class, 'throttle:3,1'])
+        ->middleware('throttle:3,1')
         ->name('sessions.destroy-all');
 
     Route::delete('settings/sessions/{reference}', [SecurityController::class, 'destroySession'])
         ->where('reference', '[a-f0-9]{64}')
-        ->middleware([RequirePassword::class, 'throttle:10,1'])
+        ->middleware('throttle:10,1')
         ->name('sessions.destroy');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
