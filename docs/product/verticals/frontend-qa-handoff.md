@@ -138,3 +138,26 @@ PR شماره ۵ در شاخه `ai-shared-operations-ux` نیز تعدادی ا�
 - اجرای Clean CI هنوز سبز تأیید نشده است. در آخرین اجراهای بررسی‌شده، setup با ERESOLVE متوقف شد: package manifest نسخه vite-plus@1.5.1 می‌خواهد ولی lockfile نسخه 1.4.0 و graph ناسازگار Vitest را resolve می‌کند. Workflow ممیزی نیز هنوز advisory سطح High را گزارش می‌کند.
 - Workflow بازسازی lockfile و اجرای مجدد tests/security در شاخه development توسط مالک Security در جریان است؛ تا زمان موفقیت clean install، Build، TypeScript، frontend contract tests و audit، ادعای CI سبز یا رفع آسیب‌پذیری نمی‌شود.
 - بررسی بصری واقعی RTL، Responsive، keyboard و screen reader همچنان نیازمند مرورگر روی clone محلی است؛ این محیط به clone محلی WAMP/مرورگر پروژه دسترسی نداشت.
+
+## وضعیت جدید Restaurant Backend و مسیر تحویل UI — ۲۰۲۶/۱۲/۰۱
+
+### API موجود روی development
+- Routeهای Workspace/Branch-scoped در `routes/restaurant.php` با GET داده‌های JSON و mutationهای ایجاد دسته منو، قلم منو، سالن، میز، سفارش و transition وضعیت سفارش اضافه شده‌اند.
+- پاسخ GET شامل workspace/currency، شعبه، دسته‌ها و اقلام منو، سالن‌ها، میزها و سفارش‌های branch جاری با اقلام آن‌هاست.
+- سرویس دامنه Tenant، Workspace، نوع سازمان restaurant/cafe، Branch فعال، عضویت و entitlement را بررسی می‌کند؛ write به owner/manager فعال محدود است.
+- ایجاد سفارش idempotency دارد؛ transition وضعیت سفارش expected_revision و expected_status می‌خواهد و لغو بدون reason پذیرفته نمی‌شود.
+- Feature Testهای Restaurant سناریوی ایجاد منو/میز/سفارش، retry idempotent، transition revision، cancellation reason و رد دسترسی member/branch خارجی را پوشش می‌دهند.
+
+### وضعیت Frontend و مانع قابل‌حل
+- این API هنوز به صفحه UI وصل نیست، چون route فعلی `GET .../restaurant/data` پاسخ JSON می‌دهد و route Inertia برای render صفحه Restaurant در Workspace/Branch وجود ندارد.
+- CTA ورود به Restaurant در WorkspaceCard اضافه نشده است؛ نباید کاربر را به endpoint JSON هدایت کرد.
+- دستیار شماره ۱ در Issue #15 درخواست route ورودی Workspace-level، route صفحه Inertia، props شعبه‌های مجاز/branch فعال و تست authorization را دریافت کرده است.
+- تا تحویل route و props، صفحه‌های `resources/js/pages/verticals/restaurant/**` Prototype باقی می‌مانند. منو/سالن/سفارش/transition فعلی قابلیت اتصال دارند؛ رزرو، KDS بلادرنگ، modifier، وضعیت مستقل میز و تسویه هنوز API کامل ندارند.
+
+### طرح Frontend بعد از تحویل Route
+- ایجاد یک صفحه live branch-scoped با داده اولیه از props معتبر سرور و branch selector محدود به شعب فعال همان Workspace.
+- نمایش منو/سالن/میزها/سفارش‌های واقعی از GET data.
+- استفاده از Inertia router برای create menu category/item, dining area/table, order و transition.
+- ارسال idempotency key برای ایجاد سفارش و transition، revision/status جاری برای انتقال وضعیت؛ مدیریت 409 با refresh داده و پیام تعارض.
+- اعلام موفقیت فقط بعد از پاسخ سرور؛ فرم‌های loading/validation/error/empty جداگانه.
+- عدم محاسبه totals/settlement در Client تا قرارداد مالی و Ledger مشترک آماده شود.
