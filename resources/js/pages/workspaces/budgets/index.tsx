@@ -40,6 +40,14 @@ type BudgetForm = {
     branch_id: string;
 };
 
+function localDateString(): string {
+    const date = new Date();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${date.getFullYear()}-${month}-${day}`;
+}
+
 export default function WorkspaceBudgets({
     workspace,
     budgets,
@@ -47,13 +55,14 @@ export default function WorkspaceBudgets({
     branches,
     currencies,
 }: Props) {
+    const today = localDateString();
     const form = useForm<BudgetForm>({
         name: '',
         category_id: '',
         target_amount: '',
         currency: currencies[0] ?? '',
-        starts_on: new Date().toISOString().slice(0, 10),
-        ends_on: new Date().toISOString().slice(0, 10),
+        starts_on: today,
+        ends_on: today,
         branch_id: '',
     });
 

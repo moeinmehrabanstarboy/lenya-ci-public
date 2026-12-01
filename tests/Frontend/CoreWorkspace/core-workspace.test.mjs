@@ -135,3 +135,14 @@ await test('personal workspace cards enter the dedicated Personal Finance experi
     assert.ok(source.includes('ورود به امور مالی شخصی'));
     assert.ok(source.includes("'/workspaces/' + workspace.id + '/financial-accounts'"));
 });
+
+await test('workspace budget dates default to the browser local calendar day', () => {
+    const source = read('resources/js/pages/workspaces/budgets/index.tsx');
+    assert.match(source, /function localDateString\(\): string/);
+    assert.match(source, /getFullYear\(\)/);
+    assert.match(source, /getMonth\(\)/);
+    assert.match(source, /getDate\(\)/);
+    assert.doesNotMatch(source, /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
+    assert.match(source, /starts_on: today/);
+    assert.match(source, /ends_on: today/);
+});
