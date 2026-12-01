@@ -121,6 +121,86 @@ class UpdateBranch
                 ]);
             }
 
+            if (($updates['status'] ?? null) === 'inactive') {
+                $hasOpenTransfer = DB::table('branch_operation_transfers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('status', ['draft', 'requested', 'approved', 'in_transit', 'received'])
+                    ->where(function ($query) use ($lockedBranch): void {
+                        $query->where('source_branch_id', $lockedBranch->getKey())
+                            ->orWhere('destination_branch_id', $lockedBranch->getKey());
+                    })
+                    ->exists();
+
+                if ($hasOpenTransfer) {
+                    throw ValidationException::withMessages([
+                        'status' => 'تا تعیین تکلیف انتقال‌های باز بین شعب، غیرفعال‌سازی این شعبه مجاز نیست.',
+                    ]);
+                }
+
+                $hasOpenCashShift = DB::table('operations_cash_shifts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('status', 'open')
+                    ->exists();
+
+                if ($hasOpenCashShift) {
+                    throw ValidationException::withMessages([
+                        'status' => 'ابتدا شیفت‌های صندوق باز این شعبه را ببندید.',
+                    ]);
+                }
+
+                $hasActiveGamingSession = DB::table('gaming_sessions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('status', 'active')
+                    ->exists();
+
+                if ($hasActiveGamingSession) {
+                    throw ValidationException::withMessages([
+                        'status' => 'تا پایان نشست‌های فعال گیم‌نت، غیرفعال‌سازی این شعبه مجاز نیست.',
+                    ]);
+                }
+
+                $hasActiveFinancialAccount = DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('is_active', true)
+                    ->exists();
+
+                if ($hasActiveFinancialAccount) {
+                    throw ValidationException::withMessages([
+                        'status' => 'ابتدا حساب‌های مالی فعال متصل به این شعبه را غیرفعال کنید.',
+                    ]);
+                }
+
+                $activeWarehouseIds = DB::table('operations_warehouses')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->pluck('id');
+
+                if ($activeWarehouseIds->isNotEmpty()) {
+                    $hasRemainingStock = DB::table('operations_stock_balances')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->whereIn('warehouse_id', $activeWarehouseIds)
+                        ->where('quantity', '<>', 0)
+                        ->exists();
+
+                    if ($hasRemainingStock) {
+                        throw ValidationException::withMessages([
+                            'status' => 'برای غیرفعال‌سازی شعبه، ابتدا موجودی انبارهای آن را منتقل یا تسویه کنید.',
+                        ]);
+                    }
+                }
+            }
+
             if (($updates['is_main'] ?? false) === true) {
                 $previousMainBranches = Branch::query()
                     ->where('tenant_id', $tenant->getKey())
@@ -159,6 +239,18 @@ class UpdateBranch
                         ],
                     );
                 }
+            }
+
+            if (($updates['status'] ?? null) === 'inactive') {
+                DB::table('operations_warehouses')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('status', 'active')
+                    ->update([
+                        'status' => 'inactive',
+                        'updated_at' => now(),
+                    ]);
             }
 
             $lockedBranch->fill($updates);
