@@ -12,6 +12,10 @@ use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\CreatePersonalSavingGoal;
+use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -96,6 +100,133 @@ class EntitlementTest extends TestCase
         ])->assertForbidden();
 
         $this->assertDatabaseCount('financial_accounts', 0);
+    }
+
+    public function test_disabling_personal_finance_blocks_all_finance_read_and_write_routes(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $user, [
+            'name' => 'حساب یورو',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $user, 'income', 'درآمد');
+        $expense = app(CreateFinancialCategory::class)->execute($workspace, $user, 'expense', 'هزینه');
+
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $user, [
+            'type' => 'income',
+            'amount' => '10.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $income->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $user, [
+            'name' => 'بودجه آزمون',
+            'category_id' => $expense->getKey(),
+            'target_amount' => '100.0000',
+            'currency' => 'EUR',
+            'starts_on' => now()->startOfMonth()->toDateString(),
+            'ends_on' => now()->addMonth()->endOfMonth()->toDateString(),
+        ]);
+
+        $goal = app(CreatePersonalSavingGoal::class)->execute($workspace, $user, [
+            'name' => 'هدف آزمون',
+            'financial_account_id' => $account->getKey(),
+            'target_amount' => '500.0000',
+        ]);
+
+        Plan::query()
+            ->where('code', 'personal')
+            ->firstOrFail()
+            ->entitlements()
+            ->where('feature_key', 'personal_finance')
+            ->firstOrFail()
+            ->update(['value' => ['enabled' => false]]);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()]);
+
+        foreach ([
+            route('personal-finance.index'),
+            route('personal-finance.accounts.index'),
+            route('personal-finance.transactions.index'),
+            route('personal-finance.budgets.index'),
+            route('personal-finance.goals.index'),
+            route('personal-finance.reports.index'),
+            route('personal-finance.reports.export'),
+            route('personal-finance.calendar.index'),
+        ] as $url) {
+            $this->get($url)->assertForbidden();
+        }
+
+        $this->post(route('personal-finance.accounts.store'), [
+            'name' => 'حساب جدید',
+            'type' => 'cash',
+            'currency' => 'EUR',
+        ])->assertForbidden();
+
+        $this->patch(route('personal-finance.accounts.update', $account), [
+            'name' => 'تغییر غیرمجاز',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ])->assertForbidden();
+
+        $this->patch(route('personal-finance.accounts.status', $account), [
+            'is_active' => false,
+        ])->assertForbidden();
+
+        $this->post(route('personal-finance.transactions.store'), [
+            'type' => 'income',
+            'amount' => '5.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $income->getKey(),
+            'occurred_at' => now()->toDateTimeString(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+        ])->assertForbidden();
+
+        $this->post(route('personal-finance.categories.store'), [
+            'type' => 'income',
+            'name' => 'دسته غیرمجاز',
+        ])->assertForbidden();
+
+        $this->post(route('personal-finance.transactions.reverse', $entry), [
+            'reason' => 'برگشت غیرمجاز',
+        ])->assertForbidden();
+
+        $this->post(route('personal-finance.budgets.store'), [
+            'name' => 'بودجه جدید',
+            'category_id' => $expense->getKey(),
+            'target_amount' => '50.0000',
+            'currency' => 'EUR',
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDays(10)->toDateString(),
+        ])->assertForbidden();
+
+        $this->patch(route('personal-finance.budgets.status', $budget), [
+            'is_active' => false,
+        ])->assertForbidden();
+
+        $this->post(route('personal-finance.goals.store'), [
+            'name' => 'هدف جدید',
+            'financial_account_id' => $account->getKey(),
+            'target_amount' => '300.0000',
+        ])->assertForbidden();
+
+        $this->patch(route('personal-finance.goals.status', $goal), [
+            'is_active' => false,
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('financial_accounts', 1);
+        $this->assertDatabaseCount('financial_categories', 2);
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertDatabaseCount('financial_budgets', 1);
+        $this->assertDatabaseCount('personal_saving_goals', 1);
     }
 
     public function test_missing_personal_finance_entitlement_fails_closed(): void
