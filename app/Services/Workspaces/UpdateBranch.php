@@ -93,6 +93,12 @@ class UpdateBranch
                 array_flip($allowedFields)
             );
 
+            if (! $organization->isActive() && $updates !== []) {
+                throw ValidationException::withMessages([
+                    'branch' => 'مدیریت شعب در سازمان غیرفعال امکان‌پذیر نیست؛ ابتدا سازمان را فعال کنید.',
+                ]);
+            }
+
             if (array_key_exists('is_main', $updates)) {
                 $updates['is_main'] = (bool) $updates['is_main'];
             }
