@@ -9,6 +9,7 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -140,6 +141,8 @@ class WorkspaceInvitationDeclineTest extends TestCase
         $this->actingAs($invitee)
             ->post(route('invitations.decline', ['token' => $firstToken]))
             ->assertRedirect(route('dashboard'));
+
+        app(CurrentTenant::class)->set($tenant);
 
         $second = app(CreateWorkspaceInvitation::class)->execute(
             $workspace,
