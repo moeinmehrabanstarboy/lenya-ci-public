@@ -274,7 +274,7 @@ export default function RestaurantLiveOperations() {
                     <CardContent>
                         <form onSubmit={createOrder} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                             <select aria-label="کانال سفارش" value={channel} onChange={(event) => { setChannel(event.target.value); setOrderTable(''); }} className="h-10 rounded-md border bg-background px-3 text-sm">
-                                <option value="dine_in">سالن</option><option value="takeaway">بیرون‌بر</option><option value="delivery">ارسال</option>
+                                <option value="dine_in">سالن</option><option value="takeaway">بیرون‌بر</option>
                             </select>
                             {channel === 'dine_in' && <select aria-label="میز سفارش" required value={orderTable} onChange={(event) => setOrderTable(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب میز آزاد</option>{availableTables.map((table) => <option key={table.id} value={table.id}>میز {table.table_number} · {table.capacity} نفر</option>)}</select>}
                             <select aria-label="قلم سفارش" required value={orderMenuItem} onChange={(event) => { setOrderMenuItem(event.target.value); setSelectedModifierIds([]); }} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب قلم منو</option>{availableItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {money(item.price, item.currency)}</option>)}</select>
@@ -315,7 +315,7 @@ export default function RestaurantLiveOperations() {
                 </Card>
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                    تسویه، صورتحساب، مالیات، تخفیف، رزرو، صف انتظار و KDS هنوز API مصوب و متصل ندارند. تکمیل سفارش به معنی تسویه یا ثبت درآمد نیست؛ میز پس از تکمیل در وضعیت «منتظر تسویه» باقی می‌ماند.
+                    سفارش ارسال با مقصد، تسویه، صورتحساب، مالیات، تخفیف، رزرو، صف انتظار و KDS هنوز API مصوب و متصل ندارند. تکمیل سفارش به معنی تسویه یا ثبت درآمد نیست؛ میز پس از تکمیل در وضعیت «منتظر تسویه» باقی می‌ماند.
                 </div>
             </main>
         </>
