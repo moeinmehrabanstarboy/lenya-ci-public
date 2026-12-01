@@ -17,6 +17,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FinancialReportTest extends TestCase
@@ -78,6 +79,53 @@ class FinancialReportTest extends TestCase
         $categories = collect($report['categories'])->keyBy('type');
         $this->assertEquals(0, (float) $categories['income']['total']);
         $this->assertEquals(40, (float) $categories['expense']['total']);
+    }
+
+    public function test_report_date_filters_use_the_organization_timezone(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد منطقه زمانی',
+        );
+
+        DB::table('organizations')
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'Europe/Berlin']);
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '10.0000',
+                'occurred_at' => '2026-01-14 23:30:00',
+            ],
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '20.0000',
+                'occurred_at' => '2026-01-14 22:30:00',
+            ],
+        );
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'from' => '2026-01-15',
+                'to' => '2026-01-15',
+                'branch_id' => $branch->id,
+            ],
+        );
+
+        $this->assertCount(1, $report['summary']);
+        $this->assertEquals(10, (float) $report['summary'][0]['incomeTotal']);
     }
 
     public function test_report_csv_export_is_utf8_and_neutralizes_formula_like_category_names(): void
