@@ -28,6 +28,8 @@ class ShowPlansController extends Controller
 
                 $personalFinanceEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', 'personal_finance')?->value ?? [];
+                $memberEntitlement = $plan->entitlements
+                    ->firstWhere('feature_key', 'workspace_members')?->value ?? [];
 
                 return [
                     'code' => $plan->code,
@@ -44,6 +46,10 @@ class ShowPlansController extends Controller
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
                         ? (int) $businessEntitlement['limit']
                         : null,
+                    'workspaceMemberLimit' => ($memberEntitlement['mode'] ?? null) === 'multi'
+                        ? null
+                        : (isset($memberEntitlement['limit']) ? (int) $memberEntitlement['limit'] : null),
+                    'workspaceMemberMode' => ($memberEntitlement['mode'] ?? null) === 'multi' ? 'multi' : 'limited',
                 ];
             })
             ->values();
