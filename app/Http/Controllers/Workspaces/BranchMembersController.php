@@ -54,7 +54,7 @@ class BranchMembersController extends Controller
             ->get(['id', 'name']);
 
         return Inertia::render('workspaces/branches/members/index', [
-            'branch' => $branch->only(['id', 'name', 'code', 'is_main']),
+            'branch' => [\n                ...$branch->only(['id', 'name', 'code', 'is_main']),\n                'workspace_id' => (int) $workspace->getKey(),\n            ],
             'members' => $listedMembers,
             'availableMembers' => $availableMembers,
             'availableBranches' => $availableBranches,
