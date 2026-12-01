@@ -8,7 +8,6 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Audit\RecordAuditEvent;
-use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +21,6 @@ class CreateWorkspaceInvitation
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-        private readonly EntitlementService $entitlements,
     ) {
     }
 
@@ -64,7 +62,6 @@ class CreateWorkspaceInvitation
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
-            $this->entitlements->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
             $actorMembership = $lockedWorkspace->users()
                 ->whereKey($actor->getKey())
                 ->wherePivot('tenant_id', $tenant->getKey())
