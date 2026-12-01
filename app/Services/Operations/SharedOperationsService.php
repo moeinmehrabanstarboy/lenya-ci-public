@@ -885,6 +885,25 @@ class SharedOperationsService
         });
     }
 
+    private function hasPendingBranchTransferForWarehouse(int $tenantId, int $workspaceId, int $warehouseId): bool
+    {
+        return DB::table('branch_operation_transfers as transfers')
+            ->leftJoin('branch_operation_transfer_items as items', function ($join): void {
+                $join->on('items.transfer_id', '=', 'transfers.id')
+                    ->on('items.tenant_id', '=', 'transfers.tenant_id')
+                    ->on('items.workspace_id', '=', 'transfers.workspace_id');
+            })
+            ->where('transfers.tenant_id', $tenantId)
+            ->where('transfers.workspace_id', $workspaceId)
+            ->whereIn('transfers.status', ['draft', 'requested', 'approved', 'in_transit', 'received'])
+            ->where(function ($query) use ($warehouseId): void {
+                $query->where('transfers.transit_warehouse_id', $warehouseId)
+                    ->orWhere('items.source_warehouse_id', $warehouseId)
+                    ->orWhere('items.destination_warehouse_id', $warehouseId);
+            })
+            ->exists();
+    }
+
     public function updateWarehouse(int $workspaceId, int $warehouseId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $warehouseId, $actor, $data): void {
@@ -921,7 +940,8 @@ class SharedOperationsService
                 || DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
                 || DB::table('operations_stocktakes')->where('tenant_id', $tenant->id)
-                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists();
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || $this->hasPendingBranchTransferForWarehouse($tenant->id, $workspace->id, $warehouseId);
 
             if ($hasHistory && ($code !== $warehouse->code || trim($data['name']) !== $warehouse->name)) {
                 throw ValidationException::withMessages([
@@ -967,21 +987,7 @@ class SharedOperationsService
                     || DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)
                         ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
                         ->where('status', 'draft')->exists()
-                    || DB::table('branch_operation_transfers as transfers')
-                        ->leftJoin('branch_operation_transfer_items as items', function ($join): void {
-                            $join->on('items.transfer_id', '=', 'transfers.id')
-                                ->on('items.tenant_id', '=', 'transfers.tenant_id')
-                                ->on('items.workspace_id', '=', 'transfers.workspace_id');
-                        })
-                        ->where('transfers.tenant_id', $tenant->id)
-                        ->where('transfers.workspace_id', $workspace->id)
-                        ->whereIn('transfers.status', ['draft', 'requested', 'approved', 'in_transit', 'received'])
-                        ->where(function ($query) use ($warehouseId): void {
-                            $query->where('transfers.transit_warehouse_id', $warehouseId)
-                                ->orWhere('items.source_warehouse_id', $warehouseId)
-                                ->orWhere('items.destination_warehouse_id', $warehouseId);
-                        })
-                        ->exists();
+                    || $this->hasPendingBranchTransferForWarehouse($tenant->id, $workspace->id, $warehouseId);
                 if ($hasPendingOrders) {
                     throw ValidationException::withMessages(['status' => 'تا تعیین تکلیف اسناد باز یا انتقال‌های بین‌شعب، انبار قابل غیرفعال‌سازی نیست.']);
                 }
