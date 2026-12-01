@@ -8,6 +8,7 @@ use App\Models\LedgerLine;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\SetFinancialAccountStatus;
 use App\Services\Financial\UpdateFinancialAccount;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
