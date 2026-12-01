@@ -8,6 +8,7 @@ type Props = { workspace: WorkspaceSummary };
 
 export default function WorkspaceCard({ workspace }: Props) {
     const isPersonal = workspace.type === 'personal';
+    const hasManagementLinks = workspace.canViewWorkspaceSettings || workspace.canViewBranches || workspace.canViewMembers;
     return (
         <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
             <CardHeader>
@@ -48,7 +49,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         </Link>
                     </Button>
                 ) : null}
-                {!isPersonal && workspace.canReadOperations && workspace.organization?.business_type === 'retail' && (
+                {!isPersonal && workspace.canAccessStore && (
                     <Button asChild className="w-full">
                         <Link href={'/workspaces/' + workspace.id + '/store'}>
                             <ShoppingBag aria-hidden="true" className="ml-2 size-4" />ورود به فروشگاه<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
@@ -62,7 +63,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         </Link>
                     </Button>
                 )}
-                {!isPersonal && (
+                {!isPersonal && hasManagementLinks && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {workspace.canViewWorkspaceSettings && (
                             <Button asChild variant="outline" className="w-full">
