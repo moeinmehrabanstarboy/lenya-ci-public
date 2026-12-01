@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -87,6 +88,8 @@ class PersonalFinanceTransactionTest extends TestCase
             ])
             ->assertRedirect();
 
+        app(CurrentTenant::class)->set($tenant);
+
         $this->assertDatabaseHas('financial_categories', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $tenant->personalWorkspace()->value('id'),
@@ -108,7 +111,7 @@ class PersonalFinanceTransactionTest extends TestCase
 
     public function test_personal_transaction_can_be_reversed_once_without_mutating_the_original(): void
     {
-        [$owner, , $cash, , $income] = $this->createPersonalFinance();
+        [$owner, $tenant, $cash, , $income] = $this->createPersonalFinance();
 
         $this->actingAs($owner)->post(route('personal-finance.transactions.store'), [
             'type' => 'income',
@@ -121,12 +124,16 @@ class PersonalFinanceTransactionTest extends TestCase
             'idempotency_key' => 'personal-reversal-2026-001',
         ])->assertRedirect();
 
+        app(CurrentTenant::class)->set($tenant);
+
         $original = LedgerEntry::query()->firstOrFail();
         $originalAmount = $original->amount;
 
         $this->post(route('personal-finance.transactions.reverse', $original), [
             'reason' => 'ثبت اشتباه',
         ])->assertRedirect();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertDatabaseCount('ledger_entries', 2);
         $this->assertDatabaseCount('ledger_lines', 4);
