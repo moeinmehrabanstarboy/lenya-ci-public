@@ -832,7 +832,7 @@ class SharedOperationsService
                     'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
                     'attributes' => json_encode($data['attributes'] ?? [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'type' => $data['type'],
-                    'unit' => $unit->code,
+                    'unit' => $unit->name,
                     'unit_id' => $unit->id,
                     'track_inventory' => $tracked,
                     'updated_at' => now(),
