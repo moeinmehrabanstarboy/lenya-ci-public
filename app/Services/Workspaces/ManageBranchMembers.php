@@ -106,6 +106,13 @@ class ManageBranchMembers
 
         DB::transaction(function () use ($branch, $actor, $userId, $role): void {
             [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
+
+            if (! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'organization' => 'افزودن کارمند به سازمان غیرفعال مجاز نیست.',
+                ]);
+            }
+
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
             $this->assertCanAssignRole($role, $actorAuthority);
 
@@ -217,6 +224,12 @@ class ManageBranchMembers
 
             abort_unless($membership, 404);
 
+            if ($status === 'active' && ! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'organization' => 'فعال‌کردن عضویت در سازمان غیرفعال مجاز نیست.',
+                ]);
+            }
+
             if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
                 throw ValidationException::withMessages([
                     'status' => 'برای فعال‌سازی عضویت شعبه، عضویت فعال Workspace الزامی است.',
@@ -305,6 +318,13 @@ class ManageBranchMembers
     {
         DB::transaction(function () use ($branch, $actor, $member): void {
             [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
+
+            if (! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'organization' => 'در سازمان غیرفعال امکان تغییر شعبه پیش‌فرض کارکنان وجود ندارد.',
+                ]);
+            }
+
             $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
 
             $activeMember = $this->activeWorkspaceMembership($tenant, $workspace, $member);
@@ -359,6 +379,12 @@ class ManageBranchMembers
     {
         DB::transaction(function () use ($sourceBranch, $actor, $member, $destinationBranchId): void {
             [$tenant, $workspace, $organization, $source] = $this->context($sourceBranch, true);
+
+            if (! $organization->isActive()) {
+                throw ValidationException::withMessages([
+                    'organization' => 'انتقال کارکنان در سازمان غیرفعال مجاز نیست.',
+                ]);
+            }
 
             if ((int) $source->getKey() === $destinationBranchId) {
                 throw ValidationException::withMessages([
