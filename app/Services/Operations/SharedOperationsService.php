@@ -717,6 +717,10 @@ class SharedOperationsService
 
             $hasHistory = DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_stocktake_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)
@@ -731,6 +735,12 @@ class SharedOperationsService
             }
 
             $sku = trim($data['sku']);
+            $name = trim($data['name']);
+            if ($hasHistory && ($product->sku !== $sku || $product->name !== $name)) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام و SKU پس از استفاده در اسناد یا گردش موجودی ثابت می‌مانند تا تاریخچه اسناد تغییر نکند.',
+                ]);
+            }
             $barcode = filled($data['barcode'] ?? null) ? trim($data['barcode']) : null;
             if (DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                 ->where('sku', $sku)->where('id', '!=', $productId)->exists()) {
@@ -746,7 +756,7 @@ class SharedOperationsService
                     'category_id' => $data['category_id'] ?? null,
                     'sku' => $sku,
                     'barcode' => $barcode,
-                    'name' => trim($data['name']),
+                    'name' => $name,
                     'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
                     'attributes' => json_encode($data['attributes'] ?? [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'type' => $data['type'],
