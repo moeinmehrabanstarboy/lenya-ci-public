@@ -61,7 +61,14 @@ class WorkspaceOwnershipTransferTest extends TestCase
             1,
             $workspace->users()->wherePivot('role', 'owner')->wherePivot('status', 'active')->count(),
         );
-        $this->assertDatabaseCount('audit_events', 2);
+        $this->assertSame(
+            2,
+            \App\Models\AuditEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('event_key', 'workspace.member.updated')
+                ->count(),
+        );
     }
 
     public function test_ownership_cannot_be_transferred_to_an_inactive_workspace_member(): void
