@@ -119,6 +119,7 @@ class DeleteBranch
 
             $referencingTables = [
                 'branch_memberships',
+                'branch_operation_transfers',
                 'financial_accounts',
                 'financial_budgets',
                 'ledger_entries',
