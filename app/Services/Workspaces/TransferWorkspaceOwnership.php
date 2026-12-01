@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -23,25 +24,21 @@ class TransferWorkspaceOwnership
         Tenant $tenant,
         User $actor,
         User $newOwner,
-    ): void {
+    ): WorkspaceOwnershipTransfer {
         if ((int) $actor->getKey() === (int) $newOwner->getKey()) {
             throw ValidationException::withMessages([
                 'owner' => 'مالک فعلی از قبل مالک این فضای کاری است.',
             ]);
         }
 
-        DB::transaction(function () use ($workspace, $tenant, $actor, $newOwner): void {
+        return DB::transaction(function () use ($workspace, $tenant, $actor, $newOwner): WorkspaceOwnershipTransfer {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage(
-                $lockedWorkspace,
-                $tenant,
-                $actor,
-            );
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
 
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -60,7 +57,7 @@ class TransferWorkspaceOwnership
                 || $currentMembership->role !== 'owner'
                 || $currentMembership->status !== 'active'
             ) {
-                abort(403, 'Only the active workspace owner can transfer ownership.');
+                abort(403, 'Only the active workspace owner can request an ownership transfer.');
             }
 
             if (
@@ -77,6 +74,7 @@ class TransferWorkspaceOwnership
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('role', 'owner')
+                ->where('status', 'active')
                 ->count();
 
             if ($ownerCount !== 1) {
@@ -85,61 +83,51 @@ class TransferWorkspaceOwnership
                 ]);
             }
 
-            $timestamp = now();
-
-            DB::table('workspace_user')
-                ->where('id', $targetMembership->id)
+            $pending = WorkspaceOwnershipTransfer::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->update([
-                    'role' => 'owner',
-                    'updated_at' => $timestamp,
-                ]);
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->get();
 
-            DB::table('workspace_user')
-                ->where('id', $currentMembership->id)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->update([
-                    'role' => 'manager',
-                    'updated_at' => $timestamp,
-                ]);
+            foreach ($pending as $previous) {
+                $previous->forceFill([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ])->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'workspace.ownership_transfer.cancelled',
+                    (int) $previous->getKey(),
+                );
+            }
+
+            $transfer = WorkspaceOwnershipTransfer::withoutGlobalScopes()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'from_user_id' => $actor->getKey(),
+                'to_user_id' => $newOwner->getKey(),
+                'status' => 'pending',
+                'expires_at' => now()->addDays(3),
+            ]);
 
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
                 $actor,
-                'workspace.member.updated',
-                (int) $newOwner->getKey(),
+                'workspace.ownership_transfer.requested',
+                (int) $transfer->getKey(),
                 [
-                    'before' => [
-                        'role' => $targetMembership->role,
-                        'status' => $targetMembership->status,
-                    ],
-                    'after' => [
-                        'role' => 'owner',
-                        'status' => $targetMembership->status,
-                    ],
+                    'from_user_id' => (int) $actor->getKey(),
+                    'to_user_id' => (int) $newOwner->getKey(),
+                    'expires_at' => $transfer->expires_at->toDateTimeString(),
                 ],
             );
 
-            $this->auditEvents->execute(
-                $tenant,
-                $lockedWorkspace,
-                $actor,
-                'workspace.member.updated',
-                (int) $actor->getKey(),
-                [
-                    'before' => [
-                        'role' => $currentMembership->role,
-                        'status' => $currentMembership->status,
-                    ],
-                    'after' => [
-                        'role' => 'manager',
-                        'status' => $currentMembership->status,
-                    ],
-                ],
-            );
+            return $transfer;
         });
     }
 }
