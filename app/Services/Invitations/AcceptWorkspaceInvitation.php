@@ -85,6 +85,7 @@ class AcceptWorkspaceInvitation
             }
 
             $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
             $this->entitlements->assertCanAddWorkspaceMember(
                 $tenant,
                 $workspace,
