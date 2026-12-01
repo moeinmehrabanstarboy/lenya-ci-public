@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Coffee, Plus, RefreshCw, Utensils } from 'lucide-react';
 
@@ -193,9 +193,14 @@ export default function RestaurantLiveOperations() {
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز سازمان: {workspace.currency}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
-                        <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                            <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
+                        </Button>
+                        <Button type="button" variant="outline" asChild>
+                            <Link href={base + '/reservations'}>رزرو میز و صف انتظار</Link>
+                        </Button>
+                    </div>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>}

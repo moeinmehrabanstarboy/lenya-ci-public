@@ -340,7 +340,7 @@ export default function HospitalityLiveOperations() {
             return;
         }
         if (!window.confirm('رزرو «' + reservation.guest_name + '» لغو شود؟ سابقه آن حفظ می‌شود.')) return;
-        patch('/reservations/' + reservation.id + '/cancel', {
+        post('/reservations/' + reservation.id + '/cancel', {
             expected_revision: reservation.revision,
             reason,
             idempotency_key: requestKey(),

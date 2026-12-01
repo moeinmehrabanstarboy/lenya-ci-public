@@ -16,7 +16,7 @@ class HospitalityController extends Controller
     public function show(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
     {
         return Inertia::render(
-            'verticals/hospitality/index',
+            'verticals/hospitality/live/index',
             $hospitality->pageData($workspace, $branch, $request->user()),
         );
     }
