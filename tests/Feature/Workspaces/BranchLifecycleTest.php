@@ -5,6 +5,7 @@ namespace Tests\Feature\Workspaces;
 use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\Plan;
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Financial\CreateFinancialAccount;
@@ -39,6 +40,38 @@ class BranchLifecycleTest extends TestCase
                 ->where('is_main', true)
                 ->count(),
         );
+    }
+
+    public function test_database_rejects_a_second_organization_for_the_same_workspace(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $this->assertSame(
+            1,
+            Organization::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+
+        try {
+            Organization::query()->create([
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'سازمان تکراری',
+                'business_type' => 'retail',
+            ]);
+
+            $this->fail('The database must reject a second Organization for one Workspace.');
+        } catch (QueryException) {
+            $this->assertSame(
+                1,
+                Organization::query()
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->count(),
+            );
+        }
     }
 
     public function test_new_branch_cannot_be_created_for_an_inactive_organization(): void
