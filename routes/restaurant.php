@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')
     ->group(function (): void {
-        Route::get('/', [RestaurantController::class, 'index'])
-            ->name('workspaces.restaurant.index');
+        Route::get('/data', [RestaurantController::class, 'index'])
+            ->name('workspaces.restaurant.data');
 
         Route::post('/menu/categories', [RestaurantController::class, 'storeMenuCategory'])
             ->middleware('throttle:20,1')
