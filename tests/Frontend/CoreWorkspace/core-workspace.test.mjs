@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 
 const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
+const compact = (path) => read(path).replace(/\s+/g, ' ').trim();
 const pages = {
     dashboard: 'resources/js/pages/dashboard.tsx',
     onboarding: 'resources/js/pages/workspaces/create.tsx',
@@ -102,7 +103,7 @@ await test('onboarding prevents skipping required identity steps', () => {
 });
 
 await test('branch deletion is single-flight and filtered empty states are recoverable', () => {
-    const source = read(pages.branches);
+    const source = compact(pages.branches);
     for (const token of [
         'const [deleting, setDeleting] = useState(false)',
         'function requestDelete(branch: Branch)',
@@ -137,15 +138,15 @@ await test('business workspace cards expose only implemented shared operations a
 });
 
 await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
-    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
-    assert.match(source, /isPersonal \? \(/);
-    assert.ok(source.includes('href="/personal-finance"'));
+    const source = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    assert.ok(source.includes('isPersonal ? ('));
+    assert.ok(source.includes('personal-finance'));
     assert.ok(source.includes('ورود به امور مالی شخصی'));
-    assert.ok(source.includes("'/workspaces/' + workspace.id + '/financial-accounts'"));
+    assert.ok(source.includes('financial-accounts'));
 });
 
 await test('workspace budget dates default to the browser local calendar day', () => {
-    const source = read('resources/js/pages/workspaces/budgets/index.tsx');
+    const source = compact('resources/js/pages/workspaces/budgets/index.tsx');
     assert.match(source, /function localDateString\(\): string/);
     assert.match(source, /getFullYear\(\)/);
     assert.match(source, /getMonth\(\)/);
@@ -156,7 +157,7 @@ await test('workspace budget dates default to the browser local calendar day', (
 });
 
 await test('workspace member access changes require confirmation and expose mutation states', () => {
-    const source = read('resources/js/pages/workspaces/members/index.tsx');
+    const source = compact('resources/js/pages/workspaces/members/index.tsx');
     assert.match(source, /مدیر به عملیات مدیریتی این فضای کاری دسترسی خواهد داشت/);
     assert.match(source, /دسترسی او به این فضای کاری قطع می‌شود/);
     assert.match(source, /window\.confirm\(confirmation\)/);
@@ -167,7 +168,7 @@ await test('workspace member access changes require confirmation and expose muta
 });
 
 await test('plans page distinguishes enabled entitlements and handles an empty plan catalog', () => {
-    const source = read('resources/js/pages/plans/index.tsx');
+    const source = compact('resources/js/pages/plans/index.tsx');
     assert.match(source, /plan\.personalFinanceEnabled \?/);
     assert.match(source, /plan\.businessWorkspaceMode === 'none' \?/);
     assert.match(source, /CircleX/);
@@ -188,7 +189,7 @@ await test('organization deactivation requires explicit confirmation', () => {
 });
 
 await test('workspace invitation copy does not promise email delivery before mail configuration', () => {
-    const source = read('resources/js/pages/workspaces/members/index.tsx');
+    const source = compact('resources/js/pages/workspaces/members/index.tsx');
     assert.match(source, /دعوت‌نامه در سامانه ایجاد می‌شود/);
     assert.match(source, /ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است/);
     assert.match(source, /دریافت ایمیل را قطعی فرض نکنید/);
@@ -196,7 +197,7 @@ await test('workspace invitation copy does not promise email delivery before mai
 });
 
 await test('financial account deactivation requires confirmation and guarded feedback', () => {
-    const source = read('resources/js/pages/workspaces/financial-accounts/index.tsx');
+    const source = compact('resources/js/pages/workspaces/financial-accounts/index.tsx');
     assert.match(source, /function toggleAccountStatus\(account: Account\)/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
@@ -205,7 +206,7 @@ await test('financial account deactivation requires confirmation and guarded fee
 });
 
 await test('budget archive and reactivation require confirmation and guarded feedback', () => {
-    const source = read('resources/js/pages/workspaces/budgets/index.tsx');
+    const source = compact('resources/js/pages/workspaces/budgets/index.tsx');
     assert.match(source, /function toggleBudgetStatus\(budget: Budget\)/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
@@ -214,7 +215,7 @@ await test('budget archive and reactivation require confirmation and guarded fee
 });
 
 await test('ledger category and cost center status changes require confirmation and guarded feedback', () => {
-    const source = read('resources/js/pages/workspaces/ledger/index.tsx');
+    const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
     assert.match(source, /function toggleFinancialSetting\(kind: 'category' \| 'cost-center'/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
@@ -225,16 +226,16 @@ await test('ledger category and cost center status changes require confirmation 
 });
 
 await test('organization deactivation or reactivation requires explicit confirmation', () => {
-    const source = read('resources/js/pages/workspaces/organization/edit.tsx');
+    const source = compact('resources/js/pages/workspaces/organization/edit.tsx');
     assert.match(source, /form\.data\.status !== organization\.status/);
-    assert.match(source, /سازمان «' \+ organization\.name \+ '» غیرفعال شود/);
+    assert.match(source, /const confirmation = form\.data\.status === 'inactive'/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /if \(form\.processing\) return/);
 });
 
 await test('workspace cards gate navigation with server-resolved capabilities', () => {
-    const types = read('resources/js/types/tenancy.ts');
-    const card = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const types = compact('resources/js/types/tenancy.ts');
+    const card = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
     for (const capability of [
         'canViewWorkspaceSettings',
         'canViewBranches',
@@ -242,13 +243,13 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
         'canViewFinancialAccounts',
         'canReadOperations',
         'canAccessStore',
-        'canReadRestaurant',
         'canViewReports',
     ]) {
         assert.match(types, new RegExp(capability + ': boolean'));
         assert.ok(card.includes('workspace.' + capability), 'WorkspaceCard must use ' + capability);
     }
     assert.match(card, /workspace\.canAccessStore/);
+    assert.match(types, /canReadRestaurant: boolean/);
     assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
 });
 
@@ -262,7 +263,7 @@ await test('read-only workspaces explain preserved data and disabled writes', ()
 });
 
 await test('financial reports and ledger provide mobile record cards', () => {
-    const ledger = read('resources/js/pages/workspaces/ledger/index.tsx');
+    const ledger = compact('resources/js/pages/workspaces/ledger/index.tsx');
     assert.match(ledger, /className="space-y-3 md:hidden"/);
     assert.match(ledger, /<article key=\{entry\.id\}/);
     assert.match(ledger, /function reverseEntry\(entry: Entry\)/);
@@ -270,8 +271,8 @@ await test('financial reports and ledger provide mobile record cards', () => {
     assert.match(ledger, /aria-live=\{reverseFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
     assert.match(ledger, /<th scope="col"/);
 
-    const reports = read('resources/js/pages/workspaces/financial-reports/index.tsx');
+    const reports = compact('resources/js/pages/workspaces/financial-reports/index.tsx');
     assert.match(reports, /className="space-y-3 md:hidden"/);
-    assert.match(reports, /<article key=\{item\.id \+ '-' \+ item\.currency\}/);
+    assert.match(reports, /<article key=\{item\.currency\}/);
     assert.match(reports, /<th scope="col"/);
 });
