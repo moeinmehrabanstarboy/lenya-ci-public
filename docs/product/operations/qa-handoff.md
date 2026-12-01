@@ -59,3 +59,34 @@ node --test tests/Frontend/SharedOperations/contract.test.mjs
 php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php
 php artisan test tests/Unit/Operations/DecimalTest.php
 ```
+
+---
+
+## تحویل توسعه کاتالوگ و موجودی — ai-inventory-management
+
+این بخش به نسخه پایه Shared Operations افزوده شده است. هیچ‌یک از تست‌ها، Buildها، Workflowها یا Migrationهای این شاخه توسط دستیار اجرا نشده‌اند؛ اجرای همه آن‌ها، ممیزی و Merge بر عهده مالک پروژه است.
+
+### چک‌لیست تست و ممیزی مالک
+
+- Migration را ابتدا روی دیتابیس آزمایشی MySQL 8.4 اجرا و سپس rollback/re-apply را بررسی کنید؛ وجود داده قبلی در operations_products.unit و نمایش واحدهای قدیمی باید حفظ شود.
+- واحد اندازه‌گیری: ایجاد، ویرایش و غیرفعال‌سازی؛ جلوگیری از کد تکراری؛ جلوگیری از تغییر نام/کد پس از اتصال به محصول؛ رد استفاده از واحد غیرفعال یا واحد Workspace دیگر.
+- کاتالوگ: ایجاد/ویرایش کالا و خدمت؛ SKU و بارکد یکتا؛ ذخیره/نمایش توضیحات و ویژگی‌ها؛ رد دسته‌بندی غیرفعال یا متعلق به Workspace دیگر؛ خدمت بدون گردش موجودی.
+- سازگاری: اجرای مسیرهای قدیمی سرویس با unit متنی؛ کنترل حفظ مقدار قابل‌خواندن ستون operations_products.unit و اتصال unit_id.
+- تاریخچه محصول: پس از ایجاد گردش، موجودی‌گیری یا سند خرید/فروش، تغییر SKU، نام، نوع، واحد و کنترل موجودی باید رد شود؛ ویرایش اطلاعات توصیفی و دسته‌بندی باید بدون تغییر سوابق قبلی انجام شود.
+- انبار: ایجاد/ویرایش، اتصال به شعبه فعال، رد شعبه متعلق به Workspace دیگر، و رد تغییر محل/نام/کد پس از ایجاد سابقه.
+- وضعیت انبار: غیرفعال‌سازی با موجودی مثبت، سفارش خرید/فروش باز یا انتقال بین‌شعب در وضعیت draft/requested/approved/in_transit/received باید رد شود؛ پس از تعیین تکلیف، غیرفعال‌سازی مجاز باشد.
+- تعدیل: ورود، خروج، دلیل اجباری در HTTP، ثبت مرجع و دلیل در گردش، idempotency و رد موجودی منفی.
+- انتقال داخلی: سند مستقل با دو گردش مرتبط؛ اطمینان از اتمیک بودن، دلیل/شناسه مرجع یکسان، رد مبدأ و مقصد یکسان، انتقال بین شعب از مسیر اشتباه و مقصد نامعتبر.
+- موجودی‌گیری: اختلاف مثبت، منفی و صفر؛ تعداد صفر؛ چند کالا در یک سند؛ رد کالای تکراری، خدمت، کالای غیرفعال، انبار غیرفعال و ورودی نامعتبر؛ rollback کامل در صورت نامعتبر بودن یکی از اقلام؛ idempotency.
+- تغییرناپذیری دیتابیس: تلاش مستقیم برای UPDATE/DELETE روی operations_inventory_movements, operations_inventory_transfers, operations_stocktakes و operations_stocktake_items باید با trigger رد شود.
+- مرزبندی Tenant/Workspace/Branch: تلاش برای ارجاع به کالا، واحد، دسته‌بندی، انبار یا شعبه خارج از محدوده؛ پوشش دسترسی مدیر Workspace و مدیر شعبه.
+- هم‌زمانی: تعدیل هم‌زمان یک کالا/انبار؛ موجودی‌گیری هم‌زمان با خروج/ورود؛ دو انتقال هم‌زمان از یک مانده؛ بررسی عدم موجودی منفی، deadlock کنترل‌نشده یا حرکت تکراری.
+- رابط کاربری: بررسی RTL و موبایل؛ فرم ویرایش کالا/دسته/واحد/انبار؛ جست‌وجوی کاتالوگ برای انتخاب اقلام موجودی‌گیری؛ نمایش تاریخچه انتقال، موجودی‌گیری و دلیل گردش.
+
+### فایل‌های افزوده یا اصلاح‌شده در این توسعه
+
+- Migration: database/migrations/2026_12_01_190000_expand_catalog_inventory_management.php
+- سرویس دامنه: app/Services/Operations/SharedOperationsService.php
+- Controller و Route: app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php و routes/operations.php
+- رابط مشترک: resources/js/components/workspaces/operations/operations-live-page.tsx
+- قراردادهای دامنه: docs/product/operations/parties-catalog.md و docs/product/operations/inventory-purchasing.md
