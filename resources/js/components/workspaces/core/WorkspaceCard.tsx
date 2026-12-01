@@ -76,6 +76,13 @@ export default function WorkspaceCard({ workspace }: Props) {
                         </Link>
                     </Button>
                 )}
+                {!isPersonal && workspace.canViewReports && (
+                    <Button asChild variant="outline" className="w-full">
+                        <Link href={'/workspaces/' + workspace.id + '/financial-reports'}>
+                            <ClipboardList aria-hidden="true" className="ml-2 size-4" />گزارش‌های مالی<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                        </Link>
+                    </Button>
+                )}
                 {!isPersonal && hasManagementLinks && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {workspace.canViewWorkspaceSettings && (
