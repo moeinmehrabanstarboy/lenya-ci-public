@@ -1,4 +1,4 @@
-import { MapPin, Pencil, Phone, Trash2, Users } from 'lucide-react';
+import { MapPin, Pencil, Phone, Trash2, Users, ArrowLeftRight } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
@@ -35,6 +35,11 @@ export default function BranchCard({ branch, onEdit, onDelete }: Props) {
                     <Button type="button" size="sm" variant="outline" asChild>
                         <Link href={'/branches/' + branch.id + '/members'} aria-label={'مدیریت کارکنان شعبه ' + branch.name}>
                             <Users aria-hidden="true" className="ml-1 size-4" />کارکنان
+                        </Link>
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" asChild>
+                        <Link href={'/branches/' + branch.id + '/transfers'} aria-label={'انتقال عملیات شعبه ' + branch.name}>
+                            <ArrowLeftRight aria-hidden="true" className="ml-1 size-4" />انتقال
                         </Link>
                     </Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
