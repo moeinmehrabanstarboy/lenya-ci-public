@@ -49,15 +49,17 @@ class TenantSwitchTest extends TestCase
             ->assertSessionHas('current_tenant_id', $targetTenant->getKey())
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('audit_events', [
-            'tenant_id' => $targetTenant->getKey(),
-            'workspace_id' => $targetWorkspace->getKey(),
-            'actor_user_id' => $user->getKey(),
-            'event_key' => 'tenant.switched',
-            'subject_type' => 'tenant',
-            'subject_id' => $targetTenant->getKey(),
-            'metadata' => '[]',
-        ]);
+        $auditEvent = DB::table('audit_events')
+            ->where('tenant_id', $targetTenant->getKey())
+            ->where('workspace_id', $targetWorkspace->getKey())
+            ->where('actor_user_id', $user->getKey())
+            ->where('event_key', 'tenant.switched')
+            ->where('subject_type', 'tenant')
+            ->where('subject_id', $targetTenant->getKey())
+            ->first();
+
+        $this->assertNotNull($auditEvent);
+        $this->assertSame([], json_decode($auditEvent->metadata, true, 512, JSON_THROW_ON_ERROR));
     }
 
     public function test_audit_service_rejects_a_tenant_subject_outside_the_audit_context(): void
