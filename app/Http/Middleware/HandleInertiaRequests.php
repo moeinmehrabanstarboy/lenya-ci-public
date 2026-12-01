@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,7 @@ class HandleInertiaRequests extends Middleware
                     'name' => $workspace->name,
                     'slug' => $workspace->slug,
                     'branches_count' => $workspace->branches_count,
+                    'permissions' => app(WorkspacePermission::class)->permissionsFor($workspace->pivot?->role),
                     'organization' => $workspace->organization
                         ? [
                             'name' => $workspace->organization->name,
