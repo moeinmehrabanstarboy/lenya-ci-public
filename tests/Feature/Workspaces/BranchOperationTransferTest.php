@@ -86,6 +86,25 @@ class BranchOperationTransferTest extends TestCase
         ]);
     }
 
+    public function test_workspace_member_without_branch_membership_cannot_view_transfer_history(): void
+    {
+        [$owner, , $tenant, $workspace, $source] = $this->scenario();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BranchOperationTransferService::class)->pageData(
+            $source,
+            $member,
+        );
+    }
+
     public function test_new_transfer_cannot_be_created_for_an_inactive_organization(): void
     {
         [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
