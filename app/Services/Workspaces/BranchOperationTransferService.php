@@ -373,12 +373,12 @@ class BranchOperationTransferService
             [$tenant, $workspace, $organization, $source, $destination, $transfer] =
                 $this->lockedTransfer($routeBranch, $transferId);
 
+            $this->assertRouteBranch($routeBranch, $source, 'source');
+            $this->assertCanManageBranch($tenant, $workspace, $organization, $source, $actor);
+
             if ($transfer->status === 'in_transit') {
                 return;
             }
-
-            $this->assertRouteBranch($routeBranch, $source, 'source');
-            $this->assertCanManageBranch($tenant, $workspace, $organization, $source, $actor);
 
             if ($transfer->status !== 'approved') {
                 throw ValidationException::withMessages([
@@ -436,12 +436,12 @@ class BranchOperationTransferService
             [$tenant, $workspace, $organization, $source, $destination, $transfer] =
                 $this->lockedTransfer($routeBranch, $transferId);
 
+            $this->assertRouteBranch($routeBranch, $destination, 'destination');
+            $this->assertCanManageBranch($tenant, $workspace, $organization, $destination, $actor);
+
             if (in_array($transfer->status, ['received', 'completed'], true)) {
                 return;
             }
-
-            $this->assertRouteBranch($routeBranch, $destination, 'destination');
-            $this->assertCanManageBranch($tenant, $workspace, $organization, $destination, $actor);
 
             if ($transfer->status !== 'in_transit' || ! $transfer->transit_warehouse_id) {
                 throw ValidationException::withMessages([
@@ -450,7 +450,7 @@ class BranchOperationTransferService
             }
 
             $items = $this->items($tenant, $workspace, $transfer);
-            $this->assertWarehouses($tenant, $workspace, $source, $destination, $items);
+            $this->assertWarehouses($tenant, $workspace, $source, $destination, $items, false);
 
             $this->operations->applyBranchTransferInventory(
                 (int) $workspace->getKey(),
@@ -486,12 +486,12 @@ class BranchOperationTransferService
             [$tenant, $workspace, $organization, $source, $destination, $transfer] =
                 $this->lockedTransfer($routeBranch, $transferId);
 
+            $this->assertRouteBranch($routeBranch, $destination, 'destination');
+            $this->assertCanManageBranch($tenant, $workspace, $organization, $destination, $actor);
+
             if ($transfer->status === 'completed') {
                 return;
             }
-
-            $this->assertRouteBranch($routeBranch, $destination, 'destination');
-            $this->assertCanManageBranch($tenant, $workspace, $organization, $destination, $actor);
 
             if ($transfer->status !== 'received' || ! $transfer->transit_warehouse_id) {
                 throw ValidationException::withMessages([
@@ -539,12 +539,12 @@ class BranchOperationTransferService
             [$tenant, $workspace, $organization, $source, $destination, $transfer] =
                 $this->lockedTransfer($routeBranch, $transferId);
 
+            $this->assertRouteBranch($routeBranch, $source, 'source');
+            $this->assertCanManageBranch($tenant, $workspace, $organization, $source, $actor);
+
             if ($transfer->status === 'cancelled') {
                 return;
             }
-
-            $this->assertRouteBranch($routeBranch, $source, 'source');
-            $this->assertCanManageBranch($tenant, $workspace, $organization, $source, $actor);
 
             if (! in_array($transfer->status, ['draft', 'requested', 'approved'], true)) {
                 throw ValidationException::withMessages([
@@ -593,13 +593,13 @@ class BranchOperationTransferService
             [$tenant, $workspace, $organization, $source, $destination, $transfer] =
                 $this->lockedTransfer($routeBranch, $transferId);
 
-            if ($transfer->status === $nextStatus) {
-                return;
-            }
-
             $responsibleBranch = $responsibleSide === 'source' ? $source : $destination;
             $this->assertRouteBranch($routeBranch, $responsibleBranch, $responsibleSide);
             $this->assertCanManageBranch($tenant, $workspace, $organization, $responsibleBranch, $actor);
+
+            if ($transfer->status === $nextStatus) {
+                return;
+            }
 
             if ($transfer->status !== $expectedStatus) {
                 throw ValidationException::withMessages([
@@ -856,7 +856,7 @@ class BranchOperationTransferService
         foreach ($items as $index => $item) {
             $quantity = trim((string) ($item['quantity'] ?? ''));
 
-            if (! preg_match('/^\\d+(?:\\.\\d{1,4})?$/D', $quantity) || Decimal::compare($quantity, '0') <= 0) {
+            if (! preg_match('/^\d+(?:\.\d{1,4})?$/D', $quantity) || Decimal::compare($quantity, '0') <= 0) {
                 throw ValidationException::withMessages([
                     'items.'.$index.'.quantity' => 'مقدار انتقال باید عددی و بزرگ‌تر از صفر باشد.',
                 ]);
@@ -946,15 +946,20 @@ class BranchOperationTransferService
         Branch $source,
         Branch $destination,
         array $items,
+        bool $requireSourceActive = true,
     ): void {
         foreach ($items as $index => $item) {
-            $sourceMatches = DB::table('operations_warehouses')
+            $sourceQuery = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $item['source_warehouse_id'])
-                ->where('branch_id', $source->getKey())
-                ->where('status', 'active')
-                ->exists();
+                ->where('branch_id', $source->getKey());
+
+            if ($requireSourceActive) {
+                $sourceQuery->where('status', 'active');
+            }
+
+            $sourceMatches = $sourceQuery->exists();
 
             $destinationMatches = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
