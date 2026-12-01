@@ -22,7 +22,12 @@ class StoreCatalogExtensionService
     ) {
     }
 
-    private function context(int $workspaceId, User $actor, bool $write = false): array
+    private function context(
+        int $workspaceId,
+        User $actor,
+        bool $write = false,
+        ?int $requiredBranchId = null,
+    ): array
     {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
@@ -59,7 +64,17 @@ class StoreCatalogExtensionService
         $canViewWorkspace = $this->permissions->allows($workspaceRole, 'operations.view');
         $canManageWorkspace = $this->permissions->allows($workspaceRole, 'operations.manage');
 
-        if ($write && ! $canManageWorkspace) {
+        $branchCanManage = $write && $requiredBranchId !== null
+            && DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $requiredBranchId)
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->whereIn('role', ['branch_manager', 'organization_manager'])
+                ->exists();
+
+        if ($write && ! $canManageWorkspace && ! $branchCanManage) {
             throw new AuthorizationException('برای مدیریت کاتالوگ و موجودی مجوز عملیات لازم است.');
         }
         if (! $write && ! $canViewWorkspace) {
@@ -483,7 +498,12 @@ class StoreCatalogExtensionService
                     'orders.tenant_id', 'orders.workspace_id', 'warehouses.branch_id',
                 ]);
             abort_unless($order, 404);
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace] = $this->context(
+                $workspaceId,
+                $actor,
+                true,
+                $order->branch_id === null ? null : (int) $order->branch_id,
+            );
             if ($order->branch_id !== null) {
                 $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $order->branch_id, $actor);
             }
@@ -615,9 +635,32 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->first(['orders.id', 'orders.status', 'orders.tenant_id', 'orders.workspace_id', 'warehouses.branch_id']);
             abort_unless($order, 404);
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace] = $this->context(
+                $workspaceId,
+                $actor,
+                true,
+                $order->branch_id === null ? null : (int) $order->branch_id,
+            );
             if ($order->branch_id !== null) {
                 $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $order->branch_id, $actor);
+            }
+
+            $requestPayloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'order_id' => $orderId, 'action' => 'release',
+            ], JSON_THROW_ON_ERROR));
+            $priorRelease = DB::table('operations_stock_reservation_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('request_key', $requestKey)
+                ->first();
+
+            if ($priorRelease) {
+                if (! hash_equals((string) $priorRelease->request_payload_hash, $requestPayloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای آزادسازی موجودی دیگری استفاده شده است.',
+                    ]);
+                }
+                return;
             }
 
             $reservations = DB::table('operations_stock_reservations')
@@ -659,6 +702,7 @@ class StoreCatalogExtensionService
                     'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                     'reservation_id' => $reservation->id, 'actor_user_id' => $actor->getKey(),
                     'from_status' => 'reserved', 'to_status' => 'released', 'event_key' => 'released',
+                    'request_key' => $requestKey, 'request_payload_hash' => $requestPayloadHash,
                     'idempotency_key' => $eventKey, 'payload_hash' => $payloadHash,
                     'occurred_at' => now(), 'created_at' => now(), 'updated_at' => now(),
                 ]);
