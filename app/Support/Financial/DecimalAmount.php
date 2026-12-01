@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Support\\Financial;
+namespace App\Support\Financial;
 
 use InvalidArgumentException;
 
@@ -13,7 +13,7 @@ final class DecimalAmount
     {
         $raw = trim((string) ($value ?? '0'));
 
-        if (! preg_match('/^(-?)(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/', $raw, $matches)) {
+        if (! preg_match('/^(-?)(0|[1-9][0-9]{0,15})(?:\.([0-9]{1,4}))?$/', $raw, $matches)) {
             throw new InvalidArgumentException('Invalid DECIMAL(20, 4) value.');
         }
 
