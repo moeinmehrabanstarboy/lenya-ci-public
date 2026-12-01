@@ -9,6 +9,7 @@ type Props = { workspace: WorkspaceSummary };
 export default function WorkspaceCard({ workspace }: Props) {
     const isPersonal = workspace.type === 'personal';
     const hasManagementLinks = workspace.canViewWorkspaceSettings || workspace.canViewBranches || workspace.canViewMembers;
+    const isViewOnly = workspace.isReadOnly || (workspace.canReadOperations && !workspace.canWriteOperations);
     return (
         <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
             <CardHeader>
@@ -18,7 +19,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                     </span>
                     <div className="flex flex-wrap justify-end gap-2">
                         <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{isPersonal ? 'شخصی' : 'کسب‌وکار'}</span>
-                        {!isPersonal && workspace.isReadOnly && (
+                        {!isPersonal && isViewOnly && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">فقط مشاهده</span>
                         )}
                     </div>
@@ -29,7 +30,9 @@ export default function WorkspaceCard({ workspace }: Props) {
             <CardContent className="mt-auto space-y-3">
                 {!isPersonal && workspace.isReadOnly && (
                     <p role="note" className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
-                        این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.
+                        {workspace.isReadOnly
+                            ? 'این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.'
+                            : 'دسترسی شما به این فضا فقط برای مشاهده است. برای ثبت یا تغییر اطلاعات با مالک یا مدیر فضا تماس بگیرید.'}
                     </p>
                 )}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
