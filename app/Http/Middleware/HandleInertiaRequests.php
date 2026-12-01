@@ -45,7 +45,6 @@ class HandleInertiaRequests extends Middleware
                     'name' => $workspace->name,
                     'slug' => $workspace->slug,
                     'branches_count' => $workspace->branches_count,
-                    'permissions' => app(WorkspacePermission::class)->permissionsFor($workspace->pivot?->role),
                     'organization' => $workspace->organization
                         ? [
                             'name' => $workspace->organization->name,
