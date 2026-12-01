@@ -10,6 +10,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -106,6 +107,8 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.leave', $workspace))
             ->assertRedirect(route('dashboard'));
+
+        app(CurrentTenant::class)->set($tenant);
 
         $created = app(CreateWorkspaceInvitation::class)->execute(
             $workspace,
