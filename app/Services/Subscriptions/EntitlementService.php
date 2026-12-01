@@ -5,6 +5,7 @@ namespace App\Services\Subscriptions;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -50,12 +51,12 @@ class EntitlementService
             'subscription' => $subscription ? [
                 'id' => (int) $subscription->getKey(),
                 'status' => $subscription->status,
-                'plan' => [
+                'plan' => $subscription->plan ? [
                     'id' => (int) $subscription->plan->getKey(),
                     'code' => $subscription->plan->code,
                     'name' => $subscription->plan->name,
                     'level' => (int) $subscription->plan->level,
-                ],
+                ] : null,
                 'starts_at' => $subscription->starts_at?->toIso8601String(),
                 'ends_at' => $subscription->ends_at?->toIso8601String(),
                 'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
@@ -140,7 +141,7 @@ class EntitlementService
 
     private function assertActiveTenant(Tenant $tenant): void
     {
-        if (app(\\App\\Support\\Tenancy\\CurrentTenant::class)->id() !== (int) $tenant->getKey()) {
+        if (app(CurrentTenant::class)->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
                 'The active tenant does not match the entitlement owner.'
             );
@@ -153,6 +154,8 @@ class EntitlementService
      */
     public function assertCanCreateBusinessWorkspace(Tenant $tenant): void
     {
+        $this->assertActiveTenant($tenant);
+
         $subscription = Subscription::withoutGlobalScopes()
             ->with(['plan.entitlements'])
             ->where('tenant_id', $tenant->getKey())
@@ -216,6 +219,8 @@ class EntitlementService
         Tenant $tenant,
         bool $lockSubscription = false,
     ): Collection {
+        $this->assertActiveTenant($tenant);
+
         $subscriptionQuery = Subscription::withoutGlobalScopes()
             ->with(['plan.entitlements'])
             ->where('tenant_id', $tenant->getKey())
@@ -273,6 +278,8 @@ class EntitlementService
         Workspace $workspace,
         bool $forWrite = false,
     ): void {
+        $this->assertActiveTenant($tenant);
+
         if (
             (int) $workspace->tenant_id !== (int) $tenant->getKey()
             || ! $workspace->isPersonal()
@@ -313,6 +320,8 @@ class EntitlementService
      */
     public function assertCanWriteBusinessWorkspace(Tenant $tenant, Workspace $workspace): void
     {
+        $this->assertActiveTenant($tenant);
+
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
                 'Workspace does not belong to the active tenant.'
