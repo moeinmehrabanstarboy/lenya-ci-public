@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Services\Workspaces\UpdateBranch;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,8 +16,23 @@ class UpdateBranchController extends Controller
     public function __invoke(
         Request $request,
         Branch $branch,
-        UpdateBranch $updateBranch
+        UpdateBranch $updateBranch,
+        CurrentTenant $currentTenant,
+        WorkspaceAuthorization $authorization,
     ): RedirectResponse {
+        $workspace = $branch->workspace;
+
+        abort_unless($workspace, 404);
+
+        // Authorize before the database-backed unique-code validator to avoid
+        // exposing branch-code existence to users outside this workspace.
+        $authorization->assertCanManage(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            true,
+        );
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'code' => [

@@ -166,6 +166,50 @@ class BranchLifecycleTest extends TestCase
         $this->createBranch($workspace, $member, 'شعبه غیرمجاز', 'DENIED', true);
     }
 
+    public function test_non_owner_cannot_probe_branch_codes_when_creating_a_branch(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+        $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN-CODE', true);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.branches.store', $workspace), [
+                'name' => 'شعبه غیرمجاز',
+                'code' => 'MAIN-CODE',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_non_owner_cannot_probe_branch_codes_when_updating_a_branch(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+        $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN-CODE', true);
+        $subBranch = $this->createBranch($workspace, $owner, 'شعبه فرعی', 'SUB-CODE', false);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->put(route('branches.update', $subBranch), [
+                'code' => 'MAIN-CODE',
+            ])
+            ->assertForbidden();
+    }
+
     public function test_main_branch_cannot_be_deleted(): void
     {
         [$owner, $workspace] = $this->createBusinessWorkspace();
