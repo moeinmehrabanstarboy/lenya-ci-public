@@ -17,7 +17,7 @@ on:
       - '.github/workflows/operations-mysql.yml'
   push:
     branches:
-      - development
+      - main
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -32,7 +32,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: operations-mysql-${{ github.event.pull_request.number || github.ref }}
+  group: mysql-${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -41,6 +41,7 @@ permissions:
 jobs:
   mysql:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       mysql:
         image: mysql:8.4
