@@ -624,7 +624,7 @@ class BranchOperationTransferService
                 ]);
 
             $this->audit($tenant, $workspace, $actor, 'branch.operation_transfer.cancelled', (int) $transfer->id, [
-                'reason' => trim($reason),
+                'has_reason' => trim($reason) !== '',
             ]);
         });
     }
