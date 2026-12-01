@@ -13,7 +13,9 @@ type DiningTable = { id: number; area_id: number; table_number: string; capacity
 type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string };
 type OrderItem = { id: number; item_name: string; quantity: number; unit_price: string | number; currency: string; notes: string | null; modifiers: { id: number; modifier_name: string; price_delta: string | number; currency: string }[] };
 type OrderEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
-type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; items: OrderItem[]; events: OrderEvent[] };
+type OrderSettlement = { amount: string; currency: string; settledAt: string; ledgerEntryId: number };
+type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
+type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; totalAmount: string; settlement: OrderSettlement | null; items: OrderItem[]; events: OrderEvent[] };
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
@@ -25,6 +27,9 @@ type PageProps = {
     areas: DiningArea[];
     tables: DiningTable[];
     orders: RestaurantOrder[];
+    canSettle: boolean;
+    financialAccounts: FinancialAccount[];
+    incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
 };
 
@@ -37,6 +42,7 @@ const orderStatus: Record<string, string> = {
     ready: 'آماده تحویل',
     completed: 'تکمیل‌شده',
     cancelled: 'لغوشده',
+    settled: 'تسویه‌شده',
 };
 const tableStatus: Record<string, string> = {
     available: 'آزاد',
@@ -72,6 +78,8 @@ export default function RestaurantLiveOperations() {
     const [attachGroupId, setAttachGroupId] = useState('');
     const [selectedModifierIds, setSelectedModifierIds] = useState<number[]>([]);
     const [cancelReason, setCancelReason] = useState<Record<number, string>>({});
+    const [settlementAccounts, setSettlementAccounts] = useState<Record<number, string>>({});
+    const [settlementCategories, setSettlementCategories] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -125,6 +133,27 @@ export default function RestaurantLiveOperations() {
             setSelectedModifierIds([]);
             setQuantity('1');
             setOrderNotes('');
+        });
+    }
+
+    function settleOrder(order: RestaurantOrder) {
+        const accountId = settlementAccounts[order.id] ?? '';
+        const categoryId = settlementCategories[order.id] ?? '';
+        if (!accountId || !categoryId || submitting) {
+            setNotice('حساب دریافت وجه و دسته درآمد را انتخاب کنید.');
+            return;
+        }
+
+        setSubmitting(true);
+        router.post(base + '/orders/' + order.id + '/settlement', {
+            financial_account_id: Number(accountId),
+            category_id: Number(categoryId),
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('تسویه کامل سفارش و ثبت درآمد در دفترکل انجام شد.'),
+            onError: () => setNotice('تسویه انجام نشد؛ وضعیت سفارش، حساب مالی و دسترسی را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
         });
     }
 
@@ -304,6 +333,16 @@ export default function RestaurantLiveOperations() {
                                 </div>
                                 <ul className="space-y-1 text-sm">{order.items.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-2"><span>{item.item_name} × {item.quantity}{item.modifiers?.length ? ' · ' + item.modifiers.map((modifier) => modifier.modifier_name).join('، ') : ''}</span><span className="tabular-nums">{money(item.unit_price, item.currency)} / واحد</span></li>)}</ul>
                                 {order.notes && <p className="text-sm text-muted-foreground">یادداشت: {order.notes}</p>}
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 p-3 text-sm">
+                                    <span className="text-muted-foreground">جمع سفارش · بدون مالیات/تخفیف</span>
+                                    <span className="font-semibold tabular-nums">{money(order.totalAmount, order.currency)}</span>
+                                </div>
+                                {order.settlement && <div className="rounded-lg border border-emerald-500/30 p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><Badge>تسویه‌شده</Badge><span className="font-semibold tabular-nums">{money(order.settlement.amount, order.settlement.currency)}</span></div><p className="mt-1 text-xs text-muted-foreground">{new Date(order.settlement.settledAt).toLocaleString('fa-IR')} · سند دفترکل #{order.settlement.ledgerEntryId}</p></div>}
+                                {props.canSettle && order.status === 'completed' && !order.settlement && <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto]">
+                                    <label className="grid gap-1 text-xs"><span>حساب دریافت وجه</span><select required value={settlementAccounts[order.id] ?? ''} onChange={(event) => setSettlementAccounts((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب حساب</option>{props.financialAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}</select></label>
+                                    <label className="grid gap-1 text-xs"><span>دسته درآمد</span><select required value={settlementCategories[order.id] ?? ''} onChange={(event) => setSettlementCategories((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب دسته</option>{props.incomeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+                                    <Button type="button" className="self-end" disabled={submitting || props.financialAccounts.length === 0 || props.incomeCategories.length === 0} onClick={() => settleOrder(order)}>تسویه و ثبت درآمد</Button>
+                                </div>}
                                 {order.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه سفارش ({order.events.length})</summary><ol className="mt-2 space-y-2 border-r pr-3">{order.events.map((event) => <li key={event.id}><p>{orderStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{event.reason && <p className="mt-0.5 text-muted-foreground">دلیل: {event.reason}</p>}</li>)}</ol></details>}
                                 <div className="flex flex-wrap items-end gap-2 border-t pt-3">
                                     {next && <Button size="sm" disabled={submitting} onClick={() => transition(order, next)}><CheckCircle2 className="size-4" /> {orderStatus[next]}</Button>}
