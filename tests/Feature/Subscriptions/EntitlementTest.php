@@ -329,6 +329,39 @@ class EntitlementTest extends TestCase
         ]);
     }
 
+    public function test_plan_change_rejects_malformed_personal_finance_entitlement_without_changing_subscription(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+        $subscription = $tenant->subscription()->firstOrFail();
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        $businessPlan->entitlements()
+            ->where('feature_key', 'personal_finance')
+            ->firstOrFail()
+            ->update(['value' => ['enabled' => 'yes']]);
+
+        try {
+            app(ChangeSubscriptionPlan::class)->execute(
+                $tenant,
+                $businessPlan->getKey(),
+                $user,
+            );
+
+            $this->fail('A malformed personal finance entitlement must reject the plan change.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertSame(
+            Plan::query()->where('code', 'personal')->value('id'),
+            $subscription->fresh()->plan_id,
+        );
+        $this->assertDatabaseMissing('subscription_events', [
+            'subscription_id' => $subscription->getKey(),
+            'event_type' => 'plan_changed',
+        ]);
+    }
+
     public function test_plan_change_requires_an_active_subscription(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
