@@ -275,7 +275,7 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                         </div>
                     </div>
 
-                    {branches.length === 0 ? (
+                    {branches.total === 0 ? (
                         <WorkspaceEmptyState title="هنوز شعبه‌ای ثبت نشده است" description="برای مدیریت چند موقعیت کاری، اولین شعبه را اضافه کنید. در صورت ایجاد خودکار شعبه اصلی، آن شعبه در فهرست مشخص می‌شود." />
                     ) : visibleBranches.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-8 text-center">
@@ -319,11 +319,11 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب شعبه فعال</option>
-                                    {branches.filter((branch) => branch.id !== pendingDelete.id && branch.status === 'active').map((branch) => (
+                                    {replacementBranches.filter((branch) => branch.id !== pendingDelete.id).map((branch) => (
                                         <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>
                                     ))}
                                 </select>
-                                {!branches.some((branch) => branch.id !== pendingDelete.id && branch.status === 'active') && (
+                                {!replacementBranches.some((branch) => branch.id !== pendingDelete.id) && (
                                     <p className="text-sm text-destructive">شعبه فعال دیگری برای جایگزینی وجود ندارد؛ ابتدا یک شعبه فعال ایجاد کنید.</p>
                                 )}
                             </div>
