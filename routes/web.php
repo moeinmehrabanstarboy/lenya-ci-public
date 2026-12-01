@@ -25,6 +25,7 @@ use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
+use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -80,6 +81,10 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:5,1')
         ->name('invitations.accept');
 
+    Route::get('/workspaces/{workspace}/settings', [WorkspaceSettingsController::class, 'edit'])->name('workspaces.settings.edit');
+    Route::patch('/workspaces/{workspace}/settings', [WorkspaceSettingsController::class, 'update'])
+        ->middleware('throttle:15,1')
+        ->name('workspaces.settings.update');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
     Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
     Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowLeft, Building2, CircleUserRound, ClipboardList, ShoppingBag, Store, Wallet } from 'lucide-react';
+import { ArrowLeft, Building2, CircleUserRound, ClipboardList, Settings, ShoppingBag, Store, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { WorkspaceSummary } from '@/types';
@@ -85,6 +85,13 @@ export default function WorkspaceCard({ workspace }: Props) {
                 )}
                 {!isPersonal && hasManagementLinks && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {workspace.canViewWorkspaceSettings && (
+                            <Button asChild variant="outline" className="w-full">
+                                <Link href={'/workspaces/' + workspace.id + '/settings'}>
+                                    <Settings aria-hidden="true" className="ml-2 size-4" />تنظیمات فضای کاری
+                                </Link>
+                            </Button>
+                        )}
                         {workspace.canViewWorkspaceSettings && (
                             <Button asChild variant="outline" className="w-full">
                                 <Link href={'/workspaces/' + workspace.id + '/organization'}>تنظیمات سازمان</Link>

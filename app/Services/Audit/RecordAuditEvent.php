@@ -14,6 +14,7 @@ class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
         'tenant.switched' => 'tenant',
+        'workspace.updated' => 'workspace',
         'workspace.organization.updated' => 'organization',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
@@ -56,6 +57,7 @@ class RecordAuditEvent
 
     private const METADATA_KEYS = [
         'tenant.switched' => [],
+        'workspace.updated' => ['changed_fields'],
         'workspace.organization.updated' => ['changed_fields'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
@@ -135,6 +137,11 @@ class RecordAuditEvent
             'tenant' => DB::table('tenants')
                 ->where('id', $subjectId)
                 ->where('id', $tenant->getKey())
+                ->exists(),
+            'workspace' => DB::table('workspaces')
+                ->where('id', $subjectId)
+                ->where('id', $workspace->getKey())
+                ->where('tenant_id', $tenant->getKey())
                 ->exists(),
             'organization' => DB::table('organizations')
                 ->where('id', $subjectId)
@@ -292,6 +299,12 @@ class RecordAuditEvent
     {
         if ($eventKey === 'tenant.switched') {
             return [];
+        }
+
+        if ($eventKey === 'workspace.updated') {
+            return [
+                'changed_fields' => $this->workspaceChangedFields($metadata['changed_fields'] ?? null),
+            ];
         }
 
         if ($eventKey === 'workspace.organization.updated') {
@@ -687,6 +700,26 @@ class RecordAuditEvent
     /**
      * @return list<string>
      */
+    /**
+     * @return list<string>
+     */
+    private function workspaceChangedFields(mixed $fields): array
+    {
+        $allowed = ['name', 'slug'];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid workspace changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid workspace changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
     private function organizationChangedFields(mixed $fields): array
     {
         $allowed = [
