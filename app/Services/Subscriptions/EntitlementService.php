@@ -125,6 +125,51 @@ class EntitlementService
     }
 
     /**
+     * Enforce the personal-finance feature entitlement for the Tenant's
+     * personal Workspace. Missing or malformed entitlements fail closed.
+     * When called for a mutation, lock the subscription row inside the
+     * caller's transaction so a concurrent plan change cannot race the write.
+     */
+    public function assertCanUsePersonalFinance(
+        Tenant $tenant,
+        Workspace $workspace,
+        bool $forWrite = false,
+    ): void {
+        if (
+            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || ! $workspace->isPersonal()
+        ) {
+            throw new AuthorizationException(
+                'Personal finance is only available in the active tenant personal workspace.'
+            );
+        }
+
+        $subscriptionQuery = Subscription::query()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            });
+
+        if ($forWrite) {
+            $subscriptionQuery->lockForUpdate();
+        }
+
+        $subscription = $subscriptionQuery->first();
+        $value = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'personal_finance')?->value;
+
+        if (! is_array($value) || ($value['enabled'] ?? false) !== true) {
+            throw new AuthorizationException(
+                'Personal finance is not included in the active subscription.'
+            );
+        }
+    }
+
+    /**
      * Enforce read-only behavior for business workspaces outside the current
      * plan quota. Call inside the caller's transaction after locking the target.
      */
