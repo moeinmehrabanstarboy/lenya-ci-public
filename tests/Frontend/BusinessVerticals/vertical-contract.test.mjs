@@ -38,7 +38,7 @@ const pages = [
     'resources/js/pages/verticals/hospitality/rates/index.tsx',
 ];
 
-const read = (path) => readFileSync(resolve(root, path), 'utf8');
+const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 
 void test('business vertical prototype entry points exist', () => {
     for (const path of pages) {
