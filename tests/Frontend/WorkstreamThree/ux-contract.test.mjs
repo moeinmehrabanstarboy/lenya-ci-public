@@ -88,7 +88,7 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
 
 void test('inventory transfer UX prevents selecting the same source and destination warehouse', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    assert.match(source, /transferDestinationOptions = optionRows\(warehouses\.filter\(\(warehouse\) => String\(warehouse\.id\) !== val\('from_warehouse_id'\)\)\)/);
+    assert.match(source, /transferDestinationOptions\s*=\s*optionRows\(\s*warehouses\.filter\(\s*\(warehouse\)\s*=>\s*String\(warehouse\.id\)\s*!==\s*val\('from_warehouse_id'\)\s*\)\s*\)/);
     assert.match(source, /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/);
     assert.ok(source.includes('label="به انبار" value={val(\'to_warehouse_id\')} onChange={(v) => set(\'to_warehouse_id\', v)} options={transferDestinationOptions}'));
 });
@@ -118,8 +118,8 @@ void test('live operations preserve unrelated drafts after inline mutations', ()
 void test('live operations announce validation failures as alerts and expose keyboard focus', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.match(source, /setFeedbackType\('alert'\)/);
-    assert.match(source, /role=\{Object\.keys\(props\.errors \?\? \{\}\)\.length \? 'alert' : feedbackType\}/);
-    assert.match(source, /aria-live=\{Object\.keys\(props\.errors \?\? \{\}\)\.length \|\| feedbackType === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /role=\{\s*Object\.keys\(props\.errors\s*\?\?\s*\{\}\)\.length\s*\?\s*'alert'\s*:\s*feedbackType\s*\}/);
+    assert.match(source, /aria-live=\{\s*Object\.keys\(props\.errors\s*\?\?\s*\{\}\)\.length\s*\|\|\s*feedbackType\s*===\s*'alert'\s*\?\s*'assertive'\s*:\s*'polite'\s*\}/);
     assert.match(source, /focus-visible:ring-2 focus-visible:ring-ring/);
 });
 
@@ -135,6 +135,6 @@ void test('live operations render readable record cards on mobile and tables on 
     assert.match(source, /className="hidden overflow-x-auto rounded-xl border md:block"/);
     assert.match(source, /className="divide-y rounded-xl border md:hidden"/);
     assert.match(source, /<dl className="space-y-3">/);
-    assert.match(source, /<dt className="text-xs leading-5 text-muted-foreground">\{col\.label\}<\/dt>/);
-    assert.match(source, /<dd className="min-w-0 break-words text-sm">/);
+    assert.match(source, /<dt className="text-xs leading-5 text-muted-foreground">\s*\{col\.label\}\s*<\/dt>/);
+    assert.match(source, /<dd className="min-w-0 (?:break-words text-sm|text-sm break-words)">/);
 });
