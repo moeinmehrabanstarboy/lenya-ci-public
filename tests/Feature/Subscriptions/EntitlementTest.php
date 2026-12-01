@@ -72,6 +72,51 @@ class EntitlementTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_personal_finance_read_and_write_routes_require_the_active_plan_entitlement(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+
+        Plan::query()
+            ->where('code', 'personal')
+            ->firstOrFail()
+            ->entitlements()
+            ->where('feature_key', 'personal_finance')
+            ->firstOrFail()
+            ->update(['value' => ['enabled' => false]]);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.index'))
+            ->assertForbidden();
+
+        $this->post(route('personal-finance.accounts.store'), [
+            'name' => 'حساب غیرمجاز',
+            'type' => 'cash',
+            'currency' => 'EUR',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('financial_accounts', 0);
+    }
+
+    public function test_missing_personal_finance_entitlement_fails_closed(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('personal');
+
+        Plan::query()
+            ->where('code', 'personal')
+            ->firstOrFail()
+            ->entitlements()
+            ->where('feature_key', 'personal_finance')
+            ->delete();
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.index'))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('financial_accounts', 0);
+    }
+
     public function test_personal_plan_cannot_create_a_business_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
