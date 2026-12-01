@@ -119,7 +119,6 @@ class DeleteBranch
 
             $referencingTables = [
                 'branch_memberships',
-                'branch_operation_transfers',
                 'financial_accounts',
                 'financial_budgets',
                 'ledger_entries',
@@ -143,6 +142,21 @@ class DeleteBranch
                         'branch' => 'این شعبه دارای سوابق مالی یا عملیاتی وابسته است؛ به‌جای حذف، آن را غیرفعال کنید.',
                     ]);
                 }
+            }
+
+            $hasTransferHistory = DB::table('branch_operation_transfers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where(function ($query) use ($lockedBranch): void {
+                    $query->where('source_branch_id', $lockedBranch->getKey())
+                        ->orWhere('destination_branch_id', $lockedBranch->getKey());
+                })
+                ->exists();
+
+            if ($hasTransferHistory) {
+                throw ValidationException::withMessages([
+                    'branch' => 'این شعبه دارای تاریخچه انتقال بین شعب است؛ برای حفظ سوابق، آن را غیرفعال کنید.',
+                ]);
             }
 
             $this->auditEvents->execute(
