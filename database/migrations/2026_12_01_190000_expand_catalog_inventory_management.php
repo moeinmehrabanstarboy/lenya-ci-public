@@ -99,6 +99,42 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'barcode'], 'ops_products_barcode_unique');
         });
 
+        DB::table('operations_products')
+            ->whereNull('unit_id')
+            ->orderBy('id')
+            ->chunkById(500, function ($products): void {
+                foreach ($products as $product) {
+                    $name = trim((string) $product->unit);
+                    $label = $name !== '' ? $name : 'نامشخص';
+                    $code = 'legacy-'.substr(hash('sha256', $label), 0, 24);
+
+                    DB::table('operations_units')->insertOrIgnore([
+                        'tenant_id' => $product->tenant_id,
+                        'workspace_id' => $product->workspace_id,
+                        'code' => $code,
+                        'name' => $label,
+                        'status' => 'active',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    $unitId = DB::table('operations_units')
+                        ->where('tenant_id', $product->tenant_id)
+                        ->where('workspace_id', $product->workspace_id)
+                        ->where('code', $code)
+                        ->value('id');
+
+                    if ($unitId) {
+                        DB::table('operations_products')
+                            ->where('tenant_id', $product->tenant_id)
+                            ->where('workspace_id', $product->workspace_id)
+                            ->where('id', $product->id)
+                            ->whereNull('unit_id')
+                            ->update(['unit_id' => $unitId]);
+                    }
+                }
+            });
+
         Schema::table('operations_inventory_movements', function (Blueprint $table): void {
             $table->string('reason', 255)->nullable()->after('type');
             $table->index(
