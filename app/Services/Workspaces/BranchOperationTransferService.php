@@ -226,6 +226,7 @@ class BranchOperationTransferService
             'transfers' => $transfers,
             'canManage' => $canManage,
             'canCreate' => $canManage && $organization->isActive(),
+            'canAdvance' => $organization->isActive(),
             'destinationBranches' => $destinationBranches,
             'sourceWarehouses' => $sourceWarehouses,
             'destinationWarehouses' => $destinationWarehouses,
