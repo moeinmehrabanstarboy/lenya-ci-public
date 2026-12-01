@@ -139,7 +139,7 @@ export default function BranchMembersPage({
                             <select
                                 id="branch-member-user"
                                 value={addForm.data.user_id || ''}
-                                onChange={(event) => addForm.setData('user_id', Number(event.target.value))
+                                onChange={(event) => addForm.setData('user_id', Number(event.target.value))}
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 required
                             >
@@ -155,7 +155,7 @@ export default function BranchMembersPage({
                             <select
                                 id="branch-member-role"
                                 value={addForm.data.role}
-                                onChange={(event) => addForm.setData('role', event.target.value as Role)
+                                onChange={(event) => addForm.setData('role', event.target.value as Role)}
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             >
                                 {roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
