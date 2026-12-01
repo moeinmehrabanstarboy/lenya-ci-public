@@ -47,6 +47,7 @@ class BranchOperationTransferService
         $workspaceMembership = $this->workspaceMembership($tenant, $workspace, $actor);
 
         $canViewWorkspace = $workspaceMembership
+            && in_array($workspaceMembership->role, ['owner', 'admin', 'manager'], true)
             && $this->permissions->allows($workspaceMembership->role, 'operations.view');
         $canViewBranch = $this->hasBranchRole(
             $tenant,
