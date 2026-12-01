@@ -6,6 +6,7 @@ use App\Models\Workspace;
 use App\Models\User;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class BuildFinancialReport
@@ -21,13 +22,25 @@ class BuildFinancialReport
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
 
-        $applyFilters = static function ($query) use ($filters): void {
-            if (! empty($filters['from'])) {
-                $query->whereDate('entries.occurred_at', '>=', $filters['from']);
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $fromUtc = ! empty($filters['from'])
+            ? CarbonImmutable::parse($filters['from'], $timezone)->startOfDay()->utc()->toDateTimeString()
+            : null;
+        $toExclusiveUtc = ! empty($filters['to'])
+            ? CarbonImmutable::parse($filters['to'], $timezone)->addDay()->startOfDay()->utc()->toDateTimeString()
+            : null;
+
+        $applyFilters = static function ($query) use ($filters, $fromUtc, $toExclusiveUtc): void {
+            if ($fromUtc !== null) {
+                $query->where('entries.occurred_at', '>=', $fromUtc);
             }
 
-            if (! empty($filters['to'])) {
-                $query->whereDate('entries.occurred_at', '<=', $filters['to']);
+            if ($toExclusiveUtc !== null) {
+                $query->where('entries.occurred_at', '<', $toExclusiveUtc);
             }
 
             if (! empty($filters['branch_id'])) {
