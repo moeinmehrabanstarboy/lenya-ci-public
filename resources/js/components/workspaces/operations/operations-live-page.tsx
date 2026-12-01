@@ -379,6 +379,13 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <Button disabled={!canManage || processing}>انتقال موجودی</Button>
             </form>)}
             {panel('موجودی‌گیری', 'مقدار شمارش‌شده با مانده سیستمی مقایسه می‌شود؛ اختلاف‌ها به‌صورت گردش مستقل ثبت می‌شوند.', <>
+                <form onSubmit={(event) => {
+                    event.preventDefault();
+                    router.get(base + '/' + section, { search: query, status: 'active' }, { preserveState: true, preserveScroll: true, replace: true });
+                }} className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-[220px] flex-1"><Input aria-label="جست‌وجوی کالای موجودی‌گیری" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی کالا، SKU یا بارکد برای افزودن به برگه..." /></div>
+                    <Button type="submit" variant="outline">جست‌وجوی کالا</Button>
+                </form>
                 <form onSubmit={submitConfirmed('/inventory/stocktakes', () => ({
                     warehouse_id: Number(val('stocktake_warehouse_id')),
                     reason: val('stocktake_reason'),
@@ -414,6 +421,11 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 ]} />
             </>)}
             {panel('مانده موجودی', 'موجودی به تفکیک انبار و کالا.', <><DataTable data={balances} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'quantity', label: 'موجودی' }]} /><Pager value={records.balances} /></>)}
+            {panel('اسناد انتقال انبار', 'هر انتقال یک سند مرجع دارد که با دو حرکت خروج و ورود در دفتر موجودی مرتبط است.', <><DataTable data={rows(records.transfers)} empty="انتقالی ثبت نشده است." columns={[
+                { key: 'created_at', label: 'زمان' }, { key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' },
+                { key: 'source_warehouse_name', label: 'از انبار' }, { key: 'destination_warehouse_name', label: 'به انبار' },
+                { key: 'quantity', label: 'مقدار' }, { key: 'reason', label: 'دلیل' }, { key: 'actor_name', label: 'ثبت‌کننده' },
+            ]} /><Pager value={records.transfers} /> </>)}
             {panel('تاریخچه گردش موجودی', 'تمام ورودها، خروج‌ها، انتقال‌ها و اصلاحات ثبت‌شده در این فضای کاری.', <><DataTable data={movements} empty="هنوز گردش موجودی ثبت نشده است." columns={[
                 { key: 'created_at', label: 'زمان' }, { key: 'product_name', label: 'کالا' }, { key: 'warehouse_name', label: 'انبار' },
                 { key: 'type', label: 'نوع گردش' }, { key: 'quantity', label: 'تغییر مقدار' }, { key: 'reason', label: 'دلیل' },
