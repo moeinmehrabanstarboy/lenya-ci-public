@@ -38,13 +38,13 @@ const optionLabel = (item: Row): string => {
 const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: optionLabel(item) }));
 const attributeMap = (value: unknown): Record<string, string> => {
     if (value && typeof value === 'object' && !Array.isArray(value)) {
-        return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, String(item)]));
+        return Object.fromEntries(Object.entries(value).map(([name, item]): [string, string] => [name, String(item)]));
     }
     if (typeof value === 'string') {
         try {
             const parsed: unknown = JSON.parse(value);
             if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                return Object.fromEntries(Object.entries(parsed).map(([name, item]) => [name, String(item)]));
+                return Object.fromEntries(Object.entries(parsed).map(([name, item]): [string, string] => [name, String(item)]));
             }
         } catch {
             return {};
@@ -53,7 +53,7 @@ const attributeMap = (value: unknown): Record<string, string> => {
     return {};
 };
 const parseAttributes = (value: string): Record<string, string> => Object.fromEntries(
-    value.split(/\r?\n/).map((line) => {
+    value.split(/\r?\n/).map((line): [string, string] => {
         const separator = line.indexOf('=');
         return separator > 0
             ? [line.slice(0, separator).trim(), line.slice(separator + 1).trim()]
