@@ -158,7 +158,7 @@ await test('workspace member access changes require confirmation and expose muta
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /mutationRef\.current/);
     assert.match(source, /onFinish: \(\) =>/);
-    assert.match(source, /role=\{feedback\.type\} aria-live="polite" aria-atomic="true"/);
+    assert.match(source, /role=\{feedback\.type\} aria-live=\{feedback\.type === 'alert' \? 'assertive' : 'polite'\} aria-atomic="true"/);
     assert.match(source, /pendingMutation !== null/);
 });
 
