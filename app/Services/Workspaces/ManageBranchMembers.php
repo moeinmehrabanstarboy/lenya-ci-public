@@ -466,6 +466,19 @@ class ManageBranchMembers
         return [$tenant, $workspace, $organization, $lockedBranch];
     }
 
+    private function activeWorkspaceMembership(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): ?object {
+        return DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first();
+    }
+
     private function assertCanView(
         Branch $branch,
         Tenant $tenant,
@@ -473,15 +486,19 @@ class ManageBranchMembers
         Organization $organization,
         User $actor,
     ): void {
-        $workspaceMembership = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+        $workspaceMembership = $this->activeWorkspaceMembership(
+            $tenant,
+            $workspace,
+            $actor,
+        );
 
-        if ($workspaceMembership
-            && $this->workspacePermissions->allows($workspaceMembership->role, 'branches.view')) {
+        if (! $workspaceMembership) {
+            throw new AuthorizationException(
+                'An active Workspace membership is required to access branch staff.'
+            );
+        }
+
+        if ($this->workspacePermissions->allows($workspaceMembership->role, 'branches.view')) {
             return;
         }
 
@@ -512,6 +529,12 @@ class ManageBranchMembers
         Organization $organization,
         User $actor,
     ): string {
+        if (! $this->activeWorkspaceMembership($tenant, $workspace, $actor)) {
+            throw new AuthorizationException(
+                'An active Workspace membership is required to manage branch staff.'
+            );
+        }
+
         try {
             $this->workspaceAuthorization->assertCanManage(
                 $workspace,

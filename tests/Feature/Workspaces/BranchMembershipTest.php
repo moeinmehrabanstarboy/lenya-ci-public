@@ -13,6 +13,7 @@ use App\Services\Workspaces\UpdateBranch;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -148,6 +149,45 @@ class BranchMembershipTest extends TestCase
             'id' => $branch->getKey(),
             'status' => 'active',
         ]);
+    }
+
+    public function test_inactive_workspace_member_cannot_use_stale_branch_access_to_view_staff(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $branchManager = $this->addWorkspaceMember($tenant, $workspace);
+
+        $service = app(ManageBranchMembers::class);
+        $service->add($branch, $owner, (int) $branchManager->getKey(), 'branch_manager');
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $branchManager->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        $service->listing($branch, $branchManager);
+    }
+
+    public function test_inactive_workspace_member_cannot_manage_staff_using_stale_branch_role(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $branchManager = $this->addWorkspaceMember($tenant, $workspace);
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        $service = app(ManageBranchMembers::class);
+        $service->add($branch, $owner, (int) $branchManager->getKey(), 'branch_manager');
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $branchManager->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        $service->add($branch, $branchManager, (int) $staff->getKey(), 'employee');
     }
 
     public function test_branch_manager_cannot_grant_another_manager_role(): void
