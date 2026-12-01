@@ -91,6 +91,10 @@ jobs:
           tests/Feature/Workspaces/BranchOperationTransferTest.php
           tests/Feature/Workspaces/BranchReportAccessTest.php
           tests/Feature/Security/BranchMembershipIsolationTest.php
+          tests/Feature/Security/TenantIsolationTest.php
+          tests/Feature/Security/TenantSwitchTest.php
+          tests/Feature/Security/TenantStorageEngineTest.php
+          tests/Feature/Invitations/WorkspaceInvitationTest.php
           tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php
           tests/Feature/Operations/SharedOperationsServiceTest.php
           tests/Feature/Operations/StoreVerticalRoutesTest.php
