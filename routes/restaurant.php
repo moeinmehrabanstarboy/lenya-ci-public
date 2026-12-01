@@ -12,6 +12,24 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [RestaurantController::class, 'index'])
             ->name('workspaces.restaurant.data');
 
+        Route::get('/reservations', [RestaurantController::class, 'reservationsPage'])
+            ->name('workspaces.restaurant.reservations.page');
+        Route::get('/reservations/data', [RestaurantController::class, 'reservationsData'])
+            ->name('workspaces.restaurant.reservations.data');
+        Route::post('/reservations', [RestaurantController::class, 'storeReservation'])
+            ->middleware('throttle:20,1')->name('workspaces.restaurant.reservations.store');
+        Route::post('/reservations/{reservation}/confirm', [RestaurantController::class, 'confirmReservation'])
+            ->middleware('throttle:20,1')->name('workspaces.restaurant.reservations.confirm');
+        Route::patch('/reservations/{reservation}/status', [RestaurantController::class, 'transitionReservation'])
+            ->middleware('throttle:20,1')->name('workspaces.restaurant.reservations.status');
+
+        Route::get('/waitlist/data', [RestaurantController::class, 'waitlistData'])
+            ->name('workspaces.restaurant.waitlist.data');
+        Route::post('/waitlist', [RestaurantController::class, 'storeWaitlistEntry'])
+            ->middleware('throttle:20,1')->name('workspaces.restaurant.waitlist.store');
+        Route::patch('/waitlist/{entry}/status', [RestaurantController::class, 'transitionWaitlistEntry'])
+            ->middleware('throttle:20,1')->name('workspaces.restaurant.waitlist.status');
+
         Route::post('/menu/categories', [RestaurantController::class, 'storeMenuCategory'])
             ->middleware('throttle:20,1')
             ->name('workspaces.restaurant.menu-categories.store');
