@@ -111,7 +111,8 @@ class PersonalFinanceTransactionTest extends TestCase
 
     public function test_personal_transaction_can_be_reversed_once_without_mutating_the_original(): void
     {
-        [$owner, $tenant, $cash, , $income] = $this->createPersonalFinance();
+        [$owner, , $cash, , $income] = $this->createPersonalFinance();
+        $tenant = $owner->tenants()->firstOrFail();
 
         $this->actingAs($owner)->post(route('personal-finance.transactions.store'), [
             'type' => 'income',
