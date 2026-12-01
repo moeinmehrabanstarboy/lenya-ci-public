@@ -17,11 +17,20 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operati
     Route::post('/parties', [SharedOperationsController::class, 'storeParty'])->middleware('throttle:30,1')->name('workspaces.operations.parties.store');
     Route::patch('/parties/{party}/status', [SharedOperationsController::class, 'partyStatus'])->middleware('throttle:20,1')->name('workspaces.operations.parties.status');
     Route::post('/catalog/products', [SharedOperationsController::class, 'storeProduct'])->middleware('throttle:30,1')->name('workspaces.operations.products.store');
+    Route::patch('/catalog/products/{product}', [SharedOperationsController::class, 'updateProduct'])->middleware('throttle:30,1')->name('workspaces.operations.products.update');
     Route::patch('/catalog/products/{product}/status', [SharedOperationsController::class, 'productStatus'])->middleware('throttle:20,1')->name('workspaces.operations.products.status');
     Route::post('/catalog/categories', [SharedOperationsController::class, 'storeCategory'])->middleware('throttle:20,1')->name('workspaces.operations.categories.store');
+    Route::patch('/catalog/categories/{category}', [SharedOperationsController::class, 'updateCategory'])->middleware('throttle:20,1')->name('workspaces.operations.categories.update');
+    Route::patch('/catalog/categories/{category}/status', [SharedOperationsController::class, 'categoryStatus'])->middleware('throttle:20,1')->name('workspaces.operations.categories.status');
+    Route::post('/catalog/units', [SharedOperationsController::class, 'storeUnit'])->middleware('throttle:20,1')->name('workspaces.operations.units.store');
+    Route::patch('/catalog/units/{unit}', [SharedOperationsController::class, 'updateUnit'])->middleware('throttle:20,1')->name('workspaces.operations.units.update');
+    Route::patch('/catalog/units/{unit}/status', [SharedOperationsController::class, 'unitStatus'])->middleware('throttle:20,1')->name('workspaces.operations.units.status');
     Route::post('/inventory/warehouses', [SharedOperationsController::class, 'storeWarehouse'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.store');
+    Route::patch('/inventory/warehouses/{warehouse}', [SharedOperationsController::class, 'updateWarehouse'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.update');
+    Route::patch('/inventory/warehouses/{warehouse}/status', [SharedOperationsController::class, 'warehouseStatus'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.status');
     Route::post('/inventory/adjustments', [SharedOperationsController::class, 'adjustInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.adjust');
     Route::post('/inventory/transfers', [SharedOperationsController::class, 'transferInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.transfer');
+    Route::post('/inventory/stocktakes', [SharedOperationsController::class, 'recordStocktake'])->middleware('throttle:20,1')->name('workspaces.operations.inventory.stocktakes.store');
 
     Route::post('/purchasing', [SharedOperationsController::class, 'createPurchase'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.store');
     Route::post('/purchasing/{order}/receipts', [SharedOperationsController::class, 'receivePurchase'])->middleware('throttle:30,1')->name('workspaces.operations.purchases.receive');
