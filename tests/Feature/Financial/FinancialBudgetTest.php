@@ -18,6 +18,7 @@ use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -121,7 +122,7 @@ class FinancialBudgetTest extends TestCase
 
     public function test_budget_can_be_archived_without_losing_actuals_and_reactivation_checks_overlap(): void
     {
-        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
         $category = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
@@ -148,6 +149,8 @@ class FinancialBudgetTest extends TestCase
             'id' => $budget->id,
             'is_active' => false,
         ]);
+        app(CurrentTenant::class)->set($tenant);
+
         $statusEvent = AuditEvent::query()
             ->where('event_key', 'financial.budget.status_changed')
             ->where('subject_id', $budget->getKey())
