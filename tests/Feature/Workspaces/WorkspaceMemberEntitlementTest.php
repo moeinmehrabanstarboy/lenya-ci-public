@@ -5,7 +5,7 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\PlanEntitlement;
 use App\Models\User;
-use App\Services\Tenancy\CurrentTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
