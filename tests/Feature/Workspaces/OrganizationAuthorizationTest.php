@@ -84,7 +84,8 @@ class OrganizationAuthorizationTest extends TestCase
     {
         [$owner, $workspace] = $this->createBusinessWorkspace();
 
-        $this->actingAs($owner)
+        $this->from(route('workspaces.organization.edit', $workspace))
+            ->actingAs($owner)
             ->put(route('organizations.update', $workspace->organization), [
                 'name' => 'سازمان با اطلاعات محلی حفظ‌شده',
                 'timezone' => null,
