@@ -39,6 +39,12 @@ class RecordAuditEvent
         'subscription.cancellation_resumed' => 'subscription',
         'subscription.expired' => 'subscription',
         'subscription.canceled' => 'subscription',
+        'restaurant.menu_category.created' => 'restaurant_menu_category',
+        'restaurant.menu_item.created' => 'restaurant_menu_item',
+        'restaurant.dining_area.created' => 'restaurant_dining_area',
+        'restaurant.dining_table.created' => 'restaurant_dining_table',
+        'restaurant.order.created' => 'restaurant_order',
+        'restaurant.order.status_changed' => 'restaurant_order',
     ];
 
     private const METADATA_KEYS = [
@@ -68,6 +74,12 @@ class RecordAuditEvent
         'subscription.cancellation_resumed' => ['effective_at'],
         'subscription.expired' => ['from_status', 'to_status', 'effective_at'],
         'subscription.canceled' => ['from_status', 'to_status', 'effective_at'],
+        'restaurant.menu_category.created' => ['sort_order'],
+        'restaurant.menu_item.created' => ['currency', 'is_available'],
+        'restaurant.dining_area.created' => [],
+        'restaurant.dining_table.created' => ['capacity'],
+        'restaurant.order.created' => ['channel', 'currency', 'line_count'],
+        'restaurant.order.status_changed' => ['before', 'after', 'revision', 'has_reason'],
     ];
 
     /**
@@ -158,6 +170,31 @@ class RecordAuditEvent
                     ->where('tenant_id', $tenant->getKey())
                     ->where('type', 'personal')
                     ->exists(),
+            'restaurant_menu_category' => DB::table('restaurant_menu_categories')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_menu_item' => DB::table('restaurant_menu_items')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_dining_area' => DB::table('restaurant_dining_areas')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_dining_table' => DB::table('restaurant_dining_tables')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_order' => DB::table('restaurant_orders')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             default => false,
         };
 
@@ -352,6 +389,72 @@ class RecordAuditEvent
                 'from_status' => 'active',
                 'to_status' => $expectedStatus,
                 'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.menu_category.created') {
+            $sortOrder = $metadata['sort_order'] ?? null;
+
+            if (! is_int($sortOrder) || $sortOrder < 0 || $sortOrder > 65535) {
+                throw new InvalidArgumentException('Invalid restaurant category sort order.');
+            }
+
+            return ['sort_order' => $sortOrder];
+        }
+
+        if ($eventKey === 'restaurant.menu_item.created') {
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'is_available' => $this->boolean($metadata['is_available'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.dining_area.created') {
+            return [];
+        }
+
+        if ($eventKey === 'restaurant.dining_table.created') {
+            $capacity = $metadata['capacity'] ?? null;
+
+            if (! is_int($capacity) || $capacity < 1 || $capacity > 100) {
+                throw new InvalidArgumentException('Invalid restaurant table capacity.');
+            }
+
+            return ['capacity' => $capacity];
+        }
+
+        if ($eventKey === 'restaurant.order.created') {
+            $channel = $metadata['channel'] ?? null;
+            $lineCount = $metadata['line_count'] ?? null;
+
+            if (! is_string($channel) || ! in_array($channel, ['dine_in', 'takeaway', 'delivery'], true)
+                || ! is_int($lineCount) || $lineCount < 1 || $lineCount > 100) {
+                throw new InvalidArgumentException('Invalid restaurant order audit metadata.');
+            }
+
+            return [
+                'channel' => $channel,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'line_count' => $lineCount,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.order.status_changed') {
+            $before = $metadata['before'] ?? null;
+            $after = $metadata['after'] ?? null;
+            $revision = $metadata['revision'] ?? null;
+
+            if (! is_string($before) || ! in_array($before, ['submitted', 'confirmed', 'preparing', 'ready'], true)
+                || ! is_string($after) || ! in_array($after, ['confirmed', 'preparing', 'ready', 'completed', 'cancelled'], true)
+                || ! is_int($revision) || $revision < 2) {
+                throw new InvalidArgumentException('Invalid restaurant order status audit metadata.');
+            }
+
+            return [
+                'before' => $before,
+                'after' => $after,
+                'revision' => $revision,
+                'has_reason' => $this->boolean($metadata['has_reason'] ?? null),
             ];
         }
 
