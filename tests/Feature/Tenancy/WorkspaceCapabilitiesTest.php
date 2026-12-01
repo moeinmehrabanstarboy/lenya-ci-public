@@ -67,22 +67,22 @@ class WorkspaceCapabilitiesTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces.0.role', 'manager')
-                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', false)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', true)
-                ->where('tenancy.workspaces.0.canReadOperations', true)
-                ->where('tenancy.workspaces.0.canWriteOperations', true));
+                ->where('tenancy.workspaces.1.role', 'manager')
+                ->where('tenancy.workspaces.1.canViewWorkspaceSettings', false)
+                ->where('tenancy.workspaces.1.canManageFinancialAccounts', true)
+                ->where('tenancy.workspaces.1.canReadOperations', true)
+                ->where('tenancy.workspaces.1.canWriteOperations', true));
 
         $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces.0.role', 'member')
-                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', false)
-                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canReadOperations', true)
-                ->where('tenancy.workspaces.0.canWriteOperations', false));
+                ->where('tenancy.workspaces.1.role', 'member')
+                ->where('tenancy.workspaces.1.canViewWorkspaceSettings', false)
+                ->where('tenancy.workspaces.1.canViewFinancialAccounts', false)
+                ->where('tenancy.workspaces.1.canManageFinancialAccounts', false)
+                ->where('tenancy.workspaces.1.canReadOperations', true)
+                ->where('tenancy.workspaces.1.canWriteOperations', false));
     }
 
     public function test_read_only_business_workspace_retains_read_capabilities_but_loses_write_capabilities(): void
