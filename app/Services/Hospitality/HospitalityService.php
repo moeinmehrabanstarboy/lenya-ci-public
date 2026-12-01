@@ -349,6 +349,12 @@ class HospitalityService
             ->first();
 
         if ($existing) {
+            if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید قبلاً برای وظیفه دیگری استفاده شده است.',
+                ]);
+            }
+
             return (int) $existing->id;
         }
 
@@ -367,6 +373,7 @@ class HospitalityService
             'completed_by' => null,
             'revision' => 1,
             'idempotency_key' => $idempotencyKey,
+            'payload_hash' => $payloadHash,
             'completed_at' => null,
             'created_at' => now(),
             'updated_at' => now(),
@@ -408,8 +415,10 @@ class HospitalityService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
 
-        $rooms = $scope(DB::table('hospitality_rooms'))
-            ->where('branch_id', $branch->id)
+        $rooms = DB::table('hospitality_rooms')
+            ->where('hospitality_rooms.tenant_id', $tenant->getKey())
+            ->where('hospitality_rooms.workspace_id', $workspace->getKey())
+            ->where('hospitality_rooms.branch_id', $branch->id)
             ->join('hospitality_room_types', function ($join): void {
                 $join->on('hospitality_room_types.id', '=', 'hospitality_rooms.room_type_id')
                     ->on('hospitality_room_types.tenant_id', '=', 'hospitality_rooms.tenant_id')
@@ -448,8 +457,10 @@ class HospitalityService
                 'max_occupancy',
             ]);
 
-        $reservations = $scope(DB::table('hospitality_reservations'))
-            ->where('branch_id', $branch->id)
+        $reservations = DB::table('hospitality_reservations')
+            ->where('hospitality_reservations.tenant_id', $tenant->getKey())
+            ->where('hospitality_reservations.workspace_id', $workspace->getKey())
+            ->where('hospitality_reservations.branch_id', $branch->id)
             ->leftJoin('hospitality_rooms', function ($join): void {
                 $join->on('hospitality_rooms.id', '=', 'hospitality_reservations.room_id')
                     ->on('hospitality_rooms.tenant_id', '=', 'hospitality_reservations.tenant_id')
@@ -492,8 +503,10 @@ class HospitalityService
             ->get()
             ->groupBy('reservation_id');
 
-        $stays = $scope(DB::table('hospitality_stays'))
-            ->where('branch_id', $branch->id)
+        $stays = DB::table('hospitality_stays')
+            ->where('hospitality_stays.tenant_id', $tenant->getKey())
+            ->where('hospitality_stays.workspace_id', $workspace->getKey())
+            ->where('hospitality_stays.branch_id', $branch->id)
             ->leftJoin('hospitality_reservations', function ($join): void {
                 $join->on('hospitality_reservations.id', '=', 'hospitality_stays.reservation_id')
                     ->on('hospitality_reservations.tenant_id', '=', 'hospitality_stays.tenant_id')
@@ -542,8 +555,10 @@ class HospitalityService
             ->get()
             ->groupBy('folio_id');
 
-        $tasks = $scope(DB::table('hospitality_housekeeping_tasks'))
-            ->where('branch_id', $branch->id)
+        $tasks = DB::table('hospitality_housekeeping_tasks')
+            ->where('hospitality_housekeeping_tasks.tenant_id', $tenant->getKey())
+            ->where('hospitality_housekeeping_tasks.workspace_id', $workspace->getKey())
+            ->where('hospitality_housekeeping_tasks.branch_id', $branch->id)
             ->leftJoin('hospitality_rooms', function ($join): void {
                 $join->on('hospitality_rooms.id', '=', 'hospitality_housekeeping_tasks.room_id')
                     ->on('hospitality_rooms.tenant_id', '=', 'hospitality_housekeeping_tasks.tenant_id')
@@ -781,14 +796,30 @@ class HospitalityService
                 throw ValidationException::withMessages(['rate' => 'نرخ یا محدودیت‌های تعرفه معتبر نیست.']);
             }
 
-            $this->assertDateRange($validFrom, $validUntil ?? CarbonImmutable::parse($validFrom)->addDay()->toDateString());
             if ($validUntil !== null && $validUntil < $validFrom) {
                 throw ValidationException::withMessages(['valid_until' => 'پایان اعتبار تعرفه نباید قبل از شروع آن باشد.']);
             }
+            $rateValidationEnd = $validUntil !== null
+                ? CarbonImmutable::parse($validUntil)->addDay()->toDateString()
+                : CarbonImmutable::parse($validFrom)->addDay()->toDateString();
+            $this->assertDateRange($validFrom, $rateValidationEnd);
 
             $name = trim((string) $data['name']);
             if ($name === '') {
                 throw ValidationException::withMessages(['name' => 'نام تعرفه الزامی است.']);
+            }
+
+            $duplicateRate = DB::table('hospitality_room_rates')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('room_type_id', $roomType->id)
+                ->where('name', $name)
+                ->where('valid_from', $validFrom)
+                ->exists();
+
+            if ($duplicateRate) {
+                throw ValidationException::withMessages(['name' => 'تعرفه‌ای با همین نام و تاریخ شروع قبلاً ثبت شده است.']);
             }
 
             $id = (int) DB::table('hospitality_room_rates')->insertGetId([
@@ -1037,6 +1068,10 @@ class HospitalityService
             if ((int) $reservation->revision !== $expectedRevision
                 || ! in_array($reservation->status, ['confirmed', 'checked_in'], true)) {
                 abort(409, 'رزرو تغییر کرده یا امکان تغییر تاریخ آن وجود ندارد.');
+            }
+
+            if ($reservation->status === 'confirmed' && $arrival < now()->toDateString()) {
+                throw ValidationException::withMessages(['arrival_date' => 'تاریخ ورود نمی‌تواند در گذشته باشد.']);
             }
 
             if ($reservation->status === 'checked_in' && $arrival !== (string) $reservation->arrival_date) {
@@ -1488,6 +1523,9 @@ class HospitalityService
                 ->first();
 
             abort_unless($room, 404);
+            if ($room->operational_status !== 'occupied') {
+                throw ValidationException::withMessages(['room' => 'وضعیت عملیاتی اتاق با اقامت فعال سازگار نیست.']);
+            }
 
             $taskKey = hash('sha256', 'hospitality.checkout.cleaning:'.$idempotencyKey);
             $taskId = $this->createHousekeepingTask(
@@ -1582,9 +1620,33 @@ class HospitalityService
                 throw ValidationException::withMessages(['folio' => 'پرونده مالی بسته است و قابل تغییر نیست.']);
             }
 
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $this->assertIdempotencyKey($idempotencyKey);
             $description = trim((string) $data['description']);
             $quantity = trim((string) $data['quantity']);
             $unitAmount = trim((string) $data['unit_amount']);
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'stay_id' => $stayId,
+                'description' => $description,
+                'quantity' => $quantity,
+                'unit_amount' => $unitAmount,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingItem = DB::table('hospitality_folio_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingItem) {
+                if (! hash_equals((string) $existingItem->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای قلم مالی دیگری استفاده شده است.']);
+                }
+
+                return (int) $existingItem->id;
+            }
 
             if ($description === ''
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $quantity)
@@ -1606,6 +1668,8 @@ class HospitalityService
                 'unit_amount' => $unitAmount,
                 'total_amount' => $totalAmount,
                 'currency' => $folio->currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
                 'created_by' => $actor->getKey(),
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -1768,6 +1832,30 @@ class HospitalityService
                 throw ValidationException::withMessages(['room_id' => 'برای اتاق اشغال‌شده، ابتدا خروج مهمان را ثبت کنید.']);
             }
 
+            $payloadHash = hash('sha256', json_encode([
+                'room_id' => $roomId,
+                'task_type' => $taskType,
+                'title' => $title,
+                'description' => $description !== '' ? $description : null,
+                'priority' => $priority,
+                'actor_id' => $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('hospitality_housekeeping_tasks')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید قبلاً برای وظیفه دیگری استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
             $activeTask = DB::table('hospitality_housekeeping_tasks')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1778,17 +1866,6 @@ class HospitalityService
 
             if ($activeTask) {
                 throw ValidationException::withMessages(['room_id' => 'برای این اتاق وظیفه فعال دیگری وجود دارد.']);
-            }
-
-            $existing = DB::table('hospitality_housekeeping_tasks')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
-
-            if ($existing) {
-                return (int) $existing->id;
             }
 
             $taskId = $this->createHousekeepingTask(
