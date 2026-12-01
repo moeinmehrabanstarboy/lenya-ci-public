@@ -110,6 +110,7 @@ class WorkspaceLedgerController extends Controller
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
                 'defaultCurrency' => $workspace->organization?->currency,
+                'timezone' => $timezone,
             ],
             'accounts' => FinancialAccount::query()
                 ->where('workspace_id', $workspace->getKey())

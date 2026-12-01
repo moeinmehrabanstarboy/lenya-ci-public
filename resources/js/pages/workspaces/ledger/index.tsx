@@ -45,7 +45,7 @@ type Entry = {
 };
 
 type Props = {
-    workspace: { id: number; name: string; defaultCurrency: string | null };
+    workspace: { id: number; name: string; defaultCurrency: string | null; timezone: string };
     accounts: Account[];
     categories: Category[];
     costCenters: CostCenter[];
@@ -707,7 +707,7 @@ export default function WorkspaceLedger({
                                 <article key={entry.id} className="rounded-xl border p-4">
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
-                                            <p className="text-xs text-muted-foreground">{new Date(entry.occurredAt).toLocaleString('fa-IR')}</p>
+                                            <p className="text-xs text-muted-foreground">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: workspace.timezone }).format(new Date(entry.occurredAt))}</p>
                                             <p className="mt-1 font-medium">{typeLabels[entry.type]}</p>
                                         </div>
                                         <p className="font-semibold tabular-nums" dir="ltr">{entry.amount} {entry.currency}</p>
@@ -747,7 +747,7 @@ export default function WorkspaceLedger({
                                 <tbody>
                                     {entries.data.map((entry) => (
                                         <tr key={entry.id} className="border-t">
-                                            <td className="whitespace-nowrap p-3">{new Date(entry.occurredAt).toLocaleString('fa-IR')}</td>
+                                            <td className="whitespace-nowrap p-3">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: workspace.timezone }).format(new Date(entry.occurredAt))}</td>
                                             <td className="p-3">{typeLabels[entry.type]}</td>
                                             <td className="p-3">{entry.description || '—'}</td>
                                             <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>

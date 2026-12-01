@@ -114,6 +114,7 @@ class PersonalFinanceTransactionController extends Controller
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
+                'timezone' => $timezone,
             ],
             'accounts' => FinancialAccount::query()
                 ->where('workspace_id', $workspace->getKey())
