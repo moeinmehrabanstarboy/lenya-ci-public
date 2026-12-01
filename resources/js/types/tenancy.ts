@@ -15,6 +15,17 @@ export type WorkspaceSummary = {
     slug: string;
     branches_count: number;
     isReadOnly: boolean;
+    canViewWorkspaceSettings: boolean;
+    canViewBranches: boolean;
+    canViewMembers: boolean;
+    canViewFinancialAccounts: boolean;
+    canReadOperations: boolean;
+    canWriteOperations: boolean;
+    canManageWorkspaceSettings: boolean;
+    canManageBranches: boolean;
+    canManageMembers: boolean;
+    canInviteMembers: boolean;
+    canManageFinancialAccounts: boolean;
     organization: WorkspaceOrganization | null;
 };
 
