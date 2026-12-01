@@ -123,6 +123,13 @@ class RestaurantService
             ->orderBy('id')
             ->get()
             ->groupBy('order_id');
+        $orderItemModifiers = DB::table('restaurant_order_item_modifiers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('order_item_id', $orderItems->flatten()->pluck('id'))
+            ->orderBy('id')
+            ->get(['id', 'order_item_id', 'modifier_name', 'price_delta', 'currency'])
+            ->groupBy('order_item_id');
 
         return [
             'workspace' => [
@@ -143,6 +150,17 @@ class RestaurantService
                 ->where('is_available', true)
                 ->orderBy('name')
                 ->get(['id', 'category_id', 'name', 'description', 'price', 'currency', 'is_available']),
+            'modifierGroups' => $scope(DB::table('restaurant_modifier_groups'))
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name', 'min_selections', 'max_selections']),
+            'modifiers' => $scope(DB::table('restaurant_modifiers'))
+                ->where('is_available', true)
+                ->orderBy('name')
+                ->get(['id', 'group_id', 'name', 'price_delta', 'currency']),
+            'menuItemModifierGroups' => $scope(DB::table('restaurant_menu_item_modifier_groups'))
+                ->orderBy('menu_item_id')
+                ->get(['menu_item_id', 'group_id']),
             'areas' => $scope(DB::table('restaurant_dining_areas'))
                 ->where('branch_id', $branch->id)
                 ->where('status', 'active')
@@ -155,7 +173,12 @@ class RestaurantService
             'orders' => $orders->map(fn (object $order): array => [
                 ... (array) $order,
                 'items' => $orderItems->get($order->id, collect())
-                    ->map(fn (object $item): array => (array) $item)
+                    ->map(fn (object $item): array => [
+                        ...(array) $item,
+                        'modifiers' => $orderItemModifiers->get($item->id, collect())
+                            ->map(fn (object $modifier): array => (array) $modifier)
+                            ->values(),
+                    ])
                     ->values(),
             ])->values(),
         ];
