@@ -97,6 +97,19 @@ class TenantSwitchTest extends TestCase
         }
     }
 
+    public function test_middleware_clears_the_active_tenant_after_a_successful_request(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertOk();
+
+        $this->assertNull(app(CurrentTenant::class)->id());
+    }
+
     public function test_middleware_discards_a_session_tenant_the_user_is_no_longer_a_member_of(): void
     {
         $user = User::factory()->create();
