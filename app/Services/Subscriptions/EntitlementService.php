@@ -62,6 +62,7 @@ class EntitlementService
                     'id' => (int) $subscription->plan->getKey(),
                     'code' => $subscription->plan->code,
                     'name' => $subscription->plan->name,
+                    'tagline' => $subscription->plan->tagline,
                     'level' => (int) $subscription->plan->level,
                 ] : null,
                 'starts_at' => $subscription->starts_at?->toIso8601String(),
