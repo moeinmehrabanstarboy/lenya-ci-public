@@ -1,0 +1,73 @@
+const DIGIT_MAP = '۰۱۲۳۴۵۶۷۸۹';
+const DECIMAL_SCALE = 10000n;
+
+export function decimalUnits(value: string): bigint {
+    const match = /^(-?)(\d+)(?:\.(\d{1,4}))?$/.exec(value.trim());
+
+    if (!match) {
+        return 0n;
+    }
+
+    const [, sign, whole, fraction = ''] = match;
+    const absolute = BigInt(whole) * DECIMAL_SCALE + BigInt((fraction + '0000').slice(0, 4));
+
+    return sign === '-' ? -absolute : absolute;
+}
+
+export function decimalFromUnits(value: bigint): string {
+    const negative = value < 0n;
+    const absolute = negative ? -value : value;
+
+    return (negative ? '-' : '')
+        + (absolute / DECIMAL_SCALE).toString()
+        + '.'
+        + (absolute % DECIMAL_SCALE).toString().padStart(4, '0');
+}
+
+export function formatDecimalAmount(value: string): string {
+    const normalized = value.trim();
+
+    if (!/^-?\d+(?:\.\d{1,4})?$/.test(normalized)) {
+        return value;
+    }
+
+    const units = decimalUnits(normalized);
+    const negative = units < 0n;
+    const absolute = negative ? -units : units;
+    const whole = absolute / DECIMAL_SCALE;
+    const fraction = (absolute % DECIMAL_SCALE)
+        .toString()
+        .padStart(4, '0')
+        .replace(/0+$/, '');
+    const formattedWhole = new Intl.NumberFormat('fa-IR').format(whole);
+    const formattedFraction = fraction.replace(/\d/g, (digit) => DIGIT_MAP[Number(digit)]);
+
+    return (negative ? '−' : '')
+        + formattedWhole
+        + (formattedFraction ? '٫' + formattedFraction : '');
+}
+
+export function formatCurrencyAmount(value: string, currency: string): string {
+    return formatDecimalAmount(value) + ' ' + currency;
+}
+
+export function percentOfAmount(value: string, total: string): number {
+    const totalUnits = decimalUnits(total);
+
+    if (totalUnits <= 0n) {
+        return 0;
+    }
+
+    return Number((decimalUnits(value) * 10000n) / totalUnits) / 100;
+}
+
+export function percentOfMaximum(value: string, maximum: string): number {
+    const maximumUnits = decimalUnits(maximum);
+    const valueUnits = decimalUnits(value);
+
+    if (maximumUnits <= 0n || valueUnits <= 0n) {
+        return 0;
+    }
+
+    return Number((valueUnits * 10000n) / maximumUnits) / 100;
+}

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { ArrowLeftRight, Plus, Search, Undo2 } from 'lucide-react';
+import { formatCurrencyAmount } from '@/lib/finance';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
@@ -59,8 +60,7 @@ function localDateTimeValue(): string {
 }
 
 function formatAmount(amount: string, currency: string): string {
-    const value = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 4 }).format(Number(amount));
-    return value + ' ' + currency;
+    return formatCurrencyAmount(amount, currency);
 }
 
 function formatDate(value: string): string {
