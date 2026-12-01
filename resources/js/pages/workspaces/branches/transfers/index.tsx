@@ -69,6 +69,7 @@ type Props = {
     branch: { id: number; name: string; code: string; workspace_id: number };
     transfers: Page<Transfer>;
     canManage: boolean;
+    canCreate: boolean;
     destinationBranches: { id: number; name: string }[];
     sourceWarehouses: { id: number; code: string; name: string }[];
     destinationWarehouses: {
@@ -111,6 +112,7 @@ export default function BranchTransfersPage({
     branch,
     transfers,
     canManage,
+    canCreate,
     destinationBranches,
     sourceWarehouses,
     destinationWarehouses,
@@ -242,7 +244,7 @@ export default function BranchTransfersPage({
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{notice}</p>}
 
-                {canManage && (
+                {canCreate && (
                     <section className="rounded-xl border bg-card p-4 sm:p-6">
                         <div className="mb-5">
                             <h2 className="font-semibold">ایجاد پیش‌نویس انتقال موجودی</h2>
