@@ -875,6 +875,8 @@ class SharedOperationsService
                 }
             }
             if (isset($data['payment_amount'])) {
+                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+
                 if (Decimal::compare((string) $data['payment_amount'], (string) $order->total_amount) !== 0) throw ValidationException::withMessages(['payment_amount' => 'برای فروش نقدی، مبلغ پرداخت باید برابر با جمع سفارش باشد.']);
                 $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'] ?? null)->where('type', 'income')->where('is_active', true)->first();
                 if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
@@ -921,6 +923,8 @@ class SharedOperationsService
                 ]);
             }
             if (isset($data['refund_amount'])) {
+                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+
                 if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
                 $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'income')->where('is_active', true)->first();
                 if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
@@ -960,6 +964,8 @@ class SharedOperationsService
                 ]);
             }
             if (isset($data['refund_amount'])) {
+                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+
                 if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش اقلام برگشتی باشد.']);
                 $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'expense')->where('is_active', true)->first();
                 if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
