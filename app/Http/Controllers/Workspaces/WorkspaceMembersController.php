@@ -11,6 +11,7 @@ use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +43,7 @@ class WorkspaceMembersController extends Controller
                     'email' => $user->email,
                     'role' => $user->pivot->role,
                     'status' => $user->pivot->status,
+                    'canReceiveOwnership' => $user->pivot->role !== 'owner' && $user->pivot->status === 'active',
                 ]),
             'invitations' => WorkspaceInvitation::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -129,6 +131,23 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-member-updated');
+    }
+
+    public function transferOwnership(
+        Request $request,
+        Workspace $workspace,
+        User $user,
+        CurrentTenant $currentTenant,
+        TransferWorkspaceOwnership $transferOwnership,
+    ): RedirectResponse {
+        $transferOwnership->execute(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $user,
+        );
+
+        return back()->with('status', 'workspace-ownership-transferred');
     }
 
     public function destroy(

@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, UserPlus, Trash2 } from 'lucide-react';
+import { ArrowRight, Crown, UserPlus, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -13,6 +13,7 @@ type Member = {
     email: string;
     role: string;
     status: string;
+    canReceiveOwnership: boolean;
 };
 
 type Invitation = {
@@ -112,6 +113,25 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
             'عضویت «' + member.name + '» حذف شد.',
             'حذف عضویت انجام نشد. وضعیت و مجوز دسترسی را بررسی کنید.',
             (options) => router.delete('/workspaces/' + workspace.id + '/members/' + member.id, options),
+        );
+    }
+
+    function transferOwnership(member: Member) {
+        if (!member.canReceiveOwnership || pendingMutation !== null) return;
+
+        if (!window.confirm(
+            'مالکیت فضای کاری به «' + member.name + '» منتقل شود؟ شما پس از انتقال با نقش مدیر باقی می‌مانید و مالکیت Tenant تغییر نمی‌کند.',
+        )) return;
+
+        runMutation(
+            'ownership:' + member.id,
+            'مالکیت فضای کاری به «' + member.name + '» منتقل شد.',
+            'انتقال مالکیت انجام نشد. عضویت و وضعیت مالک فعلی و عضو مقصد را بررسی کنید.',
+            (options) => router.post(
+                '/workspaces/' + workspace.id + '/members/' + member.id + '/transfer-ownership',
+                {},
+                options,
+            ),
         );
     }
 
@@ -248,6 +268,18 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                                     <option value="active">فعال</option>
                                     <option value="inactive">غیرفعال</option>
                                 </select>
+                                {member.canReceiveOwnership && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={pendingMutation !== null}
+                                        onClick={() => transferOwnership(member)}
+                                    >
+                                        <Crown aria-hidden="true" className="ml-1 size-4" />
+                                        {pendingMutation === 'ownership:' + member.id ? 'در حال انتقال...' : 'انتقال مالکیت'}
+                                    </Button>
+                                )}
                                 <Button
                                     type="button"
                                     size="sm"
