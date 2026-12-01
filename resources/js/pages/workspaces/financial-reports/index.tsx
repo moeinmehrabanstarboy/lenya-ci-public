@@ -177,6 +177,7 @@ export default function WorkspaceFinancialReport({
                             </p>
                         </div>
                     ) : (
+                        <>
                         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                             {summary.map((item) => (
                                 <article key={item.currency} className="rounded-xl border p-5">
@@ -246,6 +247,7 @@ export default function WorkspaceFinancialReport({
                                 </tbody>
                             </table>
                         </div>
+                        </>
                     )}
                 </section>
 
