@@ -16,6 +16,26 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [GamingCenterController::class, 'index'])
             ->name('workspaces.gaming.data');
 
+        Route::get('/reservations', [GamingCenterController::class, 'reservationsPage'])
+            ->name('workspaces.gaming.reservations.page');
+        Route::get('/reservations/data', [GamingCenterController::class, 'reservationsData'])
+            ->name('workspaces.gaming.reservations.data');
+        Route::post('/reservations', [GamingCenterController::class, 'storeReservation'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.reservations.store');
+        Route::post('/reservations/{reservation}/confirm', [GamingCenterController::class, 'confirmReservation'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.reservations.confirm');
+        Route::patch('/reservations/{reservation}/status', [GamingCenterController::class, 'transitionReservation'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.reservations.status');
+
+        Route::get('/waitlist', [GamingCenterController::class, 'waitlistPage'])
+            ->name('workspaces.gaming.waitlist.page');
+        Route::get('/waitlist/data', [GamingCenterController::class, 'waitlistData'])
+            ->name('workspaces.gaming.waitlist.data');
+        Route::post('/waitlist', [GamingCenterController::class, 'storeWaitlistEntry'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.waitlist.store');
+        Route::patch('/waitlist/{entry}/status', [GamingCenterController::class, 'transitionWaitlistEntry'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.waitlist.status');
+
         Route::post('/stations', [GamingCenterController::class, 'storeStation'])
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.stations.store');
