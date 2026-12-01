@@ -68,7 +68,12 @@ class User extends Authenticatable implements PasskeyUser, MustVerifyEmail
         return $this->hasMany(Tenant::class, 'created_by');
     }
 
-    public function branchMemberships(): HasMany\n    {\n        return $this->hasMany(BranchMembership::class, 'user_id');\n    }\n\n    public function workspaces(): BelongsToMany
+    public function branchMemberships(): HasMany
+    {
+        return $this->hasMany(BranchMembership::class, 'user_id');
+    }
+
+    public function workspaces(): BelongsToMany
     {
         return $this->belongsToMany(
             Workspace::class,
