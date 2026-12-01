@@ -172,6 +172,7 @@ await test('plans page distinguishes enabled entitlements and handles an empty p
     assert.match(source, /تغییر پلن به‌زودی/);
     assert.match(source, /disabled/);
     assert.match(source, /قیمت‌گذاری و پرداخت هنوز فعال نشده است/);
+    assert.match(source, /plans\.length > 0 && \([\s\S]*?چطور پلن مناسب را انتخاب کنیم/);
 });
 
 await test('organization deactivation requires explicit confirmation', () => {
