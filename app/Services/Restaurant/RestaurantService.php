@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,7 @@ class RestaurantService
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly WorkspacePermission $permissions,
     ) {
     }
 
@@ -77,7 +79,7 @@ class RestaurantService
         }
 
         if ($write) {
-            if (! in_array($membership->role, ['owner', 'manager'], true)) {
+            if (! $this->permissions->allows($membership->role, 'restaurant.manage')) {
                 throw new AuthorizationException('مجوز مدیریت عملیات رستوران را ندارید.');
             }
 
