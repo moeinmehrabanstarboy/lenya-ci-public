@@ -18,7 +18,9 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -548,6 +550,40 @@ class LedgerTransactionTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
      */
+    public function test_database_restricts_deleting_posted_ledger_entries_even_through_query_builder(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        try {
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $entry->getKey())
+                ->delete();
+
+            $this->fail('The database must reject deletion of a posted ledger entry with lines.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('ledger_entries', [
+                'id' => $entry->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+            ]);
+        }
+
+        $this->assertDatabaseCount('ledger_lines', 2);
+    }
+
     private function createFinancialWorkspace(): array
     {
         $owner = User::factory()->create();
