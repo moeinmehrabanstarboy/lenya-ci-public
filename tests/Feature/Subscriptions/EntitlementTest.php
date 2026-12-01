@@ -631,6 +631,8 @@ class EntitlementTest extends TestCase
                 }),
             );
 
+        app(CurrentTenant::class)->set($tenant);
+
         // Both existing workspaces remain available for reading.
         $this->assertSame(2, $tenant->workspaces()->where('type', 'business')->count());
 
