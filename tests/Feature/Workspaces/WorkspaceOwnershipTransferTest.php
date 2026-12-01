@@ -33,7 +33,9 @@ class WorkspaceOwnershipTransferTest extends TestCase
                 'current_tenant_id' => $tenant->getKey(),
                 'auth.password_confirmed_at' => time(),
             ])
-            ->post(route('workspaces.members.transfer-ownership', [$workspace, $newOwner]))
+            ->post(route('workspaces.members.transfer-ownership', [$workspace, $newOwner]), [
+                'current_password' => 'password',
+            ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
@@ -76,8 +78,9 @@ class WorkspaceOwnershipTransferTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('current_tenant_id', $tenant->getKey());
 
-        $this->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('workspace-ownership-transfers.accept', $transfer))
+        $this->post(route('workspace-ownership-transfers.accept', $transfer), [
+                'current_password' => 'password',
+            ])
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasNoErrors();
 
@@ -147,7 +150,9 @@ class WorkspaceOwnershipTransferTest extends TestCase
                 'auth.password_confirmed_at' => time(),
             ])
             ->from(route('workspaces.members.index', $workspace))
-            ->post(route('workspaces.members.transfer-ownership', [$workspace, $inactiveMember]))
+            ->post(route('workspaces.members.transfer-ownership', [$workspace, $inactiveMember]), [
+                'current_password' => 'password',
+            ])
             ->assertRedirect(route('workspaces.members.index', $workspace))
             ->assertSessionHasErrors('owner');
 
@@ -192,7 +197,9 @@ class WorkspaceOwnershipTransferTest extends TestCase
                 'current_tenant_id' => $tenant->getKey(),
                 'auth.password_confirmed_at' => time(),
             ])
-            ->post(route('workspaces.members.transfer-ownership', [$workspace, $target]))
+            ->post(route('workspaces.members.transfer-ownership', [$workspace, $target]), [
+                'current_password' => 'password',
+            ])
             ->assertForbidden();
 
         $this->assertDatabaseHas('workspace_user', [
@@ -221,7 +228,8 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.members.transfer-ownership', [$workspace, $member]))
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHasErrors('current_password');
 
         $this->assertDatabaseMissing('workspace_ownership_transfers', [
             'workspace_id' => $workspace->getKey(),
@@ -256,7 +264,9 @@ class WorkspaceOwnershipTransferTest extends TestCase
                 'current_tenant_id' => $tenant->getKey(),
                 'auth.password_confirmed_at' => time(),
             ])
-            ->post(route('workspace-ownership-transfers.accept', $transfer))
+            ->post(route('workspace-ownership-transfers.accept', $transfer), [
+                'current_password' => 'password',
+            ])
             ->assertForbidden();
 
         $this->assertDatabaseHas('workspace_ownership_transfers', [
