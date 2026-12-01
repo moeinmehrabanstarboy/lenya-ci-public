@@ -69,6 +69,8 @@ return new class extends Migration
             $table->unsignedBigInteger('sale_order_id');
             $table->decimal('quantity', 20, 4);
             $table->string('status', 20)->default('reserved');
+            $table->string('request_key', 100);
+            $table->char('request_payload_hash', 64);
             $table->string('idempotency_key', 100);
             $table->char('payload_hash', 64);
             $table->unsignedBigInteger('created_by');
@@ -86,13 +88,36 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_sales_orders')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'ops_stock_reservations_idem_unique');
+            $table->index(['tenant_id', 'workspace_id', 'request_key'], 'ops_stock_reservations_request_index');
             $table->index(['tenant_id', 'workspace_id', 'sale_order_id', 'status'], 'ops_stock_reservations_order_index');
             $table->index(['tenant_id', 'workspace_id', 'warehouse_id', 'product_id', 'status'], 'ops_stock_reservations_stock_index');
+        });
+
+        Schema::create('operations_stock_reservation_events', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('workspace_id');
+            $table->unsignedBigInteger('reservation_id');
+            $table->unsignedBigInteger('actor_user_id')->nullable();
+            $table->string('from_status', 20)->nullable();
+            $table->string('to_status', 20);
+            $table->string('event_key', 32);
+            $table->string('idempotency_key', 100);
+            $table->char('payload_hash', 64);
+            $table->timestamp('occurred_at');
+            $table->timestamps();
+
+            $table->foreign(['tenant_id', 'workspace_id', 'reservation_id'], 'ops_stock_reservation_events_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_stock_reservations')->restrictOnDelete();
+            $table->foreign('actor_user_id')->references('id')->on('users')->nullOnDelete();
+            $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'ops_stock_reservation_events_idem_unique');
+            $table->index(['tenant_id', 'workspace_id', 'reservation_id', 'occurred_at'], 'ops_stock_reservation_events_timeline_index');
         });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('operations_stock_reservation_events');
         Schema::dropIfExists('operations_stock_reservations');
         Schema::dropIfExists('operations_price_list_items');
         Schema::dropIfExists('operations_price_lists');
