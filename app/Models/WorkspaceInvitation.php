@@ -18,6 +18,7 @@ class WorkspaceInvitation extends Model
         'expires_at',
         'accepted_at',
         'revoked_at',
+        'declined_at',
     ];
 
     protected function casts(): array
@@ -26,6 +27,7 @@ class WorkspaceInvitation extends Model
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'declined_at' => 'datetime',
         ];
     }
 
@@ -53,6 +55,7 @@ class WorkspaceInvitation extends Model
     {
         return $this->accepted_at === null
             && $this->revoked_at === null
+            && $this->declined_at === null
             && $this->expires_at->isFuture();
     }
 }

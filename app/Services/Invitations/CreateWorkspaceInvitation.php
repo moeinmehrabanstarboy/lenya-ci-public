@@ -93,6 +93,7 @@ class CreateWorkspaceInvitation
                 ->where('email', $email)
                 ->whereNull('accepted_at')
                 ->whereNull('revoked_at')
+                ->whereNull('declined_at')
                 ->where('expires_at', '>', now())
                 ->lockForUpdate()
                 ->exists();

@@ -27,6 +27,15 @@ export default function ShowWorkspaceInvitation({ token, invitation, emailMatche
         });
     }
 
+    function decline() {
+        if (form.processing) return;
+        if (!window.confirm('این دعوت‌نامه رد شود؟ پس از رد، پیوند فعلی دیگر قابل استفاده نخواهد بود.')) return;
+
+        form.post(`/invitations/${token}/decline`, {
+            preserveScroll: true,
+        });
+    }
+
     return (
         <>
             <Head title="دعوت به فضای کاری" />
@@ -63,9 +72,14 @@ export default function ShowWorkspaceInvitation({ token, invitation, emailMatche
                             این دعوت برای ایمیل دیگری ارسال شده است. از حسابی وارد شوید که با ایمیل دعوت‌شده مطابقت دارد.
                         </p>
                     ) : (
-                        <Button className="w-full" onClick={accept} disabled={form.processing}>
-                            {form.processing ? 'در حال پذیرش...' : 'پذیرش دعوت و عضویت'}
-                        </Button>
+                        <div className="space-y-2">
+                            <Button className="w-full" onClick={accept} disabled={form.processing}>
+                                {form.processing ? 'در حال پردازش...' : 'پذیرش دعوت و عضویت'}
+                            </Button>
+                            <Button className="w-full" variant="outline" onClick={decline} disabled={form.processing}>
+                                رد دعوت
+                            </Button>
+                        </div>
                     )}
 
                     {form.errors.invitation && (

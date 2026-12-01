@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Services\Invitations\DeclineWorkspaceInvitation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,16 @@ class WorkspaceInvitationController extends Controller
             ],
             'emailMatches' => $emailMatches,
         ]);
+    }
+
+    public function decline(
+        Request $request,
+        string $token,
+        DeclineWorkspaceInvitation $declineInvitation,
+    ): RedirectResponse {
+        $declineInvitation->execute($token, $request->user());
+
+        return to_route('dashboard')->with('status', 'workspace-invitation-declined');
     }
 
     public function accept(

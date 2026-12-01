@@ -140,11 +140,26 @@ class RecordAuditEvent
             throw new AuthorizationException('The workspace does not belong to this tenant.');
         }
 
-        if ($actor !== null && ! DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists()) {
-            throw new AuthorizationException('The audit actor is not a member of this tenant.');
+        if ($actor !== null) {
+            $isTenantMember = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->exists();
+
+            // A recipient may decline an invitation before joining the Tenant.
+            // Permit this single audited action only when the invitation itself
+            // belongs to the same Workspace and the recipient's email matches.
+            $isDecliningOwnInvitation = $eventKey === 'workspace.invitation.declined'
+                && DB::table('workspace_invitations')
+                    ->where('id', $subjectId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($actor->email))])
+                    ->exists();
+
+            if (! $isTenantMember && ! $isDecliningOwnInvitation) {
+                throw new AuthorizationException('The audit actor is not a member of this tenant.');
+            }
         }
 
         $subjectExists = match ($subjectType) {

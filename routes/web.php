@@ -82,6 +82,10 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->where('token', '[A-Za-z0-9]{64}')
         ->middleware('throttle:5,1')
         ->name('invitations.accept');
+    Route::post('/invitations/{token}/decline', [WorkspaceInvitationController::class, 'decline'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->middleware('throttle:5,1')
+        ->name('invitations.decline');
 
     Route::get('/workspaces/{workspace}/settings', [WorkspaceSettingsController::class, 'edit'])->name('workspaces.settings.edit');
     Route::patch('/workspaces/{workspace}/settings', [WorkspaceSettingsController::class, 'update'])

@@ -61,6 +61,7 @@ class WorkspaceMembersController extends Controller
                 ->where('workspace_id', $workspace->getKey())
                 ->whereNull('accepted_at')
                 ->whereNull('revoked_at')
+                ->whereNull('declined_at')
                 ->where('expires_at', '>', now())
                 ->orderBy('expires_at')
                 ->get(['id', 'email', 'role', 'expires_at'])
@@ -243,6 +244,7 @@ class WorkspaceMembersController extends Controller
             'workspace.invitation.created' => 'دعوت‌نامه ایجاد شد',
             'workspace.invitation.accepted' => 'دعوت‌نامه پذیرفته شد',
             'workspace.invitation.revoked' => 'دعوت‌نامه لغو شد',
+            'workspace.invitation.declined' => 'دعوت‌نامه توسط دعوت‌شونده رد شد',
             'workspace.invitation.delivery_failed' => 'ارسال دعوت‌نامه ناموفق بود',
             'workspace.branch.created' => 'شعبه جدید ایجاد شد',
             'workspace.branch.updated' => 'مشخصات شعبه تغییر کرد',
