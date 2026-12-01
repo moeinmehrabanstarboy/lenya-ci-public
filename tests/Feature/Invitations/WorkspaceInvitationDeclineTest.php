@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -68,6 +70,34 @@ class WorkspaceInvitationDeclineTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('invitation', $exception->errors());
         }
+    }
+
+    public function test_non_member_cannot_audit_decline_before_invitation_is_actually_declined(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace, $invitee] = $this->createWorkspaceAndInvitee();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $invitee->email,
+            'member',
+        );
+
+        $this->expectException(AuthorizationException::class);
+
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $invitee,
+            'workspace.invitation.declined',
+            (int) $created['invitation']->getKey(),
+            [
+                'email' => $invitee->email,
+                'role' => 'member',
+            ],
+        );
     }
 
     public function test_another_email_account_cannot_decline_the_invitation(): void
