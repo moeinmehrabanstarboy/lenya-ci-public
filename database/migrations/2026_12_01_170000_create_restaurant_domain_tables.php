@@ -8,12 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('branches', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                'branches_tenant_workspace_id_unique',
-            );
-        });
+        if (! Schema::hasIndex('branches', 'branches_tenant_workspace_id_unique')) {
+            Schema::table('branches', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'id'],
+                    'branches_tenant_workspace_id_unique',
+                );
+            });
+        }
 
         Schema::create('restaurant_menu_categories', function (Blueprint $table): void {
             $table->id();
@@ -176,8 +178,7 @@ return new class extends Migration
         Schema::dropIfExists('restaurant_menu_items');
         Schema::dropIfExists('restaurant_menu_categories');
 
-        Schema::table('branches', function (Blueprint $table): void {
-            $table->dropUnique('branches_tenant_workspace_id_unique');
-        });
+        // This index is shared with the Branch/Organization integrity migration.
+        // Leave it in place here; the owning migration manages its lifecycle.
     }
 };
