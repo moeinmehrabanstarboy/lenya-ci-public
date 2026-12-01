@@ -9,7 +9,7 @@ This reassessment is based on the current `development` code and completed GitHu
 ## 1. Verified CI evidence
 
 Application-code commit: `a1c070ae0840da957df9d0d0de2db1fd0ba7d11e`  
-Current development head after a documentation-only delivery-status commit: `8ef6be510cc0718856f3cd09b2993f7b977e6428`.
+Current development head after documentation-only delivery and QA report commits: `4f65c256a3f33b842366c5734db5114a9aa3ebec`.
 
 | Workflow | Run | Result | Verified evidence |
 |---|---:|---|---|
@@ -17,7 +17,7 @@ Current development head after a documentation-only delivery-status commit: `8ef
 | MySQL 8.4 integration | [46708965310](https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46708965310) | Success | 258 tests, 1,753 assertions against the MySQL 8.4 job environment |
 | Dependency vulnerability audit | [46708965277](https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46708965277) | Success | Composer reports no security vulnerability advisories; npm audit reports 0 vulnerabilities |
 
-The three runs above tested the application code at `a1c070a`. Commit `8ef6be5` added only the assistant-delivery status document; it did not alter application code.
+The three runs above tested the application code at `a1c070a`. The subsequent commits `8ef6be5` (stage delivery report) and `4f65c25` (this security reassessment) changed documentation only; no application code changed after the verified CI run.
 
 ## 2. Controls observed in source
 
@@ -75,7 +75,7 @@ The three runs above tested the application code at `a1c070a`. Commit `8ef6be5` 
 
 ## 5. PR integration decision
 
-- PR #28 security workflow changes were selectively ported into development; the corresponding updated report is now recorded here. The stale Draft PR is superseded and should not be merged wholesale.
+- PR #28 was closed as superseded after its safe security workflow change was ported into development; the updated reassessment is recorded here.
 - PR #29 remains Draft and is not safe to merge: its changes replace backend-connected Workspace Operations pages with local prototype state and weaken Hospitality reservation guest-count/state validation.
 - PR #5 remains Draft/stale and overlaps existing vertical UX integration; rebase and review only isolated missing vertical UX changes.
 - PR #6 is stale/conflicted; the core tenant switcher/onboarding behavior is already present in development, and its obsolete Personal Finance demo remains intentionally excluded.
