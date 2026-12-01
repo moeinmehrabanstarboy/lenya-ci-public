@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 
 class WorkspaceAuthorization
 {
@@ -25,6 +26,17 @@ class WorkspaceAuthorization
         if ((int) $workspace->tenant_id !== (int) $tenant->id) {
             throw new AuthorizationException(
                 'Workspace does not belong to the active tenant.'
+            );
+        }
+
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->exists();
+
+        if (! $tenantMembershipExists) {
+            throw new AuthorizationException(
+                'An active Tenant membership is required to manage this workspace.'
             );
         }
 
