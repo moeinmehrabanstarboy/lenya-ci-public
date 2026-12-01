@@ -225,8 +225,8 @@ await test('ledger category and cost center status changes require confirmation 
     assert.match(source, /statusMutationRef\.current/);
     assert.match(source, /disabled=\{pendingStatusKey !== null\}/);
     assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
-    assert.match(source, /toggleFinancialSetting\('category'/);
-    assert.match(source, /toggleFinancialSetting\('cost-center'/);
+    assert.match(source, /toggleFinancialSetting\(\s*'category'/);
+    assert.match(source, /toggleFinancialSetting\(\s*'cost-center'/);
 });
 
 await test('organization deactivation or reactivation requires explicit confirmation', () => {
