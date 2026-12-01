@@ -199,6 +199,7 @@ class RestaurantController extends Controller
         $data = $request->validate([
             'channel' => ['required', Rule::in(['dine_in', 'takeaway', 'delivery'])],
             'table_id' => ['nullable', 'integer', 'min:1'],
+            'reservation_id' => ['nullable', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
