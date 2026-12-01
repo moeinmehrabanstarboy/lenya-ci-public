@@ -170,3 +170,16 @@ Pull Request شماره ۵ هنوز Draft است. شاخه ai-shared-operations-
 - آخرین مقایسه شاخه با `development`: 131 commit جلو و 819 commit عقب، با 38 فایل تغییرکرده در مسیرهای مجاز. این اختلاف تاریخچه برای ادغام ایمن مناسب نیست؛ مالک باید درباره ساخت شاخه تازه از development و انتقال انتخابی همین فایل‌های UX تصمیم بگیرد.
 - هیچ اتصال Backend، API، route، پرداخت، رزرو واقعی، کنترل سخت‌افزار یا اثر پایدار داده در این workstream ایجاد نشده است. موارد مذکور همچنان تحویل هسته و مالک محصول هستند.
 - آزمون دستی مرورگر/موبایل/صفحه‌کلید/screen reader/contrast انجام نشده و نباید Passed گزارش شود.
+
+## نتیجه اجرای CI روی PR #29 — 2026-12-01
+
+Head بررسی‌شده: `37e4a92a743bc03cbe3ef617a9f1adb87064dd00`.
+
+- **Dependency Security Audit:** موفق.
+- **Pint / Check / TypeScript:** مراحل پیش از PHPUnit با موفقیت عبور کردند؛ در خروجی این اجرا خطای TypeScript یا lint برای این workstream ثبت نشد.
+- **PHPUnit / CI:** متوقف شد؛ خطای parse در فایل خارج از محدوده `tests/Feature/Security/WorkspacePermissionEnforcementTest.php:21`: import تکراری `Illuminate\\Support\\Facades\\DB as DB`.
+- **MySQL 8.4:** migrationها تا پایان اجرا شدند، اما اجرای PHPUnit با همان خطای import تکراری متوقف شد.
+- **Frontend contract tests:** به علت توقف زودهنگام `composer ci:check` پس از خطای PHPUnit اجرا نشدند؛ نتیجه آن‌ها نامشخص است.
+- **Manual UX QA:** هنوز انجام نشده است.
+
+رفع import تکراری و اجرای دوباره PHPUnit مسئولیت Core/Security است و در این PR تغییر داده نمی‌شود. پس از رفع آن، CI کامل باید دوباره اجرا شود تا تست‌های PHP و Frontend به‌صورت واقعی ثبت شوند.
