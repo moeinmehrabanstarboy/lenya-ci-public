@@ -87,6 +87,12 @@ function amount(value: string, currency: string): string {
     );
 }
 
+function dateLabel(value: string): string {
+    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(
+        new Date(value + 'T12:00:00'),
+    );
+}
+
 export default function PersonalFinanceDashboard({
     workspace,
     period,
@@ -107,7 +113,7 @@ export default function PersonalFinanceDashboard({
                         key={row.currency + '-income'}
                         label={'درآمد ماه جاری · ' + row.currency}
                         value={amount(row.incomeTotal, row.currency)}
-                        hint={period.from + ' تا ' + period.to}
+                        hint={dateLabel(period.from) + ' تا ' + dateLabel(period.to)}
                         tone="positive"
                         icon={<ArrowDownLeft className="size-5" />}
                     />,
@@ -189,7 +195,7 @@ export default function PersonalFinanceDashboard({
                                         </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                        {budget.startsOn} تا {budget.endsOn}
+                                        {dateLabel(budget.startsOn)} تا {dateLabel(budget.endsOn)}
                                     </p>
                                 </div>
                             ))}

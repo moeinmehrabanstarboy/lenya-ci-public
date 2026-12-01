@@ -198,3 +198,11 @@ void test('Personal Finance dashboard formats exact decimal amounts consistently
     assert.match(source, /value=\{amount\(row\.expenseTotal, row\.currency\)\}/);
     assert.match(source, /value=\{amount\(row\.netTotal, row\.currency\)\}/);
 });
+
+void test('Personal Finance dashboard formats date ranges and budget dates in Persian', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/index.tsx');
+    assert.match(source, /function dateLabel\(value: string\): string/);
+    assert.match(source, /new Date\(value \+ 'T12:00:00'\)/);
+    assert.match(source, /hint=\{dateLabel\(period\.from\) \+ ' تا ' \+ dateLabel\(period\.to\)\}/);
+    assert.match(source, /dateLabel\(budget\.startsOn\)\} تا \{dateLabel\(budget\.endsOn\)/);
+});
