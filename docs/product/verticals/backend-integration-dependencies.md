@@ -94,3 +94,24 @@
 - Gaming: دستگاه، تعرفه زمان‌محور، نشست با ساعت سرور، پایان و تسویه.
 - Hospitality: نوع اتاق، availability lock، رزرو، check-in/out، folio و صورتحساب.
 - Store: پرداخت/بدهی خرید و سند مالی خرید؛ همچنین variant/barcode/price-list/branch stock در مدل عملیات فعلی نیست.
+
+## وضعیت جدید Backend رستوران — ۲۰۲۶/۱۲/۰۱
+
+اولین برش قابل آزمون Backend رستوران در شاخه \`development\` اضافه شده است:
+
+- Migration \`2026_12_01_170000_create_restaurant_domain_tables.php\`: دسته و آیتم منو، سالن، میز، سفارش، snapshot سطر سفارش و رویدادهای چرخه سفارش؛ FKهای مرکب Tenant/Workspace/Branch و حذف محدودکننده برای حفظ تاریخچه.
+- \`RestaurantService\` و \`RestaurantController\`: بررسی Tenant فعال، Workspace کسب‌وکار، نوع سازمان رستوران/کافه، Branch فعال، عضویت و نقش؛ کنترل Entitlement برای نوشتن.
+- مسیرهای محافظت‌شده زیر \`/workspaces/{workspace}/branches/{branch}/restaurant\`:
+  - \`GET /data\` دریافت منو، میزها و سفارش‌های شعبه
+  - \`POST /menu/categories\` و \`POST /menu/items\`
+  - \`POST /dining/areas\` و \`POST /dining/tables\`
+  - \`POST /orders\`
+  - \`PATCH /orders/{order}/status\`
+- سفارش‌های سالن، بیرون‌بر و ارسال؛ snapshot نام/قیمت/ارز آیتم؛ idempotency کلید سفارش در محدوده Branch؛ revision و کنترل تعارض برای تغییر وضعیت؛ ثبت دلیل اجباری برای لغو.
+- وضعیت سفارش: \`submitted → confirmed → preparing → ready → completed\` و لغو از وضعیت‌های مجاز؛ میز پس از تکمیل به \`awaiting_payment\` می‌رود و خودکار آزاد نمی‌شود.
+- رویدادهای منو، سالن، میز و سفارش در Audit ثبت می‌شوند.
+- شواهد: اجرای کامل Laravel روی MySQL 8.4 در Commit \`4e84dca11bf67fbf4a9d14e81e5fcb7ebfb67f1e\`: **۲۲۸ تست و ۱۴۵۰ assertion موفق**.
+
+### محدودیت‌های صریح این برش
+
+این Backend هنوز تکمیل ماژول رستوران نیست. افزودنی‌ها/Modifierها، رزرو و صف انتظار، مسیریابی ایستگاه آشپزخانه و KDS، افزودن اقلام به سفارش باز، صورتحساب، مالیات، تخفیف، تسویه و اتصال UI باقی‌اند. تا تعیین سیاست محصول، نرخ مالیات، گرد کردن مبلغ، تخفیف، پرداخت و تسویه پیاده‌سازی نشده‌اند. Frontend باید این endpoint را از مسیر داده واقعی متصل کند و صفحه Prototype را به‌عنوان قابلیت زنده معرفی نکند.
