@@ -3,8 +3,8 @@
 namespace App\Support\Tenancy;
 
 use App\Models\Tenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\App;
-use RuntimeException;
 
 class CurrentTenant
 {
@@ -34,8 +34,8 @@ class CurrentTenant
     public function require(): Tenant
     {
         return $this->get()
-            ?? throw new RuntimeException(
-                'No active tenant is available.'
+            ?? throw new AuthorizationException(
+                'An active tenant is required to access this resource.'
             );
     }
 }
