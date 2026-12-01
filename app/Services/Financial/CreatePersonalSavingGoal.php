@@ -7,6 +7,7 @@ use App\Models\PersonalSavingGoal;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,15 @@ class CreatePersonalSavingGoal
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
-            $amount = trim((string) $data['target_amount']);
+            $amountInput = $data['target_amount'] ?? null;
+
+            if (! is_string($amountInput) && ! is_int($amountInput)) {
+                throw ValidationException::withMessages([
+                    'target_amount' => 'مبلغ هدف باید به‌صورت مقدار ده‌دهی دقیق ارسال شود.',
+                ]);
+            }
+
+            $amount = trim((string) $amountInput);
             if (
                 ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
                 || ! preg_match('/[1-9]/', $amount)
@@ -44,6 +53,8 @@ class CreatePersonalSavingGoal
                     'target_amount' => 'مبلغ هدف باید بزرگ‌تر از صفر و حداکثر با چهار رقم اعشار باشد.',
                 ]);
             }
+
+            $amount = DecimalAmount::format($amount);
 
             $account = FinancialAccount::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())

@@ -8,6 +8,7 @@ use App\Models\FinancialCategory;
 use App\Models\Workspace;
 use App\Models\User;
 use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,15 @@ class CreateFinancialBudget
                 }
             }
 
-            $targetAmount = trim((string) $data['target_amount']);
+            $targetAmountInput = $data['target_amount'] ?? null;
+
+            if (! is_string($targetAmountInput) && ! is_int($targetAmountInput)) {
+                throw ValidationException::withMessages([
+                    'target_amount' => 'سقف بودجه باید به‌صورت مقدار ده‌دهی دقیق ارسال شود.',
+                ]);
+            }
+
+            $targetAmount = trim((string) $targetAmountInput);
             $currency = strtoupper(trim((string) $data['currency']));
             $startsOn = (string) $data['starts_on'];
             $endsOn = (string) $data['ends_on'];
@@ -85,6 +94,8 @@ class CreateFinancialBudget
                     'currency' => 'واحد پول بودجه معتبر نیست.',
                 ]);
             }
+
+            $targetAmount = DecimalAmount::format($targetAmount);
 
             if ($startsOn > $endsOn) {
                 throw ValidationException::withMessages([

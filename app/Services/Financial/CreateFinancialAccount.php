@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
+use Illuminate\Validation\Rule;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -47,7 +48,36 @@ class CreateFinancialAccount
                 true,
             );
 
-            $branchId = $data['branch_id'] ?? null;
+            $name = trim((string) ($data['name'] ?? ''));
+            $type = (string) ($data['type'] ?? '');
+            $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
+            $branchId = isset($data['branch_id']) && $data['branch_id'] !== ''
+                ? (int) $data['branch_id']
+                : null;
+
+            if ($name === '' || mb_strlen($name) > 120) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام حساب مالی معتبر نیست.',
+                ]);
+            }
+
+            if (! in_array($type, FinancialAccount::TYPES, true)) {
+                throw ValidationException::withMessages([
+                    'type' => 'نوع حساب مالی معتبر نیست.',
+                ]);
+            }
+
+            if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                throw ValidationException::withMessages([
+                    'currency' => 'واحد پول حساب معتبر نیست.',
+                ]);
+            }
+
+            if ($branchId !== null && $branchId < 1) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه انتخاب‌شده معتبر نیست.',
+                ]);
+            }
 
             if ($branchId !== null) {
                 $branchExists = Branch::query()
@@ -68,9 +98,9 @@ class CreateFinancialAccount
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
-                'name' => trim($data['name']),
-                'type' => $data['type'],
-                'currency' => strtoupper(trim($data['currency'])),
+                'name' => $name,
+                'type' => $type,
+                'currency' => $currency,
                 'institution_name' => isset($data['institution_name'])
                     ? trim($data['institution_name'])
                     : null,
