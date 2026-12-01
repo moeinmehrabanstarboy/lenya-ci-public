@@ -47,6 +47,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     const [editing, setEditing] = useState<Branch | null>(null);
     const [pendingDelete, setPendingDelete] = useState<Branch | null>(null);
     const [deleting, setDeleting] = useState(false);
+    const [replacementBranchId, setReplacementBranchId] = useState<number | ''>('');
     const [deleteError, setDeleteError] = useState('');
     const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
     const [search, setSearch] = useState('');
@@ -94,6 +95,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     function edit(branch: Branch) {
         setEditing(branch);
         setPendingDelete(null);
+        setReplacementBranchId('');
         setDeleteError('');
         form.setData({
             name: branch.name,
@@ -115,28 +117,39 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     function cancelEdit() {
         setEditing(null);
         setPendingDelete(null);
+        setReplacementBranchId('');
         setDeleteError('');
         form.reset();
         form.clearErrors();
     }
 
     function requestDelete(branch: Branch) {
-        if (branch.is_main || deleting) return;
+        if (deleting) return;
+        const replacement = branch.is_main
+            ? branches.find((candidate) => candidate.id !== branch.id && candidate.status === 'active')
+            : undefined;
+        setReplacementBranchId(replacement?.id ?? '');
         setDeleteError('');
         setPendingDelete(branch);
     }
 
     function confirmDelete() {
-        if (!pendingDelete || pendingDelete.is_main || deleting) return;
+        if (!pendingDelete || deleting) return;
+        if (pendingDelete.is_main && replacementBranchId === '') {
+            setDeleteError('برای حذف شعبه اصلی، یک شعبه فعال جایگزین انتخاب کنید.');
+            return;
+        }
         setDeleteError('');
         router.delete('/branches/' + pendingDelete.id, {
+            data: pendingDelete.is_main ? { replacement_branch_id: replacementBranchId } : {},
             preserveScroll: true,
             onStart: () => setDeleting(true),
             onSuccess: () => {
                 setPendingDelete(null);
-                setFeedback({ type: 'status', message: 'شعبه با موفقیت حذف شد.' });
+                setReplacementBranchId('');
+                setFeedback({ type: 'status', message: pendingDelete.is_main ? 'شعبه حذف شد و شعبه جایگزین به‌عنوان شعبه اصلی تعیین شد.' : 'شعبه با موفقیت حذف شد.' });
             },
-            onError: () => setDeleteError('حذف شعبه انجام نشد. دسترسی و وضعیت شعبه را بررسی کنید.'),
+            onError: (errors) => setDeleteError(errors.replacement_branch_id ?? 'حذف شعبه انجام نشد. دسترسی و وضعیت وابستگی‌های شعبه را بررسی کنید.'),
             onFinish: () => setDeleting(false),
         });
     }
@@ -263,12 +276,34 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                 {pendingDelete && (
                     <section role="group" aria-labelledby="delete-branch-title" aria-describedby="delete-branch-description" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5">
                         <h2 id="delete-branch-title" className="font-semibold">تأیید حذف شعبه</h2>
-                        <p id="delete-branch-description" className="mt-1 text-sm text-muted-foreground">آیا از حذف «{pendingDelete.name}» مطمئن هستید؟ این عملیات از مسیر فعلی برنامه انجام می‌شود.</p>
+                        <p id="delete-branch-description" className="mt-1 text-sm text-muted-foreground">
+                            آیا از حذف «{pendingDelete.name}» مطمئن هستید؟
+                            {pendingDelete.is_main ? ' حذف شعبه اصلی فقط با تعیین یک شعبه فعال جایگزین انجام می‌شود.' : ' سوابق وابسته مانع حذف فیزیکی خواهند شد.'}
+                        </p>
+                        {pendingDelete.is_main && (
+                            <div className="mt-4 max-w-md space-y-2">
+                                <Label htmlFor="replacement-branch">شعبه اصلی جایگزین</Label>
+                                <select
+                                    id="replacement-branch"
+                                    value={replacementBranchId}
+                                    onChange={(event) => setReplacementBranchId(event.target.value ? Number(event.target.value) : '')}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
+                                    <option value="">انتخاب شعبه فعال</option>
+                                    {branches.filter((branch) => branch.id !== pendingDelete.id && branch.status === 'active').map((branch) => (
+                                        <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>
+                                    ))}
+                                </select>
+                                {!branches.some((branch) => branch.id !== pendingDelete.id && branch.status === 'active') && (
+                                    <p className="text-sm text-destructive">شعبه فعال دیگری برای جایگزینی وجود ندارد؛ ابتدا یک شعبه فعال ایجاد کنید.</p>
+                                )}
+                            </div>
+                        )}
                         <div className="mt-4 flex flex-wrap gap-2">
-                            <Button type="button" variant="destructive" disabled={deleting} onClick={confirmDelete}>
+                            <Button type="button" variant="destructive" disabled={deleting || (pendingDelete.is_main && replacementBranchId === '')} onClick={confirmDelete}>
                                 {deleting ? 'در حال حذف...' : 'حذف شعبه'}
                             </Button>
-                            <Button type="button" variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setDeleteError(''); }}>انصراف</Button>
+                            <Button type="button" variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setReplacementBranchId(''); setDeleteError(''); }}>انصراف</Button>
                         </div>
                         {(deleting || deleteError) && (
                             <p role={deleteError ? 'alert' : 'status'} aria-live={deleteError ? 'assertive' : 'polite'} aria-atomic="true" className="mt-3 text-sm text-muted-foreground">
