@@ -3,7 +3,9 @@ import { ArrowRight, Crown, UserPlus, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -58,6 +60,9 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+    const [ownershipTarget, setOwnershipTarget] = useState<Member | null>(null);
+    const [ownershipPassword, setOwnershipPassword] = useState('');
+    const [ownershipPasswordError, setOwnershipPasswordError] = useState<string | null>(null);
 
     function runMutation(
         key: string,
@@ -172,20 +177,58 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
     function transferOwnership(member: Member) {
         if (!member.canReceiveOwnership || pendingMutation !== null) return;
 
-        if (!window.confirm(
-            'مالکیت فضای کاری به «' + member.name + '» منتقل شود؟ شما پس از انتقال با نقش مدیر باقی می‌مانید و مالکیت Tenant تغییر نمی‌کند.',
-        )) return;
+        setOwnershipPassword('');
+        setOwnershipPasswordError(null);
+        setOwnershipTarget(member);
+    }
 
-        runMutation(
-            'ownership:' + member.id,
-            'درخواست انتقال مالکیت برای «' + member.name + '» ارسال شد؛ انتقال پس از پذیرش او انجام می‌شود.',
-            'انتقال مالکیت انجام نشد. عضویت و وضعیت مالک فعلی و عضو مقصد را بررسی کنید.',
-            (options) => router.post(
-                '/workspaces/' + workspace.id + '/members/' + member.id + '/transfer-ownership',
-                {},
-                options,
-            ),
+    function submitOwnershipTransfer(event: FormEvent) {
+        event.preventDefault();
+
+        if (!ownershipTarget || !ownershipPassword || mutationRef.current) {
+            setOwnershipPasswordError('رمز عبور فعلی را وارد کنید.');
+            return;
+        }
+
+        mutationRef.current = true;
+        setPendingMutation('ownership:' + ownershipTarget.id);
+        setOwnershipPasswordError(null);
+        setFeedback({ type: 'status', message: 'در حال ثبت درخواست انتقال مالکیت...' });
+
+        router.post(
+            '/workspaces/' + workspace.id + '/members/' + ownershipTarget.id + '/transfer-ownership',
+            { current_password: ownershipPassword },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setFeedback({
+                        type: 'status',
+                        message: 'درخواست انتقال مالکیت برای «' + ownershipTarget.name + '» ارسال شد؛ انتقال پس از پذیرش او انجام می‌شود.',
+                    });
+                    setOwnershipTarget(null);
+                    setOwnershipPassword('');
+                },
+                onError: (errors) => {
+                    setOwnershipPasswordError(errors.current_password ?? null);
+                    setFeedback({
+                        type: 'alert',
+                        message: 'درخواست انتقال مالکیت ثبت نشد. اطلاعات عضویت و رمز عبور را بررسی کنید.',
+                    });
+                },
+                onFinish: () => {
+                    mutationRef.current = false;
+                    setPendingMutation(null);
+                },
+            },
         );
+    }
+
+    function closeOwnershipDialog(open: boolean) {
+        if (open || pendingMutation !== null) return;
+
+        setOwnershipTarget(null);
+        setOwnershipPassword('');
+        setOwnershipPasswordError(null);
     }
 
     function cancelOwnershipTransfer(transfer: OwnershipTransfer) {
@@ -459,6 +502,53 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
                     )}
                 </section>
             </div>
+
+            <Dialog open={ownershipTarget !== null} onOpenChange={closeOwnershipDialog}>
+                <DialogContent>
+                    <form onSubmit={submitOwnershipTransfer} className="space-y-5">
+                        <DialogHeader>
+                            <DialogTitle>تأیید هویت برای درخواست انتقال مالکیت</DialogTitle>
+                            <DialogDescription>
+                                درخواست انتقال مالکیت «{workspace.name}» به «{ownershipTarget?.name ?? ''}» ثبت می‌شود.
+                                مالکیت فقط پس از پذیرش مستقل عضو مقصد تغییر می‌کند و نقش شما به مدیر تبدیل خواهد شد.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-2">
+                            <Label htmlFor="ownership-current-password">رمز عبور فعلی شما</Label>
+                            <PasswordInput
+                                id="ownership-current-password"
+                                name="current_password"
+                                value={ownershipPassword}
+                                onChange={(event) => {
+                                    setOwnershipPassword(event.target.value);
+                                    setOwnershipPasswordError(null);
+                                }}
+                                autoComplete="current-password"
+                                autoFocus
+                                aria-invalid={Boolean(ownershipPasswordError)}
+                                disabled={pendingMutation !== null}
+                            />
+                            <InputError message={ownershipPasswordError ?? undefined} />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={pendingMutation !== null}
+                                onClick={() => closeOwnershipDialog(false)}
+                            >
+                                انصراف
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={pendingMutation !== null || ownershipPassword.length === 0}
+                            >
+                                {pendingMutation === 'ownership:' + ownershipTarget?.id ? 'در حال ثبت...' : 'تأیید و ارسال درخواست'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }
