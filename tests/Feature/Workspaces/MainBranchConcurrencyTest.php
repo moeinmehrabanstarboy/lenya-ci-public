@@ -160,12 +160,19 @@ class MainBranchConcurrencyTest extends TestCase
                 $processes[] = $process;
             }
 
-            foreach ($processes as $process) {
+            foreach ($processes as $index => $process) {
                 $process->wait();
 
+                // Reading Symfony Process pipe buffers can fail on Windows
+                // after the child exits. The exit status is sufficient here:
+                // each worker's database effects are asserted by the caller.
                 $this->assertTrue(
                     $process->isSuccessful(),
-                    trim($process->getErrorOutput().PHP_EOL.$process->getOutput()),
+                    sprintf(
+                        'Concurrent worker %d exited with code %s.',
+                        $index + 1,
+                        (string) $process->getExitCode(),
+                    ),
                 );
             }
         } finally {
