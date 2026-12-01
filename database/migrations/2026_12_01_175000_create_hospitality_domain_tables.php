@@ -229,6 +229,7 @@ return new class extends Migration
             $table->unsignedBigInteger('completed_by')->nullable();
             $table->unsignedInteger('revision')->default(1);
             $table->string('idempotency_key', 64);
+            $table->char('payload_hash', 64);
             $table->timestamp('completed_at')->nullable();
             $table->timestamps();
 
