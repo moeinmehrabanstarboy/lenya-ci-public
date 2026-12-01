@@ -76,11 +76,13 @@ class TenantScopedBuilder extends Builder
 
     public function insert(array $values): bool
     {
+        $this->assertBulkInsertAllowed();
         return $this->toBase()->insert($this->tenantRows($values));
     }
 
     public function insertGetId(array $values, $sequence = null): int
     {
+        $this->assertBulkInsertAllowed();
         $rows = $this->tenantRows($values);
 
         if (count($rows) !== 1) {
@@ -94,6 +96,7 @@ class TenantScopedBuilder extends Builder
 
     public function insertOrIgnore(array $values): int
     {
+        $this->assertBulkInsertAllowed();
         return $this->toBase()->insertOrIgnore($this->tenantRows($values));
     }
 
@@ -155,6 +158,20 @@ class TenantScopedBuilder extends Builder
         );
     }
 
+    private function assertBulkInsertAllowed(): void
+    {
+        $model = $this->getModel();
+
+        if (
+            $model instanceof \App\Models\LedgerEntry
+            || $model instanceof \App\Models\LedgerLine
+        ) {
+            throw new AuthorizationException(
+                'Ledger records must be created through the financial transaction service.'
+            );
+        }
+    }
+
     private function assertBulkMutationAllowed(): void
     {
         $model = $this->getModel();
@@ -165,7 +182,7 @@ class TenantScopedBuilder extends Builder
             || $model instanceof \App\Models\SubscriptionEvent
         ) {
             throw new AuthorizationException(
-                'Posted ledger records are immutable and cannot be changed through bulk queries.'
+                'Posted ledger and subscription history records are immutable and cannot be changed through bulk queries.'
             );
         }
     }
