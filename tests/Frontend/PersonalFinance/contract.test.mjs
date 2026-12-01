@@ -203,7 +203,7 @@ void test('Personal Finance dashboard formats date ranges and budget dates in Pe
     const source = read('resources/js/pages/verticals/personal-finance/index.tsx');
     assert.match(source, /function dateLabel\(value: string\): string/);
     assert.match(source, /new Date\(value \+ 'T12:00:00'\)/);
-    assert.match(source, /hint=\{dateLabel\(period\.from\) \+ ' تا ' \+ dateLabel\(period\.to\)\}/);
+    assert.match(source, /hint=\{\s*dateLabel\(period\.from\)\s*\+\s*' تا '\s*\+\s*dateLabel\(period\.to\)\s*\}/);
     assert.match(source, /dateLabel\(budget\.startsOn\)\} تا \{dateLabel\(budget\.endsOn\)/);
 });
 
@@ -214,7 +214,7 @@ void test('Personal Finance account status changes require confirmation and expo
     assert.match(source, /setUpdatingAccountId\(account\.id\)/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
     assert.match(source, /disabled=\{updatingAccountId !== null\}/);
-    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
     assert.match(source, /aria-atomic=\"true\"/);
 });
 
@@ -224,7 +224,7 @@ void test('Personal Finance budget archive and activation are confirmed and sing
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /disabled=\{updatingBudgetId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
-    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
     assert.match(source, /aria-atomic=\"true\"/);
 });
 
@@ -234,7 +234,7 @@ void test('Personal Finance goal archive and activation are confirmed and single
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /disabled=\{updatingId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
-    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
     assert.match(source, /aria-atomic=\"true\"/);
 });
 
@@ -256,7 +256,7 @@ void test('Personal Finance mutation failures use assertive live announcements',
     ]) {
         const source = read(path);
         assert.match(source, /role=\{statusFeedback\.type\}/);
-        assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+        assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
         assert.match(source, /aria-atomic="true"/);
     }
 });
