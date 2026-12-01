@@ -272,6 +272,17 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-order-status-updated');
     }
 
+    public function kitchenQueue(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): JsonResponse {
+        return response()->json(
+            $restaurant->kitchenQueueData($workspace, $branch, $request->user()),
+        );
+    }
+
     public function reservationsPage(
         Request $request, int $workspace, int $branch, RestaurantService $restaurant,
     ): Response {
