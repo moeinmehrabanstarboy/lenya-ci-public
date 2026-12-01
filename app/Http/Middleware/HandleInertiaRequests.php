@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -202,6 +203,24 @@ class HandleInertiaRequests extends Middleware
             ? null
             : $workspaces->firstWhere('id', $currentWorkspaceId);
 
+        $pendingOwnershipTransfers = $tenant && $user
+            ? WorkspaceOwnershipTransfer::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('to_user_id', $user->getKey())
+                ->where('status', 'pending')
+                ->where('expires_at', '>', now())
+                ->with(['workspace:id,name', 'sender:id,name'])
+                ->orderBy('expires_at')
+                ->get()
+                ->map(fn (WorkspaceOwnershipTransfer $transfer) => [
+                    'id' => $transfer->id,
+                    'workspaceId' => $transfer->workspace_id,
+                    'workspaceName' => $transfer->workspace?->name,
+                    'senderName' => $transfer->sender?->name,
+                    'expiresAt' => $transfer->expires_at->toIso8601String(),
+                ])->values()
+            : collect();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -219,6 +238,7 @@ class HandleInertiaRequests extends Middleware
                     'type' => $currentWorkspace['type'],
                     'isArchived' => $currentWorkspace['isArchived'],
                 ] : null,
+                'pendingOwnershipTransfers' => $pendingOwnershipTransfers,
                 'subscription' => $subscription && $subscription->plan
                     ? [
                         'status' => $subscription->status,
