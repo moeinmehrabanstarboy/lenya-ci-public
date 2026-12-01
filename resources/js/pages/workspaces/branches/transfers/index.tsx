@@ -183,7 +183,7 @@ export default function BranchTransfersPage({
             ? window.prompt(labels[action])
             : window.confirm(labels[action]);
 
-        if (needsReason && (!confirmed || !confirmed.trim())) return;
+        if (needsReason && (typeof confirmed !== 'string' || !confirmed.trim())) return;
         if (!needsReason && !confirmed) return;
 
         const url = '/branches/' + branch.id + '/transfers/' + transfer.id + '/' + action;
