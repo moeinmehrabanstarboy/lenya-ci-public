@@ -36,6 +36,31 @@ const optionLabel = (item: Row): string => {
     return candidate === undefined ? '—' : String(candidate);
 };
 const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: optionLabel(item) }));
+const attributeMap = (value: unknown): Record<string, string> => {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+        return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, String(item)]));
+    }
+    if (typeof value === 'string') {
+        try {
+            const parsed: unknown = JSON.parse(value);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                return Object.fromEntries(Object.entries(parsed).map(([name, item]) => [name, String(item)]));
+            }
+        } catch {
+            return {};
+        }
+    }
+    return {};
+};
+const parseAttributes = (value: string): Record<string, string> => Object.fromEntries(
+    value.split(/\\r?\\n/).map((line) => {
+        const separator = line.indexOf('=');
+        return separator > 0
+            ? [line.slice(0, separator).trim(), line.slice(separator + 1).trim()]
+            : ['', ''];
+    }).filter(([name, item]) => name !== '' && item !== ''),
+);
+type StocktakeLine = { product_id: string; counted_quantity: string; note: string };
 
 function Field({ label, value, onChange, type = 'text', required = false, placeholder, min, step }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: number; step?: number | 'any' }) {
     return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} min={min} step={step} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
@@ -128,6 +153,11 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const categories = rows(records.categories), incomeCategories = rows(records.incomeCategories), expenseCategories = rows(records.expenseCategories);
     const [values, setValues] = useState<Record<string, string>>({});
     const [lineItems, setLineItems] = useState<DraftLine[]>([{ product_id: '', quantity: '1', unit_price: '' }]);
+    const [stocktakeLines, setStocktakeLines] = useState<StocktakeLine[]>([{ product_id: '', counted_quantity: '', note: '' }]);
+    const [editingProductId, setEditingProductId] = useState<number | null>(null);
+    const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
+    const [editingUnitId, setEditingUnitId] = useState<number | null>(null);
+    const [editingWarehouseId, setEditingWarehouseId] = useState<number | null>(null);
     const [query, setQuery] = useState('');
     const [feedback, setFeedback] = useState('');
     const [feedbackType, setFeedbackType] = useState<'status' | 'alert'>('status');
@@ -156,6 +186,11 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 if (clearDrafts) {
                     setValues({});
                     setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]);
+                    setStocktakeLines([{ product_id: '', counted_quantity: '', note: '' }]);
+                    setEditingProductId(null);
+                    setEditingCategoryId(null);
+                    setEditingUnitId(null);
+                    setEditingWarehouseId(null);
                 }
             },
             onError: (errors: Record<string, string>) => {
@@ -213,36 +248,170 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             ]} /><Pager value={records.parties} /></>)}
         </>;
         if (section === 'catalog') return <>
-            {panel('دسته‌بندی', 'نام دسته در همین Workspace یکتا است.', <form onSubmit={submit('/catalog/categories', () => ({ name: val('category_name') }))} className="flex flex-wrap items-end gap-3"><div className="min-w-[220px] flex-1"><Field label="نام دسته" value={val('category_name')} onChange={(v) => set('category_name', v)} required /></div><Button disabled={!canManage || processing}>ثبت دسته</Button></form>)}
-            {panel('ثبت کالا یا خدمت', 'قیمت یا ارز پیش‌فرضی اعمال نمی‌شود؛ خدمات بدون موجودی هستند.', <form onSubmit={submit('/catalog/products', () => ({ sku: val('sku'), name: val('name'), type: val('type', 'product'), unit: val('unit', 'عدد'), category_id: val('category_id') ? Number(val('category_id')) : null, track_inventory: val('track_inventory', '1') === '1' }))} className="grid gap-3 md:grid-cols-3">
-                <Field label="کد کالا (SKU)" value={val('sku')} onChange={(v) => set('sku', v)} required /><Field label="نام" value={val('name')} onChange={(v) => set('name', v)} required />
-                <SelectField label="نوع" value={val('type', 'product')} onChange={(v) => { set('type', v); if (v === 'service') set('track_inventory', '0'); }} options={[{ value: 'product', label: 'کالا' }, { value: 'service', label: 'خدمت' }]} />
-                <Field label="واحد" value={val('unit', 'عدد')} onChange={(v) => set('unit', v)} required />
-                <SelectField label="دسته‌بندی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(categories)} />
+            {panel('مدیریت واحدهای اندازه‌گیری', 'واحدها در همین Workspace تعریف می‌شوند؛ کد پس از استفاده در کالا قابل تغییر نیست.', <>
+                <form onSubmit={(event) => {
+                    event.preventDefault();
+                    send(editingUnitId ? '/catalog/units/' + editingUnitId : '/catalog/units', { code: val('unit_code'), name: val('unit_name') }, editingUnitId ? 'patch' : 'post', true);
+                }} className="grid gap-3 md:grid-cols-3">
+                    <Field label="کد واحد" value={val('unit_code')} onChange={(v) => set('unit_code', v)} required placeholder="مثلاً pcs یا kg" />
+                    <Field label="نام واحد" value={val('unit_name')} onChange={(v) => set('unit_name', v)} required />
+                    <div className="flex items-end gap-2"><Button disabled={!canManage || processing}>{editingUnitId ? 'ذخیره واحد' : 'ثبت واحد'}</Button>{editingUnitId ? <Button type="button" variant="outline" onClick={() => { setEditingUnitId(null); setValues({}); }}>انصراف</Button> : null}</div>
+                </form>
+                <DataTable data={rows(records.units)} empty="واحدی ثبت نشده است." columns={[
+                    { key: 'code', label: 'کد' }, { key: 'name', label: 'نام' }, { key: 'status', label: 'وضعیت' },
+                    { key: 'actions', label: 'عملیات', render: (row) => <div className="flex gap-2">
+                        <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => { setEditingUnitId(Number(row.id)); set('unit_code', display(row.code)); set('unit_name', display(row.name)); }}>ویرایش</Button>
+                        <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend('وضعیت این واحد تغییر کند؟', '/catalog/units/' + row.id + '/status', { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                    </div> },
+                ]} />
+            </>)}
+            {panel('مدیریت دسته‌بندی‌ها', 'دسته‌بندی غیرفعال از فرم ایجاد کالا قابل انتخاب نیست؛ سابقه آن حفظ می‌شود.', <>
+                <form onSubmit={(event) => {
+                    event.preventDefault();
+                    send(editingCategoryId ? '/catalog/categories/' + editingCategoryId : '/catalog/categories', { name: val('category_name') }, editingCategoryId ? 'patch' : 'post', true);
+                }} className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-[220px] flex-1"><Field label="نام دسته" value={val('category_name')} onChange={(v) => set('category_name', v)} required /></div>
+                    <Button disabled={!canManage || processing}>{editingCategoryId ? 'ذخیره دسته' : 'ثبت دسته'}</Button>
+                    {editingCategoryId ? <Button type="button" variant="outline" onClick={() => { setEditingCategoryId(null); setValues({}); }}>انصراف</Button> : null}
+                </form>
+                <DataTable data={categories} empty="دسته‌بندی ثبت نشده است." columns={[
+                    { key: 'name', label: 'نام' }, { key: 'status', label: 'وضعیت' },
+                    { key: 'actions', label: 'عملیات', render: (row) => <div className="flex gap-2">
+                        <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => { setEditingCategoryId(Number(row.id)); set('category_name', display(row.name)); }}>ویرایش</Button>
+                        <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend('وضعیت این دسته‌بندی تغییر کند؟', '/catalog/categories/' + row.id + '/status', { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                    </div> },
+                ]} />
+            </>)}
+            {panel(editingProductId ? 'ویرایش کالا یا خدمت' : 'ثبت کالا یا خدمت', 'ویژگی‌ها را هرکدام در یک خط و با قالب نام=مقدار وارد کن. قیمت و ارز پیش‌فرضی در کاتالوگ ذخیره نمی‌شود.', <form onSubmit={(event) => {
+                event.preventDefault();
+                const data = {
+                    sku: val('sku'), barcode: val('barcode') || null, name: val('name'),
+                    description: val('description') || null, attributes: parseAttributes(val('attributes_text')),
+                    type: val('type', 'product'), unit_id: Number(val('unit_id')),
+                    category_id: val('category_id') ? Number(val('category_id')) : null,
+                    track_inventory: val('track_inventory', '1') === '1',
+                };
+                send(editingProductId ? '/catalog/products/' + editingProductId : '/catalog/products', data, editingProductId ? 'patch' : 'post', true);
+            }} className="grid gap-3 md:grid-cols-3">
+                <Field label="کد کالا (SKU)" value={val('sku')} onChange={(v) => set('sku', v)} required />
+                <Field label="بارکد" value={val('barcode')} onChange={(v) => set('barcode', v)} />
+                <Field label="نام" value={val('name')} onChange={(v) => set('name', v)} required />
+                <SelectField label="نوع قلم" value={val('type', 'product')} onChange={(v) => { set('type', v); if (v === 'service') set('track_inventory', '0'); }} options={[{ value: 'product', label: 'کالا' }, { value: 'service', label: 'خدمت' }]} />
+                <SelectField label="واحد اندازه‌گیری" value={val('unit_id')} onChange={(v) => set('unit_id', v)} options={optionRows(rows(records.units).filter((unit) => unit.status === 'active'))} required />
+                <SelectField label="دسته‌بندی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(categories.filter((category) => category.status === 'active'))} />
                 <SelectField label="کنترل موجودی" value={val('track_inventory', '1')} onChange={(v) => set('track_inventory', v)} options={[{ value: '1', label: 'دارد' }, { value: '0', label: 'ندارد' }]} />
-                <Button className="md:col-span-3" disabled={!canManage || processing}>ثبت کالا / خدمت</Button>
+                <label className="grid gap-1 text-sm md:col-span-2"><span>توضیحات</span><textarea value={val('description')} onChange={(event) => set('description', event.target.value)} rows={2} maxLength={5000} className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
+                <label className="grid gap-1 text-sm md:col-span-3"><span>ویژگی‌ها (هر خط: نام=مقدار)</span><textarea value={val('attributes_text')} onChange={(event) => set('attributes_text', event.target.value)} rows={3} placeholder={'رنگ=مشکی\\nاندازه=متوسط'} className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
+                <div className="flex flex-wrap gap-2 md:col-span-3"><Button disabled={!canManage || processing}>{editingProductId ? 'ذخیره تغییرات' : 'ثبت کالا / خدمت'}</Button>{editingProductId ? <Button type="button" variant="outline" onClick={() => { setEditingProductId(null); setValues({}); }}>انصراف از ویرایش</Button> : null}</div>
             </form>)}
-            {panel('کاتالوگ', 'اقلام فعال و غیرفعال همین فضا.', <><form onSubmit={(event) => { event.preventDefault(); router.get(`${base}/${section}`, { search: query, status: val('product_status') }, { preserveState: true, preserveScroll: true, replace: true }); }} className="flex flex-wrap items-end gap-2"><div className="min-w-[220px] flex-1"><Input aria-label="جست‌وجوی کالا یا خدمت" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جست‌وجوی نام یا SKU..." /></div><div className="min-w-[150px]"><SelectField label="وضعیت" value={val('product_status')} onChange={(v) => set('product_status', v)} options={[{ value: 'active', label: 'فعال' }, { value: 'inactive', label: 'غیرفعال' }]} /></div><Button type="submit" variant="outline">جست‌وجو</Button></form><DataTable data={products} empty="کالا یا خدمتی ثبت نشده است." columns={[{ key: 'sku', label: 'کد' }, { key: 'name', label: 'نام' }, { key: 'type', label: 'نوع' }, { key: 'unit', label: 'واحد' }, { key: 'track_inventory', label: 'موجودی', render: (r) => r.track_inventory ? 'کنترل می‌شود' : 'بدون موجودی' }, { key: 'status', label: 'وضعیت', render: (row) => <div className="flex items-center gap-2"><Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge><Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend(row.status === 'active' ? `قلم «${display(row.name)}» از کاتالوگ غیرفعال شود؟` : `قلم «${display(row.name)}» دوباره فعال شود؟`, `/catalog/products/${row.id}/status`, { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>تغییر</Button></div> }]} /><Pager value={records.products} /></>)}
+            {panel('کاتالوگ', 'جست‌وجوی سمت سرور بر اساس نام، SKU یا بارکد.', <>
+                <form onSubmit={(event) => { event.preventDefault(); router.get(base + '/' + section, { search: query, status: val('product_status') }, { preserveState: true, preserveScroll: true, replace: true }); }} className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-[220px] flex-1"><Input aria-label="جست‌وجوی کالا یا خدمت" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی نام، SKU یا بارکد..." /></div>
+                    <div className="min-w-[150px]"><SelectField label="وضعیت" value={val('product_status')} onChange={(v) => set('product_status', v)} options={[{ value: 'active', label: 'فعال' }, { value: 'inactive', label: 'غیرفعال' }]} /></div>
+                    <Button type="submit" variant="outline">جست‌وجو</Button>
+                </form>
+                <DataTable data={products} empty="کالا یا خدمتی ثبت نشده است." columns={[
+                    { key: 'sku', label: 'کد' }, { key: 'barcode', label: 'بارکد' }, { key: 'name', label: 'نام' },
+                    { key: 'category_name', label: 'دسته‌بندی' }, { key: 'type', label: 'نوع' }, { key: 'unit_name', label: 'واحد' },
+                    { key: 'track_inventory', label: 'موجودی', render: (row) => row.track_inventory ? 'کنترل می‌شود' : 'بدون موجودی' },
+                    { key: 'status', label: 'وضعیت', render: (row) => <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge>
+                        <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => {
+                            const attributes = attributeMap(row.attributes);
+                            setEditingProductId(Number(row.id));
+                            set('sku', display(row.sku)); set('barcode', display(row.barcode) === '—' ? '' : display(row.barcode));
+                            set('name', display(row.name)); set('description', display(row.description) === '—' ? '' : display(row.description));
+                            set('attributes_text', Object.entries(attributes).map(([name, value]) => name + '=' + value).join('\\n'));
+                            set('type', display(row.type)); set('unit_id', display(row.unit_id) === '—' ? '' : display(row.unit_id));
+                            set('category_id', display(row.category_id) === '—' ? '' : display(row.category_id));
+                            set('track_inventory', row.track_inventory ? '1' : '0');
+                        }}>ویرایش</Button>
+                        <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend(row.status === 'active' ? 'قلم غیرفعال شود؟ سابقه آن حفظ می‌شود.' : 'قلم دوباره فعال شود؟', '/catalog/products/' + row.id + '/status', { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                    </div> },
+                ]} />
+                <Pager value={records.products} />
+            </>)}
         </>;
         if (section === 'inventory') return <>
-            {panel('ایجاد انبار', 'انبار می‌تواند به یک شعبه فعال همین Workspace متصل شود.', <form onSubmit={submit('/inventory/warehouses', () => ({ code: val('code'), name: val('name'), branch_id: val('branch_id') ? Number(val('branch_id')) : null }))} className="grid gap-3 md:grid-cols-3">
-                <Field label="کد انبار" value={val('code')} onChange={(v) => set('code', v)} required /><Field label="نام انبار" value={val('name')} onChange={(v) => set('name', v)} required />
-                <SelectField label="شعبه" value={val('branch_id')} onChange={(v) => set('branch_id', v)} options={optionRows(branches)} /><Button disabled={!canManage || processing}>ثبت انبار</Button>
+            {panel(editingWarehouseId ? 'ویرایش انبار' : 'ایجاد انبار', 'انبار می‌تواند به یک شعبه فعال همین Workspace متصل شود. محل انبار پس از ثبت سابقه عملیاتی ثابت می‌ماند.', <form onSubmit={(event) => {
+                event.preventDefault();
+                const data = { code: val('warehouse_code'), name: val('warehouse_name'), branch_id: val('warehouse_branch_id') ? Number(val('warehouse_branch_id')) : null };
+                send(editingWarehouseId ? '/inventory/warehouses/' + editingWarehouseId : '/inventory/warehouses', data, editingWarehouseId ? 'patch' : 'post', true);
+            }} className="grid gap-3 md:grid-cols-3">
+                <Field label="کد انبار" value={val('warehouse_code')} onChange={(v) => set('warehouse_code', v)} required />
+                <Field label="نام انبار" value={val('warehouse_name')} onChange={(v) => set('warehouse_name', v)} required />
+                <SelectField label="شعبه" value={val('warehouse_branch_id')} onChange={(v) => set('warehouse_branch_id', v)} options={optionRows(branches)} />
+                <div className="flex items-end gap-2"><Button disabled={!canManage || processing}>{editingWarehouseId ? 'ذخیره انبار' : 'ثبت انبار'}</Button>{editingWarehouseId ? <Button type="button" variant="outline" onClick={() => { setEditingWarehouseId(null); setValues({}); }}>انصراف</Button> : null}</div>
             </form>)}
-            {panel('ثبت گردش موجودی', 'ورود و خروج با قفل ردیف موجودی و جلوگیری از موجودی منفی.', <form onSubmit={submitConfirmed('/inventory/adjustments', () => ({ product_id: Number(val('product_id')), warehouse_id: Number(val('warehouse_id')), direction: val('direction', 'in'), quantity: val('quantity'), idempotency_key: key() }), 'گردش موجودی ثبت شود؟ مقدار موجودی همان کالا و انبار تغییر خواهد کرد.')} className="grid gap-3 md:grid-cols-4">
+            {panel('فهرست انبارها', 'وضعیت و شعبه متصل به هر انبار.', <DataTable data={warehouses} empty="انباری ثبت نشده است." columns={[
+                { key: 'code', label: 'کد' }, { key: 'name', label: 'نام انبار' }, { key: 'branch_name', label: 'شعبه' }, { key: 'status', label: 'وضعیت' },
+                { key: 'actions', label: 'عملیات', render: (row) => <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => {
+                        setEditingWarehouseId(Number(row.id));
+                        set('warehouse_code', display(row.code));
+                        set('warehouse_name', display(row.name));
+                        set('warehouse_branch_id', row.branch_id ? String(row.branch_id) : '');
+                    }}>ویرایش</Button>
+                    <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend('وضعیت انبار تغییر کند؟', '/inventory/warehouses/' + row.id + '/status', { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                </div> },
+            ]} />)}
+            {panel('ثبت گردش موجودی', 'هر تعدیل به همراه دلیل در دفتر گردش ثبت می‌شود؛ موجودی منفی مجاز نیست.', <form onSubmit={submitConfirmed('/inventory/adjustments', () => ({ product_id: Number(val('product_id')), warehouse_id: Number(val('warehouse_id')), direction: val('direction', 'in'), quantity: val('quantity'), reason: val('adjustment_reason'), idempotency_key: key() }), 'گردش موجودی ثبت شود؟ مقدار موجودی همان کالا و انبار تغییر خواهد کرد.')} className="grid gap-3 md:grid-cols-3">
                 <SelectField label="کالا" value={val('product_id')} onChange={(v) => set('product_id', v)} options={optionRows(products.filter((p) => p.track_inventory && p.status === 'active'))} required />
-                <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses)} required />
+                <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
                 <SelectField label="نوع گردش" value={val('direction', 'in')} onChange={(v) => set('direction', v)} options={[{ value: 'in', label: 'ورود' }, { value: 'out', label: 'خروج' }]} />
-                <Field label="مقدار" type="number" min={0.0001} step="any" value={val('quantity')} onChange={(v) => set('quantity', v)} required /><Button disabled={!canManage || processing}>ثبت گردش</Button>
+                <Field label="مقدار" type="number" min={0.0001} step="any" value={val('quantity')} onChange={(v) => set('quantity', v)} required />
+                <Field label="دلیل تعدیل" value={val('adjustment_reason')} onChange={(v) => set('adjustment_reason', v)} required />
+                <Button disabled={!canManage || processing}>ثبت گردش</Button>
             </form>)}
-            {panel('انتقال بین انبارها', 'انتقال خروج و ورود در یک تراکنش اتمیک انجام می‌شود.', <form onSubmit={submitConfirmed('/inventory/transfers', () => ({ product_id: Number(val('transfer_product_id')), from_warehouse_id: Number(val('from_warehouse_id')), to_warehouse_id: Number(val('to_warehouse_id')), quantity: val('transfer_quantity'), idempotency_key: key() }), 'انتقال موجودی ثبت شود؟ خروج از انبار مبدأ و ورود به انبار مقصد در یک تراکنش انجام می‌شود.')} className="grid gap-3 md:grid-cols-4">
-                <SelectField label="کالا" value={val('transfer_product_id')} onChange={(v) => set('transfer_product_id', v)} options={optionRows(products.filter((p) => p.track_inventory))} required />
-                <SelectField label="از انبار" value={val('from_warehouse_id')} onChange={(v) => { set('from_warehouse_id', v); if (v === val('to_warehouse_id')) set('to_warehouse_id', ''); }} options={optionRows(warehouses)} required />
-                <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={transferDestinationOptions} required />
-                <Field label="مقدار" type="number" min={0.0001} step="any" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage || processing}>انتقال موجودی</Button>
+            {panel('انتقال بین انبارها', 'انتقال دارای سند مستقل است و هر دو سمت در یک تراکنش اتمیک ثبت می‌شوند.', <form onSubmit={submitConfirmed('/inventory/transfers', () => ({ product_id: Number(val('transfer_product_id')), from_warehouse_id: Number(val('from_warehouse_id')), to_warehouse_id: Number(val('to_warehouse_id')), quantity: val('transfer_quantity'), reason: val('transfer_reason'), idempotency_key: key() }), 'انتقال موجودی ثبت شود؟ خروج از انبار مبدأ و ورود به انبار مقصد در یک تراکنش انجام می‌شود.')} className="grid gap-3 md:grid-cols-3">
+                <SelectField label="کالا" value={val('transfer_product_id')} onChange={(v) => set('transfer_product_id', v)} options={optionRows(products.filter((p) => p.track_inventory && p.status === 'active'))} required />
+                <SelectField label="از انبار" value={val('from_warehouse_id')} onChange={(v) => { set('from_warehouse_id', v); if (v === val('to_warehouse_id')) set('to_warehouse_id', ''); }} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
+                <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active' && String(warehouse.id) !== val('from_warehouse_id')))} required />
+                <Field label="مقدار" type="number" min={0.0001} step="any" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required />
+                <Field label="دلیل انتقال" value={val('transfer_reason')} onChange={(v) => set('transfer_reason', v)} required />
+                <Button disabled={!canManage || processing}>انتقال موجودی</Button>
             </form>)}
+            {panel('موجودی‌گیری', 'مقدار شمارش‌شده با مانده سیستمی مقایسه می‌شود؛ اختلاف‌ها به‌صورت گردش مستقل ثبت می‌شوند.', <>
+                <form onSubmit={submitConfirmed('/inventory/stocktakes', () => ({
+                    warehouse_id: Number(val('stocktake_warehouse_id')),
+                    reason: val('stocktake_reason'),
+                    idempotency_key: key(),
+                    items: stocktakeLines.map((line) => ({ product_id: Number(line.product_id), counted_quantity: line.counted_quantity, note: line.note || null })),
+                }), 'موجودی‌گیری ثبت شود؟ مقادیر شمارش‌شده جایگزین مانده فعلی می‌شوند و اختلاف‌ها ثبت خواهند شد.')} className="space-y-3">
+                    <div className="grid gap-3 md:grid-cols-2">
+                        <SelectField label="انبار" value={val('stocktake_warehouse_id')} onChange={(v) => set('stocktake_warehouse_id', v)} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
+                        <Field label="علت موجودی‌گیری" value={val('stocktake_reason')} onChange={(v) => set('stocktake_reason', v)} required />
+                    </div>
+                    {stocktakeLines.map((line, index) => {
+                        const selected = stocktakeLines.filter((item, itemIndex) => itemIndex !== index).map((item) => item.product_id);
+                        const choices = products.filter((product) => product.status === 'active' && product.track_inventory && !selected.includes(String(product.id)));
+                        return <div key={index} className="grid gap-2 rounded-lg border p-3 md:grid-cols-[2fr_1fr_2fr_auto]">
+                            <SelectField label="کالا" value={line.product_id} onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, product_id: value } : item))} options={optionRows(choices)} required />
+                            <Field label="مقدار شمارش‌شده" type="number" min={0} step="any" value={line.counted_quantity} onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, counted_quantity: value } : item))} required />
+                            <Field label="یادداشت" value={line.note} onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, note: value } : item))} />
+                            <Button type="button" size="sm" variant="outline" disabled={stocktakeLines.length === 1} onClick={() => setStocktakeLines((old) => old.filter((_, itemIndex) => itemIndex !== index))}>حذف</Button>
+                        </div>;
+                    })}
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" onClick={() => setStocktakeLines((old) => [...old, { product_id: '', counted_quantity: '', note: '' }])}>افزودن قلم</Button>
+                        <Button disabled={!canManage || processing}>ثبت موجودی‌گیری</Button>
+                    </div>
+                </form>
+                <DataTable data={rows(records.stocktakes)} empty="موجودی‌گیری ثبت نشده است." columns={[
+                    { key: 'recorded_at', label: 'زمان ثبت' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'reason', label: 'علت' }, { key: 'actor_name', label: 'ثبت‌کننده' },
+                ]} />
+                <DataTable data={rows(records.stocktakeItems)} empty="قلمی در موجودی‌گیری‌های نمایش‌داده‌شده وجود ندارد." columns={[
+                    { key: 'stocktake_id', label: 'شماره برگه' }, { key: 'product_name', label: 'کالا' },
+                    { key: 'system_quantity', label: 'مانده سیستم' }, { key: 'counted_quantity', label: 'شمارش واقعی' },
+                    { key: 'difference_quantity', label: 'اختلاف' }, { key: 'note', label: 'یادداشت' },
+                ]} />
+            </>)}
             {panel('مانده موجودی', 'موجودی به تفکیک انبار و کالا.', <><DataTable data={balances} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'quantity', label: 'موجودی' }]} /><Pager value={records.balances} /></>)}
-            {panel('تاریخچه گردش موجودی', 'تمام ورودها، خروج‌ها و انتقال‌های ثبت‌شده در این فضای کاری.', <><DataTable data={movements} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'created_at', label: 'زمان' }, { key: 'product_name', label: 'کالا' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'type', label: 'نوع گردش' }, { key: 'quantity', label: 'تغییر مقدار' }, { key: 'reference_type', label: 'مرجع' }]} /><Pager value={records.movements} /></>)}
+            {panel('تاریخچه گردش موجودی', 'تمام ورودها، خروج‌ها، انتقال‌ها و اصلاحات ثبت‌شده در این فضای کاری.', <><DataTable data={movements} empty="هنوز گردش موجودی ثبت نشده است." columns={[
+                { key: 'created_at', label: 'زمان' }, { key: 'product_name', label: 'کالا' }, { key: 'warehouse_name', label: 'انبار' },
+                { key: 'type', label: 'نوع گردش' }, { key: 'quantity', label: 'تغییر مقدار' }, { key: 'reason', label: 'دلیل' },
+                { key: 'reference_type', label: 'نوع مرجع' }, { key: 'reference_id', label: 'شناسه مرجع' },
+            ]} /><Pager value={records.movements} /></>)}
         </>;
         if (section === 'purchasing' || section === 'sales' || section === 'pos') {
             const purchase = section === 'purchasing';
