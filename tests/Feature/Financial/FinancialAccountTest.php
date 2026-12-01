@@ -147,7 +147,7 @@ class FinancialAccountTest extends TestCase
 
     public function test_deactivating_account_preserves_ledger_history_and_blocks_new_entries(): void
     {
-        [$owner, , $workspace, $branch] = $this->createBusinessWorkspace('حساب غیرفعال');
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('حساب غیرفعال');
         $account = app(CreateFinancialAccount::class)->execute(
             $workspace,
             $owner,
@@ -228,7 +228,7 @@ class FinancialAccountTest extends TestCase
 
     public function test_account_metadata_can_change_after_posting_but_account_identity_fields_are_locked(): void
     {
-        [$owner, , $workspace, $branch] = $this->createBusinessWorkspace('حساب قابل ویرایش');
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('حساب قابل ویرایش');
         $account = app(CreateFinancialAccount::class)->execute(
             $workspace,
             $owner,
