@@ -272,6 +272,47 @@ class WorkspaceInvitationTest extends TestCase
         app(AcceptWorkspaceInvitation::class)->execute($revokedToken, $revokedUser);
     }
 
+    public function test_read_only_workspace_cannot_revoke_an_invitation(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $firstWorkspace] = $this->createWorkspace();
+
+        $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری فقط خواندنی'],
+            ['name' => 'سازمان فقط خواندنی', 'business_type' => 'retail'],
+        );
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $readOnlyWorkspace,
+            $tenant,
+            $owner,
+            'read.only.invitee@example.com',
+            'member',
+        );
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $businessPlan->getKey(),
+        ]);
+
+        try {
+            app(RevokeWorkspaceInvitation::class)->execute(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $created['invitation'],
+            );
+
+            $this->fail('A read-only workspace must not allow invitation mutations.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_invitations', [
+                'id' => $created['invitation']->getKey(),
+                'revoked_at' => null,
+            ]);
+        }
+    }
+
     public function test_only_workspace_owner_can_send_an_invitation(): void
     {
         Notification::fake();
