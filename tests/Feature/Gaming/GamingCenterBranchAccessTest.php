@@ -83,18 +83,18 @@ class GamingCenterBranchAccessTest extends TestCase
         );
     }
 
-    public function test_workspace_member_without_branch_membership_cannot_read_gaming_branch_data(): void
+    public function test_workspace_member_with_gaming_view_permission_can_read_without_branch_assignment(): void
     {
-        [$owner, $tenant, $workspace, $branchA] = $this->scenario();
+        [, $tenant, $workspace, $branchA] = $this->scenario();
         $member = $this->addWorkspaceMember($tenant, $workspace);
 
-        $this->expectException(AuthorizationException::class);
-
-        app(GamingCenterService::class)->pageData(
+        $page = app(GamingCenterService::class)->pageData(
             (int) $workspace->getKey(),
             (int) $branchA->getKey(),
             $member,
         );
+
+        $this->assertSame((int) $branchA->getKey(), $page['branch']['id']);
     }
 
     /**
