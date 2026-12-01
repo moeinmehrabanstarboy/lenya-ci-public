@@ -110,6 +110,10 @@ class SecurityController extends Controller
      */
     public function destroySession(Request $request, string $reference): RedirectResponse
     {
+        $request->validate([
+            'current_password' => ['required', 'string', 'current_password'],
+        ]);
+
         abort_unless(config('session.driver') === 'database', 404);
 
         $userId = $request->user()->getKey();
@@ -147,6 +151,10 @@ class SecurityController extends Controller
      */
     public function destroyAllSessions(Request $request): RedirectResponse
     {
+        $request->validate([
+            'current_password' => ['required', 'string', 'current_password'],
+        ]);
+
         abort_unless(config('session.driver') === 'database', 404);
 
         $revokedSessions = $this->sessionQuery()
