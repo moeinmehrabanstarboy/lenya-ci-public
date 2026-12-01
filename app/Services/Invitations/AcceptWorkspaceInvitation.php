@@ -87,14 +87,8 @@ class AcceptWorkspaceInvitation
             $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
 
             // A pending invitation cannot increase membership in a read-only workspace.
-            // The invite remains pending and can be accepted after the workspace is writable.
+            // The invitation remains pending until the workspace becomes writable again.
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
-            $this->entitlements->assertCanAddWorkspaceMember(
-                $tenant,
-                $workspace,
-                1,
-                (int) $invitation->getKey(),
-            );
 
             $timestamp = now();
 
