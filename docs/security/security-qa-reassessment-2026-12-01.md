@@ -93,6 +93,18 @@ The branch change still requires a successful PR security-audit run.
 | OPS-002 | Medium | `config/queue.php` currently has `after_commit=false` for the database connection. Before dispatching jobs inside transactions, switch to after-commit behavior or explicitly use `afterCommit()` and test rollback semantics. |
 | DEP-001 | Low | Composer reports three abandoned transitive packages: `dragon-code/contracts`, `dragon-code/support`, and `laravel-lang/native-currency-names`. No Composer vulnerability advisory was reported in the previously audited revision; trace their dependency paths and replace only after compatibility tests. |
 
+## 5A. Follow-up CI verification after the initial baseline
+
+Subsequent runs provide a newer, clearer quality snapshot:
+
+- Development commit `99b814a488e25a6fd9886de3bf450e5544b9b260`:
+  - Standard `tests` workflow: **83 passed / 22 failed** out of 105 frontend contract tests. Run: https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46698489240
+  - `operations-mysql`: **success**. Run: https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46698489327
+  - `security-audit`: **success**. Run: https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46698489277
+- The 22 frontend failures are tracked in issue [#20](https://github.com/moeinmehrabanstarboy/lenya-project/issues/20). They are spread across Business Verticals, Core Workspace, Personal Finance and Shared Operations / Workstream Three. They are owned by the UX/Frontend workstream and are not changed in this security branch.
+- This PR's own test workflow also failed on frontend contracts (**82 passed / 22 failed** out of 104); its dependency-audit workflow passed.
+- Branch-protection work is tracked in issue [#26](https://github.com/moeinmehrabanstarboy/lenya-project/issues/26). Both branches still reported `protected=false` at the last inspection.
+
 ## 6. Final disposition
 
 **PARTIALLY COMPLETED — NOT APPROVED FOR PUBLIC PRODUCTION.**
