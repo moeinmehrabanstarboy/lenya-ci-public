@@ -97,6 +97,7 @@ class GamingCenterController extends Controller
             $data['next_status'],
             $data['reason'],
             $data['idempotency_key'],
+            isset($data['reservation_id']) ? (int) $data['reservation_id'] : null,
         );
 
         return back()->with('status', 'gaming-station-status-updated');
@@ -111,6 +112,7 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'tariff_id' => ['required', 'integer', 'min:1'],
+            'reservation_id' => ['nullable', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -175,4 +177,107 @@ class GamingCenterController extends Controller
 
         return back()->with('status', 'gaming-session-ended');
     }
+
+    public function reservationsPage(
+        Request $request, int $workspace, int $branch, GamingCenterService $gaming,
+    ): Response {
+        return Inertia::render('verticals/gaming/reservations/index',
+            $gaming->reservationsData($workspace, $branch, $request->user()));
+    }
+
+    public function reservationsData(
+        Request $request, int $workspace, int $branch, GamingCenterService $gaming,
+    ): JsonResponse {
+        return response()->json($gaming->reservationsData($workspace, $branch, $request->user()));
+    }
+
+    public function storeReservation(
+        Request $request, int $workspace, int $branch, GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'guest_name' => ['required', 'string', 'max:180'],
+            'contact' => ['nullable', 'string', 'max:100'],
+            'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
+            'party_size' => ['required', 'integer', 'min:1', 'max:50'],
+            'duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
+            'preferred_station_id' => ['nullable', 'integer', 'min:1'],
+            'starts_at' => ['required', 'date'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $id = $gaming->createReservation($workspace, $branch, $request->user(), $data);
+        return back()->with('status', 'gaming-reservation-created')->with('created_reservation_id', $id);
+    }
+
+    public function confirmReservation(
+        Request $request, int $workspace, int $branch, int $reservation, GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'station_id' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $gaming->confirmReservation($workspace, $branch, $reservation, $request->user(),
+            (int) $data['expected_revision'], (int) $data['station_id'], $data['idempotency_key']);
+        return back()->with('status', 'gaming-reservation-confirmed');
+    }
+
+    public function transitionReservation(
+        Request $request, int $workspace, int $branch, int $reservation, GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'next_status' => ['required', Rule::in(['arrived', 'cancelled', 'no_show'])],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $gaming->transitionReservation($workspace, $branch, $reservation, $request->user(),
+            (int) $data['expected_revision'], $data['next_status'],
+            (string) ($data['reason'] ?? ''), $data['idempotency_key']);
+        return back()->with('status', 'gaming-reservation-status-updated');
+    }
+
+    public function waitlistPage(
+        Request $request, int $workspace, int $branch, GamingCenterService $gaming,
+    ): Response {
+        return Inertia::render('verticals/gaming/waitlist/index',
+            $gaming->waitlistData($workspace, $branch, $request->user()));
+    }
+
+    public function waitlistData(
+        Request $request, int $workspace, int $branch, GamingCenterService $gaming,
+    ): JsonResponse {
+        return response()->json($gaming->waitlistData($workspace, $branch, $request->user()));
+    }
+
+    public function storeWaitlistEntry(
+        Request $request, int $workspace, int $branch, GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'guest_name' => ['required', 'string', 'max:180'],
+            'contact' => ['nullable', 'string', 'max:100'],
+            'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
+            'party_size' => ['required', 'integer', 'min:1', 'max:50'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $id = $gaming->createWaitlistEntry($workspace, $branch, $request->user(), $data);
+        return back()->with('status', 'gaming-waitlist-entry-created')->with('created_waitlist_entry_id', $id);
+    }
+
+    public function transitionWaitlistEntry(
+        Request $request, int $workspace, int $branch, int $entry, GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'next_status' => ['required', Rule::in(['ready', 'assigned', 'cancelled'])],
+            'station_id' => ['nullable', 'integer', 'min:1'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $gaming->transitionWaitlistEntry($workspace, $branch, $entry, $request->user(),
+            (int) $data['expected_revision'], $data['next_status'],
+            isset($data['station_id']) ? (int) $data['station_id'] : null,
+            (string) ($data['reason'] ?? ''), $data['idempotency_key']);
+        return back()->with('status', 'gaming-waitlist-entry-updated');
+    }
+
 }
