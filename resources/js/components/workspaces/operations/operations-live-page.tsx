@@ -213,11 +213,10 @@ export default function OperationsLivePage({ section }: { section: Section }) {
         path: string,
         build: () => OperationPayload,
         message: string,
-        clearDrafts = false,
     ) => (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!window.confirm(message)) return;
-        send(path, build(), 'post', clearDrafts);
+        send(path, build(), 'post');
     };
     const confirmAndSend = (
         message: string,
@@ -227,6 +226,15 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     ) => {
         if (!window.confirm(message)) return;
         send(path, data, method);
+    };
+    const submitConfirmedAndClear = (
+        path: string,
+        build: () => OperationPayload,
+        message: string,
+    ) => (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!window.confirm(message)) return;
+        send(path, build(), 'post', true);
     };
     const panel = (title: string, description: string, children: ReactNode) => <Card><CardHeader><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader><CardContent className="space-y-4">{children}</CardContent></Card>;
     const optionRows = (source: Row[]) => toOptions(source);
@@ -386,12 +394,12 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                     <div className="min-w-[220px] flex-1"><Input aria-label="جست‌وجوی کالای موجودی‌گیری" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی کالا، SKU یا بارکد برای افزودن به برگه..." /></div>
                     <Button type="submit" variant="outline">جست‌وجوی کالا</Button>
                 </form>
-                <form onSubmit={submitConfirmed('/inventory/stocktakes', () => ({
+                <form onSubmit={submitConfirmedAndClear('/inventory/stocktakes', () => ({
                     warehouse_id: Number(val('stocktake_warehouse_id')),
                     reason: val('stocktake_reason'),
                     idempotency_key: key(),
                     items: stocktakeLines.map((line) => ({ product_id: Number(line.product_id), counted_quantity: line.counted_quantity, note: line.note || null })),
-                }), 'موجودی‌گیری ثبت شود؟ مقادیر شمارش‌شده جایگزین مانده فعلی می‌شوند و اختلاف‌ها ثبت خواهند شد.', true)} className="space-y-3">
+                }), 'موجودی‌گیری ثبت شود؟ مقادیر شمارش‌شده جایگزین مانده فعلی می‌شوند و اختلاف‌ها ثبت خواهند شد.')} className="space-y-3">
                     <div className="grid gap-3 md:grid-cols-2">
                         <SelectField label="انبار" value={val('stocktake_warehouse_id')} onChange={(v) => set('stocktake_warehouse_id', v)} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
                         <Field label="علت موجودی‌گیری" value={val('stocktake_reason')} onChange={(v) => set('stocktake_reason', v)} required />
