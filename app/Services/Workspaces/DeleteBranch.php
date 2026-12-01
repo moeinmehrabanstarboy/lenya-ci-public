@@ -52,6 +52,31 @@ class DeleteBranch
                 ]);
             }
 
+            $referencingTables = [
+                'financial_accounts',
+                'financial_budgets',
+                'ledger_entries',
+                'cost_centers',
+                'operations_warehouses',
+                'operations_cash_shifts',
+                'restaurant_dining_areas',
+                'restaurant_orders',
+            ];
+
+            foreach ($referencingTables as $table) {
+                $hasReferences = DB::table($table)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->exists();
+
+                if ($hasReferences) {
+                    throw ValidationException::withMessages([
+                        'branch' => 'این شعبه دارای سوابق مالی یا عملیاتی وابسته است؛ به‌جای حذف، آن را غیرفعال کنید.',
+                    ]);
+                }
+            }
+
             $this->auditEvents->execute(
                 $tenant,
                 $workspace,
