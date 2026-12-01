@@ -78,6 +78,10 @@ class ManageBranchMembers
         $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
 
         return DB::table('workspace_user as workspace_membership')
+            ->join('tenant_user as tenant_membership', function ($join) use ($tenant): void {
+                $join->on('tenant_membership.user_id', '=', 'workspace_membership.user_id')
+                    ->where('tenant_membership.tenant_id', '=', $tenant->getKey());
+            })
             ->join('users', 'users.id', '=', 'workspace_membership.user_id')
             ->where('workspace_membership.tenant_id', $tenant->getKey())
             ->where('workspace_membership.workspace_id', $workspace->getKey())
@@ -215,6 +219,12 @@ class ManageBranchMembers
 
             if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
                 throw ValidationException::withMessages([
+                    'status' => 'برای فعال‌کردن عضویت شعبه، کاربر باید عضو فعال همین Tenant و Workspace باشد.',
+                ]);
+            }
+
+            if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
+                throw ValidationException::withMessages([
                     'status' => 'برای فعال‌سازی عضویت شعبه، عضویت فعال Workspace الزامی است.',
                 ]);
             }
@@ -345,12 +355,11 @@ class ManageBranchMembers
                 ]);
             }
 
-            $workspaceMembership = DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $member->getKey())
-                ->where('status', 'active')
-                ->exists();
+            $workspaceMembership = $this->activeWorkspaceMembership(
+                $tenant,
+                $workspace,
+                $member,
+            ) !== null;
 
             if (! $workspaceMembership) {
                 throw ValidationException::withMessages([
@@ -477,6 +486,15 @@ class ManageBranchMembers
         Workspace $workspace,
         User $actor,
     ): ?object {
+        $hasTenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        if (! $hasTenantMembership) {
+            return null;
+        }
+
         return DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
