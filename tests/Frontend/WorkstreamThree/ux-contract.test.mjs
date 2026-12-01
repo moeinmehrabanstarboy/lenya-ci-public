@@ -81,7 +81,7 @@ void test('personal finance monthly chart includes year and accessible bar label
 
 void test('Personal Finance shell distinguishes live backend pages from sample prototypes', () => {
     const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
-    assert.match(source, /{live \\? 'اتصال به دفتر مالی' : 'محیط آزمایشی'}/);
-    assert.match(source, /{live[\\s\\S]*?اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود/);
+    assert.ok(source.includes("live ? 'اتصال به دفتر مالی' : 'محیط آزمایشی'"), 'Live pages need a truthful connection label.');
+    assert.ok(source.includes('اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود'), 'Live pages need a data-source explanation.');
     assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
 });
