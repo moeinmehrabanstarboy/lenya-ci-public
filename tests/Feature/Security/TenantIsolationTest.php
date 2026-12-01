@@ -14,6 +14,15 @@ class TenantIsolationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_authenticated_user_without_a_tenant_receives_forbidden_for_tenant_routes(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('personal-finance.index'))
+            ->assertForbidden();
+    }
+
     public function test_tenant_scoped_queries_return_no_records_without_an_active_tenant(): void
     {
         [, , $workspace] = $this->createTenantWithPersonalWorkspace('Tenant A');
