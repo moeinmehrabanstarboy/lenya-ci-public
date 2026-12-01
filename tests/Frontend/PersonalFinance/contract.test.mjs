@@ -234,3 +234,11 @@ void test('Personal Finance goal archive and activation are confirmed and single
     assert.match(source, /onError: \(\) => setStatusFeedback/);
     assert.match(source, /aria-live="polite" aria-atomic="true"/);
 });
+
+void test('Personal Finance account type and currency are locked after ledger activity', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/accounts/index.tsx');
+    assert.match(source, /disabled=\{Boolean\(editing\?\.hasTransactions\)\}/);
+    assert.match(source, /account-locked-fields-help/);
+    assert.match(source, /نوع و واحد پول آن قفل شده‌اند/);
+    assert.match(source, /نام و اطلاعات نمایشی همچنان قابل ویرایش هستند/);
+});
