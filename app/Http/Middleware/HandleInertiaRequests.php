@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
