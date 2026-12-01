@@ -59,6 +59,10 @@ jobs:
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
 
+      - name: Verify patched Vite+ version in lockfile
+        run: |
+          node -e "const version = require('./package-lock.json').packages['node_modules/vite-plus']?.version; if (version !== '1.5.1') { console.error('Expected patched vite-plus 1.5.1, found:', version); process.exit(1); }"
+
       - name: Prepare test environment
         run: |
           cp .env.example .env
