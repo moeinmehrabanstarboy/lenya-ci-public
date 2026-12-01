@@ -1125,15 +1125,44 @@ class SharedOperationsService
     public function recordStocktake(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
-            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $data['warehouse_id']]) ?? [];
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $warehouseId = (int) $data['warehouse_id'];
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $items = collect($data['items'])->sortBy(static fn (array $item): int => (int) $item['product_id'])->values();
+            $productIds = $items->pluck('product_id')->map(static fn ($id): int => (int) $id)->values();
+
+            if ($productIds->unique()->count() !== $productIds->count()) {
+                throw ValidationException::withMessages(['items' => 'هر کالا فقط یک‌بار در یک برگه موجودی‌گیری قابل ثبت است.']);
+            }
+
+            // Lock all products in deterministic ID order before the warehouse
+            // and balance rows to keep multi-item stocktakes deadlock-resistant.
+            $lockedProducts = DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->whereIn('id', $productIds->all())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($lockedProducts->count() !== $productIds->count()) {
+                throw ValidationException::withMessages(['items' => 'یکی از کالاها متعلق به این فضای کاری نیست.']);
+            }
+
+            foreach ($lockedProducts as $product) {
+                if ($product->status !== 'active' || $product->type !== 'product' || ! $product->track_inventory) {
+                    throw ValidationException::withMessages(['items' => 'یکی از کالاها فعال نیست یا کنترل موجودی ندارد.']);
+                }
+            }
+
             $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('id', $warehouseId)
-                ->where('status', 'active')->first();
+                ->where('status', 'active')->lockForUpdate()->first();
             if (! $warehouse) {
                 throw ValidationException::withMessages(['warehouse_id' => 'انبار فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
+
             if (DB::table('operations_stocktakes')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این موجودی‌گیری قبلاً ثبت شده است.']);
@@ -1152,34 +1181,13 @@ class SharedOperationsService
                 'updated_at' => now(),
             ]);
 
-            $items = collect($data['items'])->sortBy(static fn (array $item): int => (int) $item['product_id']);
-            $seen = [];
             $adjustedCount = 0;
             foreach ($items as $item) {
                 $productId = (int) $item['product_id'];
-                if (isset($seen[$productId])) {
-                    throw ValidationException::withMessages(['items' => 'هر کالا فقط یک‌بار در یک برگه موجودی‌گیری قابل ثبت است.']);
-                }
-                $seen[$productId] = true;
-
-                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)
-                    ->where('workspace_id', $workspace->id)->where('id', $productId)
-                    ->where('status', 'active')->where('type', 'product')->where('track_inventory', true)
-                    ->lockForUpdate()->first();
-                if (! $product) {
-                    throw ValidationException::withMessages(['items' => 'یکی از کالاها فعال نیست یا کنترل موجودی ندارد.']);
-                }
-
-                $lockedWarehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
-                    ->where('workspace_id', $workspace->id)->where('id', $warehouseId)
-                    ->where('status', 'active')->lockForUpdate()->first();
-                if (! $lockedWarehouse) {
-                    throw ValidationException::withMessages(['warehouse_id' => 'انبار در حین موجودی‌گیری غیرفعال شده است.']);
-                }
-
                 $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)
                     ->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+
                 if (! $balance) {
                     DB::table('operations_stock_balances')->insert([
                         'tenant_id' => $tenant->id,
@@ -1198,6 +1206,7 @@ class SharedOperationsService
                 $systemQuantity = (string) $balance->quantity;
                 $countedQuantity = (string) $item['counted_quantity'];
                 $difference = Decimal::add($countedQuantity, '-'.$systemQuantity);
+
                 DB::table('operations_stocktake_items')->insert([
                     'tenant_id' => $tenant->id,
                     'workspace_id' => $workspace->id,
@@ -1225,6 +1234,7 @@ class SharedOperationsService
                 'item_count' => count($items),
                 'adjusted_count' => $adjustedCount,
             ]);
+
             return $stocktakeId;
         });
     }
