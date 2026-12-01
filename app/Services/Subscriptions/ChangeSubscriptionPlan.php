@@ -83,6 +83,19 @@ class ChangeSubscriptionPlan
             }
 
             $currentPlan = $subscription->plan()->firstOrFail();
+            $personalFinanceEntitlement = $targetPlan->entitlements()
+                ->where('feature_key', 'personal_finance')
+                ->first()?->value;
+
+            if (
+                ! is_array($personalFinanceEntitlement)
+                || ! is_bool($personalFinanceEntitlement['enabled'] ?? null)
+            ) {
+                throw ValidationException::withMessages([
+                    'plan' => 'تنظیم قابلیت امور مالی شخصی در پلن مقصد تعریف نشده یا معتبر نیست.',
+                ]);
+            }
+
             $businessWorkspaceCount = $tenant->workspaces()
                 ->where('type', 'business')
                 ->count();
