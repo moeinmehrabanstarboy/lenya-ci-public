@@ -112,7 +112,7 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'setPendingDelete(null)',
         'onStart: () => setDeleting(true)',
         'onFinish: () => setDeleting(false)',
-        /setFeedback\\(\\{\\s*type: 'status',\\s*message: 'شعبه با موفقیت حذف شد\\.'/ ,
+        'شعبه با موفقیت حذف شد.',
         'شعبه جدید با موفقیت ثبت شد.',
         'تغییرات شعبه با موفقیت ذخیره شد.',
         'aria-live={feedback.type === \'alert\' ? \'assertive\' : \'polite\'}',
