@@ -103,6 +103,24 @@ class UpdateBranch
                 ]);
             }
 
+            if (($updates['status'] ?? null) === 'inactive' && $lockedBranch->is_main) {
+                throw ValidationException::withMessages([
+                    'status' => 'برای غیرفعال‌کردن شعبه اصلی، ابتدا شعبه اصلی دیگری تعیین کنید.',
+                ]);
+            }
+
+            if (($updates['status'] ?? null) === 'inactive'
+                && DB::table('branch_memberships')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('status', 'active')
+                    ->exists()) {
+                throw ValidationException::withMessages([
+                    'status' => 'ابتدا عضویت فعال کارکنان این شعبه را غیرفعال یا به شعبه دیگری منتقل کنید.',
+                ]);
+            }
+
             if (($updates['is_main'] ?? false) === true) {
                 $previousMainBranches = Branch::query()
                     ->where('tenant_id', $tenant->getKey())
