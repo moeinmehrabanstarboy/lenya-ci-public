@@ -15,6 +15,7 @@ use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\DeleteBranchController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
+use App\Http\Controllers\Workspaces\BranchOperationTransferController;
 use App\Http\Controllers\Workspaces\StoreBranchController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceBranchesController;
 use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
@@ -93,6 +94,15 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:5,1')
         ->name('workspaces.restore');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
+    Route::get('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'index'])->name('branches.transfers.index');
+    Route::post('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'store'])->middleware('throttle:10,1')->name('branches.transfers.store');
+    Route::post('/branches/{branch}/transfers/{transfer}/request', [BranchOperationTransferController::class, 'requestTransfer'])->middleware('throttle:15,1')->name('branches.transfers.request');
+    Route::post('/branches/{branch}/transfers/{transfer}/approve', [BranchOperationTransferController::class, 'approve'])->middleware('throttle:15,1')->name('branches.transfers.approve');
+    Route::post('/branches/{branch}/transfers/{transfer}/reject', [BranchOperationTransferController::class, 'reject'])->middleware('throttle:15,1')->name('branches.transfers.reject');
+    Route::post('/branches/{branch}/transfers/{transfer}/ship', [BranchOperationTransferController::class, 'ship'])->middleware('throttle:15,1')->name('branches.transfers.ship');
+    Route::post('/branches/{branch}/transfers/{transfer}/receive', [BranchOperationTransferController::class, 'receive'])->middleware('throttle:15,1')->name('branches.transfers.receive');
+    Route::post('/branches/{branch}/transfers/{transfer}/complete', [BranchOperationTransferController::class, 'complete'])->middleware('throttle:15,1')->name('branches.transfers.complete');
+    Route::post('/branches/{branch}/transfers/{transfer}/cancel', [BranchOperationTransferController::class, 'cancel'])->middleware('throttle:15,1')->name('branches.transfers.cancel');
     Route::get('/branches/{branch}/members', [BranchMembersController::class, 'index'])->name('branches.members.index');
     Route::post('/branches/{branch}/members', [BranchMembersController::class, 'store'])->middleware('throttle:20,1')->name('branches.members.store');
     Route::patch('/branches/{branch}/members/{member}', [BranchMembersController::class, 'update'])->middleware('throttle:20,1')->name('branches.members.update');
