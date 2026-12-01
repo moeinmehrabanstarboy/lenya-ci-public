@@ -9,18 +9,31 @@ use App\Services\Workspaces\UpdateBranch;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Contracts\Console\Kernel;
 
-$root = dirname(__DIR__, 2);
+[$tenantId, $userId, $branchId, $barrierPath, $diagnosticsPath] = array_slice($argv, 1);
 
-require $root.'/vendor/autoload.php';
-
-$app = require $root.'/bootstrap/app.php';
-$app->make(Kernel::class)->bootstrap();
-
-[$tenantId, $userId, $branchId, $barrierPath] = array_slice($argv, 1);
+$diagnose = static function (string $message) use ($diagnosticsPath): void {
+    file_put_contents(
+        $diagnosticsPath,
+        $message.PHP_EOL,
+        FILE_APPEND | LOCK_EX,
+    );
+};
 
 try {
+    $root = dirname(__DIR__, 2);
+
+    $diagnose('Worker booting.');
+    require $root.'/vendor/autoload.php';
+
+    $app = require $root.'/bootstrap/app.php';
+    $app->make(Kernel::class)->bootstrap();
+
+    $diagnose('Application bootstrapped.');
+
     $tenant = Tenant::query()->findOrFail((int) $tenantId);
     app(CurrentTenant::class)->set($tenant);
+
+    $diagnose('Tenant context loaded.');
 
     $barrier = fopen($barrierPath, 'c+');
 
@@ -38,6 +51,8 @@ try {
     flock($barrier, LOCK_UN);
     fclose($barrier);
 
+    $diagnose('Worker reached concurrency barrier.');
+
     $deadline = microtime(true) + 20;
 
     do {
@@ -54,14 +69,19 @@ try {
         throw new RuntimeException('Timed out waiting for concurrent workers.');
     }
 
+    $diagnose('All workers released from barrier.');
+
     $branch = Branch::query()->findOrFail((int) $branchId);
     $user = User::query()->findOrFail((int) $userId);
 
     app(UpdateBranch::class)->execute($branch, $user, ['is_main' => true]);
 
-    fwrite(STDOUT, 'promoted:'.$branchId.PHP_EOL);
+    $diagnose('Successfully promoted branch '.$branchId.'.');
 } catch (Throwable $exception) {
-    fwrite(STDERR, get_class($exception).': '.$exception->getMessage().PHP_EOL);
+    $diagnose(
+        get_class($exception).': '.$exception->getMessage().PHP_EOL.
+        $exception->getTraceAsString(),
+    );
 
     exit(1);
 }
