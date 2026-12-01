@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -78,6 +79,28 @@ class ArchiveBusinessWorkspace
                         'email' => $invitation->email,
                         'role' => $invitation->role,
                     ],
+                );
+            }
+
+            $pendingOwnershipTransfers = WorkspaceOwnershipTransfer::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($pendingOwnershipTransfers as $transfer) {
+                $transfer->forceFill([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ])->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'workspace.ownership_transfer.cancelled',
+                    (int) $transfer->getKey(),
                 );
             }
 
