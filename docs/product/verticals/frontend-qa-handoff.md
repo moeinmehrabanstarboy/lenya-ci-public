@@ -110,3 +110,31 @@ PR شماره ۵ در شاخه `ai-shared-operations-ux` نیز تعدادی ا�
 - هیچ مرورگر محلی/WAMP در این محیط در دسترس نبود؛ QA بصری RTL، responsive، keyboard و screen reader همچنان باید در clone محلی اجرا شود.
 
 **یادآوری وضعیت محصول:** صفحات live Store و هفت صفحه اصلی Personal Finance به Backend متصل‌اند؛ recurring و صفحات Restaurant/Gaming/Hospitality هنوز Prototype هستند. Shared Operations نیز عملیات پایه مشترک را فراهم می‌کند، نه workflow کامل عمودی‌های تخصصی.
+
+## تکمیل‌های UX بعدی روی development — ۲۰۲۶/۱۲/۰۱
+
+### Workspace و عملیات زنده
+- مدیریت شعب: حذف شعبه با single-flight guard، وضعیت در حال حذف/خطای قابل اعلام، شمارش نتایج جست‌وجو به‌صورت live و دکمه پاک‌کردن فیلترها در Empty State.
+- اعضای Workspace: تغییر نقش/وضعیت با تأیید صریح؛ تغییر نقش به مدیر توضیح می‌دهد که دسترسی مدیریتی اعطا می‌شود، غیرفعال‌سازی توضیح می‌دهد که دسترسی قطع خواهد شد. تغییرات، حذف عضویت و لغو دعوت با قفل هم‌زمانی و بازخورد موفقیت/خطا کنترل می‌شوند.
+- WorkspaceCard: فضای شخصی به صفحه واقعی /personal-finance هدایت می‌شود؛ حساب‌های مالی Workspace برای کارت کسب‌وکار حفظ شده است.
+- بودجه Workspace: تاریخ پیش‌فرض شروع/پایان از تقویم محلی مرورگر ساخته می‌شود تا تفاوت UTC با منطقه زمانی کاربر تاریخ را جابه‌جا نکند.
+- Shared Operations live: موفقیت mutationهای جانبی دیگر draft فرم‌های دیگر را پاک نمی‌کند؛ فقط submit فرم ایجاد draft خودش را پس از پاسخ موفق reset می‌کند.
+- Shared Operations live: خطاهای Validation با role=alert و aria-live=assertive، وضعیت پردازش/موفقیت با status و aria-live=polite اعلام می‌شوند؛ لینک‌های ناوبری نشانگر فوکوس آشکار دارند.
+- Personal Finance dashboard: شاخص‌های درآمد/هزینه/خالص، موجودی حساب، مصرف/سقف بودجه و مبلغ تراکنش با رقم فارسی و جداکننده هزارگان نمایش داده می‌شوند؛ بخش صحیح با BigInt قالب‌بندی می‌شود تا دقت مبالغ بزرگ از دست نرود.
+- نمودار روند ماهانه Personal Finance سال را در برچسب نشان می‌دهد و میله‌های درآمد/هزینه برچسب دسترس‌پذیر شامل ماه و مبلغ دارند.
+- FinanceShell بین صفحه‌های Live متصل به دفترکل و Prototype تکرارشونده‌ها پیام متناسب نشان می‌دهد؛ متن نمونه به صفحات Live نسبت داده نمی‌شود.
+
+### Commitهای UX مرتبط
+- 011c79c8 — حذف شعبه، قفل درخواست و حالت فیلتر خالی
+- 139027e7 — حفظ پیش‌نویس‌ها در عملیات جانبی
+- 0e7c9bc0 — هدایت فضای شخصی به Personal Finance
+- 0fea7421 — تاریخ محلی برای فرم بودجه Workspace
+- 406f9b24 — قالب‌بندی دقیق و فارسی مبالغ داشبورد شخصی
+- a19a5f4a — تأیید و قفل تغییرات دسترسی اعضای Workspace
+- 0f3fc340 — اعلان دسترس‌پذیر خطا در عملیات زنده و فوکوس ناوبری
+
+### وضعیت QA و محدودیت
+- تست‌های قراردادی برای تغییرات Branches، Members، WorkspaceCard، بودجه Workspace، Personal Finance dashboard و Shared Operations به پوشه‌های Frontend مربوطه افزوده شده‌اند.
+- اجرای Clean CI هنوز سبز تأیید نشده است. در آخرین اجراهای بررسی‌شده، setup با ERESOLVE متوقف شد: package manifest نسخه vite-plus@1.5.1 می‌خواهد ولی lockfile نسخه 1.4.0 و graph ناسازگار Vitest را resolve می‌کند. Workflow ممیزی نیز هنوز advisory سطح High را گزارش می‌کند.
+- Workflow بازسازی lockfile و اجرای مجدد tests/security در شاخه development توسط مالک Security در جریان است؛ تا زمان موفقیت clean install، Build، TypeScript، frontend contract tests و audit، ادعای CI سبز یا رفع آسیب‌پذیری نمی‌شود.
+- بررسی بصری واقعی RTL، Responsive، keyboard و screen reader همچنان نیازمند مرورگر روی clone محلی است؛ این محیط به clone محلی WAMP/مرورگر پروژه دسترسی نداشت.
