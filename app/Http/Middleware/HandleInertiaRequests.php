@@ -209,20 +209,30 @@ class HandleInertiaRequests extends Middleware
                     $join->on('tenant_user.tenant_id', '=', 'workspace_ownership_transfers.tenant_id')
                         ->where('tenant_user.user_id', '=', $user->getKey());
                 })
+                ->leftJoin('tenants', 'tenants.id', '=', 'workspace_ownership_transfers.tenant_id')
+                ->leftJoin('workspaces', function ($join): void {
+                    $join->on('workspaces.id', '=', 'workspace_ownership_transfers.workspace_id')
+                        ->on('workspaces.tenant_id', '=', 'workspace_ownership_transfers.tenant_id');
+                })
+                ->leftJoin('users as ownership_transfer_sender', 'ownership_transfer_sender.id', '=', 'workspace_ownership_transfers.from_user_id')
                 ->where('workspace_ownership_transfers.to_user_id', $user->getKey())
                 ->where('workspace_ownership_transfers.status', 'pending')
                 ->where('workspace_ownership_transfers.expires_at', '>', now())
-                ->select('workspace_ownership_transfers.*')
-                ->with(['tenant:id,name', 'workspace:id,name', 'sender:id,name'])
+                ->select([
+                    'workspace_ownership_transfers.*',
+                    'tenants.name as tenant_name',
+                    'workspaces.name as workspace_name',
+                    'ownership_transfer_sender.name as sender_name',
+                ])
                 ->orderBy('workspace_ownership_transfers.expires_at')
                 ->get()
                 ->map(fn (WorkspaceOwnershipTransfer $transfer) => [
                     'id' => $transfer->id,
                     'tenantId' => $transfer->tenant_id,
-                    'tenantName' => $transfer->tenant?->name,
+                    'tenantName' => $transfer->tenant_name,
                     'workspaceId' => $transfer->workspace_id,
-                    'workspaceName' => $transfer->workspace?->name,
-                    'senderName' => $transfer->sender?->name,
+                    'workspaceName' => $transfer->workspace_name,
+                    'senderName' => $transfer->sender_name,
                     'expiresAt' => $transfer->expires_at->toIso8601String(),
                 ])->values()
             : collect();
