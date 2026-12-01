@@ -287,6 +287,11 @@ class WorkspaceMembersController extends Controller
             'workspace.member.added' => 'عضو جدید اضافه شد',
             'workspace.member.updated' => 'دسترسی یک عضو تغییر کرد',
             'workspace.member.removed' => 'عضویت یک عضو حذف شد',
+            'workspace.ownership_transfer.requested' => 'درخواست انتقال مالکیت ارسال شد',
+            'workspace.ownership_transfer.accepted' => 'انتقال مالکیت پذیرفته شد',
+            'workspace.ownership_transfer.declined' => 'درخواست انتقال مالکیت رد شد',
+            'workspace.ownership_transfer.cancelled' => 'درخواست انتقال مالکیت لغو شد',
+            'workspace.ownership_transfer.expired' => 'درخواست انتقال مالکیت منقضی شد',
             'workspace.invitation.created' => 'دعوت‌نامه ایجاد شد',
             'workspace.invitation.accepted' => 'دعوت‌نامه پذیرفته شد',
             'workspace.invitation.revoked' => 'دعوت‌نامه لغو شد',
@@ -407,6 +412,11 @@ class WorkspaceMembersController extends Controller
         if ($event->event_key === 'financial.transaction.reversed') {
             return 'ثبت اصلی: #'.($metadata['reversal_of_id'] ?? 'نامشخص')
                 .' · ارز: '.($metadata['currency'] ?? 'نامشخص');
+        }
+
+        if ($event->event_key === 'workspace.ownership_transfer.requested') {
+            return 'انتقال از کاربر #'.($metadata['from_user_id'] ?? 'نامشخص')
+                .' به کاربر #'.($metadata['to_user_id'] ?? 'نامشخص').' در انتظار پذیرش است.';
         }
 
         if (in_array($event->event_key, [
