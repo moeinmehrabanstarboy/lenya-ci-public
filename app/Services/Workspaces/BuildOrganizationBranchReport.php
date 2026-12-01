@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
@@ -157,18 +158,79 @@ class BuildOrganizationBranchReport
             ->map(static fn ($id): int => (int) $id)
             ->values();
 
-        $metrics = $this->branchMetrics(
+        $allMetrics = $this->branchMetrics(
             $tenant,
             $workspace,
-            $pageBranchIds,
+            $branchIds,
             $fromUtc,
             $toExclusiveUtc,
             $canViewFinancials,
         );
 
         foreach ($branches->items() as $branch) {
-            $branch->metrics = $metrics[(int) $branch->id] ?? $this->emptyMetrics($canViewFinancials);
+            $branch->metrics = $allMetrics[(int) $branch->id] ?? $this->emptyMetrics($canViewFinancials);
         }
+
+        $salesCount = 0;
+        $purchaseOrders = 0;
+        $restaurantOrdersCount = 0;
+        $gamingSessionsCount = 0;
+        $inventoryMovementCount = 0;
+        $incomingTransferCount = 0;
+        $outgoingTransferCount = 0;
+        $salesByCurrency = [];
+        $financialByCurrency = [];
+
+        foreach ($allMetrics as $branchMetric) {
+            $salesCount += $branchMetric['salesCount'];
+            $purchaseOrders += $branchMetric['purchaseOrders'];
+            $restaurantOrdersCount += $branchMetric['restaurantOrders'];
+            $gamingSessionsCount += $branchMetric['gamingSessions'];
+            $inventoryMovementCount += $branchMetric['inventoryMovements'];
+            $incomingTransferCount += $branchMetric['incomingTransfers'];
+            $outgoingTransferCount += $branchMetric['outgoingTransfers'];
+
+            if ($canViewFinancials) {
+                foreach ($branchMetric['sales'] as $sale) {
+                    $currency = $sale['currency'];
+                    $salesByCurrency[$currency] ??= [
+                        'currency' => $currency,
+                        'count' => 0,
+                        'amount' => '0',
+                    ];
+                    $salesByCurrency[$currency]['count'] += $sale['count'];
+                    $salesByCurrency[$currency]['amount'] = Decimal::add(
+                        $salesByCurrency[$currency]['amount'],
+                        (string) $sale['amount'],
+                    );
+                }
+
+                foreach ($branchMetric['financial'] as $financial) {
+                    $currency = $financial['currency'];
+                    $financialByCurrency[$currency] ??= [
+                        'currency' => $currency,
+                        'income' => '0',
+                        'expense' => '0',
+                        'net' => '0',
+                    ];
+                    $financialByCurrency[$currency]['income'] = Decimal::add(
+                        $financialByCurrency[$currency]['income'],
+                        $financial['income'],
+                    );
+                    $financialByCurrency[$currency]['expense'] = Decimal::add(
+                        $financialByCurrency[$currency]['expense'],
+                        $financial['expense'],
+                    );
+                    $financialByCurrency[$currency]['net'] = Decimal::add(
+                        $financialByCurrency[$currency]['net'],
+                        $financial['net'],
+                    );
+                }
+            }
+        }
+
+        ksort($salesByCurrency);
+        ksort($financialByCurrency);
 
         $statusSummary = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
@@ -213,6 +275,15 @@ class BuildOrganizationBranchReport
             'activeBranches' => (int) ($statusSummary->active_branches ?? 0),
             'inactiveBranches' => (int) ($statusSummary->inactive_branches ?? 0),
             'activeStaff' => $activeStaffCount,
+            'salesCount' => $salesCount,
+            'purchaseOrders' => $purchaseOrders,
+            'restaurantOrders' => $restaurantOrdersCount,
+            'gamingSessions' => $gamingSessionsCount,
+            'inventoryMovements' => $inventoryMovementCount,
+            'incomingTransfers' => $incomingTransferCount,
+            'outgoingTransfers' => $outgoingTransferCount,
+            'salesByCurrency' => $canViewFinancials ? array_values($salesByCurrency) : null,
+            'financialByCurrency' => $canViewFinancials ? array_values($financialByCurrency) : null,
             'transfers' => [
                 'total' => (int) $organizationWideTransfers->sum(),
                 'completed' => (int) $organizationWideTransfers->get('completed', 0),
