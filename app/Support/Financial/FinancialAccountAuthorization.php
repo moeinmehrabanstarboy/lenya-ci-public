@@ -40,6 +40,16 @@ class FinancialAccountAuthorization
             );
         }
 
+        if ($workspace->isPersonal()) {
+            $this->entitlements->assertCanUsePersonalFinance(
+                $tenant,
+                $workspace,
+                $forWrite,
+            );
+
+            return;
+        }
+
         if ($forWrite) {
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }
