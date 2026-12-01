@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -48,6 +49,9 @@ class WorkspaceSettingsTest extends TestCase
             'subject_id' => $workspace->getKey(),
             'actor_user_id' => $owner->getKey(),
         ]);
+
+        // The request middleware clears tenant context after the response.
+        app(CurrentTenant::class)->set($tenant);
 
         $event = AuditEvent::query()
             ->where('event_key', 'workspace.updated')
