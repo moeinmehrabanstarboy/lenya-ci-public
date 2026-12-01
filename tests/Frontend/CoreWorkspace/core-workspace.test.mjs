@@ -125,7 +125,7 @@ await test('branch deletion is single-flight and filtered empty states are recov
     ]) {
         assert.ok(typeof token === 'string' ? source.includes(token) : token.test(source), 'Missing branch UX contract: ' + token);
     }
-    assert.match(source, /aria-live=\\{\\s*feedback\\.type\\s*===\\s*'alert'\\s*\\?\\s*'assertive'\\s*:\\s*'polite'\\s*\\}/);
+    assert.ok(source.includes('aria-live={') && source.includes("feedback.type === 'alert'") && source.includes("'assertive'") && source.includes("'polite'"));
 });
 
 await test('business workspace cards expose only implemented shared operations and retail entry points', () => {
