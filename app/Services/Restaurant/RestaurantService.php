@@ -1574,4 +1574,140 @@ class RestaurantService
         });
     }
 
+
+    public function waitlistData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
+            'entries' => DB::table('restaurant_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->leftJoin('restaurant_dining_areas', function ($join): void {
+                    $join->on('restaurant_dining_areas.id', '=', 'restaurant_waitlist_entries.area_id')
+                        ->on('restaurant_dining_areas.tenant_id', '=', 'restaurant_waitlist_entries.tenant_id')
+                        ->on('restaurant_dining_areas.workspace_id', '=', 'restaurant_waitlist_entries.workspace_id')
+                        ->on('restaurant_dining_areas.branch_id', '=', 'restaurant_waitlist_entries.branch_id');
+                })
+                ->orderBy('restaurant_waitlist_entries.joined_at')
+                ->limit(200)
+                ->get([
+                    'restaurant_waitlist_entries.id', 'restaurant_waitlist_entries.guest_name',
+                    'restaurant_waitlist_entries.contact', 'restaurant_waitlist_entries.party_size',
+                    'restaurant_waitlist_entries.status', 'restaurant_waitlist_entries.revision',
+                    'restaurant_waitlist_entries.joined_at', 'restaurant_dining_areas.name as area_name',
+                ]),
+        ];
+    }
+
+    private function recordWaitlistEvent(
+        int $tenantId, int $workspaceId, int $branchId, int $entryId, User $actor,
+        ?string $fromStatus, string $toStatus, ?string $reason, string $key, string $hash,
+    ): void {
+        DB::table('restaurant_waitlist_events')->insert([
+            'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'branch_id' => $branchId,
+            'entry_id' => $entryId, 'actor_user_id' => $actor->getKey(),
+            'from_status' => $fromStatus, 'to_status' => $toStatus, 'reason' => $reason,
+            'idempotency_key' => $key, 'payload_hash' => $hash, 'occurred_at' => now(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function createWaitlistEntry(int $workspaceId, int $branchId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $key = trim((string) $data['idempotency_key']);
+            $this->assertRestaurantIdempotencyKey($key);
+            $name = trim((string) $data['guest_name']);
+            $partySize = (int) $data['party_size'];
+            $areaId = isset($data['area_id']) ? (int) $data['area_id'] : null;
+            if ($name === '' || $partySize < 1 || $partySize > 100) {
+                throw ValidationException::withMessages(['waitlist' => 'نام مهمان و تعداد نفرات معتبر نیست.']);
+            }
+            if ($areaId !== null && ! DB::table('restaurant_dining_areas')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $areaId)->where('status', 'active')->exists()) {
+                throw ValidationException::withMessages(['area_id' => 'زون انتخاب‌شده در این شعبه فعال نیست.']);
+            }
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'guest_name' => $name,
+                'contact' => trim((string) ($data['contact'] ?? '')), 'party_size' => $partySize,
+                'area_id' => $areaId,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existing = DB::table('restaurant_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('idempotency_key', $key)->lockForUpdate()->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای درخواست دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+            $id = (int) DB::table('restaurant_waitlist_entries')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'branch_id' => $branch->id,
+                'area_id' => $areaId, 'guest_name' => $name,
+                'contact' => trim((string) ($data['contact'] ?? '')) ?: null, 'party_size' => $partySize,
+                'status' => 'waiting', 'revision' => 1, 'joined_at' => now(),
+                'idempotency_key' => $key, 'payload_hash' => $hash,
+                'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
+                null, 'waiting', null, $key, $hash);
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.waitlist.created', $id, [
+                'party_size' => $partySize,
+            ]);
+            return $id;
+        });
+    }
+
+    public function transitionWaitlistEntry(
+        int $workspaceId, int $branchId, int $entryId, User $actor,
+        int $expectedRevision, string $nextStatus, ?string $reason, string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $entryId, $actor, $expectedRevision, $nextStatus, $reason, $idempotencyKey): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertRestaurantIdempotencyKey($idempotencyKey);
+            $entry = DB::table('restaurant_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $entryId)->lockForUpdate()->first();
+            abort_unless($entry, 404);
+            $reason = trim((string) $reason);
+            $hash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(), 'entry_id' => $entryId,
+                'expected_revision' => $expectedRevision, 'next_status' => $nextStatus, 'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existing = DB::table('restaurant_waitlist_events')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('idempotency_key', $idempotencyKey)->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر دیگری استفاده شده است.']);
+                }
+                return;
+            }
+            if ((int) $entry->revision !== $expectedRevision) {
+                abort(409, 'وضعیت صف انتظار توسط کاربر دیگری تغییر کرده است.');
+            }
+            $allowed = $entry->status === 'waiting' ? ['ready', 'cancelled'] : ($entry->status === 'ready' ? ['cancelled'] : []);
+            if (! in_array($nextStatus, $allowed, true)) {
+                throw ValidationException::withMessages(['status' => 'انتقال وضعیت صف انتظار مجاز نیست.']);
+            }
+            if ($nextStatus === 'cancelled' && $reason === '') {
+                throw ValidationException::withMessages(['reason' => 'برای لغو نوبت، دلیل الزامی است.']);
+            }
+            DB::table('restaurant_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)->where('id', $entryId)
+                ->update(['status' => $nextStatus, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+            $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $entryId, $actor,
+                $entry->status, $nextStatus, $reason ?: null, $idempotencyKey, $hash);
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.waitlist.status_changed', $entryId, [
+                'from' => $entry->status, 'to' => $nextStatus,
+            ]);
+        });
+    }
+
 }
