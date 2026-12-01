@@ -218,3 +218,11 @@ await test('ledger category and cost center status changes require confirmation 
     assert.match(source, /toggleFinancialSetting\('category'/);
     assert.match(source, /toggleFinancialSetting\('cost-center'/);
 });
+
+await test('organization deactivation or reactivation requires explicit confirmation', () => {
+    const source = read('resources/js/pages/workspaces/organization/edit.tsx');
+    assert.match(source, /form\.data\.status !== organization\.status/);
+    assert.match(source, /سازمان «' \+ organization\.name \+ '» غیرفعال شود/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /if \(form\.processing\) return/);
+});
