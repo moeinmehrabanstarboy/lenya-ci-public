@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Database\Eloquent\TenantScopedBuilder;
 use App\Models\Scopes\TenantScope;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -9,6 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 
 trait HasTenantScope
 {
+    public function newEloquentBuilder($query)
+    {
+        return new TenantScopedBuilder($query);
+    }
+
     protected static function bootHasTenantScope(): void
     {
         static::addGlobalScope(new TenantScope());

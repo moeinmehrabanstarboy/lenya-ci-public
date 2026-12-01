@@ -75,6 +75,100 @@ class TenantIsolationTest extends TestCase
         }
     }
 
+    public function test_bulk_updates_cannot_move_a_workspace_to_another_tenant(): void
+    {
+        [, $tenantA, $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        try {
+            Workspace::query()
+                ->whereKey($workspaceA->getKey())
+                ->update(['tenant_id' => $tenantB->getKey()]);
+
+            $this->fail('A bulk update must not be able to change tenant ownership.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspaces', [
+                'id' => $workspaceA->getKey(),
+                'tenant_id' => $tenantA->getKey(),
+            ]);
+        }
+    }
+
+    public function test_bulk_inserts_cannot_create_a_workspace_for_another_tenant(): void
+    {
+        [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        try {
+            Workspace::query()->insert([
+                'tenant_id' => $tenantB->getKey(),
+                'type' => 'business',
+                'name' => 'Bulk tenant spoof',
+                'slug' => 'bulk-tenant-spoof',
+                'personal_tenant_id' => null,
+            ]);
+
+            $this->fail('A tenant-scoped bulk insert must not accept a foreign tenant ID.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspaces', [
+                'tenant_id' => $tenantB->getKey(),
+                'slug' => 'bulk-tenant-spoof',
+            ]);
+        }
+    }
+
+    public function test_bulk_inserts_assign_the_active_tenant_when_tenant_id_is_omitted(): void
+    {
+        [, $tenant] = $this->createTenantWithPersonalWorkspace('Tenant bulk insert');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        Workspace::query()->insert([
+            'type' => 'business',
+            'name' => 'Bulk owned workspace',
+            'slug' => 'bulk-owned-workspace',
+            'personal_tenant_id' => null,
+        ]);
+
+        $this->assertDatabaseHas('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'slug' => 'bulk-owned-workspace',
+        ]);
+    }
+
+    public function test_bulk_upserts_must_keep_tenant_id_immutable(): void
+    {
+        [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        try {
+            Workspace::query()->upsert(
+                [[
+                    'tenant_id' => $tenantA->getKey(),
+                    'type' => 'business',
+                    'name' => 'Tenant upsert spoof',
+                    'slug' => 'tenant-upsert-spoof',
+                    'personal_tenant_id' => null,
+                ]],
+                ['tenant_id', 'slug'],
+                ['tenant_id', 'name'],
+            );
+
+            $this->fail('A tenant-scoped upsert must not update tenant ownership.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspaces', [
+                'tenant_id' => $tenantB->getKey(),
+                'slug' => 'tenant-upsert-spoof',
+            ]);
+        }
+    }
+
     public function test_a_tenant_cannot_read_another_tenants_workspace_by_identifier(): void
     {
         [, $tenantA, $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');
