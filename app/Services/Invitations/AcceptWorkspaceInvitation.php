@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,7 @@ class AcceptWorkspaceInvitation
 {
     public function __construct(
         private readonly RecordAuditEvent $auditEvents,
+        private readonly EntitlementService $entitlements,
     ) {
     }
 
@@ -82,6 +84,14 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
+            $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
+            $this->entitlements->assertCanAddWorkspaceMember(
+                $tenant,
+                $workspace,
+                1,
+                (int) $invitation->getKey(),
+            );
+
             $timestamp = now();
 
             DB::table('tenant_user')->insertOrIgnore([
@@ -134,8 +144,6 @@ class AcceptWorkspaceInvitation
                 'accepted_at' => $timestamp,
                 'accepted_by' => $user->getKey(),
             ])->saveQuietly();
-
-            $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
 
             $this->auditEvents->execute(
                 $tenant,
