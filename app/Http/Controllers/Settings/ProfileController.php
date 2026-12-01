@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,6 +40,14 @@ class ProfileController extends Controller
 
         $user->save();
 
+        if ($emailChanged) {
+            Log::notice('security.identity.email_changed', [
+                'user_id' => (string) $user->getKey(),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        }
+
         if ($emailChanged && config('auth.email_verification_required', true)) {
             $user->sendEmailVerificationNotification();
         }
@@ -59,6 +68,12 @@ class ProfileController extends Controller
                 'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
             ]);
         }
+
+        Log::notice('security.identity.account_deleted', [
+            'user_id' => (string) $user->getKey(),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
 
         Auth::logout();
         $user->delete();
