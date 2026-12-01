@@ -46,7 +46,7 @@ const tableStatus: Record<string, string> = {
 
 export default function RestaurantLiveOperations() {
     const props = usePage().props as unknown as PageProps;
-    const { workspace, branch, menuCategories, menuItems, areas, tables, orders } = props;
+    const { workspace, branch, menuCategories, menuItems, modifierGroups, modifiers, menuItemModifierGroups, areas, tables, orders } = props;
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/restaurant';
 
     const [categoryName, setCategoryName] = useState('');
@@ -62,6 +62,15 @@ export default function RestaurantLiveOperations() {
     const [orderMenuItem, setOrderMenuItem] = useState('');
     const [quantity, setQuantity] = useState('1');
     const [orderNotes, setOrderNotes] = useState('');
+    const [modifierGroupName, setModifierGroupName] = useState('');
+    const [modifierMin, setModifierMin] = useState('0');
+    const [modifierMax, setModifierMax] = useState('1');
+    const [modifierGroupId, setModifierGroupId] = useState('');
+    const [modifierName, setModifierName] = useState('');
+    const [modifierPrice, setModifierPrice] = useState('0');
+    const [attachItemId, setAttachItemId] = useState('');
+    const [attachGroupId, setAttachGroupId] = useState('');
+    const [selectedModifierIds, setSelectedModifierIds] = useState<number[]>([]);
     const [cancelReason, setCancelReason] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -69,6 +78,12 @@ export default function RestaurantLiveOperations() {
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableItems = menuItems.filter((item) => item.is_available);
     const availableTables = tables.filter((table) => table.status === 'available');
+    const selectedMenuItem = availableItems.find((item) => String(item.id) === orderMenuItem);
+    const assignedGroupIds = new Set(menuItemModifierGroups
+        .filter((link) => link.menu_item_id === selectedMenuItem?.id)
+        .map((link) => link.group_id));
+    const selectedModifierGroups = modifierGroups.filter((group) => assignedGroupIds.has(group.id));
+    const selectedItemModifiers = modifiers.filter((modifier) => assignedGroupIds.has(modifier.group_id));
 
     function post(path: string, data: Record<string, unknown>, successMessage: string, reset?: () => void) {
         if (submitting) return;
@@ -90,15 +105,24 @@ export default function RestaurantLiveOperations() {
             setNotice('یک قلم فعال از منو انتخاب کنید.');
             return;
         }
+        const invalidGroup = selectedModifierGroups.find((group) => {
+            const count = selectedModifierIds.filter((id) => modifiers.find((modifier) => modifier.id === id)?.group_id === group.id).length;
+            return count < group.min_selections || count > group.max_selections;
+        });
+        if (invalidGroup) {
+            setNotice('تعداد افزودنی‌های گروه «' + invalidGroup.name + '» باید بین ' + invalidGroup.min_selections + ' و ' + invalidGroup.max_selections + ' باشد.');
+            return;
+        }
         post('/orders', {
             channel,
             table_id: channel === 'dine_in' ? Number(orderTable) : null,
             notes: orderNotes,
             idempotency_key: requestKey(),
-            items: [{ menu_item_id: Number(orderMenuItem), quantity: Number(quantity), notes: '', modifier_ids: [] }],
+            items: [{ menu_item_id: Number(orderMenuItem), quantity: Number(quantity), notes: '', modifier_ids: selectedModifierIds }],
         }, 'سفارش پس از تأیید سرور ثبت شد.', () => {
             setOrderTable('');
             setOrderMenuItem('');
+            setSelectedModifierIds([]);
             setQuantity('1');
             setOrderNotes('');
         });
@@ -213,6 +237,39 @@ export default function RestaurantLiveOperations() {
                 </section>
 
                 <Card>
+                    <CardHeader><CardTitle>گروه‌های افزودنی و گزینه‌ها</CardTitle><CardDescription>قواعد انتخاب توسط سرور اعتبارسنجی می‌شوند و snapshot افزودنی‌ها در سفارش حفظ می‌شود.</CardDescription></CardHeader>
+                    <CardContent className="space-y-4">
+                        <form className="grid gap-2 sm:grid-cols-4" onSubmit={(event) => {
+                            event.preventDefault();
+                            post('/menu/modifier-groups', { name: modifierGroupName, min_selections: Number(modifierMin), max_selections: Number(modifierMax) }, 'گروه افزودنی ثبت شد.', () => setModifierGroupName(''));
+                        }}>
+                            <input aria-label="نام گروه افزودنی" required maxLength={120} value={modifierGroupName} onChange={(event) => setModifierGroupName(event.target.value)} placeholder="نام گروه" className="h-10 rounded-md border bg-background px-3 text-sm sm:col-span-2" />
+                            <input aria-label="حداقل انتخاب" type="number" min={0} max={20} required value={modifierMin} onChange={(event) => setModifierMin(event.target.value)} placeholder="حداقل" className="h-10 rounded-md border bg-background px-3 text-sm" />
+                            <input aria-label="حداکثر انتخاب" type="number" min={1} max={20} required value={modifierMax} onChange={(event) => setModifierMax(event.target.value)} placeholder="حداکثر" className="h-10 rounded-md border bg-background px-3 text-sm" />
+                            <Button type="submit" disabled={submitting} className="sm:col-span-4">ایجاد گروه افزودنی</Button>
+                        </form>
+                        <form className="grid gap-2 sm:grid-cols-3" onSubmit={(event) => {
+                            event.preventDefault();
+                            post('/menu/modifiers', { group_id: Number(modifierGroupId), name: modifierName, price_delta: modifierPrice }, 'گزینه افزودنی ثبت شد.', () => { setModifierName(''); setModifierPrice('0'); });
+                        }}>
+                            <select aria-label="گروه گزینه" required value={modifierGroupId} onChange={(event) => setModifierGroupId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">گروه گزینه</option>{modifierGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
+                            <input aria-label="نام گزینه افزودنی" required maxLength={120} value={modifierName} onChange={(event) => setModifierName(event.target.value)} placeholder="نام گزینه" className="h-10 rounded-md border bg-background px-3 text-sm" />
+                            <input aria-label="مابه‌التفاوت قیمت افزودنی" required inputMode="decimal" value={modifierPrice} onChange={(event) => setModifierPrice(event.target.value)} placeholder={'مابه‌التفاوت (' + workspace.currency + ')'} className="h-10 rounded-md border bg-background px-3 text-sm" />
+                            <Button type="submit" disabled={submitting || modifierGroups.length === 0} className="sm:col-span-3">ثبت گزینه افزودنی</Button>
+                        </form>
+                        <form className="grid gap-2 sm:grid-cols-3" onSubmit={(event) => {
+                            event.preventDefault();
+                            post('/menu/items/' + attachItemId + '/modifier-groups', { group_id: Number(attachGroupId) }, 'گروه به قلم منو متصل شد.', () => setAttachGroupId(''));
+                        }}>
+                            <select aria-label="قلم منو برای اتصال" required value={attachItemId} onChange={(event) => setAttachItemId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">قلم منو</option>{menuItems.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                            <select aria-label="گروه افزودنی برای اتصال" required value={attachGroupId} onChange={(event) => setAttachGroupId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">گروه افزودنی</option>{modifierGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
+                            <Button type="submit" disabled={submitting || menuItems.length === 0 || modifierGroups.length === 0}>اتصال گروه به قلم</Button>
+                        </form>
+                        <div className="flex flex-wrap gap-2">{modifierGroups.map((group) => <Badge key={group.id} variant="outline">{group.name} · {group.min_selections}-{group.max_selections} انتخاب · {modifiers.filter((modifier) => modifier.group_id === group.id).length} گزینه</Badge>)}</div>
+                    </CardContent>
+                </Card>
+
+            <Card>
                     <CardHeader><CardTitle>ثبت سفارش جدید</CardTitle><CardDescription>قیمت‌ها و افزودنی‌ها از Snapshot سرور ثبت می‌شوند؛ این فرم فقط یک قلم را در هر سفارش جدید می‌گیرد.</CardDescription></CardHeader>
                     <CardContent>
                         <form onSubmit={createOrder} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -220,9 +277,16 @@ export default function RestaurantLiveOperations() {
                                 <option value="dine_in">سالن</option><option value="takeaway">بیرون‌بر</option><option value="delivery">ارسال</option>
                             </select>
                             {channel === 'dine_in' && <select aria-label="میز سفارش" required value={orderTable} onChange={(event) => setOrderTable(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب میز آزاد</option>{availableTables.map((table) => <option key={table.id} value={table.id}>میز {table.table_number} · {table.capacity} نفر</option>)}</select>}
-                            <select aria-label="قلم سفارش" required value={orderMenuItem} onChange={(event) => setOrderMenuItem(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب قلم منو</option>{availableItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {money(item.price, item.currency)}</option>)}</select>
+                            <select aria-label="قلم سفارش" required value={orderMenuItem} onChange={(event) => { setOrderMenuItem(event.target.value); setSelectedModifierIds([]); }} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب قلم منو</option>{availableItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {money(item.price, item.currency)}</option>)}</select>
                             <input aria-label="تعداد سفارش" type="number" min={1} max={1000} required value={quantity} onChange={(event) => setQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm" />
                             <Button type="submit" disabled={submitting || availableItems.length === 0 || (channel === 'dine_in' && availableTables.length === 0)}><Utensils className="size-4" /> ثبت سفارش</Button>
+                            {selectedModifierGroups.length > 0 && <div className="rounded-lg border p-3 sm:col-span-2 xl:col-span-5"><p className="mb-2 text-sm font-medium">افزودنی‌های قلم انتخاب‌شده</p><div className="grid gap-3 sm:grid-cols-2">{selectedModifierGroups.map((group) => {
+                                const selectedCount = selectedModifierIds.filter((id) => modifiers.find((modifier) => modifier.id === id)?.group_id === group.id).length;
+                                return <fieldset key={group.id} className="space-y-2 rounded-md bg-muted/30 p-3"><legend className="text-sm font-medium">{group.name} · {group.min_selections} تا {group.max_selections} انتخاب</legend>{selectedItemModifiers.filter((modifier) => modifier.group_id === group.id).map((modifier) => {
+                                    const checked = selectedModifierIds.includes(modifier.id);
+                                    return <label key={modifier.id} className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-2"><input type="checkbox" checked={checked} disabled={!checked && selectedCount >= group.max_selections} onChange={(event) => setSelectedModifierIds((current) => event.target.checked ? [...current, modifier.id] : current.filter((id) => id !== modifier.id))} />{modifier.name}</span><span className="tabular-nums text-muted-foreground">{money(modifier.price_delta, modifier.currency)}</span></label>;
+                                })}</fieldset>;
+                            })}</div></div>}
                             <input aria-label="یادداشت سفارش" maxLength={1000} value={orderNotes} onChange={(event) => setOrderNotes(event.target.value)} placeholder="یادداشت سفارش (اختیاری)" className="h-10 rounded-md border bg-background px-3 text-sm sm:col-span-2 xl:col-span-5" />
                         </form>
                     </CardContent>

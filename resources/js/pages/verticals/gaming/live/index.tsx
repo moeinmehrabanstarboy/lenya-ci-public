@@ -67,6 +67,10 @@ export default function GamingLiveOperations() {
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const selectedStationRecord = stations.find((station) => String(station.id) === selectedStation);
+    const allowedTargets = selectedStationRecord
+        ? ({ available: ['needs_review'], needs_review: ['available', 'out_of_service'], out_of_service: ['available'] } as Record<string, string[]>)[selectedStationRecord.status] ?? []
+        : [];
 
     function createStation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -190,8 +194,14 @@ export default function GamingLiveOperations() {
                     <CardHeader><CardTitle>تغییر وضعیت ایستگاه</CardTitle><CardDescription>دلیل، نسخه مورد انتظار و کلید یکتا به سرور ارسال می‌شوند.</CardDescription></CardHeader>
                     <CardContent>
                         <form onSubmit={updateStation} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            <select required aria-label="ایستگاه" value={selectedStation} onChange={(event) => setSelectedStation(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب ایستگاه</option>{stations.filter((station) => station.status !== 'busy').map((station) => <option key={station.id} value={station.id}>{station.name} · {stationStatus[station.status]}</option>)}</select>
-                            <select aria-label="وضعیت مقصد" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="needs_review">نیازمند بررسی</option><option value="available">آماده</option><option value="out_of_service">خارج از سرویس</option></select>
+                            <select required aria-label="ایستگاه" value={selectedStation} onChange={(event) => {
+                                const id = event.target.value;
+                                const station = stations.find((item) => String(item.id) === id);
+                                const targets = station ? ({ available: ['needs_review'], needs_review: ['available', 'out_of_service'], out_of_service: ['available'] } as Record<string, string[]>)[station.status] ?? [] : [];
+                                setSelectedStation(id);
+                                setNextStatus(targets[0] ?? '');
+                            }} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب ایستگاه</option>{stations.filter((station) => station.status !== 'busy').map((station) => <option key={station.id} value={station.id}>{station.name} · {stationStatus[station.status]}</option>)}</select>
+                            <select aria-label="وضعیت مقصد" required value={nextStatus} onChange={(event) => setNextStatus(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm">{allowedTargets.map((status) => <option key={status} value={status}>{stationStatus[status]}</option>)}</select>
                             <input required minLength={2} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="دلیل تغییر وضعیت" className="h-10 rounded-md border bg-background px-3 text-sm" />
                             <Button type="submit" disabled={submitting || !selectedStation || !reason.trim()}>ثبت تغییر وضعیت</Button>
                         </form>
