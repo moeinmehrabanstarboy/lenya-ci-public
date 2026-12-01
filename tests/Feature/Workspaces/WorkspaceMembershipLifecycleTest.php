@@ -190,6 +190,9 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->post(route('workspaces.invitations.resend', [$workspace, $created['invitation']]))
             ->assertForbidden();
 
+        // The request middleware clears tenant context after the response.
+        app(CurrentTenant::class)->set($tenant);
+
         $this->assertNull($created['invitation']->fresh()->revoked_at);
         $this->assertSame(
             1,
@@ -219,6 +222,9 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->post(route('workspaces.invitations.resend', [$workspace, $created['invitation']]))
             ->assertRedirect()
             ->assertSessionHasNoErrors();
+
+        // Restore tenant context for the tenant-scoped invitation assertions.
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertNotNull($created['invitation']->fresh()->revoked_at);
 
