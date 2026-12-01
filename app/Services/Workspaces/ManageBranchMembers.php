@@ -1,0 +1,633 @@
+<?php
+
+namespace App\Services\Workspaces;
+
+use App\Models\Branch;
+use App\Models\BranchMembership;
+use App\Models\Organization;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ManageBranchMembers
+{
+    private const ROLES = [
+        'organization_manager',
+        'branch_manager',
+        'supervisor',
+        'employee',
+        'viewer',
+    ];
+
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $workspaceAuthorization,
+        private readonly WorkspacePermission $workspacePermissions,
+        private readonly RecordAuditEvent $auditEvents,
+    ) {
+    }
+
+    public function listing(Branch $branch, User $actor, array $filters = [])
+    {
+        [$tenant, $workspace, $organization, $lockedBranch] = $this->context($branch);
+        $this->assertCanView($lockedBranch, $tenant, $workspace, $organization, $actor);
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? 'active';
+
+        return DB::table('branch_memberships as membership')
+            ->join('users', 'users.id', '=', 'membership.user_id')
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.branch_id', $lockedBranch->getKey())
+            ->when($status !== 'all', fn ($query) => $query->where('membership.status', $status))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested->where('users.name', 'like', '%'.$search.'%')
+                        ->orWhere('users.email', 'like', '%'.$search.'%');
+                });
+            })
+            ->orderBy('users.name')
+            ->select([
+                'membership.id',
+                'membership.user_id',
+                'membership.role',
+                'membership.status',
+                'membership.is_default',
+                'membership.created_at',
+                'users.name',
+                'users.email',
+            ])
+            ->paginate(20)
+            ->withQueryString();
+    }
+
+    public function add(Branch $branch, User $actor, int $userId, string $role): void
+    {
+        $this->assertRole($role);
+
+        DB::transaction(function () use ($branch, $actor, $userId, $role): void {
+            [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
+            $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
+            $this->assertCanAssignRole($role, $actorAuthority);
+
+            $member = User::query()->whereKey($userId)->firstOrFail();
+
+            $tenantMembershipExists = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->exists();
+
+            $workspaceMembership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $member->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tenantMembershipExists || ! $workspaceMembership) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'کاربر باید عضو فعال همین Tenant و همین Workspace باشد.',
+                ]);
+            }
+
+            $membership = BranchMembership::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $targetBranch->getKey())
+                ->where('user_id', $member->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($membership?->status === 'active') {
+                throw ValidationException::withMessages([
+                    'user_id' => 'این کاربر از قبل عضو فعال همین شعبه است.',
+                ]);
+            }
+
+            $shouldBeDefault = $membership?->is_default
+                || ! BranchMembership::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $member->getKey())
+                    ->where('status', 'active')
+                    ->exists();
+
+            if ($shouldBeDefault) {
+                $this->setDefaultBranch($tenant, $workspace, $targetBranch, $member, $actor);
+            }
+
+            if ($membership) {
+                $membership->forceFill([
+                    'role' => $role,
+                    'status' => 'active',
+                    'is_default' => $shouldBeDefault,
+                ])->save();
+            } else {
+                BranchMembership::query()->create([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $targetBranch->getKey(),
+                    'user_id' => $member->getKey(),
+                    'role' => $role,
+                    'status' => 'active',
+                    'is_default' => $shouldBeDefault,
+                ]);
+            }
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.branch.member.added',
+                (int) $member->getKey(),
+                [
+                    'branch_id' => (int) $targetBranch->getKey(),
+                    'role' => $role,
+                    'status' => 'active',
+                    'is_default' => $shouldBeDefault,
+                ],
+            );
+        });
+    }
+
+    public function update(
+        Branch $branch,
+        User $actor,
+        User $member,
+        string $role,
+        string $status,
+    ): void {
+        $this->assertRole($role);
+
+        if (! in_array($status, ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'وضعیت عضویت معتبر نیست.',
+            ]);
+        }
+
+        DB::transaction(function () use ($branch, $actor, $member, $role, $status): void {
+            [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
+            $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
+
+            if ((int) $actor->getKey() === (int) $member->getKey()) {
+                throw new AuthorizationException('تغییر نقش یا وضعیت عضویت شعبه توسط خود کاربر مجاز نیست.');
+            }
+
+            $membership = $this->membership($targetBranch, $tenant, $workspace, $member);
+
+            abort_unless($membership, 404);
+
+            if (in_array($membership->role, ['organization_manager', 'branch_manager'], true)
+                && ! in_array($actorAuthority, ['workspace_admin', 'organization_manager'], true)) {
+                throw new AuthorizationException('مدیر شعبه اجازه تغییر نقش مدیران را ندارد.');
+            }
+
+            $this->assertCanAssignRole($role, $actorAuthority);
+
+            $before = [
+                'role' => $membership->role,
+                'status' => $membership->status,
+                'is_default' => $membership->is_default,
+            ];
+
+            if ($before['role'] === $role && $before['status'] === $status) {
+                return;
+            }
+
+            $membership->role = $role;
+            $membership->status = $status;
+
+            if ($status === 'inactive') {
+                $membership->is_default = false;
+            }
+
+            $membership->save();
+
+            if ($status === 'inactive' && $before['is_default']) {
+                $replacement = BranchMembership::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $member->getKey())
+                    ->where('status', 'active')
+                    ->where('id', '<>', $membership->getKey())
+                    ->orderBy('id')
+                    ->first();
+
+                if ($replacement) {
+                    $replacementBranch = Branch::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('organization_id', $organization->getKey())
+                        ->whereKey($replacement->branch_id)
+                        ->firstOrFail();
+
+                    $this->setDefaultBranch($tenant, $workspace, $replacementBranch, $member, $actor);
+                }
+            }
+
+            if ($status === 'active' && ! $before['is_default']
+                && ! BranchMembership::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $member->getKey())
+                    ->where('is_default', true)
+                    ->exists()) {
+                $this->setDefaultBranch($tenant, $workspace, $targetBranch, $member, $actor);
+                $membership->refresh();
+            }
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.branch.member.updated',
+                (int) $member->getKey(),
+                [
+                    'branch_id' => (int) $targetBranch->getKey(),
+                    'before' => $before,
+                    'after' => [
+                        'role' => $membership->role,
+                        'status' => $membership->status,
+                        'is_default' => $membership->is_default,
+                    ],
+                ],
+            );
+        });
+    }
+
+    public function remove(Branch $branch, User $actor, User $member): void
+    {
+        $this->update(
+            $branch,
+            $actor,
+            $member,
+            $this->existingRole($branch, $member),
+            'inactive',
+        );
+    }
+
+    public function transfer(Branch $sourceBranch, User $actor, User $member, int $destinationBranchId): void
+    {
+        DB::transaction(function () use ($sourceBranch, $actor, $member, $destinationBranchId): void {
+            [$tenant, $workspace, $organization, $source] = $this->context($sourceBranch, true);
+
+            if ((int) $source->getKey() === $destinationBranchId) {
+                throw ValidationException::withMessages([
+                    'destination_branch_id' => 'شعبه مبدأ و مقصد باید متفاوت باشند.',
+                ]);
+            }
+
+            $destination = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organization->getKey())
+                ->where('status', 'active')
+                ->whereKey($destinationBranchId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $destination) {
+                throw ValidationException::withMessages([
+                    'destination_branch_id' => 'شعبه مقصد باید فعال و متعلق به همین سازمان باشد.',
+                ]);
+            }
+
+            $this->assertCanManage($source, $tenant, $workspace, $organization, $actor);
+            $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
+
+            $sourceMembership = $this->membership($source, $tenant, $workspace, $member);
+
+            if (! $sourceMembership || $sourceMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'member' => 'عضویت فعال کاربر در شعبه مبدأ وجود ندارد.',
+                ]);
+            }
+
+            $workspaceMembership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $member->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $workspaceMembership) {
+                throw ValidationException::withMessages([
+                    'member' => 'عضویت کاربر در Workspace فعال نیست و انتقال شعبه مجاز نیست.',
+                ]);
+            }
+
+            $destinationMembership = BranchMembership::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $destination->getKey())
+                ->where('user_id', $member->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($destinationMembership?->status === 'active') {
+                throw ValidationException::withMessages([
+                    'destination_branch_id' => 'کاربر از قبل عضو فعال شعبه مقصد است.',
+                ]);
+            }
+
+            $wasDefault = $sourceMembership->is_default;
+
+            if ($wasDefault) {
+                $this->setDefaultBranch($tenant, $workspace, $destination, $member, $actor);
+            }
+
+            if ($destinationMembership) {
+                $destinationMembership->forceFill([
+                    'role' => $sourceMembership->role,
+                    'status' => 'active',
+                    'is_default' => $wasDefault,
+                ])->save();
+            } else {
+                $destinationMembership = BranchMembership::query()->create([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $destination->getKey(),
+                    'user_id' => $member->getKey(),
+                    'role' => $sourceMembership->role,
+                    'status' => 'active',
+                    'is_default' => $wasDefault,
+                ]);
+            }
+
+            $sourceRole = $sourceMembership->role;
+            $sourceMembership->forceFill([
+                'status' => 'inactive',
+                'is_default' => false,
+            ])->save();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.branch.member.transferred_out',
+                (int) $member->getKey(),
+                [
+                    'source_branch_id' => (int) $source->getKey(),
+                    'destination_branch_id' => (int) $destination->getKey(),
+                    'role' => $sourceRole,
+                ],
+            );
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.branch.member.transferred_in',
+                (int) $member->getKey(),
+                [
+                    'source_branch_id' => (int) $source->getKey(),
+                    'destination_branch_id' => (int) $destination->getKey(),
+                    'role' => $sourceRole,
+                    'is_default' => $wasDefault,
+                ],
+            );
+        });
+    }
+
+    private function context(Branch $branch, bool $forUpdate = false): array
+    {
+        $tenant = $this->currentTenant->require();
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($branch->workspace_id);
+
+        if ($forUpdate) {
+            $workspaceQuery->lockForUpdate();
+        }
+
+        $workspace = $workspaceQuery->firstOrFail();
+
+        $organizationQuery = Organization::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        if ($forUpdate) {
+            $organizationQuery->lockForUpdate();
+        }
+
+        $organization = $organizationQuery->firstOrFail();
+
+        $branchQuery = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->getKey())
+            ->whereKey($branch->getKey());
+
+        if ($forUpdate) {
+            $branchQuery->lockForUpdate();
+        }
+
+        $lockedBranch = $branchQuery->firstOrFail();
+
+        abort_unless($workspace->isBusiness(), 404);
+
+        return [$tenant, $workspace, $organization, $lockedBranch];
+    }
+
+    private function assertCanView(
+        Branch $branch,
+        Tenant $tenant,
+        Workspace $workspace,
+        Organization $organization,
+        User $actor,
+    ): void {
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first();
+
+        if ($workspaceMembership
+            && $this->workspacePermissions->allows($workspaceMembership->role, 'branches.view')) {
+            return;
+        }
+
+        $hasBranchAccess = BranchMembership::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        $isOrganizationManager = $this->hasOrganizationManager(
+            $tenant,
+            $workspace,
+            $organization,
+            $actor,
+        );
+
+        if (! $hasBranchAccess && ! $isOrganizationManager) {
+            throw new AuthorizationException('به کارکنان این شعبه دسترسی ندارید.');
+        }
+    }
+
+    private function assertCanManage(
+        Branch $branch,
+        Tenant $tenant,
+        Workspace $workspace,
+        Organization $organization,
+        User $actor,
+    ): string {
+        try {
+            $this->workspaceAuthorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $actor,
+                true,
+            );
+
+            return 'workspace_admin';
+        } catch (AuthorizationException) {
+            // Branch-scoped managers receive staff-management rights only in
+            // their authorized branch; they never become Workspace owners.
+        }
+
+        if ($this->hasOrganizationManager($tenant, $workspace, $organization, $actor)) {
+            return 'organization_manager';
+        }
+
+        $isBranchManager = BranchMembership::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'branch_manager')
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $isBranchManager) {
+            throw new AuthorizationException('مجوز مدیریت کارکنان این شعبه را ندارید.');
+        }
+
+        return 'branch_manager';
+    }
+
+    private function hasOrganizationManager(
+        Tenant $tenant,
+        Workspace $workspace,
+        Organization $organization,
+        User $actor,
+    ): bool {
+        return DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $organization->getKey())
+            ->exists();
+    }
+
+    private function assertCanAssignRole(string $role, string $actorAuthority): void
+    {
+        if (in_array($role, ['organization_manager', 'branch_manager'], true)
+            && ! in_array($actorAuthority, ['workspace_admin', 'organization_manager'], true)) {
+            throw new AuthorizationException('فقط مدیر سازمان یا مدیر مجاز Workspace می‌تواند نقش مدیریتی شعبه را واگذار کند.');
+        }
+    }
+
+    private function assertRole(string $role): void
+    {
+        if (! in_array($role, self::ROLES, true)) {
+            throw ValidationException::withMessages([
+                'role' => 'نقش انتخاب‌شده برای شعبه معتبر نیست.',
+            ]);
+        }
+    }
+
+    private function membership(
+        Branch $branch,
+        Tenant $tenant,
+        Workspace $workspace,
+        User $member,
+    ): ?BranchMembership {
+        return BranchMembership::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('user_id', $member->getKey())
+            ->lockForUpdate()
+            ->first();
+    }
+
+    private function existingRole(Branch $branch, User $member): string
+    {
+        return BranchMembership::query()
+            ->where('branch_id', $branch->getKey())
+            ->where('user_id', $member->getKey())
+            ->value('role') ?? 'viewer';
+    }
+
+    private function setDefaultBranch(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        User $member,
+        User $actor,
+    ): void {
+        $previousDefaults = BranchMembership::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->where('is_default', true)
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($previousDefaults as $previousDefault) {
+            if ((int) $previousDefault->branch_id === (int) $branch->getKey()) {
+                continue;
+            }
+
+            $previousDefault->is_default = false;
+            $previousDefault->save();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.branch.member.default_changed',
+                (int) $member->getKey(),
+                [
+                    'branch_id' => (int) $previousDefault->branch_id,
+                    'is_default' => false,
+                ],
+            );
+        }
+
+        $membership = BranchMembership::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('user_id', $member->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if ($membership && ! $membership->is_default) {
+            $membership->is_default = true;
+            $membership->save();
+        }
+    }
+}
