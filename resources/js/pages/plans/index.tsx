@@ -159,6 +159,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                     </section>
                 )}
 
+                {plans.length > 0 && (
                 <section className="rounded-xl border p-5">
                     <h2 className="font-semibold">چطور پلن مناسب را انتخاب کنیم؟</h2>
                     <p className="mt-2 text-sm leading-7 text-muted-foreground">
@@ -173,6 +174,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                         دقیق امکانات اعلام خواهد شد.
                     </p>
                 </section>
+                )}
             </main>
         </>
     );
