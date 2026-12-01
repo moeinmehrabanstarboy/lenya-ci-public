@@ -239,7 +239,15 @@ class SharedOperationsService
             ->where('status', 'active')
             ->value('role');
 
-        $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true);
+        $hasAnyBranchMembership = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
+            || (! $hasAnyBranchMembership && $this->permissions->allows($workspaceRole, 'operations.view'));
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
