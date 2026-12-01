@@ -30,7 +30,7 @@ class WorkspaceCapabilitySharingTest extends TestCase
         $this->assertTrue($ownerCapabilities['canManageFinancialAccounts']);
         $this->assertTrue($ownerCapabilities['canReadOperations']);
         $this->assertTrue($ownerCapabilities['canWriteOperations']);
-        $this->assertTrue($ownerCapabilities['canAccessStore']);
+        $this->assertTrue($ownerCapabilities['canReadStore']);
 
         $manager = User::factory()->create();
         $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
@@ -48,7 +48,7 @@ class WorkspaceCapabilitySharingTest extends TestCase
         $this->assertTrue($managerCapabilities['canManageFinancialAccounts']);
         $this->assertTrue($managerCapabilities['canReadOperations']);
         $this->assertTrue($managerCapabilities['canWriteOperations']);
-        $this->assertTrue($managerCapabilities['canAccessStore']);
+        $this->assertTrue($managerCapabilities['canReadStore']);
 
         $member = User::factory()->create();
         $tenant->users()->attach($member->getKey(), ['role' => 'member']);
@@ -66,7 +66,7 @@ class WorkspaceCapabilitySharingTest extends TestCase
         $this->assertFalse($memberCapabilities['canManageFinancialAccounts']);
         $this->assertTrue($memberCapabilities['canReadOperations']);
         $this->assertFalse($memberCapabilities['canWriteOperations']);
-        $this->assertTrue($memberCapabilities['canAccessStore']);
+        $this->assertTrue($memberCapabilities['canReadStore']);
     }
 
     /**
