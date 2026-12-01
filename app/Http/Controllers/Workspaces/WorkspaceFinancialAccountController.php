@@ -70,7 +70,7 @@ class WorkspaceFinancialAccountController extends Controller
                     'branchId' => $account->branch_id,
                     'isActive' => $account->is_active,
                     'hasTransactions' => $balances->has($account->getKey()),
-                    'balance' => (string) ($balances->get($account->getKey()) ?? '0'),
+                    'balance' => DecimalAmount::format($balances->get($account->getKey())),
                 ]),
             'branches' => Branch::query()
                 ->where('workspace_id', $workspace->getKey())
