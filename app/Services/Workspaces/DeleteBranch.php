@@ -3,6 +3,7 @@
 namespace App\Services\Workspaces;
 
 use App\Models\Branch;
+use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
@@ -39,9 +40,16 @@ class DeleteBranch
                 true,
             );
 
+            $organization = Organization::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $lockedBranch = Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organization->getKey())
                 ->whereKey($branch->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
