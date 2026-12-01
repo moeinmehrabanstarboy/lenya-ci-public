@@ -9,14 +9,14 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class MainBranchConcurrencyTest extends TestCase
 {
-    use DatabaseMigrations;
+    use DatabaseTruncation;
 
     protected function setUp(): void
     {
@@ -29,6 +29,17 @@ class MainBranchConcurrencyTest extends TestCase
         if (! function_exists('proc_open')) {
             $this->markTestSkipped('PHP proc_open is required for independent concurrent workers.');
         }
+    }
+
+    protected function tearDown(): void
+    {
+        // Keep the schema and migration ledger intact for the rest of the
+        // suite, while preventing committed concurrency fixtures from leaking.
+        if (isset($this->app)) {
+            $this->truncateDatabaseTables();
+        }
+
+        parent::tearDown();
     }
 
     public function test_two_independent_requests_cannot_create_two_main_branches(): void
