@@ -26,7 +26,7 @@ type Page<T> = {
     next_page_url: string | null;
 };
 type Props = {
-    branch: { id: number; name: string; code: string; is_main: boolean };
+    branch: { id: number; name: string; code: string; is_main: boolean; workspace_id: number };
     members: Page<Member>;
     availableMembers: { id: number; name: string; email: string }[];
     availableBranches: { id: number; name: string }[];
@@ -119,7 +119,7 @@ export default function BranchMembersPage({
                         <p className="mt-1 text-sm text-muted-foreground">عضویت شعبه‌ای روی هویت و عضویت اصلی Workspace قرار می‌گیرد و مالکیت یا نقش سراسری ایجاد نمی‌کند.</p>
                     </div>
                     <Button type="button" variant="outline" asChild>
-                        <Link href="/workspaces"><Users aria-hidden="true" className="ml-2 size-4" />فضاهای کاری</Link>
+                        <Link href={'/workspaces/' + branch.workspace_id + '/branches'}><Users aria-hidden="true" className="ml-2 size-4" />بازگشت به فهرست شعب</Link>
                     </Button>
                 </header>
 
