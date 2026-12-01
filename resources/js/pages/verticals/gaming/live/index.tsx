@@ -26,11 +26,14 @@ type GamingStation = {
     revision: number;
     activeSession: GamingSession | null;
 };
+type GamingEvent = { id: number; stationId?: number; sessionId?: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
 type PageProps = {
     workspace: { id: number; name: string };
     branch: { id: number; name: string };
     stations: GamingStation[];
     sessions: GamingSession[];
+    stationEvents: GamingEvent[];
+    sessionEvents: GamingEvent[];
     errors?: Record<string, string>;
 };
 
@@ -51,7 +54,7 @@ const durationLabel = (seconds: number) => {
 
 export default function GamingLiveOperations() {
     const props = usePage().props as unknown as PageProps;
-    const { workspace, branch, stations, sessions } = props;
+    const { workspace, branch, stations, sessions, stationEvents, sessionEvents } = props;
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
 
     const [code, setCode] = useState('');
@@ -194,6 +197,21 @@ export default function GamingLiveOperations() {
                         </form>
                     </CardContent>
                 </Card>
+
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader><CardTitle>تاریخچه ایستگاه‌ها</CardTitle><CardDescription>آخرین تغییر وضعیت‌های ثبت‌شده در همین شعبه</CardDescription></CardHeader>
+                        <CardContent className="space-y-2">
+                            {stationEvents.length === 0 ? <p className="text-sm text-muted-foreground">رویدادی ثبت نشده است.</p> : stationEvents.map((event) => <div key={event.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">ایستگاه #{event.stationId} · {stationStatus[event.fromStatus ?? ''] ?? 'ایجاد'} ← {stationStatus[event.toStatus] ?? event.toStatus}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{event.reason && <p className="mt-1 text-xs text-muted-foreground">دلیل: {event.reason}</p>}</div>)}
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader><CardTitle>تاریخچه نشست‌ها</CardTitle><CardDescription>شروع و پایان نشست‌ها با زمان ثبت سرور</CardDescription></CardHeader>
+                        <CardContent className="space-y-2">
+                            {sessionEvents.length === 0 ? <p className="text-sm text-muted-foreground">رویدادی ثبت نشده است.</p> : sessionEvents.map((event) => <div key={event.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">نشست #{event.sessionId} · {event.fromStatus ?? '—'} ← {event.toStatus}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{event.reason && <p className="mt-1 text-xs text-muted-foreground">دلیل: {event.reason}</p>}</div>)}
+                        </CardContent>
+                    </Card>
+                </section>
 
                 <Card>
                     <CardHeader><CardTitle>نشست‌ها</CardTitle><CardDescription>زمان و مدت از Backend دریافت شده است و با بارگذاری مجدد به‌روز می‌شود.</CardDescription></CardHeader>

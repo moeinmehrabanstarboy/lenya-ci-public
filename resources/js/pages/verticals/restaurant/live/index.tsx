@@ -12,7 +12,8 @@ type DiningArea = { id: number; name: string };
 type DiningTable = { id: number; area_id: number; table_number: string; capacity: number; status: string; revision: number };
 type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string };
 type OrderItem = { id: number; item_name: string; quantity: number; unit_price: string | number; currency: string; notes: string | null; modifiers: { id: number; modifier_name: string; price_delta: string | number; currency: string }[] };
-type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; items: OrderItem[] };
+type OrderEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
+type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; items: OrderItem[]; events: OrderEvent[] };
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
@@ -239,6 +240,7 @@ export default function RestaurantLiveOperations() {
                                 </div>
                                 <ul className="space-y-1 text-sm">{order.items.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-2"><span>{item.item_name} × {item.quantity}{item.modifiers?.length ? ' · ' + item.modifiers.map((modifier) => modifier.modifier_name).join('، ') : ''}</span><span className="tabular-nums">{money(item.unit_price, item.currency)} / واحد</span></li>)}</ul>
                                 {order.notes && <p className="text-sm text-muted-foreground">یادداشت: {order.notes}</p>}
+                                {order.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه سفارش ({order.events.length})</summary><ol className="mt-2 space-y-2 border-r pr-3">{order.events.map((event) => <li key={event.id}><p>{orderStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{event.reason && <p className="mt-0.5 text-muted-foreground">دلیل: {event.reason}</p>}</li>)}</ol></details>}
                                 <div className="flex flex-wrap items-end gap-2 border-t pt-3">
                                     {next && <Button size="sm" disabled={submitting} onClick={() => transition(order, next)}><CheckCircle2 className="size-4" /> {orderStatus[next]}</Button>}
                                     {['submitted', 'confirmed', 'preparing', 'ready'].includes(order.status) && <div className="flex min-w-[14rem] flex-1 gap-2"><input aria-label={'دلیل لغو سفارش ' + order.id} maxLength={500} value={cancelReason[order.id] ?? ''} onChange={(event) => setCancelReason((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="دلیل لغو (برای لغو الزامی)" className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button size="sm" variant="outline" disabled={submitting || !(cancelReason[order.id] ?? '').trim()} onClick={() => transition(order, 'cancelled')}>لغو سفارش</Button></div>}

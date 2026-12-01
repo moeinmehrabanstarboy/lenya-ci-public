@@ -157,7 +157,7 @@ class RestaurantService
 
         $orders = $scope(DB::table('restaurant_orders'))
             ->where('branch_id', $branch->id)
-            ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed'])
+            ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed', 'cancelled'])
             ->orderByDesc('id')
             ->limit(100)
             ->get([
@@ -186,6 +186,23 @@ class RestaurantService
             ->orderBy('id')
             ->get(['id', 'order_item_id', 'modifier_name', 'price_delta', 'currency'])
             ->groupBy('order_item_id');
+
+        $orderEvents = DB::table('restaurant_order_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->whereIn('events.order_id', $orders->pluck('id'))
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.order_id',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->groupBy('order_id');
 
         return [
             'workspace' => [
@@ -234,6 +251,16 @@ class RestaurantService
                         'modifiers' => $orderItemModifiers->get($item->id, collect())
                             ->map(fn (object $modifier): array => (array) $modifier)
                             ->values(),
+                    ])
+                    ->values(),
+                'events' => $orderEvents->get($order->id, collect())
+                    ->map(fn (object $event): array => [
+                        'id' => (int) $event->id,
+                        'fromStatus' => $event->from_status,
+                        'toStatus' => $event->to_status,
+                        'reason' => $event->reason,
+                        'actorName' => $event->actor_name,
+                        'occurredAt' => $event->occurred_at,
                     ])
                     ->values(),
             ])->values(),

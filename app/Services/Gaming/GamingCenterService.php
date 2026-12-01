@@ -168,6 +168,40 @@ class GamingCenterService
             ->get();
         $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
 
+        $stationEvents = DB::table('gaming_station_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->orderByDesc('events.occurred_at')
+            ->limit(100)
+            ->get([
+                'events.id',
+                'events.station_id',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ]);
+
+        $sessionEvents = DB::table('gaming_session_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->orderByDesc('events.occurred_at')
+            ->limit(100)
+            ->get([
+                'events.id',
+                'events.session_id',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ]);
+
         $now = now()->getTimestamp();
         $activeByStation = $sessions
             ->where('status', 'active')
@@ -189,6 +223,24 @@ class GamingCenterService
                     : null,
             ])->values(),
             'sessions' => $sessions->map(fn (object $session): array => $this->sessionPayload($session, $now))->values(),
+            'stationEvents' => $stationEvents->map(fn (object $event): array => [
+                'id' => (int) $event->id,
+                'stationId' => (int) $event->station_id,
+                'fromStatus' => $event->from_status,
+                'toStatus' => $event->to_status,
+                'reason' => $event->reason,
+                'actorName' => $event->actor_name,
+                'occurredAt' => $event->occurred_at,
+            ])->values(),
+            'sessionEvents' => $sessionEvents->map(fn (object $event): array => [
+                'id' => (int) $event->id,
+                'sessionId' => (int) $event->session_id,
+                'fromStatus' => $event->from_status,
+                'toStatus' => $event->to_status,
+                'reason' => $event->reason,
+                'actorName' => $event->actor_name,
+                'occurredAt' => $event->occurred_at,
+            ])->values(),
         ];
     }
 
