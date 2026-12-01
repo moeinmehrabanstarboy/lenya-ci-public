@@ -88,6 +88,41 @@ class BranchMembershipTest extends TestCase
         );
     }
 
+    public function test_authorized_manager_can_change_a_staff_members_default_branch(): void
+    {
+        [$owner, $tenant, $workspace, $first] = $this->createScenario();
+        $second = $this->createBranch($workspace, $owner, 'شعبه دوم', 'STAFF-DEFAULT-SECOND');
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        $service = app(ManageBranchMembers::class);
+        $service->add($first, $owner, (int) $staff->getKey(), 'employee');
+        $service->add($second, $owner, (int) $staff->getKey(), 'employee');
+        $service->makeDefault($second, $owner, $staff);
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $first->getKey(),
+            'user_id' => $staff->getKey(),
+            'is_default' => false,
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $second->getKey(),
+            'user_id' => $staff->getKey(),
+            'is_default' => true,
+        ]);
+        $this->assertSame(
+            1,
+            $staff->branchMemberships()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_default', true)
+                ->count(),
+        );
+    }
+
     public function test_staff_transfer_deactivates_source_and_preserves_role_and_default_in_destination(): void
     {
         [$owner, $tenant, $workspace, $source] = $this->createScenario();
