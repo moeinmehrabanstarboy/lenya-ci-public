@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,7 +45,7 @@ class ProfileController extends Controller
             Log::notice('security.identity.email_changed', [
                 'user_id' => (string) $user->getKey(),
                 'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
+                'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
             ]);
         }
 
@@ -72,7 +73,7 @@ class ProfileController extends Controller
         Log::notice('security.identity.account_deleted', [
             'user_id' => (string) $user->getKey(),
             'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
+            'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
         ]);
 
         Auth::logout();
