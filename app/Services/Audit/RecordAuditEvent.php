@@ -49,6 +49,7 @@ class RecordAuditEvent
         'restaurant.modifier.created' => 'restaurant_modifier',
         'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
         'gaming.station.created' => 'gaming_station',
+        'gaming.station.status_changed' => 'gaming_station',
         'gaming.session.started' => 'gaming_session',
         'gaming.session.ended' => 'gaming_session',
     ];
@@ -90,6 +91,7 @@ class RecordAuditEvent
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
         'gaming.station.created' => ['device_type', 'capacity'],
+        'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
         'gaming.session.started' => ['station_id', 'device_type'],
         'gaming.session.ended' => ['duration_seconds'],
     ];
@@ -421,6 +423,27 @@ class RecordAuditEvent
                 'from_status' => 'active',
                 'to_status' => $expectedStatus,
                 'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.station.status_changed') {
+            $allowedStatuses = ['available', 'needs_review', 'out_of_service'];
+            $before = $metadata['before'] ?? null;
+            $after = $metadata['after'] ?? null;
+
+            if (! is_string($before)
+                || ! in_array($before, $allowedStatuses, true)
+                || ! is_string($after)
+                || ! in_array($after, $allowedStatuses, true)
+                || $before === $after
+                || ($metadata['has_reason'] ?? null) !== true) {
+                throw new InvalidArgumentException('Invalid gaming station status audit metadata.');
+            }
+
+            return [
+                'before' => $before,
+                'after' => $after,
+                'has_reason' => true,
             ];
         }
 
