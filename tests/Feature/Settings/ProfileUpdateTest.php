@@ -49,6 +49,7 @@ class ProfileUpdateTest extends TestCase
             ->patch(route('profile.update'), [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'current_password' => 'password',
             ]);
 
         $response
@@ -61,6 +62,43 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
         Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_email_change_requires_the_current_password(): void
+    {
+        $user = User::factory()->create();
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => 'changed@example.com',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_email_change_rejects_an_incorrect_current_password(): void
+    {
+        $user = User::factory()->create();
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => 'changed@example.com',
+                'current_password' => 'incorrect-password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
