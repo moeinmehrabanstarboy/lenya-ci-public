@@ -25,7 +25,13 @@ return new class extends Migration
             ));
         }
 
-        if (! Schema::hasIndex('organizations', self::UNIQUE_INDEX)) {
+        $workspaceUniqueExists = collect(Schema::getIndexes('organizations'))
+            ->contains(static fn (array $index): bool => (
+                ($index['unique'] ?? false) === true
+                && ($index['columns'] ?? []) === ['workspace_id']
+            ));
+
+        if (! $workspaceUniqueExists && ! Schema::hasIndex('organizations', self::UNIQUE_INDEX)) {
             Schema::table('organizations', function (Blueprint $table): void {
                 // Workspace IDs are globally unique primary keys. A unique
                 // workspace_id enforces one Organization for each Workspace.
