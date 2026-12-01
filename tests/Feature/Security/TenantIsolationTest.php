@@ -211,6 +211,53 @@ class TenantIsolationTest extends TestCase
         ]);
     }
 
+    public function test_removing_global_scopes_cannot_bypass_bulk_update_tenant_filter(): void
+    {
+        [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB, $workspaceB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        Workspace::withoutGlobalScopes()
+            ->whereKey($workspaceB->getKey())
+            ->update(['name' => 'Must remain owned by Tenant B']);
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceB->getKey(),
+            'tenant_id' => $tenantB->getKey(),
+            'name' => 'فضای شخصی',
+        ]);
+    }
+
+    public function test_removing_global_scopes_cannot_bypass_hard_delete_tenant_filter(): void
+    {
+        [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
+        [, $tenantB, $workspaceB] = $this->createTenantWithPersonalWorkspace('Tenant B');
+
+        app(CurrentTenant::class)->set($tenantA);
+
+        Workspace::withoutGlobalScopes()
+            ->whereKey($workspaceB->getKey())
+            ->forceDelete();
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceB->getKey(),
+            'tenant_id' => $tenantB->getKey(),
+        ]);
+    }
+
+    public function test_bulk_writes_fail_closed_when_tenant_context_is_missing_even_without_scopes(): void
+    {
+        [, $tenant] = $this->createTenantWithPersonalWorkspace('Tenant write guard');
+        app(CurrentTenant::class)->set(null);
+
+        $this->expectException(AuthorizationException::class);
+
+        Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->update(['name' => 'No tenant context']);
+    }
+
     public function test_a_tenant_cannot_read_another_tenants_workspace_by_identifier(): void
     {
         [, $tenantA, $workspaceA] = $this->createTenantWithPersonalWorkspace('Tenant A');

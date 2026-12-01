@@ -17,17 +17,15 @@ class TenantScopedBuilder extends Builder
 {
     public function update(array $values)
     {
-        if (array_key_exists('tenant_id', $values)) {
-            throw new AuthorizationException(
-                'Tenant ownership cannot be changed through a bulk update.'
-            );
-        }
+        $this->applyActiveTenantConstraint();
+        $this->assertTenantImmutable($values);
 
         return parent::update($values);
     }
 
     public function increment($column, $amount = 1, array $extra = [])
     {
+        $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($extra);
 
         if (! is_string($column) || $this->columnName($column) === 'tenant_id') {
@@ -41,6 +39,7 @@ class TenantScopedBuilder extends Builder
 
     public function decrement($column, $amount = 1, array $extra = [])
     {
+        $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($extra);
 
         if (! is_string($column) || $this->columnName($column) === 'tenant_id') {
@@ -54,6 +53,7 @@ class TenantScopedBuilder extends Builder
 
     public function incrementEach(array $columns, array $extra = [])
     {
+        $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($columns);
         $this->assertTenantImmutable($extra);
 
@@ -62,6 +62,7 @@ class TenantScopedBuilder extends Builder
 
     public function decrementEach(array $columns, array $extra = [])
     {
+        $this->applyActiveTenantConstraint();
         $this->assertTenantImmutable($columns);
         $this->assertTenantImmutable($extra);
 
@@ -120,10 +121,19 @@ class TenantScopedBuilder extends Builder
         return parent::upsert($rows, $uniqueColumns, $update);
     }
 
+    public function delete()
+    {
+        $this->applyActiveTenantConstraint();
+
+        return parent::delete();
+    }
+
     public function forceDelete()
     {
         // Laravel's default forceDelete deliberately bypasses global scopes.
         // Tenant-owned models must keep their tenant filter even for hard deletes.
+        $this->applyActiveTenantConstraint();
+
         return $this->toBase()->delete();
     }
 
@@ -152,6 +162,20 @@ class TenantScopedBuilder extends Builder
     {
         throw new AuthorizationException(
             'Truncating tenant-owned tables through Eloquent is not permitted.'
+        );
+    }
+
+    private function applyActiveTenantConstraint(): void
+    {
+        $tenantId = app(CurrentTenant::class)->id();
+
+        if (! $tenantId) {
+            throw new AuthorizationException('An active tenant is required.');
+        }
+
+        $this->where(
+            $this->getModel()->qualifyColumn('tenant_id'),
+            $tenantId,
         );
     }
 
