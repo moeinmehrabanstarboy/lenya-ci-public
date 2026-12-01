@@ -64,11 +64,11 @@ jobs:
           cp .env.example .env
           echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
 
+      - name: Build frontend and generate Wayfinder types
+        run: npm run build
+
       - name: Run PHP, frontend, and feature checks
         run: composer ci:check
-
-      - name: Build production frontend
-        run: npm run build
 
       - name: Verify patch formatting
         run: git diff --check
