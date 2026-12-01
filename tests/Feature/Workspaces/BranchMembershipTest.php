@@ -9,6 +9,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\UpdateBranch;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,6 +117,36 @@ class BranchMembershipTest extends TestCase
         $this->assertDatabaseHas('audit_events', [
             'event_key' => 'workspace.branch.member.transferred_in',
             'subject_id' => $staff->getKey(),
+        ]);
+    }
+
+    public function test_branch_cannot_be_deactivated_while_active_staff_are_assigned(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $staff->getKey(),
+            'employee',
+        );
+
+        try {
+            app(UpdateBranch::class)->execute(
+                $branch,
+                $owner,
+                ['status' => 'inactive'],
+            );
+
+            $this->fail('A branch with active staff must not be deactivated before staff reassignment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'status' => 'active',
         ]);
     }
 
