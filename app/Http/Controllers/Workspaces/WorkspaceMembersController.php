@@ -57,20 +57,22 @@ class WorkspaceMembersController extends Controller
                     'canManage' => $actorRole === 'owner'
                         || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
                 ]),
-            'ownershipTransfers' => WorkspaceOwnershipTransfer::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('status', 'pending')
-                ->where('expires_at', '>', now())
-                ->with('recipient:id,name,email')
-                ->orderBy('expires_at')
-                ->get()
-                ->map(fn (WorkspaceOwnershipTransfer $transfer) => [
-                    'id' => $transfer->id,
-                    'recipientName' => $transfer->recipient?->name,
-                    'recipientEmail' => $transfer->recipient?->email,
-                    'expiresAt' => $transfer->expires_at->toIso8601String(),
-                ]),
+            'ownershipTransfers' => $actorRole === 'owner'
+                ? WorkspaceOwnershipTransfer::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('status', 'pending')
+                    ->where('expires_at', '>', now())
+                    ->with('recipient:id,name,email')
+                    ->orderBy('expires_at')
+                    ->get()
+                    ->map(fn (WorkspaceOwnershipTransfer $transfer) => [
+                        'id' => $transfer->id,
+                        'recipientName' => $transfer->recipient?->name,
+                        'recipientEmail' => $transfer->recipient?->email,
+                        'expiresAt' => $transfer->expires_at->toIso8601String(),
+                    ])
+                : collect(),
             'invitations' => WorkspaceInvitation::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
