@@ -219,12 +219,6 @@ class ManageBranchMembers
 
             if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
                 throw ValidationException::withMessages([
-                    'status' => 'برای فعال‌کردن عضویت شعبه، کاربر باید عضو فعال همین Tenant و Workspace باشد.',
-                ]);
-            }
-
-            if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
-                throw ValidationException::withMessages([
                     'status' => 'برای فعال‌سازی عضویت شعبه، عضویت فعال Workspace الزامی است.',
                 ]);
             }
