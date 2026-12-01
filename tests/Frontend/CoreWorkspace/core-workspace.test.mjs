@@ -247,3 +247,11 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
     assert.match(card, /workspace\.canAccessStore/);
     assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
 });
+
+await test('read-only workspaces explain preserved data and disabled writes', () => {
+    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    assert.match(source, /workspace\.isReadOnly &&/);
+    assert.match(source, /فقط مشاهده/);
+    assert.match(source, /اطلاعات قبلی حفظ شده‌اند/);
+    assert.match(source, /role="note"/);
+});
