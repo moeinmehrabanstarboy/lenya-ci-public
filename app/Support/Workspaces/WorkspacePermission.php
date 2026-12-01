@@ -20,6 +20,8 @@ final class WorkspacePermission
             'operations.manage',
             'restaurant.view',
             'restaurant.manage',
+            'gaming.view',
+            'gaming.manage',
             'reports.view',
             'subscription.manage',
         ],
@@ -32,6 +34,8 @@ final class WorkspacePermission
             'operations.manage',
             'restaurant.view',
             'restaurant.manage',
+            'gaming.view',
+            'gaming.manage',
             'reports.view',
         ],
         'member' => [
@@ -39,6 +43,7 @@ final class WorkspacePermission
             'branches.view',
             'operations.view',
             'restaurant.view',
+            'gaming.view',
         ],
     ];
 
