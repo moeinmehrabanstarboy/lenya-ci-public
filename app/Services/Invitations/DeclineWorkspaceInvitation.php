@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Services\Audit\RecordAuditEvent;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,7 @@ class DeclineWorkspaceInvitation
 {
     public function __construct(
         private readonly RecordAuditEvent $auditEvents,
+        private readonly CurrentTenant $currentTenant,
     ) {
     }
 
@@ -68,25 +70,35 @@ class DeclineWorkspaceInvitation
                 );
             }
 
-            $invitation->forceFill([
-                'declined_at' => now(),
-            ])->saveQuietly();
-
             $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
+            $previousTenant = $this->currentTenant->get();
 
-            $this->auditEvents->execute(
-                $tenant,
-                $workspace,
-                $user,
-                'workspace.invitation.declined',
-                (int) $invitation->getKey(),
-                [
-                    'email' => $invitation->email,
-                    'role' => $invitation->role,
-                ],
-            );
+            // The recipient is not yet a Tenant member. Establish a temporary,
+            // server-resolved Tenant context so tenant-scoped persistence can
+            // safely record this one invitation action.
+            $this->currentTenant->set($tenant);
 
-            return $invitation;
+            try {
+                $invitation->forceFill([
+                    'declined_at' => now(),
+                ])->saveQuietly();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $user,
+                    'workspace.invitation.declined',
+                    (int) $invitation->getKey(),
+                    [
+                        'email' => $invitation->email,
+                        'role' => $invitation->role,
+                    ],
+                );
+
+                return $invitation;
+            } finally {
+                $this->currentTenant->set($previousTenant);
+            }
         });
     }
 }
