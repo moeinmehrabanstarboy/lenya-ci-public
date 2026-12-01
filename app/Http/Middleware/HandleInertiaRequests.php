@@ -141,6 +141,7 @@ class HandleInertiaRequests extends Middleware
                     && ! $isReadOnly;
                 $workspace['canReadStore'] = $isStore
                     && $permissions->allows($workspace['role'], 'operations.view');
+                $workspace['canAccessStore'] = $workspace['canReadStore'];
                 $workspace['canWriteStore'] = $isStore
                     && $permissions->allows($workspace['role'], 'operations.manage')
                     && ! $isReadOnly;
