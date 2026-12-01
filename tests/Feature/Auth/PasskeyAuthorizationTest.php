@@ -33,7 +33,7 @@ class PasskeyAuthorizationTest extends TestCase
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
             ->delete(route('passkey.destroy', ['passkey' => $passkey->getKey()]))
-            ->assertNotFound();
+            ->assertForbidden();
 
         $this->assertDatabaseHas('passkeys', [
             'id' => $passkey->getKey(),
