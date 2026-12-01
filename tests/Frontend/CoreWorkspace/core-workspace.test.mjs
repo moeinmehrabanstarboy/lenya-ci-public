@@ -237,10 +237,13 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
         'canViewMembers',
         'canViewFinancialAccounts',
         'canReadOperations',
+        'canAccessStore',
+        'canReadRestaurant',
+        'canViewReports',
     ]) {
         assert.match(types, new RegExp(capability + ': boolean'));
         assert.ok(card.includes('workspace.' + capability), 'WorkspaceCard must use ' + capability);
     }
-    assert.match(card, /workspace\.canReadOperations && workspace\.organization\?\.business_type === 'retail'/);
+    assert.match(card, /workspace\.canAccessStore/);
     assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
 });
