@@ -332,6 +332,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                     { key: 'sku', label: 'کد' }, { key: 'barcode', label: 'بارکد' }, { key: 'name', label: 'نام' },
                     { key: 'category_name', label: 'دسته‌بندی' }, { key: 'type', label: 'نوع' },
                     { key: 'unit_name', label: 'واحد', render: (row) => display(row.unit_name ?? row.unit) },
+                    { key: 'attributes', label: 'ویژگی‌ها', render: (row) => Object.entries(attributeMap(row.attributes)).map(([name, value]) => name + ': ' + value).join('، ') || '—' },
                     { key: 'track_inventory', label: 'موجودی', render: (row) => row.track_inventory ? 'کنترل می‌شود' : 'بدون موجودی' },
                     { key: 'status', label: 'وضعیت', render: (row) => <div className="flex flex-wrap items-center gap-2">
                         <Badge variant={row.status === 'active' ? 'default' : 'secondary'}>{display(row.status)}</Badge>
