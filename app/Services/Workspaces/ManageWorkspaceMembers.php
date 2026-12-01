@@ -7,7 +7,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
-use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +18,6 @@ class ManageWorkspaceMembers
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-        private readonly EntitlementService $entitlements,
     ) {
     }
 
@@ -61,7 +59,6 @@ class ManageWorkspaceMembers
             }
 
             if ($existingMembership) {
-                $this->entitlements->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
 
                 DB::table('workspace_user')
                     ->where('id', $existingMembership->id)
@@ -92,7 +89,6 @@ class ManageWorkspaceMembers
                 return;
             }
 
-            $this->entitlements->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
 
             $lockedWorkspace->users()->attach($member->getKey(), [
                 'tenant_id' => $tenant->getKey(),
@@ -166,7 +162,6 @@ class ManageWorkspaceMembers
             }
 
             if ($status === 'active' && $membership->status !== 'active') {
-                $this->entitlements->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
             }
 
             DB::table('workspace_user')
