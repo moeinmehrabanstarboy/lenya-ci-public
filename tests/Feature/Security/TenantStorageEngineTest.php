@@ -19,7 +19,7 @@ class TenantStorageEngineTest extends TestCase
         $tables = DB::select(
             <<<'SQL'
                 SELECT DISTINCT t.TABLE_NAME, t.ENGINE
-                FROM information_schema.TABLES AS tables
+                FROM information_schema.TABLES AS t
                 INNER JOIN information_schema.COLUMNS AS c
                     ON c.TABLE_SCHEMA = t.TABLE_SCHEMA
                     AND c.TABLE_NAME = t.TABLE_NAME
