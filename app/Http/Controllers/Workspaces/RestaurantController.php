@@ -17,9 +17,8 @@ class RestaurantController extends Controller
         int $workspace,
         int $branch,
         RestaurantService $restaurant,
-    ): Response {
-        return Inertia::render(
-            'verticals/restaurant/live/index',
+    ): JsonResponse {
+        return response()->json(
             $restaurant->pageData($workspace, $branch, $request->user()),
         );
     }
