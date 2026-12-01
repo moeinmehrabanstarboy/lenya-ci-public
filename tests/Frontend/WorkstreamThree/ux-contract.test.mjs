@@ -102,6 +102,13 @@ void test('live operations announce validation failures as alerts and expose key
     assert.match(source, /focus-visible:ring-2 focus-visible:ring-ring/);
 });
 
+void test('live operations pagination labels are rendered as text rather than raw HTML', () => {
+    const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.match(source, /function safePageLabel\(label: string\): string/);
+    assert.match(source, /safePageLabel\(link\.label\)/);
+    assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
+});
+
 void test('live operations render readable record cards on mobile and tables on desktop', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.match(source, /className="hidden overflow-x-auto rounded-xl border md:block"/);
