@@ -13,6 +13,7 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -71,6 +72,102 @@ class SharedOperationsServiceTest extends TestCase
         $this->expectException(AuthorizationException::class);
         app(SharedOperationsService::class)->storeParty($workspace->id, $member, [
             'name' => 'ثبت غیرمجاز', 'type' => 'customer',
+        ]);
+    }
+
+    public function test_branch_manager_only_reads_and_adjusts_inventory_in_assigned_branches(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدوده عملیات شعب');
+
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز',
+            'code' => 'OPS-ALLOWED',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه غیرمجاز',
+            'code' => 'OPS-DENIED',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $branchA,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $product = $this->product($owner, $workspace, 'BRANCH-SCOPE-SKU');
+        $warehouseA = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-SCOPE-A',
+            'name' => 'انبار شعبه مجاز',
+            'branch_id' => $branchA->getKey(),
+        ]);
+        $warehouseB = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-SCOPE-B',
+            'name' => 'انبار شعبه غیرمجاز',
+            'branch_id' => $branchB->getKey(),
+        ]);
+
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouseA,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'idempotency_key' => 'branch-scope-stock-a',
+        ]);
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouseB,
+            'direction' => 'in',
+            'quantity' => '9.0000',
+            'idempotency_key' => 'branch-scope-stock-b',
+        ]);
+
+        $page = app(SharedOperationsService::class)->pageData(
+            $workspace->getKey(),
+            $manager,
+            'inventory',
+        );
+
+        $this->assertSame(
+            [$warehouseA],
+            $page['records']['warehouses']->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+        $this->assertSame(
+            [$branchA->getKey()],
+            $page['records']['branches']->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+        $this->assertSame(1, $page['records']['balances']->total());
+        $this->assertSame(1, $page['records']['movements']->total());
+        $this->assertSame(0, $page['records']['accounts']->count());
+        $this->assertSame(0, $page['records']['parties']->total());
+
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $manager, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouseA,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'branch-manager-stock-a',
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $manager, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouseB,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'branch-manager-stock-b',
         ]);
     }
 
