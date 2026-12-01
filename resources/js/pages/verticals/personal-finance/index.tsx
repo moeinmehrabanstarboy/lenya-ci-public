@@ -63,8 +63,28 @@ const accountTypeLabels: Record<string, string> = {
     other: 'سایر',
 };
 
+const digitMap = '۰۱۲۳۴۵۶۷۸۹';
+
 function amount(value: string, currency: string): string {
-    return value + ' ' + currency;
+    const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value.trim());
+
+    if (!match) return value + ' ' + currency;
+
+    const [, sign, whole, fraction = ''] = match;
+    const formattedWhole = new Intl.NumberFormat('fa-IR').format(BigInt(whole));
+    const trimmedFraction = fraction.replace(/0+$/, '');
+    const formattedFraction = trimmedFraction.replace(
+        /\d/g,
+        (digit) => digitMap[Number(digit)],
+    );
+
+    return (
+        (sign === '-' ? '−' : '') +
+        formattedWhole +
+        (formattedFraction ? '٫' + formattedFraction : '') +
+        ' ' +
+        currency
+    );
 }
 
 export default function PersonalFinanceDashboard({
@@ -86,7 +106,7 @@ export default function PersonalFinanceDashboard({
                     <MetricCard
                         key={row.currency + '-income'}
                         label={'درآمد ماه جاری · ' + row.currency}
-                        value={row.incomeTotal}
+                        value={amount(row.incomeTotal, row.currency)}
                         hint={period.from + ' تا ' + period.to}
                         tone="positive"
                         icon={<ArrowDownLeft className="size-5" />}
@@ -94,7 +114,7 @@ export default function PersonalFinanceDashboard({
                     <MetricCard
                         key={row.currency + '-expense'}
                         label={'هزینه ماه جاری · ' + row.currency}
-                        value={row.expenseTotal}
+                        value={amount(row.expenseTotal, row.currency)}
                         hint="پس از کسر برگشت‌های ثبت‌شده"
                         tone="warning"
                         icon={<ArrowUpRight className="size-5" />}
@@ -102,7 +122,7 @@ export default function PersonalFinanceDashboard({
                     <MetricCard
                         key={row.currency + '-net'}
                         label={'خالص جریان · ' + row.currency}
-                        value={row.netTotal}
+                        value={amount(row.netTotal, row.currency)}
                         hint="درآمد منهای هزینه"
                         icon={<Activity className="size-5" />}
                     />,

@@ -189,3 +189,12 @@ void test('Personal Finance native controls expose visible keyboard focus', () =
         assert.ok(focusIndicators >= controls, 'Every native form control must expose visible keyboard focus: ' + path);
     }
 });
+
+void test('Personal Finance dashboard formats exact decimal amounts consistently', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/index.tsx');
+    assert.match(source, /new Intl\.NumberFormat\('fa-IR'\)\.format\(BigInt\(whole\)\)/);
+    assert.match(source, /fraction\.replace\(\/0\+\$\//);
+    assert.match(source, /value=\{amount\(row\.incomeTotal, row\.currency\)\}/);
+    assert.match(source, /value=\{amount\(row\.expenseTotal, row\.currency\)\}/);
+    assert.match(source, /value=\{amount\(row\.netTotal, row\.currency\)\}/);
+});
