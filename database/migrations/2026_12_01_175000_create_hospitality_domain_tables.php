@@ -73,6 +73,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'room_type_id'], 'hosp_rates_type_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('hospitality_room_types')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'hosp_rates_scope_id_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'room_type_id', 'name', 'valid_from'], 'hosp_rates_name_start_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'room_type_id', 'is_active', 'valid_from'], 'hosp_rates_lookup_index');
         });
 
@@ -200,12 +201,15 @@ return new class extends Migration
             $table->decimal('unit_amount', 20, 4);
             $table->decimal('total_amount', 20, 4);
             $table->char('currency', 3);
+            $table->string('idempotency_key', 64);
+            $table->char('payload_hash', 64);
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
 
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'folio_id'], 'hosp_folio_items_folio_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('hospitality_folios')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key'], 'hosp_folio_items_idempotency_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'folio_id'], 'hosp_folio_items_list_index');
         });
 
