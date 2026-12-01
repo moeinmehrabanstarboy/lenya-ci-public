@@ -31,7 +31,7 @@ class SetPersonalSavingGoalStatus
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lockedGoal = PersonalSavingGoal::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
