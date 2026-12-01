@@ -217,7 +217,7 @@ class BranchOperationTransferService
         }
 
         return [
-            'branch' => $currentBranch->only(['id', 'name', 'code']),
+            'branch' => [\n                ...$currentBranch->only(['id', 'name', 'code']),\n                'workspace_id' => (int) $workspace->getKey(),\n            ],
             'transfers' => $transfers,
             'canManage' => $canManage,
             'destinationBranches' => $destinationBranches,
