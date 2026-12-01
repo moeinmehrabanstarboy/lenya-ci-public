@@ -20,19 +20,12 @@ type Plan = {
     personalFinanceEnabled: boolean;
     businessWorkspaceMode: 'none' | 'limited' | 'multi';
     businessWorkspaceLimit: number | null;
-    workspaceMemberLimit: number | null;
-    workspaceMemberMode: 'limited' | 'multi';
 };
 
 type Props = {
     plans: Plan[];
     currentPlanCode: string | null;
 };
-
-function workspaceMemberText(plan: Plan): string {
-    if (plan.workspaceMemberMode === 'multi') return 'ظرفیت اعضای بسیار بالا';
-    return String(plan.workspaceMemberLimit ?? 0) + ' عضو در هر فضای کاری';
-}
 
 function businessWorkspaceText(plan: Plan): string {
     switch (plan.businessWorkspaceMode) {
@@ -70,7 +63,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                         <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
                             می‌توانید با نیاز فعلی خود شروع کنید و هر زمان که
                             امکانات بیشتری لازم داشتید، سطح مناسب‌تری را در نظر
-                            بگیرید. برای شروع لازم نیست ظرفیت بلااستفاده بخرید.
+                            بگیرید؛ بدون اینکه از ابتدا درگیر امکانات غیرضروری شوید.
                         </p>
                     </div>
                 </header>
@@ -132,10 +125,6 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                                 <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                                             )}
                                             <span>{businessWorkspaceText(plan)}</span>
-                                        </div>
-                                        <div className="flex items-start gap-2">
-                                            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                                            <span>{workspaceMemberText(plan)}</span>
                                         </div>
                                     </div>
                                 </CardContent>
