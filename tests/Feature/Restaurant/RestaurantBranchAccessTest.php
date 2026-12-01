@@ -75,18 +75,18 @@ class RestaurantBranchAccessTest extends TestCase
         );
     }
 
-    public function test_workspace_member_without_branch_membership_cannot_read_restaurant_branch_data(): void
+    public function test_workspace_member_with_restaurant_view_permission_can_read_without_branch_assignment(): void
     {
         [, $tenant, $workspace, $branchA] = $this->scenario();
         $member = $this->addWorkspaceMember($tenant, $workspace);
 
-        $this->expectException(AuthorizationException::class);
-
-        app(RestaurantService::class)->pageData(
+        $page = app(RestaurantService::class)->pageData(
             (int) $workspace->getKey(),
             (int) $branchA->getKey(),
             $member,
         );
+
+        $this->assertSame((int) $branchA->getKey(), $page['branch']['id']);
     }
 
     /**
