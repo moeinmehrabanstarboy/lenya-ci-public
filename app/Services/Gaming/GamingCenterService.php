@@ -267,6 +267,20 @@ class GamingCenterService
                 abort(409, 'وضعیت ایستگاه توسط کاربر دیگری تغییر کرده است؛ اطلاعات را تازه‌سازی کنید.');
             }
 
+            $hasActiveSession = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('station_id', $station->id)
+                ->where('status', 'active')
+                ->exists();
+
+            if ($hasActiveSession) {
+                throw ValidationException::withMessages([
+                    'station_id' => 'تا پایان نشست فعال، تغییر وضعیت عملیاتی ایستگاه مجاز نیست.',
+                ]);
+            }
+
             $allowedTransitions = match ($station->status) {
                 'available' => ['needs_review'],
                 'needs_review' => ['available', 'out_of_service'],
@@ -536,6 +550,12 @@ class GamingCenterService
                 ->first();
 
             abort_unless($station, 404);
+
+            if ((int) $session->active_station_key !== (int) $station->id) {
+                throw ValidationException::withMessages([
+                    'station_id' => 'ارتباط نشست فعال با ایستگاه معتبر نیست.',
+                ]);
+            }
 
             if ($station->status !== 'busy') {
                 throw ValidationException::withMessages([
