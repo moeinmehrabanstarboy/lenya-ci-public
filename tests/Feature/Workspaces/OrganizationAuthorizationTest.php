@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\UpdateOrganization;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +41,10 @@ class OrganizationAuthorizationTest extends TestCase
             'name' => 'سازمان به‌روزشده',
             'city' => 'Berlin',
         ]);
+
+        // The request middleware clears tenant context after the response. Restore
+        // the fixture tenant before querying a tenant-scoped audit model.
+        app(CurrentTenant::class)->set($workspace->tenant);
 
         $auditEvent = AuditEvent::query()
             ->where('tenant_id', $workspace->tenant_id)
