@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
-use Illuminate\Validation\Rule;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

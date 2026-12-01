@@ -42,6 +42,31 @@ class BuildPersonalFinanceReport
         }
 
         $monthly = [];
+        $monthQueries = [];
+
+        $flushMonthQueries = static function () use (&$monthQueries, &$monthly): void {
+            if ($monthQueries === []) {
+                return;
+            }
+
+            $unionQuery = array_shift($monthQueries);
+
+            foreach ($monthQueries as $query) {
+                $unionQuery->unionAll($query);
+            }
+
+            foreach ($unionQuery->get() as $row) {
+                $monthly[] = [
+                    'period' => $row->period,
+                    'currency' => $row->currency,
+                    'incomeTotal' => (string) $row->income_total,
+                    'expenseTotal' => (string) $row->expense_total,
+                    'netTotal' => (string) $row->net_total,
+                ];
+            }
+
+            $monthQueries = [];
+        };
 
         for (
             $monthStart = $fromLocal->startOfMonth();
@@ -60,7 +85,7 @@ class BuildPersonalFinanceReport
             $periodEndUtc = $periodEnd->utc()->toDateTimeString();
             $period = $monthStart->format('Y-m');
 
-            $query = DB::table('ledger_entries as entries')
+            $monthQueries[] = DB::table('ledger_entries as entries')
                 ->leftJoin('ledger_entries as original', function ($join): void {
                     $join->on('original.tenant_id', '=', 'entries.tenant_id')
                         ->on('original.workspace_id', '=', 'entries.workspace_id')
@@ -104,16 +129,12 @@ class BuildPersonalFinanceReport
                 ")
                 ->groupBy('entries.currency');
 
-            foreach ($query->get() as $row) {
-                $monthly[] = [
-                    'period' => $row->period,
-                    'currency' => $row->currency,
-                    'incomeTotal' => (string) $row->income_total,
-                    'expenseTotal' => (string) $row->expense_total,
-                    'netTotal' => (string) $row->net_total,
-                ];
+            if (count($monthQueries) === 50) {
+                $flushMonthQueries();
             }
         }
+
+        $flushMonthQueries();
 
         usort($monthly, static fn (array $left, array $right): int =>
             [$left['period'], $left['currency']] <=> [$right['period'], $right['currency']]
