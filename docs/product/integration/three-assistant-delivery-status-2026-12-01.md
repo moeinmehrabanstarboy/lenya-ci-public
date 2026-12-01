@@ -18,12 +18,12 @@ Primary integration history includes Core Platform PR #10, session/subscription 
 
 ## Stage 2 — Shared finance and shared business operations
 
-**Backend implementation integrated; final current-head CI is the release gate.**
+**Integrated and CI-verified on the current application revision.**
 
 - Shared financial accounts, exact-decimal ledger entries and reversals, categories, cost centers, budgets, reports, audit events and authorization.
 - Personal Finance uses the real Tenant/Workspace finance services and ledger; the obsolete standalone demo branch is not the active implementation.
 - Shared Operations backend supports tenant/workspace-scoped parties, catalogue, warehouses, stock movement, purchasing/receipts, returns, sales/POS and cash-shift workflows with transactions, idempotency, ledger linkage and audit coverage.
-- The MySQL 8.4-specific workflow completed successfully on development commit `c1066066a85bc5a168739543f8db49e1d990151c` (258 tests / 1,753 assertions). A newer full-head run is required after subsequent frontend test and UX changes; do not treat that earlier result as the final head result.
+- Final verification on application-code commit `a1c070ae0840da957df9d0d0de2db1fd0ba7d11e`: 258 Laravel tests passed (1,753 assertions), 105/105 Frontend contract tests passed, and the same 258 tests passed on MySQL 8.4. The Vite production build completed successfully.
 
 Primary integration history includes Shared Operations Backend PR #7 and the finance/core platform changes already in development.
 
@@ -45,7 +45,7 @@ Business UX PR #11 is already merged. Draft PR #29 is not safe to merge as-is: i
 - Security audit workflow now triggers for pushes and pull requests targeting both `main` and `development`, and uses the committed npm lockfile with `npm ci --ignore-scripts` (development commit `e18b861170c66d093b66d23d596d70edb5502282`).
 - Tenant isolation, capability-based authorization, invitation privacy, session invalidation, sensitive-route throttling, audit integrity, decimal accounting and idempotent operations have corresponding source controls and automated tests.
 - The audit regression test now detaches the actor's restrictive tenant membership before testing audit actor anonymization; it preserves the database's intended foreign-key restriction rather than weakening the schema.
-- The current CI run must pass all three required workflows on the final `development` head: `tests`, `operations-mysql`, and `security-audit`. A successful earlier run is not evidence for a later commit.
+- All three required workflows passed on application-code commit `a1c070ae0840da957df9d0d0de2db1fd0ba7d11e`: [tests #46708965472](https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46708965472), [operations-mysql #46708965310](https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46708965310), and [security-audit #46708965277](https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46708965277). Composer reported no vulnerability advisories and npm audit reported 0 vulnerabilities. The two commits after `a1c070a` changed documentation only; the current `development` head is `4f65c256a3f33b842366c5734db5114a9aa3ebec`.
 
 ### Remaining release gates
 
@@ -65,7 +65,7 @@ Business UX PR #11 is already merged. Draft PR #29 is not safe to merge as-is: i
 |---|---|---|
 | #5 | Shared Operations / vertical UX | Keep unmerged; stale and overlapping prototype work must be split and reviewed |
 | #6 | Core Workspace / Personal Finance UX | Superseded in core behavior; keep obsolete demo excluded; no wholesale merge |
-| #28 | Security QA final review | Security workflow change selectively ported to development; PR remains stale/Draft and is not merged wholesale |
+| #28 | Security QA final review | Closed as superseded after the security workflow change and refreshed QA report were ported to development |
 | #29 | Business UX review | Do not merge as-is; it regresses live Operations integration and Hospitality validation |
 
 Already-merged PRs #7, #10, #11, #12 and #13 remain part of development and require no re-merge.
