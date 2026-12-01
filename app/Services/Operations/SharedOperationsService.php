@@ -306,7 +306,9 @@ class SharedOperationsService
             'purchase_receipt',
             'purchase_return',
             'sale_return',
-            // These are completion legs for stock already approved and shipped.
+            // A transfer accepted before catalog deactivation must still finish.
+            'branch_transfer_out',
+            'branch_transfer_in_transit',
             'branch_transfer_out_transit',
             'branch_transfer_received',
         ], true);
