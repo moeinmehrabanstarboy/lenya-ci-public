@@ -72,7 +72,10 @@ jobs:
           cp .env.example .env
           echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
 
-      - name: Build frontend and generate Wayfinder types
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Build frontend
         run: npm run build
 
       - name: Run PHP, frontend, and feature checks
@@ -89,7 +92,7 @@ jobs:
           fi
 
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+users.noreply.github.com"
           git add composer.lock package-lock.json
           git commit -m "chore: update dependencies after security audit"
           git push origin HEAD:development
