@@ -445,19 +445,21 @@ class BuildOrganizationBranchReport
             $metrics[(int) $row->branch_id]['purchaseStatuses'][$row->status] = (int) $row->total;
         }
 
-        $cashShifts = DB::table('operations_cash_shifts')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('branch_id', $branchIds)
-            ->when($fromUtc, fn (Builder $query) => $query->where('opened_at', '>=', $fromUtc))
-            ->when($toExclusiveUtc, fn (Builder $query) => $query->where('opened_at', '<', $toExclusiveUtc))
-            ->select('branch_id', 'status')
-            ->selectRaw('COUNT(*) as total')
-            ->groupBy('branch_id', 'status')
-            ->get();
+        if ($canViewFinancials) {
+            $cashShifts = DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('branch_id', $branchIds)
+                ->when($fromUtc, fn (Builder $query) => $query->where('opened_at', '>=', $fromUtc))
+                ->when($toExclusiveUtc, fn (Builder $query) => $query->where('opened_at', '<', $toExclusiveUtc))
+                ->select('branch_id', 'status')
+                ->selectRaw('COUNT(*) as total')
+                ->groupBy('branch_id', 'status')
+                ->get();
 
-        foreach ($cashShifts as $row) {
-            $metrics[(int) $row->branch_id]['cashShifts'][$row->status] = (int) $row->total;
+            foreach ($cashShifts as $row) {
+                $metrics[(int) $row->branch_id]['cashShifts'][$row->status] = (int) $row->total;
+            }
         }
 
         $restaurantOrders = DB::table('restaurant_orders')
@@ -638,7 +640,7 @@ class BuildOrganizationBranchReport
             'gamingSessions' => 0,
             'gamingDurationSeconds' => 0,
             'gamingStatuses' => [],
-            'cashShifts' => [],
+            'cashShifts' => $canViewFinancials ? [] : null,
             'outgoingTransfers' => 0,
             'outgoingTransferStatuses' => [],
             'incomingTransfers' => 0,
