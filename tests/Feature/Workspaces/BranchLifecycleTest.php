@@ -412,6 +412,40 @@ class BranchLifecycleTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Workspace}
      */
+    public function test_database_allows_multiple_secondary_branches_but_rejects_a_second_main_branch(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $main = $this->createBranch($workspace, $owner, 'شعبه اصلی', 'MAIN-DB', true);
+        $secondaryOne = $this->createBranch($workspace, $owner, 'شعبه فرعی یک', 'SECONDARY-DB-1', false);
+        $secondaryTwo = $this->createBranch($workspace, $owner, 'شعبه فرعی دو', 'SECONDARY-DB-2', false);
+
+        $this->assertFalse($secondaryOne->fresh()->is_main);
+        $this->assertFalse($secondaryTwo->fresh()->is_main);
+
+        try {
+            Branch::query()->create([
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'organization_id' => $main->organization_id,
+                'name' => 'شعبه اصلی تکراری',
+                'code' => 'DUPLICATE-MAIN-DB',
+                'is_main' => true,
+                'status' => 'active',
+            ]);
+
+            $this->fail('The database must reject a second main branch for one organization.');
+        } catch (QueryException) {
+            $this->assertSame(
+                1,
+                Branch::query()
+                    ->where('organization_id', $main->organization_id)
+                    ->where('is_main', true)
+                    ->count(),
+            );
+        }
+    }
+
     private function createBusinessWorkspace(): array
     {
         [$owner, $workspace] = $this->createBusinessWorkspaceWithTenant();
