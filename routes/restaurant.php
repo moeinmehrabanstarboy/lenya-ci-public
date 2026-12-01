@@ -12,6 +12,11 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [RestaurantController::class, 'index'])
             ->name('workspaces.restaurant.data');
 
+        Route::get('/kitchen/queue', [RestaurantController::class, 'kitchenQueue'])
+            ->name('workspaces.restaurant.kitchen.queue');
+        Route::patch('/kitchen/orders/{order}/status', [RestaurantController::class, 'transitionOrder'])
+            ->middleware('throttle:30,1')->name('workspaces.restaurant.kitchen.orders.status');
+
         Route::get('/reservations', [RestaurantController::class, 'reservationsPage'])
             ->name('workspaces.restaurant.reservations.page');
         Route::get('/reservations/data', [RestaurantController::class, 'reservationsData'])
