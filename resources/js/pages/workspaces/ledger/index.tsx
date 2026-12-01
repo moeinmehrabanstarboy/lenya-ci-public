@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Plus, ReceiptText } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -102,6 +102,46 @@ export default function WorkspaceLedger({
 }: Props) {
     const [categoryType, setCategoryType] = useState<'income' | 'expense'>('expense');
     const [ledgerFilters, setLedgerFilters] = useState<LedgerFilters>(filters);
+    const statusMutationRef = useRef(false);
+    const [pendingStatusKey, setPendingStatusKey] = useState<string | null>(null);
+    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+
+    function toggleFinancialSetting(kind: 'category' | 'cost-center', id: number, name: string, isActive: boolean) {
+        if (statusMutationRef.current) return;
+
+        const nextActive = !isActive;
+        const settingName = kind === 'category' ? 'دسته مالی' : 'مرکز هزینه';
+        const confirmation = nextActive
+            ? settingName + ' «' + name + '» دوباره فعال شود؟'
+            : settingName + ' «' + name + '» غیرفعال شود؟ سوابق قبلی دفترکل حفظ می‌شوند.';
+
+        if (!window.confirm(confirmation)) return;
+
+        const key = kind + ':' + id;
+        const endpoint = kind === 'category'
+            ? '/workspaces/' + workspace.id + '/financial-categories/' + id
+            : '/workspaces/' + workspace.id + '/cost-centers/' + id;
+
+        statusMutationRef.current = true;
+        setPendingStatusKey(key);
+        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت ' + settingName + '...' });
+
+        router.patch(endpoint, { is_active: nextActive }, {
+            preserveScroll: true,
+            onSuccess: () => setStatusFeedback({
+                type: 'status',
+                message: settingName + (nextActive ? ' فعال شد.' : ' غیرفعال شد.'),
+            }),
+            onError: () => setStatusFeedback({
+                type: 'alert',
+                message: 'تغییر وضعیت ' + settingName + ' انجام نشد. مجوز و وضعیت فعلی را بررسی کنید.',
+            }),
+            onFinish: () => {
+                statusMutationRef.current = false;
+                setPendingStatusKey(null);
+            },
+        });
+    }
 
     function submitLedgerFilters(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -212,6 +252,11 @@ export default function WorkspaceLedger({
                         مشاهده گزارش مالی
                     </Link>
                 </header>
+                {statusFeedback && (
+                    <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                        {statusFeedback.message}
+                    </p>
+                )}
 
                 <section className="rounded-xl border p-5">
                     <h2 className="mb-4 font-semibold">ثبت تراکنش جدید</h2>
@@ -451,13 +496,12 @@ export default function WorkspaceLedger({
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        onClick={() => router.patch(
-                                            '/workspaces/' + workspace.id + '/financial-categories/' + item.id,
-                                            { is_active: !item.is_active },
-                                            { preserveScroll: true },
-                                        )}
+                                        disabled={pendingStatusKey !== null}
+                                        onClick={() => toggleFinancialSetting('category', item.id, item.name, item.is_active)}
                                     >
-                                        {item.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                                        {pendingStatusKey === 'category:' + item.id
+                                            ? 'در حال ذخیره...'
+                                            : item.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
                                     </Button>
                                 </div>
                             ))}
@@ -517,13 +561,12 @@ export default function WorkspaceLedger({
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        onClick={() => router.patch(
-                                            '/workspaces/' + workspace.id + '/cost-centers/' + center.id,
-                                            { is_active: !center.is_active },
-                                            { preserveScroll: true },
-                                        )}
+                                        disabled={pendingStatusKey !== null}
+                                        onClick={() => toggleFinancialSetting('cost-center', center.id, center.name, center.is_active)}
                                     >
-                                        {center.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                                        {pendingStatusKey === 'cost-center:' + center.id
+                                            ? 'در حال ذخیره...'
+                                            : center.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
                                     </Button>
                                 </div>
                             ))}
