@@ -46,6 +46,10 @@ class SwitchCurrentTenant
             );
         }
 
+        if ($isTenantChange) {
+            $request->session()->forget('current_workspace_id');
+        }
+
         $request->session()->put('current_tenant_id', $tenant->getKey());
 
         if ($isTenantChange) {
