@@ -207,3 +207,14 @@ await test('budget archive and reactivation require confirmation and guarded fee
     assert.match(source, /disabled=\{pendingBudgetId !== null\}/);
     assert.match(source, /role=\{statusFeedback\.type\} aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
 });
+
+await test('ledger category and cost center status changes require confirmation and guarded feedback', () => {
+    const source = read('resources/js/pages/workspaces/ledger/index.tsx');
+    assert.match(source, /function toggleFinancialSetting\(kind: 'category' \| 'cost-center'/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /disabled=\{pendingStatusKey !== null\}/);
+    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /toggleFinancialSetting\('category'/);
+    assert.match(source, /toggleFinancialSetting\('cost-center'/);
+});
