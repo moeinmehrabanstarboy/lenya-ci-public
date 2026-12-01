@@ -80,6 +80,7 @@ class CreateWorkspaceInvitation
                 && $lockedWorkspace->users()
                     ->whereKey($existingUser->getKey())
                     ->wherePivot('tenant_id', $tenant->getKey())
+                    ->wherePivot('status', 'active')
                     ->exists()
             ) {
                 throw ValidationException::withMessages([
