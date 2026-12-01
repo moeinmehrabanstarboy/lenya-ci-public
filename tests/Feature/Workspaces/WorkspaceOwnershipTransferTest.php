@@ -424,6 +424,56 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $this->assertTrue($workspace->isArchived());
     }
 
+    public function test_cancelled_ownership_request_cannot_be_accepted(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        app(\App\Services\Workspaces\CancelWorkspaceOwnershipTransfer::class)->execute(
+            $workspace,
+            $transfer,
+            $tenant,
+            $owner,
+        );
+
+        $this->actingAs($recipient)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspace-ownership-transfers.accept', $transfer), [
+                'current_password' => 'password',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('ownership');
+
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $recipient->getKey(),
+            'role' => 'manager',
+        ]);
+    }
+
     public function test_expired_ownership_request_cannot_be_accepted(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
