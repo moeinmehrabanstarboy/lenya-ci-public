@@ -82,8 +82,8 @@ jobs:
           git add package-lock.json
           git commit -m "chore: update npm lockfile after security audit"
 
-          # Expose the write token only after dependency install, audit and build
-          # steps have completed. Checkout deliberately does not persist credentials.
+          # Expose the write token only inside this fixed push step, after package
+          # install and audits. Checkout deliberately does not persist credentials.
           AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" fetch origin development
           git rebase origin/development
