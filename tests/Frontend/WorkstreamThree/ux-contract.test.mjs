@@ -86,6 +86,13 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
     assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
 });
 
+void test('inventory transfer UX prevents selecting the same source and destination warehouse', () => {
+    const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.match(source, /transferDestinationOptions = optionRows\(warehouses\.filter\(\(warehouse\) => String\(warehouse\.id\) !== val\('from_warehouse_id'\)\)\)/);
+    assert.match(source, /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/);
+    assert.match(source, /label="به انبار"[^>]*options=\{transferDestinationOptions\}/);
+});
+
 void test('live operations preserve unrelated drafts after inline mutations', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.match(source, /clearDrafts = false/);
