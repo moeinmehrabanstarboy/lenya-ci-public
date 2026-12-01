@@ -38,11 +38,11 @@ jobs:
           node-version: '22'
           cache: npm
 
-      - name: Update Composer dependencies within declared constraints
-        run: composer update --with-all-dependencies --no-interaction --prefer-dist
-
       - name: Regenerate npm lockfile from the reviewed manifest
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install PHP dependencies without changing the lockfile
+        run: composer install --no-interaction --prefer-dist
 
       - name: Install JavaScript dependencies
         run: npm ci
