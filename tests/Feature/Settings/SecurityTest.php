@@ -5,6 +5,7 @@ namespace Tests\Feature\Settings;
 use App\Models\User;
 use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -140,6 +141,54 @@ class SecurityTest extends TestCase
 
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
         Event::assertDispatched(OtherDeviceLogout::class);
+    }
+
+    public function test_password_change_revokes_other_database_sessions_and_preserves_current_session(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $oldPasswordHash = $user->getAuthPassword();
+        $staleSessionId = 'stale-password-session';
+        $unrelatedSessionId = 'unrelated-user-session';
+
+        DB::table('sessions')->insert([
+            [
+                'id' => $staleSessionId,
+                'user_id' => $user->getKey(),
+                'ip_address' => '192.0.2.11',
+                'user_agent' => 'stale-device',
+                'payload' => base64_encode('stale-session'),
+                'last_activity' => now()->timestamp,
+            ],
+            [
+                'id' => $unrelatedSessionId,
+                'user_id' => $otherUser->getKey(),
+                'ip_address' => '192.0.2.12',
+                'user_agent' => 'unrelated-device',
+                'payload' => base64_encode('unrelated-session'),
+                'last_activity' => now()->timestamp,
+            ],
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['password_hash_web' => $oldPasswordHash])
+            ->put(route('user-password.update'), [
+                'current_password' => 'password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['id' => $staleSessionId]);
+        $this->assertDatabaseHas('sessions', [
+            'id' => $unrelatedSessionId,
+            'user_id' => $otherUser->getKey(),
+        ]);
+
+        $this->get(route('dashboard'))->assertOk();
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_correct_password_must_be_provided_to_update_password()
