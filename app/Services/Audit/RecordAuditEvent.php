@@ -54,6 +54,10 @@ class RecordAuditEvent
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
         'financial.account.status_changed' => 'financial_account',
+        'financial.category.created' => 'financial_category',
+        'financial.category.status_changed' => 'financial_category',
+        'financial.cost_center.created' => 'cost_center',
+        'financial.cost_center.status_changed' => 'cost_center',
         'financial.budget.created' => 'financial_budget',
         'financial.budget.status_changed' => 'financial_budget',
         'financial.saving_goal.created' => 'personal_saving_goal',
@@ -120,6 +124,10 @@ class RecordAuditEvent
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
+        'financial.category.created' => ['type'],
+        'financial.category.status_changed' => ['before', 'after'],
+        'financial.cost_center.created' => ['branch_scoped'],
+        'financial.cost_center.status_changed' => ['before', 'after'],
         'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
         'financial.budget.status_changed' => ['before', 'after'],
         'financial.saving_goal.created' => ['currency', 'has_target_date'],
@@ -235,6 +243,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'financial_account' => DB::table('financial_accounts')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_category' => DB::table('financial_categories')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'cost_center' => DB::table('cost_centers')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -564,6 +582,22 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'financial.category.created') {
+            $type = $metadata['type'] ?? null;
+
+            if (! is_string($type) || ! in_array($type, ['income', 'expense'], true)) {
+                throw new InvalidArgumentException('Invalid financial category audit type.');
+            }
+
+            return ['type' => $type];
+        }
+
+        if ($eventKey === 'financial.cost_center.created') {
+            return [
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
         if ($eventKey === 'financial.account.created') {
             return [
                 'type' => $this->financialAccountType($metadata['type'] ?? null),
@@ -583,6 +617,8 @@ class RecordAuditEvent
 
         if (in_array($eventKey, [
             'financial.account.status_changed',
+            'financial.category.status_changed',
+            'financial.cost_center.status_changed',
             'financial.budget.status_changed',
             'financial.saving_goal.status_changed',
         ], true)) {

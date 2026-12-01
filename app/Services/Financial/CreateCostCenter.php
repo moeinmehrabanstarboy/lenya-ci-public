@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\CostCenter;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class CreateCostCenter
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -63,7 +65,7 @@ class CreateCostCenter
                 ]);
             }
 
-            return CostCenter::query()->create([
+            $costCenter = CostCenter::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
@@ -71,6 +73,17 @@ class CreateCostCenter
                 'name' => $name,
                 'is_active' => true,
             ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'financial.cost_center.created',
+                (int) $costCenter->getKey(),
+                ['branch_scoped' => $costCenter->branch_id !== null],
+            );
+
+            return $costCenter;
         });
     }
 }
