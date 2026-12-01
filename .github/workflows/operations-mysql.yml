@@ -152,4 +152,4 @@ jobs:
 
       - name: Run Operations and Financial integrity tests against MySQL 8.4
         run: |
-          php artisan test tests/Feature/Operations tests/Unit/Operations tests/Feature/Financial tests/Feature/PersonalFinance tests/Unit/Financial tests/Feature/Workspaces tests/Feature/Subscriptions tests/Feature/Invitations tests/Feature/Audit tests/Feature/Security
+          php artisan test tests/Feature/Operations tests/Unit/Operations tests/Feature/Financial tests/Feature/PersonalFinance tests/Unit/Financial tests/Feature/Restaurant tests/Feature/Workspaces tests/Feature/Subscriptions tests/Feature/Invitations tests/Feature/Audit tests/Feature/Security
