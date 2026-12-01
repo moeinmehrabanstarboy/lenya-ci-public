@@ -251,7 +251,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                             <Button type="button" variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setDeleteError(''); }}>انصراف</Button>
                         </div>
                         {(deleting || deleteError) && (
-                            <p role={deleteError ? 'alert' : 'status'} aria-live="polite" aria-atomic="true" className="mt-3 text-sm text-muted-foreground">
+                            <p role={deleteError ? 'alert' : 'status'} aria-live={deleteError ? 'assertive' : 'polite'} aria-atomic="true" className="mt-3 text-sm text-muted-foreground">
                                 {deleting ? 'در حال حذف شعبه...' : deleteError}
                             </p>
                         )}
