@@ -6,12 +6,14 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 
 class FinancialAccountAuthorization
 {
     public function __construct(
         private readonly EntitlementService $entitlements,
+        private readonly WorkspacePermission $permissions,
     ) {
     }
 
@@ -27,14 +29,13 @@ class FinancialAccountAuthorization
             );
         }
 
-        $canManage = $workspace->users()
+        $membership = $workspace->users()
             ->whereKey($user->getKey())
             ->wherePivot('tenant_id', $tenant->getKey())
             ->wherePivot('status', 'active')
-            ->wherePivotIn('role', ['owner', 'manager'])
-            ->exists();
+            ->first();
 
-        if (! $canManage) {
+        if (! $membership || ! $this->permissions->allows($membership->pivot->role, 'finance.manage')) {
             throw new AuthorizationException(
                 'You are not authorized to manage financial accounts in this workspace.'
             );
