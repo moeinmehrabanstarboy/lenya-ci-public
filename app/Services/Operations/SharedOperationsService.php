@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ class SharedOperationsService
         private readonly CurrentTenant $currentTenant,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly EntitlementService $entitlements,
+        private readonly WorkspacePermission $permissions,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = true): array
@@ -33,7 +35,7 @@ class SharedOperationsService
             ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
             ->where('status', 'active')->first();
         if (! $membership) throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
-        if ($write && ! in_array($membership->role, ['owner', 'manager'], true)) {
+        if ($write && ! $this->permissions->allows($membership->role, 'operations.manage')) {
             throw new AuthorizationException('مجوز مدیریت عملیات این فضای کاری را ندارید.');
         }
 
@@ -104,7 +106,15 @@ class SharedOperationsService
         $shifts = $scope(DB::table('operations_cash_shifts'))->orderByDesc('id')->paginate(20)->withQueryString();
         return [
             'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
-            'section' => $section, 'canManage' => in_array(DB::table('workspace_user')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('user_id', $actor->id)->value('role'), ['owner', 'manager'], true),
+            'section' => $section, 'canManage' => $this->permissions->allows(
+                DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('user_id', $actor->id)
+                    ->where('status', 'active')
+                    ->value('role'),
+                'operations.manage',
+            ),
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
