@@ -1,61 +1,172 @@
-# تحویل QA — Shared Operations Backend & Integration
+# تحویل QA — عملیات مشترک
 
-## فایل‌های اصلی
+## محدوده تحویل‌شده
 
-- Migrationها: `database/migrations/2026_11_30_18xxxx_*operations*.php`
-- سرویس دامنه: `app/Services/Operations/SharedOperationsService.php`
-- محاسبات اعشاری دقیق: `app/Support/Operations/Decimal.php`
-- Controller و Route: `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php` و `routes/operations.php`
-- UI مشترک هفت بخش عملیات: `resources/js/components/workspaces/operations/operations-live-page.tsx`
-- Feature tests: `tests/Feature/Operations/SharedOperationsServiceTest.php`
-- Unit tests: `tests/Unit/Operations/DecimalTest.php`
-- Frontend contract tests: `tests/Frontend/SharedOperations/contract.test.mjs`
+- [x] نمای کلی عملیات — `resources/js/pages/workspaces/operations/index.tsx`
+- [x] طرف حساب‌ها — `resources/js/pages/workspaces/operations/parties/index.tsx`
+- [x] کالا و خدمات — `resources/js/pages/workspaces/operations/catalog/index.tsx`
+- [x] انبار و موجودی — `resources/js/pages/workspaces/operations/inventory/index.tsx`
+- [x] خرید و دریافت — `resources/js/pages/workspaces/operations/purchasing/index.tsx`
+- [x] فروش و سفارش‌ها — `resources/js/pages/workspaces/operations/sales/index.tsx`
+- [x] POS — `resources/js/pages/workspaces/operations/pos/index.tsx`
+- [x] صندوق و شیفت — `resources/js/pages/workspaces/operations/cash-register/index.tsx`
+- [x] کیت اختصاصی — `resources/js/components/workspaces/operations/operations-kit.tsx`
+- [x] تست قراردادی Node — `tests/Frontend/SharedOperations/contract.test.mjs`
 
-## پوشش تست
+## تست‌ها
 
-- Tenant/Workspace isolation و کنترل نقش owner/manager
-- جلوگیری از موجودی منفی و rollback اصلاح/انتقال موجودی
-- دریافت مرحله‌ای خرید، برگشت بیش از مقدار دریافت‌شده و idempotency
-- نهایی‌سازی یک‌باره فروش، برگشت فروش و اثر مالی
-- استفاده از Ledger مشترک موجود برای POS، refund فروش و گردش صندوق
-- جلوگیری از تکرار گردش صندوق و Ledger Entry
-- رد ارجاع به دسته/شعبه/انبار Workspace دیگر
-- rollback برگشت خرید هنگام مغایرت مبلغ مالی
-- Audit با metadata حداقلی و بدون داده تماس حساس
-- محاسبات اعشاری چهاررقمی، مقادیر signed و overflow
-
-## شواهد CI روی commit فعلی
-
-- Commit بررسی‌شده: `cceeb4d79498cce15ed96be4ed114dffc81048a6`
-- MySQL 8.4 / InnoDB: موفق؛ migrationها اجرا شدند و 20 تست PHP با 50 assertion پاس شدند.
-- Vite production build و تولید Wayfinder types: موفق
-- TypeScript: موفق
-- Frontend contract tests: موفق، صفر شکست
-- Dependency vulnerability audit: موفق
-- MySQL workflow (push): run `46443387374`
-- MySQL workflow (pull request): run `46443402088`
-- Security audit (pull request): run `46443402247`
-
-## وضعیت CI کامل PR
-
-در اجرای کامل تست‌ها روی merge ref فعلی، 145 تست با 785 assertion موفق و یک تست ناموفق بود:
-- `PersonalFinanceReportTest::personal report exports csv with private no store headers`
-- در `tests/Feature/PersonalFinance/PersonalFinanceReportTest.php:99` خروجی CSV مقدار `5` دارد، درحالی‌که تست `5.0000` انتظار دارد.
-- این فایل و دامنه Personal Finance خارج از محدوده این مأموریت است و در این شاخه تغییر نکرده است. بنابراین CI کامل مخلوط هنوز سبز نیست؛ تست‌های Shared Operations و workflow اختصاصی MySQL سبز هستند.
-
-## موارد باقی‌مانده پیش از انتشار
-
-- آزمون چندپردازه‌ای واقعی برای هم‌زمانی برداشت موجودی، دریافت سفارش و افتتاح شیفت؛ قفل‌گذاری تراکنشی در کد وجود دارد، اما این رقابت‌ها هنوز با چند session مستقل اثبات نشده‌اند.
-- بازبینی بصری و دسترس‌پذیری فرم‌ها در مرورگر.
-- تأیید قراردادهای حسابداری توسط مالک محصول؛ مالیات، ارز پیش‌فرض و قیمت‌گذاری در این PR فرض نشده‌اند.
-- هماهنگ‌سازی تاریخچه شاخه با `development`: مقایسه فعلی نشان می‌دهد تاریخچه‌ها واگرا هستند (84 commit جلو و 88 commit عقب). هیچ merge/rebase یا تغییری روی شاخه‌های دیگر انجام نشده است. PR عمداً Draft مانده تا ادغام بدون بررسی هماهنگی انجام نشود.
-
-## فرمان‌های بازاجرایی
+دستورهای موردنظر در محیط توسعه:
 
 ```bash
-composer ci:check
+npm run types:check
+npm run check
 npm run build
 node --test tests/Frontend/SharedOperations/contract.test.mjs
-php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php
-php artisan test tests/Unit/Operations/DecimalTest.php
 ```
+
+تست Node مستقل از ابزار CI است و باید جداگانه اجرا شود. در گزارش PR فقط نتایجی را که GitHub Actions واقعاً اجرا و ثبت کرده تأیید کنید؛ وجود فایل تست به معنی اجرای آن نیست.
+
+## محدودیت‌های Prototype
+
+- داده‌های طرف حساب، اقلام، سفارش، موجودی، گردش نقدی و شیفت ساختگی‌اند.
+- state محلی است و با بارگذاری مجدد صفحه پاک می‌شود.
+- هیچ fetch، axios، localStorage، sessionStorage، IndexedDB، API یا اتصال پایگاه داده‌ای وجود ندارد.
+- هیچ route یا controller یا policy اضافه نشده است؛ مسیرهای ناوبری پیشنهاد UX هستند و در صورت بازدید مستقیم تا اتصال توسط هسته ممکن است در برنامه موجود نباشند.
+- POS فقط سبد و مرحله پرداخت نمایشی دارد؛ هیچ پرداخت، دریافت وجه یا عملیات کارت‌خوان انجام نمی‌شود.
+- اعداد نمونه واحد پولی ندارند؛ ارز، مالیات، گرد کردن، واحد تجاری و سیاست قیمت حدس زده نشده‌اند.
+- دریافت خرید و فروش به‌طور خودکار داده انبار یا حساب مالی را تغییر نمی‌دهند.
+- کیت رابط به مسیر مختص همین حوزه محدود است و Shared Global Component جدید ایجاد نمی‌کند.
+
+## موارد نیازمند بررسی دستی
+
+- بازبینی بصری در مرورگر واقعی در اندازه موبایل، تبلت و دسکتاپ.
+- پیمایش کامل با صفحه‌کلید و بررسی ترتیب Tab، focus-visible و خروج از پنل‌ها/فرم‌ها.
+- بررسی screen reader و نام قابل دسترس فیلدها، پیام‌ها و جدول‌ها.
+- آزمون کاربردپذیری با کاربر واقعی برای یافتن بار شناختی و ابهام در وضعیت‌ها.
+- بررسی contrast در تم روشن/تاریک و وضعیت‌های رنگی.
+- ارزیابی رفتار مسیرهای ناوبری پس از تعریف routeهای واقعی؛ در این PR route ایجاد نشده است.
+
+## تصمیم‌های موردنیاز مالک برای مرحله اتصال
+
+1. تعیین واژگان نهایی Parties و نقش‌های مشتری/تأمین‌کننده.
+2. تعیین قواعد SKU، بارکد، تنوع، دسته‌بندی و واحد اندازه‌گیری.
+3. تعیین مدل مفهومی انبارها، محل‌ها و انواع گردش.
+4. تعیین چرخه عمر خرید، دریافت جزئی، مرجوعی و اصلاح سفارش.
+5. تعیین وضعیت‌های فروش، تحویل، برگشت و مرجوعی.
+6. تعیین نیازهای دستگاهی و عملیاتی POS، بدون فرض درگاه یا سخت‌افزار.
+7. تعیین سیاست صندوق و شیفت، وجه شمارش‌شده و اختلاف.
+8. تعیین ارز، مالیات، واحد مبلغ و قالب تاریخ/عدد، پیش از هر نمایش پولی واقعی.
+
+## کنترل محدوده
+
+تمام فایل‌های این مأموریت باید فقط زیر این مسیرها باشند:
+
+- `resources/js/components/workspaces/operations/**`
+- `resources/js/pages/workspaces/operations/**`
+- `docs/product/operations/**`
+- `tests/Frontend/SharedOperations/**`
+
+هیچ تغییر Backend، schema، route، migration، مالی، layout، app entrypoint، CSS سراسری، package یا CI workflow مجاز نیست.
+
+## تکمیل دامنه عمودی‌ها و جریان‌های تعاملی
+
+این Pull Request علاوه بر هشت صفحه عملیات مشترک، چهار تجربه عمودی زیر را نیز پوشش می‌دهد:
+
+- فروشگاه: کالا و تنوع، سفارش خرید چندقلمی، دریافت جزئی/کامل، فروش سریع، تحویل و مرجوعی قلم‌محور.
+- رستوران/کافه: سالن و میز، منو و افزودنی، سفارش و صف آماده‌سازی، رزرو، ثبت حضور و لغو دلیل‌دار.
+- گیم‌نت: وضعیت ایستگاه، نشست نمونه، رزرو/صف و تخصیص ایستگاه سازگار با نوع دستگاه.
+- هتل/اقامتگاه: نوع اتاق، اتاق‌ها و رزرو، پذیرش/خروج نمونه، خانه‌داری، بازرسی و نگهداری.
+
+تست قراردادی عمودی‌ها در فایل مستقل tests/Frontend/BusinessVerticals/vertical-contract.test.mjs است و از تست مشترک فراخوانی می‌شود.
+
+دستور اجرای مستقل:
+node --test tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+
+دستور اجرای تجمیعی:
+node --test tests/Frontend/SharedOperations/contract.test.mjs
+
+قراردادهای API و محدودیت‌های Prototype در اسناد docs/product/verticals/store.md، restaurant-cafe.md، gaming-center.md و hospitality.md مستند شده‌اند. قراردادهای فروش، POS، صندوق و شیفت مشترک نیز در sales-pos-cash-register.md تکمیل شده‌اند.
+
+## گردش‌های حساس و کنترل نمونه
+
+- دریافت خرید کامل/جزئی فقط پس از تأیید صریح انجام می‌شود.
+- مرجوعی خرید وضعیت لغو سفارش نیست؛ دلیل مرجوعی لازم است و موجودی/وجه تغییر نمی‌کند.
+- تحویل فروش و ثبت مرجوعی نیازمند تأیید هستند؛ مرجوعی فروش به دلیل و وضعیت تحویل معتبر نیاز دارد.
+- POS سهم روش‌های پرداخت نمونه را جداگانه نشان می‌دهد؛ هیچ پرداخت، کارت‌خوان یا درخواست بانکی ایجاد نمی‌شود.
+- افتتاح شیفت، گردش نقدی و بستن شیفت قبل از تغییر state محلی تأیید می‌شوند.
+- صف گیم‌نت فقط ایستگاه سازگار با نوع دستگاه درخواست‌شده را در فهرست نمونه پیشنهاد می‌کند؛ تخصیص دستگاه یا شروع نشست واقعی انجام نمی‌شود.
+- تکمیل وظیفه خانه‌داری به‌تنهایی اتاق را آماده فروش اعلام نمی‌کند.
+
+## وضعیت واقعی بررسی خودکار — 2026-11-30
+
+آخرین اجرای CI قابل مشاهده برای commit شاخه، مرحله Setup را با موفقیت گذراند و نتایج زیر را ثبت کرد:
+
+- **Build:** موفق؛ Wayfinder route/action types تولید شدند و Vite build تکمیل شد.
+- **Pint و Check:** مراحل قبل از Type Check موفق شدند؛ npm run check:fix و npm run check اجرا شدند.
+- **Type Check:** ناموفق، اما خطاهای گزارش‌شده فقط در فایل‌های خارج از محدوده این مأموریت هستند:
+  - resources/js/pages/verticals/personal-finance/accounts/index.tsx در خطوط 102، 106 و 344: نام route تعریف نشده است.
+  - resources/js/pages/verticals/personal-finance/transactions/index.tsx در خطوط 144، 168، 179، 190 و 552: route تعریف نشده است و یک فراخوانی post روی مقدار void انجام می‌شود.
+- در خروجی TypeScript برای صفحات Shared Operations و Business Verticals این مأموریت خطایی گزارش نشد.
+- چون Type Check با خطا متوقف شد، اجرای php artisan test و npm run test:frontend:contracts در همین CI به مرحله اجرا نرسیدند. تست Node مستقل نیز روی آخرین commit هنوز نتیجه Passed ثبت‌شده ندارد.
+- یک اجرای پیشین Node، پیش از اصلاح matcherهای تست، 29 تست موفق و 5 تست ناموفق گزارش کرد. matcherها اصلاح شده‌اند، اما اجرای مجدد آن‌ها روی نسخه فعلی هنوز لازم است.
+- **Security Audit:** آخرین اجرای ثبت‌شده برای commit جاری موفق است.
+- بررسی مرورگر واقعی، موبایل، صفحه‌کلید، screen reader و Contrast هنوز انجام نشده است.
+
+### اقدام لازم از مالک/مسئول هسته
+
+مسئول Core باید خطاهای route helper در صفحات Personal Finance و نوع‌بندی فراخوانی router.post را در مسیرهای متعلق به همان workstream اصلاح کند. این فایل‌ها خارج از محدوده مجاز دستیار ۲ هستند و از این شاخه تغییر نمی‌کنند. پس از رفع خطا، CI کامل را دوباره اجرا کنید تا تست‌های PHP و قراردادهای Frontend نیز اجرا شوند.
+
+Pull Request شماره ۵ هنوز Draft است. شاخه ai-shared-operations-ux نسبت به development در حال حاضر عقب‌ماندگی قابل توجهی دارد؛ هیچ merge یا rebase خودکاری انجام نشده و همگام‌سازی/ادغام نیازمند اجازه مالک محصول است.
+
+## کنترل نهایی محدوده این مأموریت
+
+تمام تغییرات PR باید فقط در مسیرهای مجاز Shared Operations، Vertical Experiences، مستندات محصول و تست‌های Frontend باقی بمانند. route، controller، service، مدل، migration، schema، policy، هسته مالی، Tenant/Workspace/Branch، اشتراک، مجوزها، layout، TypeScript مشترک، app entrypoint، CSS سراسری، package manifest، lockfile و CI workflow عمداً تغییر نمی‌کنند.
+
+این QA handoff وضعیت واقعی اجرا را ثبت می‌کند؛ وجود تست یا مستندات به معنی عبور از CI یا تأیید کاربردپذیری دستی نیست.
+
+## تکمیل جریان‌های هتل و رستوران — بازبینی نهایی
+
+### رزرو هتل
+- تغییر بازه رزرو برای رزروهای در انتظار تأیید و تأییدشده با فرم جداگانه، بازبینی و تأیید صریح.
+- تمدید اقامت برای رزروهای در حال اقامت؛ تاریخ ورود قفل است و تاریخ خروج باید بعد از تاریخ خروج فعلی باشد.
+- تاریخ‌ها در رکورد نمونه با قالب ISO نگهداری می‌شوند تا کنترل ترتیب تاریخ مستقل از نمایش محلی باشد.
+- ظرفیت، هم‌پوشانی، نرخ، وضعیت اتاق و صورتحساب واقعی بررسی یا تغییر داده نمی‌شوند.
+
+قرارداد API تغییر بازه باید reservationId، expectedRevision، arrivalDate، departureDate، reasonCode اختیاری و idempotencyKey بگیرد. تمدید باید stayId/reservationId، expectedRevision، currentDepartureDate، requestedDepartureDate و reasonCode دریافت کند. پاسخ باید تاریخ نهایی سرور، status و revision جدید را برگرداند. خطاها شامل تاریخ نامعتبر، تعارض با رزرو بعدی، اقامت منقضی/لغوشده، عدم ظرفیت و revision conflict هستند. مجوز تغییر بازه و تمدید از ایجاد/لغو و پذیرش/خروج مجزا باشد و before/after، actor، timestamp و reason ثبت audit شوند.
+
+### اتاق‌های هتل
+- جزئیات اتاق منتخب با نوع، طبقه، ظرفیت و وضعیت نمونه.
+- فرم تعاملی تاریخ ورود/خروج برای بازبینی بازه، بدون اعلام آزاد/قابل رزرو بودن.
+- ایجاد درخواست محلی نظافت/نگهداری با شرح اجباری و فهرست درخواست‌ها.
+- هیچ درخواست محلی اتاق را آزاد، آماده فروش یا تخصیص‌یافته نمی‌کند.
+
+قرارداد دسترس‌پذیری باید roomTypeRef یا roomRef، arrival/departure، guestCount، timezone اقامتگاه و branch context را بگیرد و نتیجه availability/constraints را از سرور برگرداند. درخواست کار اتاق باید roomId، taskType، description، priority و idempotencyKey داشته باشد. خطاهای تاریخ، ظرفیت، تعارض رزرو، اتاق خارج از سرویس و scope نامعتبر باید به‌صورت field/state error نمایش داده شوند.
+
+### سفارش رستوران
+- ایجاد سفارش نمونه برای سالن، بیرون‌بر و ارسال با مقصد، اقلام و یادداشت.
+- تفکیک یک قلم از سفارش چندقلمی به سفارش نمونه مستقل با بازبینی و تأیید.
+- تفکیک فقط پیش از شروع آماده‌سازی مجاز است؛ سفارش والد اقلام باقی‌مانده را نگه می‌دارد.
+- ارسال KDS، پیام مشتری/پیک، صورتحساب و پرداخت واقعی انجام نمی‌شود.
+
+قرارداد تفکیک باید sourceOrderId، sourceRevision، خطوط/مقادیر انتقالی، مقصد/child ticket strategy و idempotencyKey داشته باشد. کنترل مقدار هر قلم، وضعیت آماده‌سازی، revision و مجوز باید سمت سرور انجام شود؛ ایجاد child و کاهش parent اتمیک باشد تا آماده‌سازی/تحویل دوگانه رخ ندهد. خطاها شامل مقدار بیش از باقیمانده، شروع آماده‌سازی، وضعیت نهایی، تعارض هم‌زمانی و Branch نامعتبر هستند.
+
+## وضعیت CI بعد از آخرین اصلاح JSX
+
+- اصلاح syntax مربوط به aria-label پنل لغو رزرو هتل در شاخه ثبت شده است.
+- اجرای security-audit روی commit قبلی از آخرین اصلاح، موفق ثبت شده است؛ اجرای جدید روی commit جدید نیز باید بررسی شود.
+- اجرای تست/Build برای commit 4a1da9146879db08446db94f96b42926c85b1ff7 در زمان ثبت این یادداشت در حال اجرا بود؛ نتیجه نهایی آن هنوز مشخص نیست.
+- اجرای CI قبلی قبل از اصلاح JSX در کامپایل صفحه رزرو هتل خطا داشت؛ آن نتیجه برای commit جدید معتبر نیست.
+- Type Check قبلی روی صفحات Personal Finance خارج از محدوده شکست خورده بود؛ پس از اصلاح JSX باید خروجی Type Check تازه بررسی شود.
+- Node contract tests و تست‌های PHP فقط وقتی Passed محسوب می‌شوند که نتیجه اجرای واقعی برای commit نهایی ثبت شده باشد. وجود تست فایل به معنی موفقیت تست نیست.
+
+آخرین بازبینی مقایسه PR نشان می‌دهد همه فایل‌های تغییرکرده همچنان در مسیرهای مجاز operations، verticals، docs و Frontend tests هستند. شاخه development به‌شدت جلوتر رفته و عقب‌ماندگی زیاد است؛ بدون اجازه مالک، merge/rebase یا cherry-pick از آن انجام نمی‌شود.
+
+## بازبینی تکمیلی — 2026-12-01
+
+- آخرین commit شاخه UX در زمان این بازبینی: `c72f65d6e1f582236698a75789c84fb530a6418d`.
+- matcherهای تست عملیات/عمودی برای قراردادهای انتقال انبار، متن محدودیت رزرو گیم‌نت و گردش صندوق پایدارتر شدند؛ هیچ assertion صرفاً برای سبزشدن CI حذف نشده است.
+- بررسی ایستای فعلی فایل‌های منبع با الگوهای کلیدی این پنج سناریو انجام شد و همه anchorهای مورد انتظار در فایل‌های شاخه پیدا شدند. این بررسی جایگزین اجرای Node test نیست.
+- اجرای CI جدید برای commit بالا هنوز در دسترس/ثبت‌شده نیست؛ بنابراین نتیجه تست‌ها **تأییدنشده** باقی می‌ماند. اجرای قبلی 49 موفق و 5 ناموفق بوده و پیش از اصلاح matcherهای اخیر اجرا شده است.
+- آخرین مقایسه شاخه با `development`: 131 commit جلو و 819 commit عقب، با 38 فایل تغییرکرده در مسیرهای مجاز. این اختلاف تاریخچه برای ادغام ایمن مناسب نیست؛ مالک باید درباره ساخت شاخه تازه از development و انتقال انتخابی همین فایل‌های UX تصمیم بگیرد.
+- هیچ اتصال Backend، API، route، پرداخت، رزرو واقعی، کنترل سخت‌افزار یا اثر پایدار داده در این workstream ایجاد نشده است. موارد مذکور همچنان تحویل هسته و مالک محصول هستند.
+- آزمون دستی مرورگر/موبایل/صفحه‌کلید/screen reader/contrast انجام نشده و نباید Passed گزارش شود.
