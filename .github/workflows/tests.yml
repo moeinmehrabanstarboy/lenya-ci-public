@@ -22,7 +22,6 @@ on:
       - '.github/workflows/tests.yml'
   pull_request:
     branches:
-      - main
       - development
     paths:
       - 'app/**'
