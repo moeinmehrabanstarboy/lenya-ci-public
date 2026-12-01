@@ -14,6 +14,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -298,22 +299,41 @@ class BranchOperationTransferService
                 return (int) $existing->id;
             }
 
-            $transferId = DB::table('branch_operation_transfers')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'organization_id' => $organization->getKey(),
-                'source_branch_id' => $source->getKey(),
-                'destination_branch_id' => $destination->getKey(),
-                'reference' => 'BT-'.Str::upper(Str::random(12)),
-                'status' => 'draft',
-                'idempotency_key' => $idempotencyKey,
-                'payload_hash' => $payloadHash,
-                'reason' => trim((string) $data['reason']),
-                'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
-                'created_by' => $actor->getKey(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            try {
+                $transferId = DB::table('branch_operation_transfers')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'organization_id' => $organization->getKey(),
+                    'source_branch_id' => $source->getKey(),
+                    'destination_branch_id' => $destination->getKey(),
+                    'reference' => 'BT-'.Str::upper(Str::random(12)),
+                    'status' => 'draft',
+                    'idempotency_key' => $idempotencyKey,
+                    'payload_hash' => $payloadHash,
+                    'reason' => trim((string) $data['reason']),
+                    'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (QueryException $exception) {
+                $existing = DB::table('branch_operation_transfers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $existing
+                    || (int) $existing->created_by !== (int) $actor->getKey()
+                    || (int) $existing->source_branch_id !== (int) $source->getKey()
+                    || (int) $existing->destination_branch_id !== (int) $destination->getKey()
+                    || ! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw $exception;
+                }
+
+                return (int) $existing->id;
+            }
 
             foreach ($items as $item) {
                 DB::table('branch_operation_transfer_items')->insert([
@@ -726,7 +746,7 @@ class BranchOperationTransferService
 
         $lockedBranch = $branchQuery->firstOrFail();
 
-        abort_unless($workspace->isBusiness(), 404);
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         return [$tenant, $workspace, $organization, $lockedBranch];
     }
