@@ -92,11 +92,19 @@ function DataTable({ data, columns, empty }: { data: Row[]; columns: { key: stri
         </>
     );
 }
+function safePageLabel(label: string): string {
+    return label
+        .replace(/<[^>]*>/g, '')
+        .replace(/&laquo;/g, '«')
+        .replace(/&raquo;/g, '»')
+        .replace(/&amp;/g, '&');
+}
+
 function Pager({ value }: { value: unknown }) {
     if (!value || typeof value !== 'object' || !('links' in value) || !Array.isArray((value as { links: unknown }).links)) return null;
     return <nav aria-label="صفحه‌بندی" className="flex flex-wrap gap-2 pt-3">{((value as { links: { url: string | null; label: string; active: boolean }[] }).links).map((link, i) => link.url
-        ? <a key={i} href={link.url} aria-current={link.active ? 'page' : undefined} className={`rounded-md border px-3 py-1.5 text-xs ${link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`} dangerouslySetInnerHTML={{ __html: link.label }} />
-        : <span key={i} className="rounded-md border px-3 py-1.5 text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: link.label }} />)}</nav>;
+        ? <a key={i} href={link.url} aria-current={link.active ? 'page' : undefined} className={`rounded-md border px-3 py-1.5 text-xs ${link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}>{safePageLabel(link.label)}</a>
+        : <span key={i} className="rounded-md border px-3 py-1.5 text-xs text-muted-foreground">{safePageLabel(link.label)}</span>)}</nav>;
 }
 function Lines({ value, onChange, products }: { value: DraftLine[]; onChange: (next: DraftLine[]) => void; products: Row[] }) {
     const options = toOptions(products);
