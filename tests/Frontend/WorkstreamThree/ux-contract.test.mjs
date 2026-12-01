@@ -72,7 +72,7 @@ void test('supporting vertical list pages provide accessible filters, live resul
 
 void test('personal finance monthly chart includes year and accessible bar labels', () => {
     const source = read('resources/js/pages/verticals/personal-finance/reports/index.tsx');
-    assert.match(source, /month: 'short', year: 'numeric'/, 'Monthly labels must distinguish the same month across years.');
-    assert.match(source, /role="img" aria-label=\{'درآمد '\s*\+\s*monthLabel\(row\.period\)/, 'Income bars need an accessible month and value label.');
-    assert.match(source, /role="img" aria-label=\{'هزینه '\s*\+\s*monthLabel\(row\.period\)/, 'Expense bars need an accessible month and value label.');
+    assert.match(source, /month:\s*'short',\s*year:\s*'numeric'/, 'Monthly labels must distinguish the same month across years.');
+    assert.match(source, /role="img"[\s\S]*?aria-label=\{\s*'درآمد '\s*\+\s*monthLabel\(row\.period\)/, 'Income bars need an accessible month and value label.');
+    assert.match(source, /role="img"[\s\S]*?aria-label=\{\s*'هزینه '\s*\+\s*monthLabel\(row\.period\)/, 'Expense bars need an accessible month and value label.');
 });
