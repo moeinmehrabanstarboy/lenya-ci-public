@@ -85,3 +85,11 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
     assert.ok(source.includes('اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود'), 'Live pages need a data-source explanation.');
     assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
 });
+
+void test('live operations preserve unrelated drafts after inline mutations', () => {
+    const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.match(source, /clearDrafts = false/);
+    assert.match(source, /if \(clearDrafts\) \{[\s\S]*?setValues\(\{\}\);[\s\S]*?setLineItems/);
+    assert.match(source, /send\(path, build\(\), 'post', true\)/);
+    assert.match(source, /processingRef\.current\) return/);
+});

@@ -82,7 +82,12 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) => setValues((old) => ({ ...old, [name]: value }));
     const filteredParties = useMemo(() => parties.filter((row) => [row.name, row.code, row.phone].some((v) => display(v).toLocaleLowerCase('fa').includes(query.toLocaleLowerCase('fa')))), [parties, query]);
-    const send = (path: string, data: OperationPayload, method: 'post' | 'patch' = 'post') => {
+    const send = (
+        path: string,
+        data: OperationPayload,
+        method: 'post' | 'patch' = 'post',
+        clearDrafts = false,
+    ) => {
         if (processingRef.current) return;
 
         processingRef.current = true;
@@ -92,8 +97,10 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             preserveScroll: true,
             onSuccess: () => {
                 setFeedback('عملیات با موفقیت ثبت شد.');
-                setValues({});
-                setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]);
+                if (clearDrafts) {
+                    setValues({});
+                    setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]);
+                }
             },
             onError: (errors: Record<string, string>) => {
                 setFeedback(Object.values(errors).join(' · ') || 'اعتبارسنجی انجام نشد.');
@@ -106,7 +113,10 @@ export default function OperationsLivePage({ section }: { section: Section }) {
         if (method === 'patch') router.patch(base + path, data, options);
         else router.post(base + path, data, options);
     };
-    const submit = (path: string, build: () => OperationPayload) => (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); send(path, build()); };
+    const submit = (path: string, build: () => OperationPayload) => (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        send(path, build(), 'post', true);
+    };
     const panel = (title: string, description: string, children: ReactNode) => <Card><CardHeader><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader><CardContent className="space-y-4">{children}</CardContent></Card>;
     const optionRows = (source: Row[]) => toOptions(source);
     const orderLines = (orderId: unknown) => orderItems.filter((line) => Number(line[section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id']) === Number(orderId));
