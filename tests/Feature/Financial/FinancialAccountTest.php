@@ -194,6 +194,8 @@ class FinancialAccountTest extends TestCase
         $this->assertDatabaseCount('ledger_entries', 1);
         $this->assertDatabaseCount('ledger_lines', 2);
 
+        app(CurrentTenant::class)->set($tenant);
+
         $statusEvent = AuditEvent::query()
             ->where('event_key', 'financial.account.status_changed')
             ->where('subject_id', $account->getKey())
@@ -321,6 +323,8 @@ class FinancialAccountTest extends TestCase
             'currency' => 'USD',
             'branch_id' => $branch->id,
         ]);
+
+        app(CurrentTenant::class)->set($tenant);
 
         $updateEvent = AuditEvent::query()
             ->where('event_key', 'financial.account.updated')
