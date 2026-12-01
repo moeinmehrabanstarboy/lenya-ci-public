@@ -56,14 +56,18 @@ class ReverseFinancialTransaction
                 ]);
             }
 
-            $alreadyReversed = LedgerEntry::query()
+            $existingReversal = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('reversal_of_id', $original->getKey())
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
-            if ($alreadyReversed) {
-                throw ValidationException::withMessages([
-                    'entry' => 'این تراکنش قبلاً برگشت داده شده است.',
+            if ($existingReversal) {
+                return $existingReversal->load([
+                    'lines.financialAccount',
+                    'lines.category',
+                    'lines.costCenter',
                 ]);
             }
 

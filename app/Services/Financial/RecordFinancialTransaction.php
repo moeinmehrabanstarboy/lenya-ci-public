@@ -11,6 +11,7 @@ use App\Models\LedgerLine;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -36,10 +37,18 @@ class RecordFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
 
             $type = $data['type'] ?? '';
-            $amount = trim((string) ($data['amount'] ?? ''));
+            $amountInput = $data['amount'] ?? null;
+
+            if (! is_string($amountInput) && ! is_int($amountInput)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ باید به‌صورت رشته یا عدد صحیح دقیق ارسال شود.',
+                ]);
+            }
+
+            $amount = trim((string) $amountInput);
             $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
 
@@ -76,6 +85,77 @@ class RecordFinancialTransaction
             $costCenterId = isset($data['cost_center_id'])
                 ? (int) $data['cost_center_id']
                 : null;
+            $description = isset($data['description'])
+                ? trim((string) $data['description'])
+                : null;
+            $occurredAt = (string) ($data['occurred_at'] ?? '');
+            $idempotencyKey = $data['idempotency_key'] ?? null;
+
+            if (! is_string($idempotencyKey)
+                || preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای درخواست معتبر است و برای هر عملیات مالی الزامی است.',
+                ]);
+            }
+
+            $legacyAmount = $amount;
+            $amount = DecimalAmount::format($amount);
+
+            $canonicalHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'type' => $type,
+                'amount' => $amount,
+                'currency' => $currency,
+                'branch_id' => $branchId,
+                'source_account_id' => $sourceId,
+                'destination_account_id' => $destinationId,
+                'category_id' => $categoryId,
+                'cost_center_id' => $costCenterId,
+                'description' => $description,
+                'occurred_at' => $occurredAt,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            // Accept hashes written before amount canonicalization during safe retries.
+            $legacyHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'type' => $type,
+                'amount' => $legacyAmount,
+                'currency' => $currency,
+                'branch_id' => $branchId,
+                'source_account_id' => $sourceId,
+                'destination_account_id' => $destinationId,
+                'category_id' => $categoryId,
+                'cost_center_id' => $costCenterId,
+                'description' => $description,
+                'occurred_at' => $occurredAt,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingEntry) {
+                $existingHash = $existingEntry->idempotency_hash;
+
+                if (! is_string($existingHash)
+                    || (! hash_equals($existingHash, $canonicalHash)
+                        && ! hash_equals($existingHash, $legacyHash))) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای درخواست مالی متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return $existingEntry->load([
+                    'lines.financialAccount',
+                    'lines.category',
+                    'lines.costCenter',
+                ]);
+            }
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
             if ($branchId !== null) {
                 $branchExists = Branch::query()
                     ->where('workspace_id', $lockedWorkspace->getKey())
@@ -194,54 +274,6 @@ class RecordFinancialTransaction
                 }
             }
 
-            $description = isset($data['description'])
-                ? trim((string) $data['description'])
-                : null;
-            $occurredAt = (string) $data['occurred_at'];
-            $idempotencyKey = $data['idempotency_key'] ?? null;
-
-            if (! is_string($idempotencyKey)
-                || preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages([
-                    'idempotency_key' => 'شناسه یکتای درخواست معتبر است و برای هر عملیات مالی الزامی است.',
-                ]);
-            }
-
-            $idempotencyHash = hash('sha256', json_encode([
-                'actor_id' => $actor->getKey(),
-                'type' => $type,
-                'amount' => $amount,
-                'currency' => $currency,
-                'branch_id' => $branchId,
-                'source_account_id' => $sourceId,
-                'destination_account_id' => $destinationId,
-                'category_id' => $categoryId,
-                'cost_center_id' => $costCenterId,
-                'description' => $description,
-                'occurred_at' => $occurredAt,
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-
-            $existingEntry = LedgerEntry::query()
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->lockForUpdate()
-                ->first();
-
-            if ($existingEntry) {
-                if (! is_string($existingEntry->idempotency_hash)
-                    || ! hash_equals($existingEntry->idempotency_hash, $idempotencyHash)) {
-                    throw ValidationException::withMessages([
-                        'idempotency_key' => 'این شناسه قبلاً برای درخواست مالی متفاوتی استفاده شده است.',
-                    ]);
-                }
-
-                return $existingEntry->load([
-                    'lines.financialAccount',
-                    'lines.category',
-                    'lines.costCenter',
-                ]);
-            }
-
             $entry = LedgerEntry::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
@@ -252,7 +284,7 @@ class RecordFinancialTransaction
                 'description' => $description,
                 'occurred_at' => $occurredAt,
                 'idempotency_key' => $idempotencyKey,
-                'idempotency_hash' => $idempotencyHash,
+                'idempotency_hash' => $canonicalHash,
                 'created_by' => $actor->getKey(),
             ]);
 
