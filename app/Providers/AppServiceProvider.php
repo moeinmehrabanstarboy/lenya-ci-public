@@ -17,6 +17,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
+use Laravel\Passkeys\Events\PasskeyDeleted;
+use Laravel\Passkeys\Events\PasskeyRegistered;
+use Laravel\Passkeys\Events\PasskeyVerified;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -99,6 +106,41 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(OtherDeviceLogout::class, fn (OtherDeviceLogout $event) => $this->writeSecurityEvent(
             'security.auth.other_devices_logged_out',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(TwoFactorAuthenticationEnabled::class, fn (TwoFactorAuthenticationEnabled $event) => $this->writeSecurityEvent(
+            'security.auth.two_factor_enabled',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(TwoFactorAuthenticationConfirmed::class, fn (TwoFactorAuthenticationConfirmed $event) => $this->writeSecurityEvent(
+            'security.auth.two_factor_confirmed',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(TwoFactorAuthenticationDisabled::class, fn (TwoFactorAuthenticationDisabled $event) => $this->writeSecurityEvent(
+            'security.auth.two_factor_disabled',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(RecoveryCodeReplaced::class, fn (RecoveryCodeReplaced $event) => $this->writeSecurityEvent(
+            'security.auth.recovery_code_replaced',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(PasskeyRegistered::class, fn (PasskeyRegistered $event) => $this->writeSecurityEvent(
+            'security.auth.passkey_registered',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(PasskeyVerified::class, fn (PasskeyVerified $event) => $this->writeSecurityEvent(
+            'security.auth.passkey_verified',
+            (string) $event->user->getAuthIdentifier(),
+        ));
+
+        Event::listen(PasskeyDeleted::class, fn (PasskeyDeleted $event) => $this->writeSecurityEvent(
+            'security.auth.passkey_deleted',
             (string) $event->user->getAuthIdentifier(),
         ));
     }
