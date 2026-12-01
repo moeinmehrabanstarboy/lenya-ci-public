@@ -96,7 +96,45 @@ export default function RestaurantOverview() {
                     <CardHeader><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><CardTitle>سفارش‌های فعال</CardTitle><CardDescription>فیلتر وضعیت سفارش‌های نمونه</CardDescription></div><div className="flex flex-wrap gap-2">{(['همه', 'ثبت‌شده', 'در حال آماده‌سازی', 'آماده تحویل'] as const).map((filter) => <Button key={filter} size="sm" type="button" variant={orderFilter === filter ? 'default' : 'outline'} aria-pressed={orderFilter === filter} onClick={() => setOrderFilter(filter)}>{filter}</Button>)}</div></div></CardHeader>
                     <CardContent>
                         {visibleOrders.length === 0 ? <div className="rounded-lg border border-dashed p-8 text-center"><ChefHat className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">سفارشی در این وضعیت نیست</p><p className="mt-1 text-sm text-muted-foreground">فیلتر دیگری انتخاب کنید.</p></div> : (
-                            <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[620px] text-sm"><thead className="bg-muted/60 text-right text-muted-foreground"><tr><th className="px-4 py-3 font-medium">شماره</th><th className="px-4 py-3 font-medium">مقصد</th><th className="px-4 py-3 font-medium">کانال</th><th className="px-4 py-3 font-medium">اقلام</th><th className="px-4 py-3 font-medium">زمان نمونه</th><th className="px-4 py-3 font-medium">وضعیت</th></tr></thead><tbody className="divide-y">{visibleOrders.map((order) => <tr key={order.id}><td dir="ltr" className="px-4 py-3 font-medium text-right">{order.id}</td><td className="px-4 py-3">{order.table}</td><td className="px-4 py-3">{order.channel}</td><td className="px-4 py-3">{order.items}</td><td className="px-4 py-3">{order.elapsed}</td><td className="px-4 py-3"><Badge variant="outline">{order.status}</Badge></td></tr>)}</tbody></table></div>
+                            <div className="grid gap-3 md:hidden">
+                                {visibleOrders.map((order) => (
+                                    <article key={order.id} className="rounded-xl border p-4">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span dir="ltr" className="font-semibold">{order.id}</span>
+                                            <Badge variant="outline">{order.status}</Badge>
+                                        </div>
+                                        <p className="mt-3 text-sm font-medium">{order.table} · {order.channel}</p>
+                                        <p className="mt-1 text-sm text-muted-foreground">{order.items}</p>
+                                        <p className="mt-3 text-xs text-muted-foreground">زمان نمونه: {order.elapsed}</p>
+                                    </article>
+                                ))}
+                            </div>
+                            <div className="hidden overflow-x-auto rounded-lg border md:block">
+                                <table className="w-full min-w-[620px] text-sm">
+                                    <thead className="bg-muted/60 text-right text-muted-foreground">
+                                        <tr>
+                                            <th scope="col" className="px-4 py-3 font-medium">شماره</th>
+                                            <th scope="col" className="px-4 py-3 font-medium">مقصد</th>
+                                            <th scope="col" className="px-4 py-3 font-medium">کانال</th>
+                                            <th scope="col" className="px-4 py-3 font-medium">اقلام</th>
+                                            <th scope="col" className="px-4 py-3 font-medium">زمان نمونه</th>
+                                            <th scope="col" className="px-4 py-3 font-medium">وضعیت</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {visibleOrders.map((order) => (
+                                            <tr key={order.id}>
+                                                <td dir="ltr" className="px-4 py-3 font-medium text-right">{order.id}</td>
+                                                <td className="px-4 py-3">{order.table}</td>
+                                                <td className="px-4 py-3">{order.channel}</td>
+                                                <td className="px-4 py-3">{order.items}</td>
+                                                <td className="px-4 py-3">{order.elapsed}</td>
+                                                <td className="px-4 py-3"><Badge variant="outline">{order.status}</Badge></td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
                     </CardContent>
                 </Card>
