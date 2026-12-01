@@ -12,6 +12,7 @@ class WorkspaceAuthorization
 {
     public function __construct(
         private readonly EntitlementService $entitlements,
+        private readonly WorkspacePermission $permissions,
     ) {
     }
 
@@ -27,14 +28,13 @@ class WorkspaceAuthorization
             );
         }
 
-        $isOwner = $workspace->users()
+        $membership = $workspace->users()
             ->whereKey($user->id)
             ->wherePivot('tenant_id', $tenant->id)
             ->wherePivot('status', 'active')
-            ->wherePivot('role', 'owner')
-            ->exists();
+            ->first();
 
-        if (! $isOwner) {
+        if (! $membership || ! $this->permissions->allows($membership->pivot->role, 'workspace.manage')) {
             throw new AuthorizationException(
                 'You are not authorized to manage this workspace.'
             );
