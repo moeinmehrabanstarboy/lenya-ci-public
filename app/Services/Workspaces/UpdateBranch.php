@@ -3,6 +3,7 @@
 namespace App\Services\Workspaces;
 
 use App\Models\Branch;
+use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
@@ -48,15 +49,22 @@ class UpdateBranch
                 true,
             );
 
+            $organization = Organization::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $lockedBranch = Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organization->getKey())
                 ->whereKey($branch->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
             abort_unless(
-                (int) $lockedBranch->organization_id === (int) $workspace->organization?->id,
+                (int) $lockedBranch->organization_id === (int) $organization->getKey(),
                 403,
                 'Branch organization does not match its workspace.'
             );
@@ -99,6 +107,7 @@ class UpdateBranch
                 $previousMainBranches = Branch::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
+                    ->where('organization_id', $organization->getKey())
                     ->whereKeyNot($lockedBranch->getKey())
                     ->where('is_main', true)
                     ->lockForUpdate()
@@ -107,6 +116,7 @@ class UpdateBranch
                 Branch::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
+                    ->where('organization_id', $organization->getKey())
                     ->whereKeyNot($lockedBranch->getKey())
                     ->where('is_main', true)
                     ->update(['is_main' => false]);
