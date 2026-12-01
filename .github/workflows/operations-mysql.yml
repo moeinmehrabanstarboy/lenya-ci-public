@@ -15,14 +15,23 @@ on:
       - '.github/workflows/operations-mysql.yml'
   push:
     branches:
+      - development
       - ai-shared-operations-backend
     paths:
       - 'app/Services/Operations/**'
       - 'app/Support/Operations/**'
       - 'app/Http/Controllers/Workspaces/Operations/**'
+      - 'app/Services/Financial/**'
+      - 'app/Models/Ledger*.php'
+      - 'app/Support/Financial/**'
       - 'database/migrations/*operations*'
+      - 'database/migrations/*ledger*'
+      - 'database/migrations/*financial*'
       - 'routes/operations.php'
+      - 'routes/web.php'
       - 'tests/Feature/Operations/**'
+      - 'tests/Feature/Financial/**'
+      - 'tests/Feature/PersonalFinance/**'
       - 'tests/Unit/Operations/**'
       - '.github/workflows/operations-mysql.yml'
 
@@ -83,8 +92,8 @@ jobs:
       - name: Run migrations against MySQL 8.4
         run: php artisan migrate --force
 
-      - name: Run Shared Operations tests against MySQL 8.4
+      - name: Run Operations and Financial integrity tests against MySQL 8.4
         run: |
-          php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php tests/Unit/Operations/DecimalTest.php
+          php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php tests/Unit/Operations/DecimalTest.php tests/Feature/Financial tests/Feature/PersonalFinance
           npm run types:check
           node --test tests/Frontend/SharedOperations/contract.test.mjs
