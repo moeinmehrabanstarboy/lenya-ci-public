@@ -227,3 +227,20 @@ await test('organization deactivation or reactivation requires explicit confirma
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /if \(form\.processing\) return/);
 });
+
+await test('workspace cards gate navigation with server-resolved capabilities', () => {
+    const types = read('resources/js/types/tenancy.ts');
+    const card = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    for (const capability of [
+        'canViewWorkspaceSettings',
+        'canViewBranches',
+        'canViewMembers',
+        'canViewFinancialAccounts',
+        'canReadOperations',
+    ]) {
+        assert.match(types, new RegExp(capability + ': boolean'));
+        assert.ok(card.includes('workspace.' + capability), 'WorkspaceCard must use ' + capability);
+    }
+    assert.match(card, /workspace\.canReadOperations && workspace\.organization\?\.business_type === 'retail'/);
+    assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
+});
