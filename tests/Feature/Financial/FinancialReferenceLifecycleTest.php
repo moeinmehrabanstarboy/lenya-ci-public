@@ -14,6 +14,7 @@ use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -24,7 +25,7 @@ class FinancialReferenceLifecycleTest extends TestCase
 
     public function test_category_deactivation_preserves_history_and_blocks_new_transactions(): void
     {
-        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
         $category = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
@@ -44,6 +45,8 @@ class FinancialReferenceLifecycleTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertDatabaseHas('financial_categories', [
             'id' => $category->id,
@@ -83,7 +86,7 @@ class FinancialReferenceLifecycleTest extends TestCase
 
     public function test_cost_center_deactivation_preserves_history_and_blocks_new_usage(): void
     {
-        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
         $category = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
@@ -113,6 +116,8 @@ class FinancialReferenceLifecycleTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertDatabaseHas('cost_centers', [
             'id' => $center->id,
