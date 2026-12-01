@@ -18,6 +18,7 @@ use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use LogicException;
@@ -151,6 +152,62 @@ class WorkspaceAccessAuditTest extends TestCase
         $event = $visibleEvents->first();
         $this->expectException(LogicException::class);
         $event->update(['event_key' => 'tampered']);
+    }
+
+    public function test_audit_events_cannot_be_updated_or_deleted_through_query_builder(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $actor = User::factory()->create();
+        $tenant->users()->attach($actor->getKey(), ['role' => 'member']);
+
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $actor,
+            'workspace.member.added',
+            (int) $owner->getKey(),
+            ['role' => 'member', 'status' => 'active'],
+        );
+
+        $eventId = (int) DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.member.added')
+            ->value('id');
+
+        try {
+            DB::table('audit_events')
+                ->where('id', $eventId)
+                ->update(['event_key' => 'tampered']);
+            $this->fail('A direct query-builder update must not mutate audit history.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('audit_events', [
+                'id' => $eventId,
+                'event_key' => 'workspace.member.added',
+            ]);
+        }
+
+        try {
+            DB::table('audit_events')
+                ->where('id', $eventId)
+                ->delete();
+            $this->fail('A direct query-builder delete must not remove audit history.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('audit_events', [
+                'id' => $eventId,
+                'event_key' => 'workspace.member.added',
+            ]);
+        }
+
+        // The actor foreign key may anonymize the actor reference when the user
+        // is deleted; the immutable event and its payload must remain untouched.
+        DB::table('users')->where('id', $actor->getKey())->delete();
+
+        $this->assertDatabaseHas('audit_events', [
+            'id' => $eventId,
+            'actor_user_id' => null,
+            'event_key' => 'workspace.member.added',
+        ]);
     }
 
     public function test_audit_writer_rejects_a_workspace_from_another_tenant(): void
