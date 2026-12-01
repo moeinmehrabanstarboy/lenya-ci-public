@@ -9,7 +9,6 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -54,7 +53,10 @@ class BranchMembersController extends Controller
             ->get(['id', 'name']);
 
         return Inertia::render('workspaces/branches/members/index', [
-            'branch' => [\n                ...$branch->only(['id', 'name', 'code', 'is_main']),\n                'workspace_id' => (int) $workspace->getKey(),\n            ],
+            'branch' => [
+                ...$branch->only(['id', 'name', 'code', 'is_main']),
+                'workspace_id' => (int) $workspace->getKey(),
+            ],
             'members' => $listedMembers,
             'availableMembers' => $availableMembers,
             'availableBranches' => $availableBranches,
