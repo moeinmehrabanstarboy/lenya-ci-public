@@ -358,16 +358,42 @@ class SharedOperationsService
             $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
             if (! $order || $order->status !== 'draft') throw ValidationException::withMessages(['order' => 'سفارش فروش قبلاً ثبت شده یا معتبر نیست.']);
             $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->first();
-            $lines = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->lockForUpdate()->get();
-            foreach ($lines as $line) {
-                $product = DB::table('operations_products')
-                    ->where('tenant_id', $tenant->id)
-                    ->where('workspace_id', $workspace->id)
-                    ->where('id', $line->product_id)
-                    ->where('status', 'active')
-                    ->first();
+            $lines = DB::table('operations_sales_order_items')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('sale_order_id', $orderId)
+                ->orderBy('product_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-                if (! $product) {
+            if ($lines->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'سفارش فروش بدون قلم قابل نهایی‌سازی نیست.',
+                ]);
+            }
+
+            // Lock catalog rows in a stable order so a concurrent deactivation
+            // cannot race the active-status check (especially for non-stock services).
+            $productIds = $lines->pluck('product_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            foreach ($lines as $line) {
+                $product = $products->get((int) $line->product_id);
+
+                if (! $product || $product->status !== 'active') {
                     throw ValidationException::withMessages([
                         'items' => 'محصول سفارش غیرفعال شده و قابل نهایی‌سازی نیست.',
                     ]);
