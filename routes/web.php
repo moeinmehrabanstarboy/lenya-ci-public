@@ -130,4 +130,6 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
 require __DIR__.'/operations.php';
 
+require __DIR__.'/restaurant.php';
+
 require __DIR__.'/settings.php';
