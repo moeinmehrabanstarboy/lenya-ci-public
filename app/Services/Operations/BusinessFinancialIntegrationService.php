@@ -147,6 +147,21 @@ class BusinessFinancialIntegrationService
             'parties.name as supplier_name',
         ]);
 
+        $inventoryPurchaseIds = DB::table('operations_purchase_order_items as items')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'items.product_id')
+                    ->on('products.tenant_id', '=', 'items.tenant_id')
+                    ->on('products.workspace_id', '=', 'items.workspace_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
+            ->whereIn('items.purchase_order_id', $orders->pluck('id'))
+            ->where('products.track_inventory', true)
+            ->distinct()
+            ->pluck('items.purchase_order_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
         $payments = DB::table('operations_purchase_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -178,6 +193,10 @@ class BusinessFinancialIntegrationService
                     'supplierName' => $order->supplier_name,
                     'warehouseName' => $order->warehouse_name,
                     'branchId' => $order->branch_id === null ? null : (int) $order->branch_id,
+                    'canRecordLedgerPayment' => ! in_array((int) $order->id, $inventoryPurchaseIds, true),
+                    'paymentBlockReason' => in_array((int) $order->id, $inventoryPurchaseIds, true)
+                        ? 'این خرید شامل کالای دارای موجودی است؛ ثبت پرداخت به‌عنوان هزینه، دارایی موجودی را نادرست می‌کند. ابتدا قرارداد بدهی تأمین‌کننده و بهای موجودی باید در هسته مالی تکمیل شود.'
+                        : null,
                     'payments' => $canViewFinance
                         ? $payments->get($order->id, collect())->map(fn (object $payment): array => [
                             'id' => (int) $payment->id,
@@ -296,6 +315,24 @@ class BusinessFinancialIntegrationService
                 || ! preg_match('/[1-9]/', $amount)) {
                 throw ValidationException::withMessages([
                     'amount' => 'مبلغ پرداخت باید بزرگ‌تر از صفر و حداکثر چهار رقم اعشار باشد.',
+                ]);
+            }
+
+            $containsInventory = DB::table('operations_purchase_order_items as items')
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'items.product_id')
+                        ->on('products.tenant_id', '=', 'items.tenant_id')
+                        ->on('products.workspace_id', '=', 'items.workspace_id');
+                })
+                ->where('items.tenant_id', $tenant->getKey())
+                ->where('items.workspace_id', $workspace->getKey())
+                ->where('items.purchase_order_id', $purchaseOrderId)
+                ->where('products.track_inventory', true)
+                ->exists();
+
+            if ($containsInventory) {
+                throw ValidationException::withMessages([
+                    'order' => 'برای خرید کالای دارای موجودی، قرارداد بدهی تأمین‌کننده و ثبت بهای موجودی در هسته مالی لازم است. پرداخت به‌عنوان هزینه ثبت نشد.',
                 ]);
             }
 

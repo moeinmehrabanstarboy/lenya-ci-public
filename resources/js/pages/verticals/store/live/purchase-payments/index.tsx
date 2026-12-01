@@ -20,6 +20,8 @@ type PurchaseOrder = {
     supplierName: string | null;
     warehouseName: string;
     branchId: number | null;
+    canRecordLedgerPayment: boolean;
+    paymentBlockReason: string | null;
     payments: Payment[];
 };
 type Props = {
@@ -107,7 +109,8 @@ export default function StorePurchasePayments() {
 
                                     {order.payments.length > 0 && <div className="space-y-2"><h3 className="text-sm font-semibold">سوابق پرداخت</h3>{order.payments.map((payment) => <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><span>{payment.paidAt ? new Date(payment.paidAt).toLocaleString('fa-IR') : '—'}{payment.note ? ' · ' + payment.note : ''}</span><span className="font-medium tabular-nums">{amountLabel(payment.amount, payment.currency)} · سند #{payment.ledgerEntryId}</span></div>)}</div>}
 
-                                    {props.canPay && order.remainingAmount !== null && order.remainingAmount !== '0.0000' && <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); pay(order); }}>
+                                    {order.paymentBlockReason && <p className="rounded-lg border border-dashed p-3 text-xs leading-5 text-muted-foreground">{order.paymentBlockReason}</p>}
+                                    {props.canPay && order.canRecordLedgerPayment && order.remainingAmount !== null && order.remainingAmount !== '0.0000' && <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); pay(order); }}>
                                         <label className="grid gap-1 text-sm"><span>مبلغ پرداخت ({order.currency})</span><input required type="number" min="0.0001" max={order.remainingAmount} step="0.0001" value={amounts[order.id] ?? order.remainingAmount} onChange={(event) => setAmounts((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3" /></label>
                                         <label className="grid gap-1 text-sm"><span>حساب پرداخت</span><select required value={accounts[order.id] ?? ''} onChange={(event) => setAccounts((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب حساب</option>{orderAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
                                         <label className="grid gap-1 text-sm"><span>دسته هزینه</span><select required value={categories[order.id] ?? ''} onChange={(event) => setCategories((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب دسته</option>{props.expenseCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
