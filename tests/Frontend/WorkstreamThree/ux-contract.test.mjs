@@ -101,6 +101,12 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     assert.match(source, /label="قیمت واحد \(ورودی\)" type="number" min=\{0\} step="any"/);
 });
 
+void test('shared operations search inputs have explicit accessible names', () => {
+    const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    assert.match(source, /aria-label="جست‌وجوی طرف تجاری"/);
+    assert.match(source, /aria-label="جست‌وجوی کالا یا خدمت"/);
+});
+
 void test('live operations preserve unrelated drafts after inline mutations', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.match(source, /clearDrafts = false/);
