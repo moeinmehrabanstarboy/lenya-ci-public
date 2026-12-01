@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
+use App\Services\Gaming\GamingCenterService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -61,6 +62,102 @@ class WorkspacePermissionEnforcementTest extends TestCase
             $branch->getKey(),
             $unknownRoleUser,
         );
+    }
+
+    public function test_unknown_active_workspace_role_cannot_read_gaming_data(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('gaming_center');
+        $branch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه اصلی',
+                'code' => 'MAIN',
+                'status' => 'active',
+            ],
+        );
+        $unknownRoleUser = $this->attachUnknownWorkspaceRole($tenant, $workspace);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(GamingCenterService::class)->pageData(
+            $workspace->getKey(),
+            $branch->getKey(),
+            $unknownRoleUser,
+        );
+    }
+
+    public function test_workspace_member_can_read_gaming_data_but_cannot_manage_stations_or_sessions(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('gaming_center');
+        $branch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه اصلی',
+                'code' => 'MAIN',
+                'status' => 'active',
+            ],
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.gaming.stations.store', [
+                $workspace->getKey(),
+                $branch->getKey(),
+            ]), [
+                'code' => 'PC-01',
+                'name' => 'ایستگاه اول',
+                'device_type' => 'pc',
+                'capacity' => 1,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->firstOrFail();
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [
+                $workspace->getKey(),
+                $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertJsonPath('workspace.id', $workspace->getKey())
+            ->assertJsonPath('branch.id', $branch->getKey());
+
+        $this->post(route('workspaces.gaming.stations.store', [
+            $workspace->getKey(),
+            $branch->getKey(),
+        ]), [
+            'code' => 'PC-02',
+            'name' => 'ایستگاه غیرمجاز',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertForbidden();
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->getKey(),
+            $station->id,
+        ]), [
+            'idempotency_key' => 'gaming-member-start-session-0001',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('gaming_stations', 1);
+        $this->assertDatabaseCount('gaming_sessions', 0);
     }
 
     public function test_unknown_active_workspace_role_is_not_shared_as_a_module_read_capability(): void
