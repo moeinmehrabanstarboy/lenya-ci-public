@@ -296,6 +296,9 @@ class SharedOperationsService
             'purchase_receipt',
             'purchase_return',
             'sale_return',
+            // These are completion legs for stock already approved and shipped.
+            'branch_transfer_out_transit',
+            'branch_transfer_received',
         ], true);
 
         $productQuery = DB::table('operations_products')
