@@ -543,3 +543,33 @@ void test('restaurant prototype order list is responsive and accessible', () => 
     assert.match(source, /hidden overflow-x-auto rounded-lg border md:block/);
     assert.match(source, /<th scope="col"/);
 });
+
+void test('hospitality reservation creation enforces integer guest counts from 1 through 20', () => {
+    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
+    assert.match(source, /const parsedGuestCount = Number\(guestCount\)/);
+    assert.match(source, /Number\.isInteger\(parsedGuestCount\)/);
+    assert.match(source, /parsedGuestCount < 1/);
+    assert.match(source, /parsedGuestCount > 20/);
+});
+
+void test('hospitality reservation edits and cancellation enforce valid state transitions twice', () => {
+    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
+    for (const token of [
+        "editor.mode === 'extend' && booking.state !== 'در حال اقامت'",
+        "editor.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده'",
+        "pendingEdit.mode === 'extend' && booking.state !== 'در حال اقامت'",
+        "pendingEdit.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده'",
+        "booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده'",
+    ]) {
+        assert.ok(source.includes(token), 'Missing reservation transition guard: ' + token);
+    }
+});
+
+void test('all native reservation form controls expose visible keyboard focus', () => {
+    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
+    const controls = [...source.matchAll(/<(?:input|select|textarea)\\b/g)].length;
+    const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
+    assert.equal(controls, 8, 'Expected eight native reservation form controls.');
+    assert.equal(focusIndicators, controls, 'Every reservation form control must expose visible keyboard focus.');
+});
+

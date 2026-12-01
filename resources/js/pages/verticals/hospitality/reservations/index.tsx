@@ -282,10 +282,10 @@ export default function HospitalityReservations() {
                                                 <p className="text-sm font-semibold">{editor.mode === 'extend' ? 'تمدید اقامت نمونه' : 'تغییر بازه رزرو نمونه'}</p>
                                                 <div className="grid gap-3 sm:grid-cols-2">
                                                     <label className="grid gap-1.5 text-xs font-medium">تاریخ ورود
-                                                        <input type="date" required disabled={editor.mode === 'extend'} value={editArrival} onChange={event => setEditArrival(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-60" />
+                                                        <input type="date" required disabled={editor.mode === 'extend'} value={editArrival} onChange={event => setEditArrival(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                                                     </label>
                                                     <label className="grid gap-1.5 text-xs font-medium">تاریخ خروج جدید
-                                                        <input type="date" required min={editArrival || undefined} value={editDeparture} onChange={event => setEditDeparture(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm" />
+                                                        <input type="date" required min={editArrival || undefined} value={editDeparture} onChange={event => setEditDeparture(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                                                     </label>
                                                 </div>
                                                 <div className="flex flex-wrap justify-end gap-2">
@@ -322,7 +322,7 @@ export default function HospitalityReservations() {
                                             <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3" role="group" aria-label={'تأیید لغو رزرو ' + booking.id}>
                                                 <label className="grid gap-1.5 text-sm font-medium">
                                                     دلیل لغو نمونه
-                                                    <input value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={240} placeholder="دلیل را وارد کنید..." className="h-10 rounded-md border bg-background px-3 font-normal" />
+                                                    <input value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={240} placeholder="دلیل را وارد کنید..." className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                                                 </label>
                                                 <div className="mt-3 flex flex-wrap gap-2">
                                                     <Button size="sm" variant="destructive" disabled={!cancelReason.trim()} onClick={() => cancelBooking(booking.id)}><Ban className="size-4" /> تأیید لغو</Button>
