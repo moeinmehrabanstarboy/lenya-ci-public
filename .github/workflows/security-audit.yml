@@ -38,7 +38,9 @@ jobs:
         run: composer audit --locked --no-interaction --abandoned=report
 
       - name: Regenerate npm lockfile from the reviewed manifest
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+        run: |
+          rm package-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Install JavaScript dependencies from the regenerated lockfile
         run: npm ci
