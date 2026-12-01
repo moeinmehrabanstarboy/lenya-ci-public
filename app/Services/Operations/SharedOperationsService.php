@@ -467,7 +467,8 @@ class SharedOperationsService
                 ->whereIn('operations_inventory_transfers.from_warehouse_id', $visibleWarehouseIds)
                 ->whereIn('operations_inventory_transfers.to_warehouse_id', $visibleWarehouseIds);
         }
-        $transfers = $transfersQuery->orderByDesc('operations_inventory_transfers.created_at')->paginate(20)->withQueryString();
+        $transfers = $transfersQuery->orderByDesc('operations_inventory_transfers.created_at')
+            ->paginate(20, ['*'], 'transfers_page')->withQueryString();
         $stocktakesQuery = DB::table('operations_stocktakes')
             ->where('operations_stocktakes.tenant_id', $tenant->id)
             ->where('operations_stocktakes.workspace_id', $workspace->id)
@@ -485,7 +486,8 @@ class SharedOperationsService
         if ($allowedBranchIds !== null) {
             $stocktakesQuery->whereIn('operations_stocktakes.warehouse_id', $visibleWarehouseIds);
         }
-        $stocktakes = $stocktakesQuery->orderByDesc('operations_stocktakes.recorded_at')->paginate(20)->withQueryString();
+        $stocktakes = $stocktakesQuery->orderByDesc('operations_stocktakes.recorded_at')
+            ->paginate(20, ['*'], 'stocktakes_page')->withQueryString();
         $stocktakeIds = collect($stocktakes->items())->pluck('id')->all();
         $stocktakeItems = DB::table('operations_stocktake_items')
             ->where('operations_stocktake_items.tenant_id', $tenant->id)
