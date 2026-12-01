@@ -149,7 +149,10 @@ export default function BranchTransfersPage({
         event.preventDefault();
         if (form.processing) return;
 
-        form.setData('idempotency_key', crypto.randomUUID());
+        form.transform((data) => ({
+            ...data,
+            idempotency_key: crypto.randomUUID(),
+        }));
         form.post('/branches/' + branch.id + '/transfers', {
             preserveScroll: true,
             onSuccess: () => {
