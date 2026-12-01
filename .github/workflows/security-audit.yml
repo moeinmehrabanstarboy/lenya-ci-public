@@ -37,12 +37,7 @@ jobs:
       - name: Audit Composer dependencies
         run: composer audit --locked --no-interaction --abandoned=report
 
-      - name: Regenerate npm lockfile from the reviewed manifest
-        run: |
-          rm package-lock.json
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Install JavaScript dependencies from the regenerated lockfile
+      - name: Install JavaScript dependencies from the committed lockfile
         run: npm ci
 
       - name: Audit npm dependencies
