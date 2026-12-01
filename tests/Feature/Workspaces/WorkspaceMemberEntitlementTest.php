@@ -9,6 +9,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -100,6 +101,47 @@ class WorkspaceMemberEntitlementTest extends TestCase
             $this->fail('No additional seat should be available after the invitee joins.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('members', $exception->errors());
+        }
+    }
+
+    public function test_pending_invitation_cannot_be_accepted_after_workspace_becomes_read_only(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspaceWithSeatLimit(4);
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'downgrade.member@example.com',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        PlanEntitlement::query()
+            ->where('plan_id', $growthPlan->getKey())
+            ->where('feature_key', 'business_workspaces')
+            ->firstOrFail()
+            ->forceFill(['value' => ['limit' => 0]])
+            ->save();
+
+        $invitee = User::factory()->create(['email' => 'downgrade.member@example.com']);
+        app(ProvisionPersonalTenant::class)->execute($invitee);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('An invitation must not grant access after its business workspace becomes read-only.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $invitee->getKey(),
+            ]);
+            $this->assertDatabaseHas('workspace_invitations', [
+                'id' => $created['invitation']->getKey(),
+                'accepted_at' => null,
+            ]);
         }
     }
 
