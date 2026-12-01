@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,6 +40,7 @@ class HandleInertiaRequests extends Middleware
                 ->map(fn ($workspace) => [
                     'id' => $workspace->id,
                     'type' => $workspace->type,
+                    'role' => $workspace->pivot->role,
                     'name' => $workspace->name,
                     'slug' => $workspace->slug,
                     'branches_count' => $workspace->branches_count,
@@ -92,10 +94,40 @@ class HandleInertiaRequests extends Middleware
             ? app(EntitlementService::class)->writableBusinessWorkspaceIds($tenant)
             : collect();
 
+        $personalFinanceEntitlement = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'personal_finance')?->value ?? [];
+        $personalFinanceEnabled = ($personalFinanceEntitlement['enabled'] ?? false) === true;
+        $permissions = app(WorkspacePermission::class);
+
         $workspaces = collect($workspaces)
-            ->map(function (array $workspace) use ($writableBusinessWorkspaceIds): array {
-                $workspace['isReadOnly'] = $workspace['type'] === 'business'
+            ->map(function (array $workspace) use (
+                $writableBusinessWorkspaceIds,
+                $personalFinanceEnabled,
+                $permissions,
+            ): array {
+                $isBusiness = $workspace['type'] === 'business';
+                $isReadOnly = $isBusiness
                     && ! $writableBusinessWorkspaceIds->contains((int) $workspace['id']);
+                $isWorkspaceManager = $isBusiness
+                    && $permissions->allows($workspace['role'], 'workspace.manage');
+                $canManageFinanceRole = $permissions->allows($workspace['role'], 'finance.manage');
+
+                $workspace['isReadOnly'] = $isReadOnly;
+                $workspace['canViewWorkspaceSettings'] = $isWorkspaceManager;
+                $workspace['canViewBranches'] = $isWorkspaceManager;
+                $workspace['canViewMembers'] = $isWorkspaceManager;
+                $workspace['canViewFinancialAccounts'] = $canManageFinanceRole
+                    && ($isBusiness || $personalFinanceEnabled);
+                $workspace['canManageWorkspaceSettings'] = $isWorkspaceManager && ! $isReadOnly;
+                $workspace['canManageBranches'] = $isWorkspaceManager && ! $isReadOnly;
+                $workspace['canManageMembers'] = $isWorkspaceManager;
+                $workspace['canInviteMembers'] = $isWorkspaceManager && ! $isReadOnly;
+                $workspace['canManageFinancialAccounts'] = $canManageFinanceRole
+                    && ($isBusiness ? ! $isReadOnly : $personalFinanceEnabled);
+                $workspace['canReadOperations'] = $isBusiness;
+                $workspace['canWriteOperations'] = $isBusiness
+                    && $permissions->allows($workspace['role'], 'operations.manage')
+                    && ! $isReadOnly;
 
                 return $workspace;
             })
