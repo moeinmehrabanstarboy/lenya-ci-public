@@ -64,25 +64,61 @@ class GamingCenterService
 
         abort_unless($branch, 404);
 
-        $membership = DB::table('workspace_user')
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        $membership = $tenantMembershipExists
+            ? DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first()
+            : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات گیم‌نت لازم است.');
+        }
+
+        $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchMembership = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->first();
 
-        if (! $membership) {
-            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
-        }
-
-        $permission = $write ? 'gaming.manage' : 'gaming.view';
-
-        if (! $this->permissions->allows($membership->role, $permission)) {
-            throw new AuthorizationException('مجوز لازم برای عملیات گیم‌نت را ندارید.');
-        }
+        $organizationManager = DB::table('branch_memberships as branch_membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'branch_membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'branch_membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'branch_membership.workspace_id');
+            })
+            ->where('branch_membership.tenant_id', $tenant->getKey())
+            ->where('branch_membership.workspace_id', $workspace->getKey())
+            ->where('branch_membership.user_id', $actor->getKey())
+            ->where('branch_membership.role', 'organization_manager')
+            ->where('branch_membership.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
 
         if ($write) {
+            $workspaceCanManage = $this->permissions->allows($membership->role, 'gaming.manage');
+            $branchCanManage = $organizationManager
+                || ($branchMembership && $branchMembership->role === 'branch_manager');
+
+            if (! $workspaceCanManage && ! $branchCanManage) {
+                throw new AuthorizationException('مجوز مدیریت عملیات گیم‌نت در این شعبه را ندارید.');
+            }
+
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+        } else {
+            if (! $workspaceWideRole && ! $branchMembership && ! $organizationManager) {
+                throw new AuthorizationException('برای مشاهده عملیات گیم‌نت این شعبه، عضویت شعبه‌ای فعال لازم است.');
+            }
         }
 
         return [$tenant, $workspace, $branch];
