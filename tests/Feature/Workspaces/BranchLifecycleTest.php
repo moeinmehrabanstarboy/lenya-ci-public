@@ -530,6 +530,22 @@ class BranchLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_workspace_owner_without_active_tenant_membership_cannot_manage_branches(): void
+    {
+        [$owner, $workspace, $tenant] = $this->createBusinessWorkspaceWithTenant();
+        $branch = $this->createBranch($workspace, $owner, 'شعبه اصلی', 'TENANT-OWNER-MEMBERSHIP', true);
+
+        $tenant->users()->detach($owner->getKey());
+
+        $this->expectException(AuthorizationException::class);
+
+        app(UpdateBranch::class)->execute(
+            $branch,
+            $owner,
+            ['name' => 'تغییر غیرمجاز پس از لغو عضویت Tenant'],
+        );
+    }
+
     private function createBusinessWorkspace(): array
     {
         [$owner, $workspace] = $this->createBusinessWorkspaceWithTenant();
