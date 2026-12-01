@@ -604,6 +604,11 @@ class RestaurantService
                     'menu_item_id' => (int) $item['menu_item_id'],
                     'quantity' => (int) $item['quantity'],
                     'notes' => trim((string) ($item['notes'] ?? '')),
+                    'modifier_ids' => collect($item['modifier_ids'] ?? [])
+                        ->map(fn (mixed $id): int => (int) $id)
+                        ->sort()
+                        ->values()
+                        ->all(),
                 ])->sortBy('menu_item_id')->values()->all(),
             ];
             $payloadHash = hash('sha256', json_encode($normalized, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -678,6 +683,65 @@ class RestaurantService
                 }
             }
 
+            $selectedModifiersByItem = [];
+            foreach ($normalized['items'] as $line) {
+                $groupRows = DB::table('restaurant_menu_item_modifier_groups as links')
+                    ->join('restaurant_modifier_groups as groups', function ($join): void {
+                        $join->on('links.tenant_id', '=', 'groups.tenant_id')
+                            ->on('links.workspace_id', '=', 'groups.workspace_id')
+                            ->on('links.group_id', '=', 'groups.id');
+                    })
+                    ->where('links.tenant_id', $tenant->getKey())
+                    ->where('links.workspace_id', $workspace->getKey())
+                    ->where('links.menu_item_id', $line['menu_item_id'])
+                    ->where('groups.status', 'active')
+                    ->lockForUpdate()
+                    ->get(['groups.id', 'groups.min_selections', 'groups.max_selections']);
+
+                $selectedIds = $line['modifier_ids'];
+                $selectedModifiers = DB::table('restaurant_modifiers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('id', $selectedIds)
+                    ->where('is_available', true)
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                if ($selectedModifiers->count() !== count($selectedIds)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'یک یا چند افزودنی غیرفعال یا خارج از فضای کاری هستند.',
+                    ]);
+                }
+
+                $allowedGroupIds = $groupRows->pluck('id')->map(fn ($id): int => (int) $id)->all();
+                foreach ($selectedModifiers as $modifier) {
+                    if (! in_array((int) $modifier->group_id, $allowedGroupIds, true)) {
+                        throw ValidationException::withMessages([
+                            'items' => 'افزودنی انتخاب‌شده به این آیتم منو متصل نیست.',
+                        ]);
+                    }
+
+                    if ($modifier->currency !== $currency) {
+                        throw ValidationException::withMessages([
+                            'items' => 'ارز افزودنی با ارز سازمان یکسان نیست.',
+                        ]);
+                    }
+                }
+
+                foreach ($groupRows as $group) {
+                    $count = $selectedModifiers->where('group_id', $group->id)->count();
+
+                    if ($count < (int) $group->min_selections || $count > (int) $group->max_selections) {
+                        throw ValidationException::withMessages([
+                            'items' => 'تعداد افزودنی‌های انتخاب‌شده با محدودیت گروه منو سازگار نیست.',
+                        ]);
+                    }
+                }
+
+                $selectedModifiersByItem[$line['menu_item_id']] = $selectedModifiers;
+            }
+
             $orderId = (int) DB::table('restaurant_orders')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -697,7 +761,7 @@ class RestaurantService
 
             foreach ($normalized['items'] as $line) {
                 $menuItem = $menuItems->get($line['menu_item_id']);
-                DB::table('restaurant_order_items')->insert([
+                $orderItemId = (int) DB::table('restaurant_order_items')->insertGetId([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'order_id' => $orderId,
@@ -710,6 +774,20 @@ class RestaurantService
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                foreach ($selectedModifiersByItem[$line['menu_item_id']] as $modifier) {
+                    DB::table('restaurant_order_item_modifiers')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'order_item_id' => $orderItemId,
+                        'modifier_id' => $modifier->id,
+                        'modifier_name' => $modifier->name,
+                        'price_delta' => $modifier->price_delta,
+                        'currency' => $modifier->currency,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
 
             if ($table) {
