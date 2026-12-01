@@ -299,10 +299,11 @@ class BranchMembershipTest extends TestCase
             $staff,
         );
 
-        $this->assertDatabaseMissing('workspace_user', [
+        $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $staff->getKey(),
+            'status' => 'inactive',
         ]);
         $this->assertDatabaseHas('branch_memberships', [
             'tenant_id' => $tenant->getKey(),
@@ -315,6 +316,39 @@ class BranchMembershipTest extends TestCase
         $this->assertDatabaseHas('audit_events', [
             'event_key' => 'workspace.branch.member.workspace_access_revoked',
             'subject_id' => $staff->getKey(),
+        ]);
+    }
+
+    public function test_readding_workspace_member_does_not_restore_old_branch_permissions(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $staff->getKey(),
+            'employee',
+        );
+
+        $workspaceMembers = app(ManageWorkspaceMembers::class);
+        $workspaceMembers->remove($workspace, $tenant, $owner, $staff);
+        $workspaceMembers->add($workspace, $tenant, $owner, $staff->email, 'member');
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'active',
+            'role' => 'member',
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'inactive',
+            'is_default' => false,
         ]);
     }
 
