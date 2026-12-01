@@ -29,6 +29,8 @@ class FinancialAccountAuthorization
             );
         }
 
+        abort_unless(! $workspace->isArchived(), 404);
+
         $membership = $workspace->users()
             ->whereKey($user->getKey())
             ->wherePivot('tenant_id', $tenant->getKey())
