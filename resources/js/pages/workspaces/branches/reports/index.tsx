@@ -28,7 +28,7 @@ type BranchMetrics = {
     gamingSessions: number;
     gamingDurationSeconds: number;
     gamingStatuses: Record<string, number>;
-    cashShifts: Record<string, number>;
+    cashShifts: Record<string, number> | null;
     outgoingTransfers: number;
     outgoingTransferStatuses: Record<string, number>;
     incomingTransfers: number;
@@ -241,7 +241,7 @@ export default function OrganizationBranchReport({
                         <Metric label="شعب فعال" value={summary.activeBranches} icon={<Building2 className="size-4" />} />
                         <Metric label="شعب غیرفعال" value={summary.inactiveBranches} icon={<Building2 className="size-4" />} />
                         <Metric label="کارکنان یکتا" value={summary.activeStaff} icon={<Users className="size-4" />} />
-                        <Metric label="فروش ثبت‌شده" value={summary.salesCount} icon={<Receipt className="size-4" />} />
+                        <Metric label="سفارش‌های فروش ثبت‌شده" value={summary.salesCount} icon={<Receipt className="size-4" />} />
                         <Metric label="سفارش‌های خرید" value={summary.purchaseOrders} icon={<ClipboardList className="size-4" />} />
                         <Metric label="سفارش‌های رستوران" value={summary.restaurantOrders} icon={<ClipboardList className="size-4" />} />
                         <Metric label="نشست‌های گیم‌نت" value={summary.gamingSessions} icon={<Gamepad2 className="size-4" />} />
@@ -266,9 +266,9 @@ export default function OrganizationBranchReport({
                 {canViewFinancials && (
                     <section className="grid gap-4 xl:grid-cols-2">
                         <div className="rounded-xl border bg-card p-4">
-                            <h2 className="font-semibold">فروش ثبت‌شده به تفکیک ارز</h2>
+                            <h2 className="font-semibold">مبلغ ناخالص اسناد فروش به تفکیک ارز</h2>
                             {!summary.salesByCurrency?.length ? (
-                                <p className="mt-3 text-sm text-muted-foreground">فروش ثبت‌شده‌ای برای این فیلتر وجود ندارد.</p>
+                                <p className="mt-3 text-sm text-muted-foreground">سند فروش نهایی‌شده‌ای برای این فیلتر وجود ندارد.</p>
                             ) : (
                                 <div className="mt-3 space-y-3">
                                     {summary.salesByCurrency.map((item) => (
@@ -340,7 +340,7 @@ export default function OrganizationBranchReport({
 
                                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                         <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">کارکنان فعال</p><p className="mt-1 font-semibold tabular-nums">{number(branch.metrics.uniqueStaff)}</p><p className="text-xs text-muted-foreground">عضویت فعال: {number(branch.metrics.activeStaffAssignments)}</p></div>
-                                        <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">فروش ثبت‌شده</p><p className="mt-1 font-semibold tabular-nums">{number(branch.metrics.salesCount)}</p>{canViewFinancials && branch.metrics.sales.map((item) => <p key={item.currency} className="mt-1 text-xs tabular-nums">{amount(item.amount ?? '0', item.currency)}</p>)}</div>
+                                        <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">فروش ناخالص (پیش از مرجوعی)</p><p className="mt-1 font-semibold tabular-nums">{number(branch.metrics.salesCount)}</p>{canViewFinancials && branch.metrics.sales.map((item) => <p key={item.currency} className="mt-1 text-xs tabular-nums">{amount(item.amount ?? '0', item.currency)}</p>)}</div>
                                         <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">سفارش خرید</p><p className="mt-1 font-semibold tabular-nums">{number(branch.metrics.purchaseOrders)}</p></div>
                                         <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">سفارش رستوران</p><p className="mt-1 font-semibold tabular-nums">{number(branch.metrics.restaurantOrders)}</p></div>
                                         <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">نشست گیم‌نت</p><p className="mt-1 font-semibold tabular-nums">{number(branch.metrics.gamingSessions)}</p><p className="text-xs text-muted-foreground">مدت ثبت‌شده: {number(branch.metrics.gamingDurationSeconds)} ثانیه</p></div>
@@ -381,7 +381,7 @@ export default function OrganizationBranchReport({
                 </section>
 
                 <p className="text-xs text-muted-foreground">
-                    مبالغ فقط برای نقش‌های دارای مجوز مالی نمایش داده می‌شوند؛ ارزهای متفاوت جدا نگه داشته شده‌اند. سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها به‌عنوان هزینه قطعی تلقی نشده است.
+                    مبالغ فقط برای نقش‌های دارای مجوز مالی نمایش داده می‌شوند؛ ارزهای متفاوت جدا نگه داشته شده‌اند. مبلغ اسناد فروش، ناخالص و پیش از مرجوعی است؛ مانده خالص مالی از دفترکل محاسبه می‌شود. سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها به‌عنوان هزینه قطعی تلقی نشده است.
                 </p>
             </main>
         </>
