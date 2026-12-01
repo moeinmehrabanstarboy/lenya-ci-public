@@ -133,6 +133,9 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $item = (int) \Illuminate\Support\Facades\DB::table('operations_purchase_order_items')->where('purchase_order_id', $orderId)->value('id');
 
+        // A catalog deactivation must not block receipt of an already accepted purchase.
+        app(SharedOperationsService::class)->setProductStatus($workspace->id, $product, $owner, 'inactive');
+
         $receive = ['idempotency_key' => 'receipt-1', 'items' => [['order_item_id' => $item, 'quantity' => '2.0000']]];
         app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, $receive);
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'partially_received']);
@@ -185,6 +188,8 @@ class SharedOperationsServiceTest extends TestCase
         }
 
         $item = (int) \Illuminate\Support\Facades\DB::table('operations_sales_order_items')->where('sale_order_id', $orderId)->value('id');
+        // Historical returns must remain possible after the catalog item is deactivated.
+        app(SharedOperationsService::class)->setProductStatus($workspace->id, $product, $owner, 'inactive');
         app(SharedOperationsService::class)->returnSale($workspace->id, $orderId, $owner, [
             'idempotency_key' => 'sale-return-1', 'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
         ]);
@@ -192,6 +197,55 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
     }
 
+
+    public function test_inactive_service_cannot_be_finalized_from_an_existing_sale_draft(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $service = app(SharedOperationsService::class)->storeProduct($workspace->id, $owner, [
+            'sku' => 'SERVICE-1',
+            'name' => 'خدمت آزمایشی',
+            'type' => 'service',
+            'unit' => 'ساعت',
+            'track_inventory' => false,
+        ]);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری خدمت',
+            'type' => 'customer',
+        ]);
+        $orderId = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'USD',
+            'idempotency_key' => 'inactive-service-order',
+            'items' => [[
+                'product_id' => $service,
+                'quantity' => '1.0000',
+                'unit_price' => '25.0000',
+            ]],
+        ]);
+
+        app(SharedOperationsService::class)->setProductStatus(
+            $workspace->id,
+            $service,
+            $owner,
+            'inactive',
+        );
+
+        try {
+            app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, []);
+            $this->fail('A draft containing an inactive service must not be finalized.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'id' => $orderId,
+            'status' => 'draft',
+            'ledger_entry_id' => null,
+        ]);
+        $this->assertDatabaseCount('operations_inventory_movements', 0);
+    }
 
     public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
     {
