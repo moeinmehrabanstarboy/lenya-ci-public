@@ -70,6 +70,30 @@ class ManageBranchMembers
             ->withQueryString();
     }
 
+    public function availableMembers(Branch $branch, User $actor)
+    {
+        [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch);
+        $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
+
+        return DB::table('workspace_user as workspace_membership')
+            ->join('users', 'users.id', '=', 'workspace_membership.user_id')
+            ->where('workspace_membership.tenant_id', $tenant->getKey())
+            ->where('workspace_membership.workspace_id', $workspace->getKey())
+            ->where('workspace_membership.status', 'active')
+            ->whereNotExists(function ($query) use ($tenant, $workspace, $targetBranch): void {
+                $query->selectRaw('1')
+                    ->from('branch_memberships as existing')
+                    ->whereColumn('existing.user_id', 'workspace_membership.user_id')
+                    ->where('existing.tenant_id', $tenant->getKey())
+                    ->where('existing.workspace_id', $workspace->getKey())
+                    ->where('existing.branch_id', $targetBranch->getKey())
+                    ->where('existing.status', 'active');
+            })
+            ->orderBy('users.name')
+            ->limit(100)
+            ->get(['users.id', 'users.name', 'users.email']);
+    }
+
     public function add(Branch $branch, User $actor, int $userId, string $role): void
     {
         $this->assertRole($role);
