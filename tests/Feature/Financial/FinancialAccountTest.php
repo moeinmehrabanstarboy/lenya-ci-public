@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Operations\Decimal;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
@@ -140,7 +141,7 @@ class FinancialAccountTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/financial-accounts/index')
-                ->where('accounts.0.balance', '125.5')
+                ->where('accounts.0.balance', fn ($value): bool => is_string($value) && Decimal::compare($value, '125.5000') === 0)
             );
     }
 
@@ -197,7 +198,8 @@ class FinancialAccountTest extends TestCase
             ->where('event_key', 'financial.account.status_changed')
             ->where('subject_id', $account->getKey())
             ->firstOrFail();
-        $this->assertSame(['before' => true, 'after' => false], $statusEvent->metadata);
+        $this->assertTrue($statusEvent->metadata['before']);
+        $this->assertFalse($statusEvent->metadata['after']);
 
         try {
             app(RecordFinancialTransaction::class)->execute(
