@@ -84,28 +84,5 @@ jobs:
       - name: Run migrations against MySQL 8.4
         run: php artisan migrate --force
 
-      - name: Run branch and operations integration tests against MySQL 8.4
-        run: >-
-          php artisan test --stop-on-failure
-          tests/Feature/Workspaces/BranchLifecycleTest.php
-          tests/Feature/Workspaces/BranchMembershipTest.php
-          tests/Feature/Workspaces/BranchOperationTransferTest.php
-          tests/Feature/Workspaces/BranchReportAccessTest.php
-          tests/Feature/Security/BranchMembershipIsolationTest.php
-          tests/Feature/Security/TenantIsolationTest.php
-          tests/Feature/Security/TenantSwitchTest.php
-          tests/Feature/Security/TenantStorageEngineTest.php
-          tests/Feature/Invitations/WorkspaceInvitationTest.php
-          tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php
-          tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php
-          tests/Feature/Workspaces/WorkspaceMemberEntitlementTest.php
-          tests/Feature/Workspaces/WorkspaceSwitchTest.php
-          tests/Feature/Workspaces/WorkspaceArchiveLifecycleTest.php
-          tests/Feature/Operations/SharedOperationsServiceTest.php
-          tests/Feature/Operations/StoreVerticalRoutesTest.php
-          tests/Feature/Gaming/GamingCenterBranchAccessTest.php
-          tests/Feature/Gaming/GamingSessionWorkflowTest.php
-          tests/Feature/Restaurant/RestaurantBranchAccessTest.php
-          tests/Feature/Restaurant/RestaurantWorkflowTest.php
-          tests/Feature/Invitations/WorkspaceInvitationDeclineTest.php
-          tests/Feature/Workspaces/MainBranchConcurrencyTest.php
+      - name: Run complete Laravel suite against MySQL 8.4
+        run: php artisan test
