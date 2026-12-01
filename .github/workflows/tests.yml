@@ -35,5 +35,8 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
       - name: Run CI Checks
         run: composer ci:check
