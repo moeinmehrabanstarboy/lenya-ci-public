@@ -90,7 +90,7 @@ void test('inventory transfer UX prevents selecting the same source and destinat
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.match(source, /transferDestinationOptions = optionRows\(warehouses\.filter\(\(warehouse\) => String\(warehouse\.id\) !== val\('from_warehouse_id'\)\)\)/);
     assert.match(source, /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/);
-    assert.match(source, /label="به انبار"[^>]*options=\{transferDestinationOptions\}/);
+    assert.ok(source.includes('label="به انبار" value={val(\'to_warehouse_id\')} onChange={(v) => set(\'to_warehouse_id\', v)} options={transferDestinationOptions}'));
 });
 
 void test('quantity and unit-price inputs expose positive and non-negative numeric constraints', () => {
