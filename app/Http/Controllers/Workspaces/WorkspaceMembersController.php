@@ -38,6 +38,7 @@ class WorkspaceMembersController extends Controller
             ->wherePivot('tenant_id', $tenant->getKey())
             ->firstOrFail();
         $actorRole = $actorMembership->pivot->role;
+
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
             'canGrantAdmin' => $actorRole === 'owner',
