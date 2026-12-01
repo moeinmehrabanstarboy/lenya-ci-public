@@ -46,23 +46,6 @@ class RespondToWorkspaceOwnershipTransfer
                 throw new AuthorizationException('Only the intended recipient can respond to this ownership transfer.');
             }
 
-            if ($workspace->isArchived()) {
-                $lockedTransfer->forceFill([
-                    'status' => 'cancelled',
-                    'cancelled_at' => now(),
-                ])->save();
-
-                $this->auditEvents->execute(
-                    $tenant,
-                    $workspace,
-                    $recipient,
-                    'workspace.ownership_transfer.cancelled',
-                    (int) $lockedTransfer->getKey(),
-                );
-
-                return false;
-            }
-
             if ($lockedTransfer->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'ownership' => 'این درخواست دیگر در انتظار پاسخ نیست.',
@@ -101,6 +84,23 @@ class RespondToWorkspaceOwnershipTransfer
                 );
 
                 return true;
+            }
+
+            if ($workspace->isArchived()) {
+                $lockedTransfer->forceFill([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ])->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $recipient,
+                    'workspace.ownership_transfer.cancelled',
+                    (int) $lockedTransfer->getKey(),
+                );
+
+                return false;
             }
 
             $memberships = DB::table('workspace_user')
