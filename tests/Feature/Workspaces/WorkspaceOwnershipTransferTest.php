@@ -357,6 +357,41 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
     }
 
+    public function test_archiving_workspace_cancels_pending_ownership_requests(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.archive', $workspace))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspace->getKey(),
+            'archived_at' => now(),
+        ]);
+    }
+
     public function test_expired_ownership_request_cannot_be_accepted(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
