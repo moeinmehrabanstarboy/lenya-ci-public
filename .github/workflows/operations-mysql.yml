@@ -8,6 +8,8 @@ on:
       - 'app/Services/Operations/**'
       - 'app/Support/Operations/**'
       - 'app/Http/Controllers/Workspaces/Operations/**'
+      - 'app/Http/Controllers/Workspaces/WorkspaceFinancial*.php'
+      - 'app/Http/Controllers/PersonalFinance/**'
       - 'app/Services/Financial/**'
       - 'app/Models/Ledger*.php'
       - 'app/Support/Financial/**'
