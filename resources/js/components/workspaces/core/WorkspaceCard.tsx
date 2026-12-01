@@ -25,11 +25,23 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <span className="inline-flex items-center gap-2"><Building2 aria-hidden="true" className="size-4" />{isPersonal ? 'فضای شخصی' : 'شعب'}</span>
                     {!isPersonal && <span className="font-medium text-foreground">{workspace.branches_count.toLocaleString('fa-IR')}</span>}
                 </div>
-                <Button asChild variant="outline" className="w-full">
-                    <Link href={'/workspaces/' + workspace.id + '/financial-accounts'}>
-                        <Wallet aria-hidden="true" className="ml-2 size-4" />حساب‌های مالی<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
-                    </Link>
-                </Button>
+                {isPersonal ? (
+                    <Button asChild className="w-full">
+                        <Link href="/personal-finance">
+                            <Wallet aria-hidden="true" className="ml-2 size-4" />
+                            ورود به امور مالی شخصی
+                            <ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                        </Link>
+                    </Button>
+                ) : (
+                    <Button asChild variant="outline" className="w-full">
+                        <Link href={'/workspaces/' + workspace.id + '/financial-accounts'}>
+                            <Wallet aria-hidden="true" className="ml-2 size-4" />
+                            حساب‌های مالی
+                            <ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                        </Link>
+                    </Button>
+                )}
                 {!isPersonal && workspace.organization?.business_type === 'retail' && (
                     <Button asChild className="w-full">
                         <Link href={'/workspaces/' + workspace.id + '/store'}>

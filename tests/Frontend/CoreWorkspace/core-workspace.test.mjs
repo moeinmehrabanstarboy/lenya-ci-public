@@ -127,3 +127,11 @@ await test('business workspace cards expose only implemented shared operations a
     assert.match(source, /\/store/);
     assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);
 });
+
+await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
+    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    assert.match(source, /isPersonal \? \(/);
+    assert.ok(source.includes('href="/personal-finance"'));
+    assert.ok(source.includes('ورود به امور مالی شخصی'));
+    assert.ok(source.includes("'/workspaces/' + workspace.id + '/financial-accounts'"));
+});
