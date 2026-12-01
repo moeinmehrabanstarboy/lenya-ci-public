@@ -48,6 +48,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     const [pendingDelete, setPendingDelete] = useState<Branch | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState('');
+    const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
     const form = useForm<BranchForm>(defaults);
@@ -65,13 +66,23 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (form.processing) return;
+        const wasEditing = Boolean(editing);
+        setFeedback({ type: 'status', message: wasEditing ? 'در حال ذخیره تغییرات شعبه…' : 'در حال ثبت شعبه…' });
         const options = {
             preserveScroll: true,
             onSuccess: () => {
                 setEditing(null);
                 form.reset();
                 form.clearErrors();
+                setFeedback({
+                    type: 'status',
+                    message: wasEditing ? 'تغییرات شعبه با موفقیت ذخیره شد.' : 'شعبه جدید با موفقیت ثبت شد.',
+                });
             },
+            onError: () => setFeedback({
+                type: 'alert',
+                message: 'ثبت اطلاعات شعبه انجام نشد. خطاهای فرم را بررسی کنید.',
+            }),
         };
         if (editing) {
             form.put('/branches/' + editing.id, options);
@@ -121,7 +132,10 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
         router.delete('/branches/' + pendingDelete.id, {
             preserveScroll: true,
             onStart: () => setDeleting(true),
-            onSuccess: () => setPendingDelete(null),
+            onSuccess: () => {
+                setPendingDelete(null);
+                setFeedback({ type: 'status', message: 'شعبه با موفقیت حذف شد.' });
+            },
             onError: () => setDeleteError('حذف شعبه انجام نشد. دسترسی و وضعیت شعبه را بررسی کنید.'),
             onFinish: () => setDeleting(false),
         });
@@ -143,6 +157,12 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                         <Plus aria-hidden="true" className="ml-2 size-4" />افزودن شعبه
                     </Button>
                 </header>
+
+                {feedback && (
+                    <p role={feedback.type} aria-live={feedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                        {feedback.message}
+                    </p>
+                )}
 
                 <section id="branch-form" className="scroll-mt-6 rounded-xl border bg-card p-4 sm:p-6">
                     <div className="mb-5">
