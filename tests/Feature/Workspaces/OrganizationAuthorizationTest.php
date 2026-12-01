@@ -157,6 +157,28 @@ class OrganizationAuthorizationTest extends TestCase
         ]);
     }
 
+    public function test_organization_currency_rejects_malformed_three_character_values(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        try {
+            app(UpdateOrganization::class)->execute(
+                $workspace->organization,
+                $owner,
+                ['currency' => '   '],
+            );
+
+            $this->fail('A whitespace-only currency code must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'currency' => 'IRR',
+        ]);
+    }
+
     public function test_organization_currency_is_normalized_to_uppercase(): void
     {
         [$owner, $workspace] = $this->createBusinessWorkspace();
