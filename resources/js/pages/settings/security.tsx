@@ -16,9 +16,19 @@ import type { Props as ManageTwoFactorProps } from '@/components/manage-two-fact
 import ManageTwoFactor from '@/components/manage-two-factor';
 /* @end-chisel-2fa */
 
+type ActiveSession = {
+    reference: string;
+    isCurrent: boolean;
+    ipAddress: string | null;
+    userAgent: string | null;
+    lastActiveAt: string;
+};
+
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    sessionManagementAvailable: boolean;
+    activeSessions: ActiveSession[];
 } /* @chisel-passkeys */ & ManagePasskeysProps /* @end-chisel-passkeys */ /* @chisel-2fa */ &
     ManageTwoFactorProps; /* @end-chisel-2fa */
 
@@ -127,6 +137,93 @@ export default function Security(props: Props) {
                     )}
                 </Form>
             </div>
+
+            <section className="space-y-4">
+                <Heading
+                    variant="small"
+                    title="Active sessions"
+                    description="Review devices signed in to your account and revoke sessions you no longer recognize."
+                />
+
+                {props.sessionManagementAvailable ? (
+                    <>
+                        {props.activeSessions.length > 0 ? (
+                            <div className="space-y-3">
+                                {props.activeSessions.map((session) => (
+                                    <div
+                                        key={session.reference}
+                                        className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <div className="min-w-0 space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="font-medium">
+                                                    {session.isCurrent ? 'This device' : 'Signed-in device'}
+                                                </p>
+                                                {session.isCurrent && (
+                                                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                                                        Current session
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="break-words text-sm text-muted-foreground">
+                                                {session.userAgent || 'Unknown device'}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {session.ipAddress || 'Unknown IP'} · {new Date(session.lastActiveAt).toLocaleString()}
+                                            </p>
+                                        </div>
+
+                                        {!session.isCurrent && (
+                                            <Form
+                                                action={`/settings/sessions/${session.reference}`}
+                                                method="delete"
+                                                options={{ preserveScroll: true }}
+                                            >
+                                                {({ processing }) => (
+                                                    <Button
+                                                        type="submit"
+                                                        variant="outline"
+                                                        disabled={processing}
+                                                    >
+                                                        Revoke session
+                                                    </Button>
+                                                )}
+                                            </Form>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                No active database-backed sessions were found.
+                            </p>
+                        )}
+
+                        <Form
+                            action="/settings/sessions"
+                            method="delete"
+                            options={{ preserveScroll: true }}
+                        >
+                            {({ processing }) => (
+                                <Button
+                                    type="submit"
+                                    variant="destructive"
+                                    disabled={processing || props.activeSessions.length === 0}
+                                >
+                                    Sign out all devices
+                                </Button>
+                            )}
+                        </Form>
+                        <p className="text-xs text-muted-foreground">
+                            This action also signs out the current device and requires recent password confirmation.
+                        </p>
+                    </>
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        Session management is unavailable because this environment is not using Laravel's database session driver.
+                    </p>
+                )}
+            </section>
 
             {/* @chisel-2fa */}
             <ManageTwoFactor
