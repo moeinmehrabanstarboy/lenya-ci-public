@@ -170,6 +170,7 @@ class WorkspacePermissionEnforcementTest extends TestCase
 
         $request = Request::create('/dashboard');
         $request->setUserResolver(fn () => $unknownRoleUser);
+        $request->setLaravelSession(app('session')->driver());
 
         $shared = app(HandleInertiaRequests::class)->share($request);
         $workspaceData = collect($shared['tenancy']['workspaces'])
