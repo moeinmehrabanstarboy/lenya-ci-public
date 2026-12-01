@@ -179,6 +179,33 @@ class BranchMembershipTest extends TestCase
         );
     }
 
+    public function test_staff_cannot_be_added_to_an_inactive_organization(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        $workspace->organization()->update(['status' => 'inactive']);
+
+        try {
+            app(ManageBranchMembers::class)->add(
+                $branch,
+                $owner,
+                (int) $staff->getKey(),
+                'employee',
+            );
+
+            $this->fail('Staff assignment must be rejected for an inactive organization.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('organization', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+        ]);
+    }
+
     public function test_branch_cannot_be_deactivated_while_active_staff_are_assigned(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createScenario();
