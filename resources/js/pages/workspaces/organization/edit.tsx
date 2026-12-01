@@ -70,9 +70,17 @@ export default function EditOrganization({ workspace, organization }: Props) {
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!form.processing) {
-            form.put('/organizations/' + organization.id, { preserveScroll: true });
+        if (form.processing) return;
+
+        if (form.data.status !== organization.status) {
+            const confirmation = form.data.status === 'inactive'
+                ? 'سازمان «' + organization.name + '» غیرفعال شود؟ ممکن است عملیات جدید سازمان و شعب آن محدود شود.'
+                : 'سازمان «' + organization.name + '» دوباره فعال شود؟';
+
+            if (!window.confirm(confirmation)) return;
         }
+
+        form.put('/organizations/' + organization.id, { preserveScroll: true });
     }
 
     function renderFields(group: 'identity' | 'contact' | 'address' | 'locale') {
