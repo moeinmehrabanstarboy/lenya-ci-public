@@ -57,7 +57,7 @@ class PersonalFinanceAccountController extends Controller
                     'referenceHint' => $account->reference_hint,
                     'isActive' => $account->is_active,
                     'hasTransactions' => $balances->has($account->getKey()),
-                    'balance' => (string) ($balances->get($account->getKey()) ?? '0.0000'),
+                    'balance' => DecimalAmount::format($balances->get($account->getKey())),
                 ])->values(),
         ]);
     }
