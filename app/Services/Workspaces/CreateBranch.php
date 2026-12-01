@@ -3,6 +3,7 @@
 namespace App\Services\Workspaces;
 
 use App\Models\Branch;
+use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
@@ -33,8 +34,8 @@ class CreateBranch
             $user,
             $data
         ): Branch {
-            // Serialize all branch mutations for this workspace. This prevents
-            // concurrent requests from creating multiple main branches.
+            // Lock the workspace first, then its organization. Every branch mutation
+            // uses this same lock order, serializing main-branch changes.
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -48,7 +49,11 @@ class CreateBranch
                 true,
             );
 
-            $organization = $lockedWorkspace->organization()->first();
+            $organization = Organization::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->lockForUpdate()
+                ->first();
 
             if (! $organization) {
                 throw ValidationException::withMessages([
@@ -59,6 +64,7 @@ class CreateBranch
             $hasMainBranch = Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('organization_id', $organization->getKey())
                 ->where('is_main', true)
                 ->exists();
 
@@ -70,6 +76,7 @@ class CreateBranch
                 $previousMainBranches = Branch::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('organization_id', $organization->getKey())
                     ->where('is_main', true)
                     ->lockForUpdate()
                     ->get();
@@ -77,6 +84,7 @@ class CreateBranch
                 Branch::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('organization_id', $organization->getKey())
                     ->where('is_main', true)
                     ->update(['is_main' => false]);
 
