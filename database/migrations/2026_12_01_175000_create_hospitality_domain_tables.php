@@ -175,6 +175,8 @@ return new class extends Migration
             $table->decimal('paid_amount', 20, 4)->default(0);
             $table->unsignedBigInteger('ledger_entry_id')->nullable();
             $table->timestamp('settled_at')->nullable();
+            $table->string('settlement_idempotency_key', 64)->nullable();
+            $table->char('settlement_payload_hash', 64)->nullable();
             $table->unsignedInteger('revision')->default(1);
             $table->timestamps();
 
