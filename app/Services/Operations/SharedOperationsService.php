@@ -577,10 +577,13 @@ class SharedOperationsService
             abort_unless($unit, 404);
 
             $code = trim($data['code']);
-            if ($code !== $unit->code && DB::table('operations_products')
-                ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
-                ->where('unit_id', $unitId)->exists()) {
-                throw ValidationException::withMessages(['code' => 'کد واحد پس از استفاده در کاتالوگ قابل تغییر نیست.']);
+            $name = trim($data['name']);
+            $isUsed = DB::table('operations_products')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('unit_id', $unitId)->exists();
+            if ($isUsed && ($code !== $unit->code || $name !== $unit->name)) {
+                throw ValidationException::withMessages([
+                    'code' => 'نام و کد واحد پس از استفاده در کاتالوگ ثابت می‌مانند تا معنای سوابق تغییر نکند.',
+                ]);
             }
             if (DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                 ->where('code', $code)->where('id', '!=', $unitId)->exists()) {
@@ -588,7 +591,7 @@ class SharedOperationsService
             }
 
             DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
-                ->where('id', $unitId)->update(['code' => $code, 'name' => trim($data['name']), 'updated_at' => now()]);
+                ->where('id', $unitId)->update(['code' => $code, 'name' => $name, 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.unit.updated', 'operations_unit', $unitId);
         });
     }
@@ -816,7 +819,14 @@ class SharedOperationsService
     public function updateWarehouse(int $workspaceId, int $warehouseId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $warehouseId, $actor, $data): void {
-            $branchIds = ! empty($data['branch_id']) ? [(int) $data['branch_id']] : [];
+            $tenant = $this->currentTenant->require();
+            $candidateWarehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspaceId)->where('id', $warehouseId)->first();
+            abort_unless($candidateWarehouse, 404);
+            $branchIds = array_values(array_filter([
+                $candidateWarehouse->branch_id === null ? null : (int) $candidateWarehouse->branch_id,
+                empty($data['branch_id']) ? null : (int) $data['branch_id'],
+            ]));
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('id', $warehouseId)->lockForUpdate()->first();
@@ -833,18 +843,24 @@ class SharedOperationsService
             }
 
             $branchChanged = (int) ($warehouse->branch_id ?? 0) !== (int) ($data['branch_id'] ?? 0);
-            if ($branchChanged) {
-                $hasHistory = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+            $hasHistory = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
-                    || DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)
-                        ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
-                    || DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)
-                        ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
-                    || DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)
-                        ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists();
-                if ($hasHistory) {
-                    throw ValidationException::withMessages(['branch_id' => 'پس از ثبت گردش یا سند، محل سازمانی انبار قابل تغییر نیست.']);
-                }
+                || DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || DB::table('operations_stocktakes')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists();
+
+            if ($hasHistory && ($code !== $warehouse->code || trim($data['name']) !== $warehouse->name)) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام و کد انبار پس از ثبت گردش یا سند ثابت می‌مانند تا تاریخچه محل تغییر نکند.',
+                ]);
+            }
+            if ($branchChanged && $hasHistory) {
+                throw ValidationException::withMessages(['branch_id' => 'پس از ثبت گردش یا سند، محل سازمانی انبار قابل تغییر نیست.']);
             }
 
             DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
