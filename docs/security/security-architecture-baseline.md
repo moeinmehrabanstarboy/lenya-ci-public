@@ -265,3 +265,11 @@ Tenant-scoped Eloquent builders must remain safe for bulk `update` and `delete` 
 ### 8.10 Account deletion preserves Tenant-owned records
 
 The profile page and destructive endpoint use the same `canDeleteAccount` predicate. Physical account deletion is blocked while the user has any Tenant membership or has created a Tenant, preventing cascade-freeze or loss of workspace ownership through an account deletion attempt. The profile UI explains the restriction and hides the destructive action. Ownership transfer and membership-resolution workflows remain a product follow-up; this guard does not claim those workflows exist.
+
+
+### 8.11 Mail delivery and queue transaction boundary
+
+- The local `.env.example` intentionally uses `MAIL_MAILER=log`; this is a development default, not evidence of production email delivery. A production deployment must configure a supported SMTP/API transport, provision credentials outside Git, set a verified sender identity, and perform delivery smoke tests for registration verification, password reset and Workspace invitations. Confirm receipt at the destination mailbox/provider rather than treating an HTTP success or local log entry as delivery proof.
+- The current repository tree contains no application Job classes or queued listeners. Workspace invitation creation persists the invitation and audit event inside `DB::transaction`, then calls the non-`ShouldQueue` `WorkspaceInvitationNotification` synchronously after that transaction has returned. This current path therefore does not enqueue a job against uncommitted invitation state.
+- The asynchronous queue connections still specify `after_commit=false`. Before introducing a queued job or queued notification from a transactional service, dispatch it with Laravel's `afterCommit()` semantics or set and verify the connection's after-commit behavior; add regression tests proving rollback suppresses dispatch and committed state is visible to the worker.
+- No production SMTP credentials, actual delivery, queue worker, or host supervisor configuration were available to verify during this repository review. These remain deployment-owner checks, not claims of completed production validation.
