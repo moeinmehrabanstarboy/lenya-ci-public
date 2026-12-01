@@ -98,10 +98,10 @@ The branch change still requires a successful PR security-audit run.
 Subsequent runs provide a newer, clearer quality snapshot:
 
 - Development commit `99b814a488e25a6fd9886de3bf450e5544b9b260`:
-  - Standard `tests` workflow: **83 passed / 22 failed** out of 105 frontend contract tests. Run: https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46698489240
+  - Standard `tests` workflow: PHPUnit **255 passed / 1,739 assertions**; frontend contracts **83 passed / 22 failed** out of 105 tests. Run: https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46698489240
   - `operations-mysql`: **success**. Run: https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46698489327
   - `security-audit`: **success**. Run: https://github.com/moeinmehrabanstarboy/lenya-project/actions/runs/46698489277
-- The 22 frontend failures are tracked in issue [#20](https://github.com/moeinmehrabanstarboy/lenya-project/issues/20). They are spread across Business Verticals, Core Workspace, Personal Finance and Shared Operations / Workstream Three. They are owned by the UX/Frontend workstream and are not changed in this security branch.
+- The 22 frontend failures are tracked in issue [#20](https://github.com/moeinmehrabanstarboy/lenya-project/issues/20). The PHP test suite itself passed on this workflow run; the overall job failed only when the Frontend contract command returned non-zero. They are spread across Business Verticals, Core Workspace, Personal Finance and Shared Operations / Workstream Three. They are owned by the UX/Frontend workstream and are not changed in this security branch.
 - This PR's own test workflow also failed on frontend contracts (**82 passed / 22 failed** out of 104); its dependency-audit workflow passed.
 - Branch-protection work is tracked in issue [#26](https://github.com/moeinmehrabanstarboy/lenya-project/issues/26). Both branches still reported `protected=false` at the last inspection.
 
