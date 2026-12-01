@@ -34,6 +34,7 @@ class HandleInertiaRequests extends Middleware
             ? $user->workspaces()
                 ->wherePivot('tenant_id', $tenant->getKey())
                 ->wherePivot('status', 'active')
+                ->orderBy('workspaces.id')
                 ->with(['organization:id,workspace_id,name,business_type'])
                 ->withCount('branches')
                 ->get(['workspaces.id', 'workspaces.tenant_id', 'workspaces.type', 'workspaces.name', 'workspaces.slug'])
