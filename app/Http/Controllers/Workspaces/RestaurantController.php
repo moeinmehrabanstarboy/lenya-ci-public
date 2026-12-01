@@ -219,6 +219,32 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-order-created')->with('created_order_id', $orderId);
     }
 
+    public function settleOrder(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $order,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->settleOrder(
+            $workspace,
+            $branch,
+            $order,
+            $request->user(),
+            (int) $data['financial_account_id'],
+            (int) $data['category_id'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'تسویه سفارش در دفترکل ثبت شد.');
+    }
+
     public function transitionOrder(
         Request $request,
         int $workspace,

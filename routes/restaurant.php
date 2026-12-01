@@ -44,6 +44,10 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.orders.store');
 
+        Route::post('/orders/{order}/settlement', [RestaurantController::class, 'settleOrder'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.restaurant.orders.settlement');
+
         Route::patch('/orders/{order}/status', [RestaurantController::class, 'transitionOrder'])
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.orders.status');

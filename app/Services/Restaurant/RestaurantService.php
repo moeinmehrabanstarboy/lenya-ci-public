@@ -5,6 +5,8 @@ namespace App\Services\Restaurant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Support\Operations\Decimal;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -28,6 +30,7 @@ class RestaurantService
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $permissions,
+        private readonly RecordFinancialTransaction $financialTransactions,
     ) {
     }
 
@@ -155,6 +158,15 @@ class RestaurantService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
 
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view');
+        $canSettle = $this->permissions->allows($workspaceRole, 'finance.manage');
+
         $orders = $scope(DB::table('restaurant_orders'))
             ->where('branch_id', $branch->id)
             ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed', 'cancelled'])
@@ -186,6 +198,13 @@ class RestaurantService
             ->orderBy('id')
             ->get(['id', 'order_item_id', 'modifier_name', 'price_delta', 'currency'])
             ->groupBy('order_item_id');
+
+        $settlements = DB::table('restaurant_order_settlements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('order_id', $orders->pluck('id'))
+            ->get()
+            ->keyBy('order_id');
 
         $orderEvents = DB::table('restaurant_order_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
@@ -239,10 +258,34 @@ class RestaurantService
                 ->where('status', 'active')
                 ->orderBy('name')
                 ->get(['id', 'name']),
+            'financialAccounts' => $canViewFinance
+                ? DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('is_active', true)
+                    ->where('currency', $currency)
+                    ->where(function ($query) use ($branch): void {
+                        $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                    })
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'currency', 'branch_id'])
+                    ->values()
+                : collect(),
+            'incomeCategories' => $canViewFinance
+                ? DB::table('financial_categories')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('type', 'income')
+                    ->where('is_active', true)
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                    ->values()
+                : collect(),
             'tables' => $scope(DB::table('restaurant_dining_tables'))
                 ->where('branch_id', $branch->id)
                 ->orderBy('table_number')
                 ->get(['id', 'area_id', 'table_number', 'capacity', 'status', 'revision']),
+            'canSettle' => $canSettle,
             'orders' => $orders->map(fn (object $order): array => [
                 ... (array) $order,
                 'items' => $orderItems->get($order->id, collect())
@@ -253,6 +296,18 @@ class RestaurantService
                             ->values(),
                     ])
                     ->values(),
+                'totalAmount' => $this->calculateOrderAmount(
+                    $orderItems->get($order->id, collect()),
+                    $orderItemModifiers,
+                ),
+                'settlement' => isset($settlements[$order->id])
+                    ? [
+                        'amount' => (string) $settlements[$order->id]->amount,
+                        'currency' => $settlements[$order->id]->currency,
+                        'settledAt' => $settlements[$order->id]->settled_at,
+                        'ledgerEntryId' => (int) $settlements[$order->id]->ledger_entry_id,
+                    ]
+                    : null,
                 'events' => $orderEvents->get($order->id, collect())
                     ->map(fn (object $event): array => [
                         'id' => (int) $event->id,
@@ -265,6 +320,213 @@ class RestaurantService
                     ->values(),
             ])->values(),
         ];
+    }
+
+    private function calculateOrderAmount($orderItems, $modifiersByItem): string
+    {
+        $total = '0.0000';
+
+        foreach ($orderItems as $item) {
+            $modifierTotal = '0.0000';
+            foreach ($modifiersByItem->get($item->id, collect()) as $modifier) {
+                $modifierTotal = Decimal::add($modifierTotal, (string) $modifier->price_delta);
+            }
+
+            $unitAmount = Decimal::add((string) $item->unit_price, $modifierTotal);
+            $lineAmount = Decimal::multiply($unitAmount, (string) $item->quantity);
+            $total = Decimal::add($total, $lineAmount);
+        }
+
+        return $total;
+    }
+
+    public function settleOrder(
+        int $workspaceId,
+        int $branchId,
+        int $orderId,
+        User $actor,
+        int $financialAccountId,
+        int $incomeCategoryId,
+        string $idempotencyKey,
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $orderId,
+            $actor,
+            $financialAccountId,
+            $incomeCategoryId,
+            $idempotencyKey,
+        ): int {
+            [$tenant, $workspace, $branch, $currency] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای تسویه معتبر نیست.',
+                ]);
+            }
+
+            $order = DB::table('restaurant_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($order, 404);
+            if ($order->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'order' => 'فقط سفارش تکمیل‌شده قابل تسویه است.',
+                ]);
+            }
+
+            $items = DB::table('restaurant_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('order_id', $order->id)
+                ->orderBy('id')
+                ->get();
+
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'order' => 'سفارش بدون قلم قابل تسویه نیست.',
+                ]);
+            }
+
+            $modifiers = DB::table('restaurant_order_item_modifiers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('order_item_id', $items->pluck('id'))
+                ->get()
+                ->groupBy('order_item_id');
+            $amount = $this->calculateOrderAmount($items, $modifiers);
+
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'order' => 'مبلغ سفارش برای تسویه معتبر نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'order_id' => $order->id,
+                'amount' => $amount,
+                'currency' => $currency,
+                'financial_account_id' => $financialAccountId,
+                'category_id' => $incomeCategoryId,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingByKey = DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingByKey) {
+                if (! hash_equals($existingByKey->payload_hash, $payloadHash)
+                    || (int) $existingByKey->order_id !== $orderId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای تسویه دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingByKey->ledger_entry_id;
+            }
+
+            if (DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('order_id', $order->id)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'order' => 'این سفارش قبلاً تسویه شده است.',
+                ]);
+            }
+
+            $entry = $this->financialTransactions->execute($workspace, $actor, [
+                'type' => 'income',
+                'amount' => $amount,
+                'currency' => $currency,
+                'financial_account_id' => $financialAccountId,
+                'category_id' => $incomeCategoryId,
+                'branch_id' => $branch->id,
+                'description' => 'تسویه سفارش رستوران #'.$order->id,
+                'occurred_at' => now(),
+                'idempotency_key' => hash('sha256', 'restaurant.order.settlement:'.$tenant->getKey().':'.$workspace->getKey().':'.$order->id),
+            ]);
+
+            DB::table('restaurant_order_settlements')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'order_id' => $order->id,
+                'financial_account_id' => $financialAccountId,
+                'category_id' => $incomeCategoryId,
+                'ledger_entry_id' => $entry->getKey(),
+                'amount' => $amount,
+                'currency' => $currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'settled_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($order->table_id !== null) {
+                DB::table('restaurant_dining_tables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $order->table_id)
+                    ->where('status', 'awaiting_payment')
+                    ->lockForUpdate()
+                    ->update([
+                        'status' => 'available',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            DB::table('restaurant_order_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'order_id' => $order->id,
+                'actor_user_id' => $actor->getKey(),
+                'from_status' => 'completed',
+                'to_status' => 'settled',
+                'reason' => null,
+                'idempotency_key' => 'settlement-'.$idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return (int) $entry->getKey();
+        });
+    }
+
+    private function assertFinancePermission(int $workspaceId, int $tenantId, User $actor): void
+    {
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (! $this->permissions->allows($role, 'finance.manage')) {
+            throw new AuthorizationException('برای تسویه سفارش، مجوز مدیریت مالی فضای کاری لازم است.');
+        }
     }
 
     public function createMenuCategory(
