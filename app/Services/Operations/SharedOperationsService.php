@@ -214,7 +214,24 @@ class SharedOperationsService
         if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
             throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
         }
-        $product = DB::table('operations_products')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('id', $productId)->where('status', 'active')->lockForUpdate()->first();
+        // Deactivation blocks new stock activity, but it must not prevent
+        // completion of an accepted purchase or a return against a historical sale.
+        $allowInactiveProduct = in_array($type, [
+            'purchase_receipt',
+            'purchase_return',
+            'sale_return',
+        ], true);
+
+        $productQuery = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $productId);
+
+        if (! $allowInactiveProduct) {
+            $productQuery->where('status', 'active');
+        }
+
+        $product = $productQuery->lockForUpdate()->first();
         $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('id', $warehouseId)->where('status', 'active')->lockForUpdate()->first();
         if (! $product || ! $warehouse) throw ValidationException::withMessages(['items' => 'کالا یا انبار معتبر نیست.']);
         if (! $product->track_inventory) throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
@@ -343,8 +360,33 @@ class SharedOperationsService
             $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->first();
             $lines = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->lockForUpdate()->get();
             foreach ($lines as $line) {
-                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $line->product_id)->first();
-                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $line->product_id, (int) $order->warehouse_id, '-'.$line->quantity, 'sale:'.$orderId.':'.$line->id, $actor->id, 'sale', 'sale_order', $orderId);
+                $product = DB::table('operations_products')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $line->product_id)
+                    ->where('status', 'active')
+                    ->first();
+
+                if (! $product) {
+                    throw ValidationException::withMessages([
+                        'items' => 'محصول سفارش غیرفعال شده و قابل نهایی‌سازی نیست.',
+                    ]);
+                }
+
+                if ($product->track_inventory) {
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        (int) $line->product_id,
+                        (int) $order->warehouse_id,
+                        '-'.$line->quantity,
+                        'sale:'.$orderId.':'.$line->id,
+                        $actor->id,
+                        'sale',
+                        'sale_order',
+                        $orderId,
+                    );
+                }
             }
             if (isset($data['payment_amount'])) {
                 if (Decimal::compare((string) $data['payment_amount'], (string) $order->total_amount) !== 0) throw ValidationException::withMessages(['payment_amount' => 'برای فروش نقدی، مبلغ پرداخت باید برابر با جمع سفارش باشد.']);
