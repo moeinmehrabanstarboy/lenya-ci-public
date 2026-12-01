@@ -27,32 +27,40 @@ return new class extends Migration
             );
         }
 
-        Schema::table('organizations', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                self::ORGANIZATION_KEY,
-            );
-        });
+        if (! Schema::hasIndex('organizations', self::ORGANIZATION_KEY)) {
+            Schema::table('organizations', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'id'],
+                    self::ORGANIZATION_KEY,
+                );
+            });
+        }
 
-        Schema::table('branches', function (Blueprint $table): void {
-            $table->foreign(
-                ['tenant_id', 'workspace_id', 'organization_id'],
-                self::BRANCH_FOREIGN_KEY,
-            )
-                ->references(['tenant_id', 'workspace_id', 'id'])
-                ->on('organizations')
-                ->restrictOnDelete();
-        });
+        if (! Schema::hasForeignKey('branches', self::BRANCH_FOREIGN_KEY)) {
+            Schema::table('branches', function (Blueprint $table): void {
+                $table->foreign(
+                    ['tenant_id', 'workspace_id', 'organization_id'],
+                    self::BRANCH_FOREIGN_KEY,
+                )
+                    ->references(['tenant_id', 'workspace_id', 'id'])
+                    ->on('organizations')
+                    ->restrictOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('branches', function (Blueprint $table): void {
-            $table->dropForeign(self::BRANCH_FOREIGN_KEY);
-        });
+        if (Schema::hasForeignKey('branches', self::BRANCH_FOREIGN_KEY)) {
+            Schema::table('branches', function (Blueprint $table): void {
+                $table->dropForeign(self::BRANCH_FOREIGN_KEY);
+            });
+        }
 
-        Schema::table('organizations', function (Blueprint $table): void {
-            $table->dropUnique(self::ORGANIZATION_KEY);
-        });
+        if (Schema::hasIndex('organizations', self::ORGANIZATION_KEY)) {
+            Schema::table('organizations', function (Blueprint $table): void {
+                $table->dropUnique(self::ORGANIZATION_KEY);
+            });
+        }
     }
 };
