@@ -199,8 +199,10 @@ class WorkspaceAccessAuditTest extends TestCase
             ]);
         }
 
-        // The actor foreign key may anonymize the actor reference when the user
-        // is deleted; the immutable event and its payload must remain untouched.
+        // Remove the tenant membership first because tenant_user intentionally
+        // restricts deleting users that still belong to a tenant. The audit actor
+        // foreign key may then anonymize the actor reference while preserving the event.
+        $tenant->users()->detach($actor->getKey());
         DB::table('users')->where('id', $actor->getKey())->delete();
 
         $this->assertDatabaseHas('audit_events', [
