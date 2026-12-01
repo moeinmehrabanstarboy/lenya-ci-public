@@ -98,13 +98,20 @@ class GamingCenterService
             ->orderBy('code')
             ->get();
 
-        $sessions = DB::table('gaming_sessions')
+        $recentSessions = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->orderByDesc('id')
             ->limit(100)
             ->get();
+        $activeSessions = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('status', 'active')
+            ->get();
+        $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
 
         $now = now()->getTimestamp();
         $activeByStation = $sessions
@@ -226,6 +233,17 @@ class GamingCenterService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if (DB::table('gaming_session_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید قبلاً برای رویداد دیگری استفاده شده است.',
+                ]);
             }
 
             $station = DB::table('gaming_stations')
