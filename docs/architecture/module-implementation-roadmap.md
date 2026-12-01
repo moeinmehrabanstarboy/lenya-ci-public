@@ -22,9 +22,12 @@
 
 ### آخرین شواهد CI و موانع — ۲۰۲۶/۱۲/۰۱
 
-- Commit `68ff06d5be35efea860199a5269aaa6071ea72f0`: اصلاح تست گزارش Personal Finance برای ثابت‌کردن زمان تست در میانه ماه؛ workflow اصلی موفق شد: **۲۰۳ تست Laravel، ۱۳۳۲ assertion**.
-- Workflow امنیتی همان Commit به‌علت آسیب‌پذیری High در `vite-plus@1.4.0` همچنان ناموفق است؛ جزئیات و اقدام پیشنهادی در [Issue #14](https://github.com/moeinmehrabanstarboy/lenya-project/issues/14) ثبت شده است. این مورد به دلیل تغییر لازم در `package.json` و `package-lock.json` به مسئول Dependency/Security تحویل شده و در این مأموریت Backend دست‌کاری نشده است.
-- نتیجه تست CI به معنی تأیید اجرای محلی WAMP، آزمون رقابت هم‌زمان چند اتصال MySQL یا آماده‌بودن Production نیست.
+- تست‌های گزارش Personal Finance در CI روی مرز تغییر ماه با زمان ثابت پایدار شدند.
+- Migration دفترکل اکنون حذف مستقیم سند دارای سطرهای مالی را با `RESTRICT ON DELETE` منع می‌کند؛ تست Feature این رفتار را از مسیر Query Builder هم بررسی می‌کند.
+- خروجی مانده حساب در Workspace و Personal Finance با `DecimalAmount` و قالب دقیق `DECIMAL(20,4)` استاندارد شده است؛ بدون محاسبه شناور.
+- Workflow مستقل MySQL از Build/npm جدا شد تا آزمون‌های دیتابیس به نصب Frontend وابسته نباشند. در اجرای MySQL 8.4 روی Commit `1d043d57bd38aeee9eb6eea81d353b4e33be625d`، Migrationها و مجموعه عملیات/مالی **۸۷ تست و ۶۹۲ assertion** موفق شدند.
+- Workflow اصلی و ممیزی npm در بررسی اخیر هنوز به‌علت ناسازگاری `package.json` با `package-lock.json` و حل‌نشدن زنجیره peer dependency مربوط به `vite-plus@1.5.1` سبز نشده‌اند؛ جزئیات و هماهنگی در [Issue #16](https://github.com/moeinmehrabanstarboy/lenya-project/issues/16) ثبت شده است. فایل‌های npm در این مأموریت Backend تغییر داده نشده‌اند.
+- تست‌های MySQL فوق، آزمون رقابت هم‌زمان چند اتصال واقعی در محیط Production یا اجرای محلی WAMP را به‌تنهایی اثبات نمی‌کنند.
 
 ## ۲. اصول معماری غیرقابل نقض
 
