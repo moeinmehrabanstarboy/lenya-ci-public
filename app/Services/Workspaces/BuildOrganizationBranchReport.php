@@ -120,6 +120,10 @@ class BuildOrganizationBranchReport
             $workspaceMembership->role,
             'finance.view',
         );
+        $canManageStaff = $this->permissions->allows(
+            $workspaceMembership->role,
+            'members.manage',
+        ) || $isOrganizationManager || $managedBranchIds->isNotEmpty();
 
         $timezone = $organization->timezone ?: (string) config('app.timezone', 'UTC');
         $fromUtc = ! empty($filters['from'])
@@ -333,6 +337,7 @@ class BuildOrganizationBranchReport
                 ->get(['id', 'name', 'code', 'status']),
             'summary' => $summary,
             'canViewFinancials' => $canViewFinancials,
+            'canManageStaff' => $canManageStaff,
             'filters' => [
                 'from' => $filters['from'] ?? '',
                 'to' => $filters['to'] ?? '',
