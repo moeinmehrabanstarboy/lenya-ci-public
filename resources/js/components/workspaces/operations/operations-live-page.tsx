@@ -53,7 +53,7 @@ const attributeMap = (value: unknown): Record<string, string> => {
     return {};
 };
 const parseAttributes = (value: string): Record<string, string> => Object.fromEntries(
-    value.split(/\\r?\\n/).map((line) => {
+    value.split(/\r?\n/).map((line) => {
         const separator = line.indexOf('=');
         return separator > 0
             ? [line.slice(0, separator).trim(), line.slice(separator + 1).trim()]
@@ -301,7 +301,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <SelectField label="دسته‌بندی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(categories.filter((category) => category.status === 'active'))} />
                 <SelectField label="کنترل موجودی" value={val('track_inventory', '1')} onChange={(v) => set('track_inventory', v)} options={[{ value: '1', label: 'دارد' }, { value: '0', label: 'ندارد' }]} />
                 <label className="grid gap-1 text-sm md:col-span-2"><span>توضیحات</span><textarea value={val('description')} onChange={(event) => set('description', event.target.value)} rows={2} maxLength={5000} className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
-                <label className="grid gap-1 text-sm md:col-span-3"><span>ویژگی‌ها (هر خط: نام=مقدار)</span><textarea value={val('attributes_text')} onChange={(event) => set('attributes_text', event.target.value)} rows={3} placeholder={'رنگ=مشکی\\nاندازه=متوسط'} className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
+                <label className="grid gap-1 text-sm md:col-span-3"><span>ویژگی‌ها (هر خط: نام=مقدار)</span><textarea value={val('attributes_text')} onChange={(event) => set('attributes_text', event.target.value)} rows={3} placeholder={'رنگ=مشکی\nاندازه=متوسط'} className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
                 <div className="flex flex-wrap gap-2 md:col-span-3"><Button disabled={!canManage || processing}>{editingProductId ? 'ذخیره تغییرات' : 'ثبت کالا / خدمت'}</Button>{editingProductId ? <Button type="button" variant="outline" onClick={() => { setEditingProductId(null); setValues({}); }}>انصراف از ویرایش</Button> : null}</div>
             </form>)}
             {panel('کاتالوگ', 'جست‌وجوی سمت سرور بر اساس نام، SKU یا بارکد.', <>
@@ -321,7 +321,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                             setEditingProductId(Number(row.id));
                             set('sku', display(row.sku)); set('barcode', display(row.barcode) === '—' ? '' : display(row.barcode));
                             set('name', display(row.name)); set('description', display(row.description) === '—' ? '' : display(row.description));
-                            set('attributes_text', Object.entries(attributes).map(([name, value]) => name + '=' + value).join('\\n'));
+                            set('attributes_text', Object.entries(attributes).map(([name, value]) => name + '=' + value).join('\n'));
                             set('type', display(row.type)); set('unit_id', display(row.unit_id) === '—' ? '' : display(row.unit_id));
                             set('category_id', display(row.category_id) === '—' ? '' : display(row.category_id));
                             set('track_inventory', row.track_inventory ? '1' : '0');
