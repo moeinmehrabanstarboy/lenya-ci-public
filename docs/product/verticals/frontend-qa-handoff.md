@@ -77,3 +77,36 @@ PR شماره ۵ در شاخه `ai-shared-operations-ux` نیز تعدادی ا�
 تست Feature جدید route mapping، مالک Workspace، عضو فقط‌خواندنی، منع عملیات نوشتن برای عضو و جداسازی Tenant را بررسی می‌کند. تست‌های موجود Shared Operations نیز دریافت خرید، تغییر موجودی، نهایی‌سازی POS، ثبت Ledger و برگشت فروش را در سطح Service پوشش می‌دهند.
 
 محدودیت باقی‌مانده: پرداخت/بدهی خرید و سند مالی خرید در API فعلی وجود ندارد؛ گردش خرید فعلاً دریافت و موجودی را پوشش می‌دهد. Restaurant، Gaming و Hospitality همچنان منتظر APIهای تخصصی هستند.
+
+
+## پیگیری تکمیلی روی development — ۲۰۲۶/۱۲/۰۱
+
+این بخش وضعیت تغییرات UX ثبت‌شده مستقیم روی شاخه `development` را به گزارش‌های پیشین اضافه می‌کند؛ نتیجه‌های قدیمی‌تر بالا فقط وضعیت همان commitهای تاریخی را توصیف می‌کنند.
+
+### تغییرات UX ثبت‌شده
+- گزارش Personal Finance: برچسب نمودار ماهانه اکنون سال را نیز مشخص می‌کند و میله‌های درآمد/هزینه `role="img"` و `aria-label` شامل ماه و مبلغ دارند.
+- FinanceShell: برچسب و توضیح کنار ناوبری میان صفحات متصل به دفتر مالی و صفحه‌های Prototype تمایز می‌گذارد؛ متن «اعداد نمونه‌اند» دیگر به صفحات live تعمیم داده نمی‌شود.
+- Workspace Branches: درخواست حذف single-flight شده، وضعیت حذف/خطای آن اعلام می‌شود، تأیید درون‌صفحه‌ای به‌درستی به‌صورت group معنادهی شده و حالت بدون نتیجه فیلتر امکان پاک‌کردن جست‌وجو/فیلتر دارد.
+- Shared Operations: ارسال Mutationهای POST/PATCH با guard هم‌زمانی مهار می‌شود؛ وضعیت پردازش اعلام و دکمه‌های نوشتن تا پاسخ سرور غیرفعال می‌شوند.
+- WorkspaceCard: تمام Business Workspaceها به مسیر واقعی عملیات مشترک دسترسی دارند؛ Store همچنان CTA تخصصی خودش را دارد. برای Restaurant/Gaming/Hospitality لینک تخصصی اختراع نشده است.
+
+### Commitهای UX مرتبط
+- `7b6b5735` — دسترس‌پذیری و خوانایی نمودار ماهانه Personal Finance
+- `a5014921` — تمایز صفحه‌های live از نمونه در FinanceShell
+- `011c79c8` — حذف امن‌تر شعبه و Empty State فیلتر
+- `6f8a88c3` — جلوگیری از ارسال دوباره Mutationهای Shared Operations
+- `3477b649` — ورودی Workspace به عملیات مشترک کسب‌وکار
+- `f946ad7c` — پایدارسازی تست قراردادی branch UX در برابر قالب‌بندی خودکار
+
+### درخواست‌های هماهنگی Backend و Security
+- Issue #15: route/props و APIهای دامنه‌ای Restaurant، Gaming، Hospitality، تکمیل Store و recurring؛ در بررسی routeها فقط Store عمودی Workspace-scoped موجود بود و سه عمودی دیگر entry route نداشتند.
+- Issue #16: رفع آسیب‌پذیری High در `vite-plus`. در آخرین اجرای بررسی‌شده، تلاش ارتقا به `vite-plus@1.5.1` با peer-resolution conflict در `npm install` متوقف شد؛ تا نصب clean، audit و CI کامل سبز نشده‌اند، رفع آسیب‌پذیری تأییدشده محسوب نمی‌شود.
+
+### وضعیت تست در آخرین بررسی
+- اجرای PHP روی commit پیش از تست‌پایدارسازی branch: ۲۰۶ تست Laravel و ۱۳۳۹ assertion موفق شدند.
+- یک تست قرارداد UI به علت فرض یک‌خطی بودن attributeهای JSX شکست خورد؛ تست با بررسی مستقل tokenها اصلاح شد.
+- اجرای بعدی روی commit `0e7c9bc0` در مرحله Setup به `npm install` و تعارض dependency رسید؛ بنابراین آن اجرا به Build/TypeScript/Frontend contracts نرسید. تست‌های UX پس از اصلاح تست branch هنوز در یک اجرای clean و موفق تأیید نشده‌اند.
+- ممیزی Security وابستگی‌ها نیز تا حل Issue #16 سبز نیست.
+- هیچ مرورگر محلی/WAMP در این محیط در دسترس نبود؛ QA بصری RTL، responsive، keyboard و screen reader همچنان باید در clone محلی اجرا شود.
+
+**یادآوری وضعیت محصول:** صفحات live Store و هفت صفحه اصلی Personal Finance به Backend متصل‌اند؛ recurring و صفحات Restaurant/Gaming/Hospitality هنوز Prototype هستند. Shared Operations نیز عملیات پایه مشترک را فراهم می‌کند، نه workflow کامل عمودی‌های تخصصی.
