@@ -107,10 +107,10 @@ class TenantScopedBuilder extends Builder
             );
         }
 
-        if ($update !== null && in_array('tenant_id', $update, true)) {
-            throw new AuthorizationException(
-                'Tenant ownership cannot be changed through an upsert.'
-            );
+        if ($update !== null) {
+            foreach ($update as $column) {
+                $this->assertTenantImmutable([(string) $column => true]);
+            }
         }
 
         $update ??= array_values(array_diff(

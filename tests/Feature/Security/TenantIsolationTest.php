@@ -194,6 +194,27 @@ class TenantIsolationTest extends TestCase
         }
     }
 
+    public function test_bulk_upsert_cannot_change_tenant_through_a_qualified_column_name(): void
+    {
+        [, $tenant] = $this->createTenantWithPersonalWorkspace('Tenant upsert');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+
+        Workspace::query()->upsert(
+            [[
+                'tenant_id' => $tenant->getKey(),
+                'type' => 'business',
+                'name' => 'Qualified upsert',
+                'slug' => 'qualified-upsert',
+                'personal_tenant_id' => null,
+            ]],
+            ['tenant_id', 'slug'],
+            ['workspaces.tenant_id'],
+        );
+    }
+
     public function test_force_delete_cannot_delete_a_workspace_from_another_tenant(): void
     {
         [, $tenantA] = $this->createTenantWithPersonalWorkspace('Tenant A');
