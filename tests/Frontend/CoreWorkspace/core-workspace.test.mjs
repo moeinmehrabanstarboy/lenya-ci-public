@@ -173,3 +173,19 @@ await test('plans page distinguishes enabled entitlements and handles an empty p
     assert.match(source, /disabled/);
     assert.match(source, /قیمت‌گذاری و پرداخت هنوز فعال نشده است/);
 });
+
+await test('organization deactivation requires explicit confirmation', () => {
+    const source = read(pages.organization);
+    assert.match(source, /form\.data\.status === 'active'/);
+    assert.match(source, /nextStatus === 'inactive'/);
+    assert.match(source, /window\.confirm\(/);
+    assert.match(source, /form\.setData\('status', nextStatus\)/);
+});
+
+await test('workspace invitation copy does not promise email delivery before mail configuration', () => {
+    const source = read('resources/js/pages/workspaces/members/index.tsx');
+    assert.match(source, /دعوت‌نامه در سامانه ایجاد می‌شود/);
+    assert.match(source, /ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است/);
+    assert.match(source, /دریافت ایمیل را قطعی فرض نکنید/);
+    assert.doesNotMatch(source, /دعوت‌نامه به ایمیل ارسال می‌شود و تا ۷۲ ساعت/);
+});

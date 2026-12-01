@@ -133,7 +133,17 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         <div className="max-w-sm space-y-2">
                             <Label htmlFor="status">وضعیت</Label>
                             <select id="status" value={form.data.status}
-                                onChange={(event) => form.setData('status', event.target.value)}
+                                onChange={(event) => {
+                                    const nextStatus = event.target.value;
+                                    if (
+                                        form.data.status === 'active'
+                                        && nextStatus === 'inactive'
+                                        && !window.confirm('با غیرفعال‌کردن سازمان «' + organization.name + '»، وضعیت آن تغییر می‌کند. این تصمیم را تأیید می‌کنید؟')
+                                    ) {
+                                        return;
+                                    }
+                                    form.setData('status', nextStatus);
+                                }}
                                 aria-invalid={Boolean(form.errors.status)}
                                 className="h-10 w-full rounded-md border bg-background px-3">
                                 <option value="active">فعال</option>

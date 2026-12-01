@@ -150,8 +150,8 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                 <section className="space-y-4 rounded-xl border p-5">
                     <h2 className="font-semibold">دعوت عضو جدید</h2>
                     <p className="text-sm text-muted-foreground">
-                        دعوت‌نامه به ایمیل ارسال می‌شود و تا ۷۲ ساعت برای پذیرش معتبر است.
-                        پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
+                        با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود. ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است؛ تا پیش از تکمیل آن، دریافت ایمیل را قطعی فرض نکنید.
+                        دعوت‌نامه تا ۷۲ ساعت برای پذیرش معتبر است و پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
                     </p>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
                         <div className="space-y-2">
