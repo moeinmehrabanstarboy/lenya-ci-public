@@ -161,3 +161,15 @@ await test('workspace member access changes require confirmation and expose muta
     assert.match(source, /role=\{feedback\.type\} aria-live="polite" aria-atomic="true"/);
     assert.match(source, /pendingMutation !== null/);
 });
+
+await test('plans page distinguishes enabled entitlements and handles an empty plan catalog', () => {
+    const source = read('resources/js/pages/plans/index.tsx');
+    assert.match(source, /plan\.personalFinanceEnabled \?/);
+    assert.match(source, /plan\.businessWorkspaceMode === 'none' \?/);
+    assert.match(source, /CircleX/);
+    assert.match(source, /plans\.length > 0/);
+    assert.match(source, /فعلاً پلنی برای نمایش در دسترس نیست/);
+    assert.match(source, /تغییر پلن به‌زودی/);
+    assert.match(source, /disabled/);
+    assert.match(source, /قیمت‌گذاری و پرداخت هنوز فعال نشده است/);
+});

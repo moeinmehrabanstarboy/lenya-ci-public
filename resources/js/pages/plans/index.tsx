@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Check, Layers3 } from 'lucide-react';
+import { ArrowRight, Check, CircleX, Layers3 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -68,6 +68,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                     </div>
                 </header>
 
+                {plans.length > 0 ? (
                 <section className="grid gap-5 md:grid-cols-3">
                     {plans.map((plan) => {
                         const isCurrent = plan.code === currentPlanCode;
@@ -106,7 +107,11 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
 
                                     <div className="space-y-3 border-t pt-4 text-sm">
                                         <div className="flex items-start gap-2">
-                                            <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                                            {plan.personalFinanceEnabled ? (
+                                                <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                                            ) : (
+                                                <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                                            )}
                                             <span>
                                                 {plan.personalFinanceEnabled
                                                     ? 'مدیریت امور مالی شخصی'
@@ -114,7 +119,11 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                             </span>
                                         </div>
                                         <div className="flex items-start gap-2">
-                                            <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                                            {plan.businessWorkspaceMode === 'none' ? (
+                                                <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                                            ) : (
+                                                <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                                            )}
                                             <span>{businessWorkspaceText(plan)}</span>
                                         </div>
                                     </div>
@@ -138,6 +147,17 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                         );
                     })}
                 </section>
+                ) : (
+                    <section className="rounded-xl border border-dashed p-8 text-center" role="status" aria-live="polite">
+                        <h2 className="font-semibold">فعلاً پلنی برای نمایش در دسترس نیست</h2>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            فهرست پلن‌ها بارگذاری نشده است. کمی بعد دوباره این صفحه را بررسی کنید.
+                        </p>
+                        <Button asChild variant="outline" className="mt-4">
+                            <Link href="/dashboard">بازگشت به داشبورد</Link>
+                        </Button>
+                    </section>
+                )}
 
                 <section className="rounded-xl border p-5">
                     <h2 className="font-semibold">چطور پلن مناسب را انتخاب کنیم؟</h2>
