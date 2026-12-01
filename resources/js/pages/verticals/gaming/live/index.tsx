@@ -15,6 +15,10 @@ type GamingSession = {
     endedAt: string | null;
     elapsedSeconds: number;
     durationSeconds: number | null;
+    tariffId: number | null;
+    chargeAmount: string | null;
+    currency: string | null;
+    payment: { amount: string; currency: string; paidAt: string; ledgerEntryId: number } | null;
 };
 type GamingStation = {
     id: number;
@@ -27,13 +31,19 @@ type GamingStation = {
     activeSession: GamingSession | null;
 };
 type GamingEvent = { id: number; stationId?: number; sessionId?: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
+type GamingTariff = { id: number; code: string; name: string; device_type: string; rate_amount: string; currency: string; billing_unit_minutes: number; minimum_units: number; branch_id: number | null };
+type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
 type PageProps = {
-    workspace: { id: number; name: string };
+    workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
     stations: GamingStation[];
     sessions: GamingSession[];
     stationEvents: GamingEvent[];
     sessionEvents: GamingEvent[];
+    tariffs: GamingTariff[];
+    canSettle: boolean;
+    financialAccounts: FinancialAccount[];
+    incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
 };
 
@@ -54,7 +64,7 @@ const durationLabel = (seconds: number) => {
 
 export default function GamingLiveOperations() {
     const props = usePage().props as unknown as PageProps;
-    const { workspace, branch, stations, sessions, stationEvents, sessionEvents } = props;
+    const { workspace, branch, stations, sessions, stationEvents, sessionEvents, tariffs } = props;
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
 
     const [code, setCode] = useState('');
@@ -64,6 +74,15 @@ export default function GamingLiveOperations() {
     const [selectedStation, setSelectedStation] = useState('');
     const [nextStatus, setNextStatus] = useState('needs_review');
     const [reason, setReason] = useState('');
+    const [tariffCode, setTariffCode] = useState('');
+    const [tariffName, setTariffName] = useState('');
+    const [tariffDevice, setTariffDevice] = useState('pc');
+    const [tariffRate, setTariffRate] = useState('');
+    const [billingUnitMinutes, setBillingUnitMinutes] = useState('60');
+    const [minimumUnits, setMinimumUnits] = useState('1');
+    const [stationTariff, setStationTariff] = useState<Record<number, string>>({});
+    const [paymentAccounts, setPaymentAccounts] = useState<Record<number, string>>({});
+    const [paymentCategories, setPaymentCategories] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
@@ -71,6 +90,30 @@ export default function GamingLiveOperations() {
     const allowedTargets = selectedStationRecord
         ? ({ available: ['needs_review'], needs_review: ['available', 'out_of_service'], out_of_service: ['available'] } as Record<string, string[]>)[selectedStationRecord.status] ?? []
         : [];
+
+    function createTariff(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setSubmitting(true);
+        router.post(base + '/tariffs', {
+            code: tariffCode,
+            name: tariffName,
+            device_type: tariffDevice,
+            rate_amount: tariffRate,
+            currency: workspace.currency,
+            billing_unit_minutes: Number(billingUnitMinutes),
+            minimum_units: Number(minimumUnits),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice('تعرفه در سرور ثبت شد.');
+                setTariffCode('');
+                setTariffName('');
+                setTariffRate('');
+            },
+            onError: () => setNotice('ثبت تعرفه انجام نشد؛ کد، نرخ و ارز سازمان را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
 
     function createStation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -93,9 +136,10 @@ export default function GamingLiveOperations() {
         });
     }
 
-    function startSession(station: GamingStation) {
+    function startSession(station: GamingStation, tariffId: number) {
         setSubmitting(true);
         router.post(base + '/stations/' + station.id + '/sessions', {
+            tariff_id: tariffId,
             idempotency_key: requestKey(),
         }, {
             preserveScroll: true,
@@ -112,8 +156,28 @@ export default function GamingLiveOperations() {
             idempotency_key: requestKey(),
         }, {
             preserveScroll: true,
-            onSuccess: () => setNotice('پایان نشست در سرور ثبت شد؛ صورتحسابی صادر یا تسویه نشد.'),
+            onSuccess: () => setNotice('پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.'),
             onError: () => setNotice('پایان نشست رد شد؛ احتمالاً نسخه نشست تغییر کرده است. تازه‌سازی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function settleSession(session: GamingSession) {
+        const accountId = paymentAccounts[session.id] ?? '';
+        const categoryId = paymentCategories[session.id] ?? '';
+        if (!accountId || !categoryId || submitting) {
+            setNotice('حساب دریافت وجه و دسته درآمد را انتخاب کنید.');
+            return;
+        }
+        setSubmitting(true);
+        router.post(base + '/sessions/' + session.id + '/settlement', {
+            financial_account_id: Number(accountId),
+            category_id: Number(categoryId),
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('تسویه نشست و ثبت درآمد در دفترکل انجام شد.'),
+            onError: () => setNotice('تسویه انجام نشد؛ وضعیت نشست و حساب مالی را بررسی کنید.'),
             onFinish: () => setSubmitting(false),
         });
     }
@@ -146,7 +210,7 @@ export default function GamingLiveOperations() {
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">عملیات گیم‌نت</h1><Badge variant="outline">متصل به سرور</Badge></div>
-                        <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · زمان نشست از ساعت سرور</p>
+                        <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · زمان نشست از ساعت سرور</p>
                     </div>
                     <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
                 </header>
@@ -170,7 +234,13 @@ export default function GamingLiveOperations() {
                                     <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><span className="rounded-lg bg-muted p-2"><Monitor className="size-4" /></span><div><h3 className="font-semibold">{station.name}</h3><p dir="ltr" className="text-xs text-muted-foreground">{station.code} · {station.deviceType}</p></div></div><Badge variant="outline">{stationStatus[station.status] ?? station.status}</Badge></div>
                                     <p className="mt-3 text-xs text-muted-foreground">ظرفیت: {station.capacity.toLocaleString('fa-IR')} · نسخه: {station.revision}</p>
                                     {station.activeSession ? <p className="mt-2 text-sm">نشست جاری #{station.activeSession.id.toLocaleString('fa-IR')} · {durationLabel(station.activeSession.elapsedSeconds)}</p> : <p className="mt-2 text-sm text-muted-foreground">نشست فعالی ندارد.</p>}
-                                    <Button className="mt-3 w-full" size="sm" disabled={submitting || station.status !== 'available'} onClick={() => startSession(station)}>شروع نشست</Button>
+                                    <div className="mt-3 space-y-2">
+                                        <select aria-label={'تعرفه ایستگاه ' + station.name} value={stationTariff[station.id] ?? ''} onChange={(event) => setStationTariff((current) => ({ ...current, [station.id]: event.target.value }))} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                            <option value="">انتخاب تعرفه</option>
+                                            {tariffs.filter((tariff) => tariff.device_type === station.deviceType).map((tariff) => <option key={tariff.id} value={tariff.id}>{tariff.name} · {tariff.rate_amount} {tariff.currency} / {tariff.billing_unit_minutes} دقیقه</option>)}
+                                        </select>
+                                        <Button className="w-full" size="sm" disabled={submitting || station.status !== 'available' || !stationTariff[station.id]} onClick={() => startSession(station, Number(stationTariff[station.id]))}>شروع نشست</Button>
+                                    </div>
                                 </article>)}
                             </div>}
                         </CardContent>
@@ -190,6 +260,26 @@ export default function GamingLiveOperations() {
                     </Card>
                 </section>
 
+
+                <Card>
+                    <CardHeader><CardTitle>تعریف تعرفه زمانی</CardTitle><CardDescription>نرخ هر واحد، طول واحد و حداقل تعداد واحد را تعیین کنید. هر واحد آغازشده به واحد کامل محاسبه می‌شود.</CardDescription></CardHeader>
+                    <CardContent className="grid gap-3 md:grid-cols-2">
+                        <form onSubmit={createTariff} className="space-y-3">
+                            <label className="grid gap-1 text-sm">کد تعرفه<input required minLength={2} maxLength={40} pattern="[A-Za-z0-9._-]+" dir="ltr" value={tariffCode} onChange={(event) => setTariffCode(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-left" /></label>
+                            <label className="grid gap-1 text-sm">نام تعرفه<input required maxLength={120} value={tariffName} onChange={(event) => setTariffName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                            <label className="grid gap-1 text-sm">نوع دستگاه<select value={tariffDevice} onChange={(event) => setTariffDevice(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="pc">کامپیوتر</option><option value="console">کنسول</option><option value="simulator">شبیه‌ساز</option></select></label>
+                            <label className="grid gap-1 text-sm">نرخ هر واحد ({workspace.currency})<input required type="number" min="0.0001" step="0.0001" value={tariffRate} onChange={(event) => setTariffRate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <label className="grid gap-1 text-sm">دقیقه در هر واحد<input required type="number" min={1} max={1440} value={billingUnitMinutes} onChange={(event) => setBillingUnitMinutes(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">حداقل واحد<input required type="number" min={1} max={1000} value={minimumUnits} onChange={(event) => setMinimumUnits(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                            </div>
+                            <Button type="submit" className="w-full" disabled={submitting}><Plus className="size-4" /> ثبت تعرفه</Button>
+                        </form>
+                        <div className="space-y-2">
+                            {tariffs.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">برای این شعبه تعرفه‌ای ثبت نشده است.</p> : tariffs.map((tariff) => <div key={tariff.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{tariff.name}</p><p className="text-xs text-muted-foreground">{tariff.code} · {tariff.device_type}</p></div><div className="text-left"><p className="font-medium tabular-nums">{tariff.rate_amount} {tariff.currency}</p><p className="text-xs text-muted-foreground">هر {tariff.billing_unit_minutes} دقیقه · حداقل {tariff.minimum_units} واحد</p></div></div>)}
+                        </div>
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader><CardTitle>تغییر وضعیت ایستگاه</CardTitle><CardDescription>دلیل، نسخه مورد انتظار و کلید یکتا به سرور ارسال می‌شوند.</CardDescription></CardHeader>
                     <CardContent>
@@ -228,9 +318,18 @@ export default function GamingLiveOperations() {
                     <CardContent className="space-y-2">
                         {sessions.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">نشستی برای این شعبه ثبت نشده است.</p> : sessions.map((session) => {
                             const station = stations.find((item) => item.id === session.stationId);
-                            return <div key={session.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-                                <div><p className="font-medium">نشست #{session.id.toLocaleString('fa-IR')} · {station?.name ?? 'ایستگاه'}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span><Clock3 className="inline size-3.5" /> {durationLabel(session.elapsedSeconds)}</span><span>{new Date(session.startedAt).toLocaleString('fa-IR')}</span><Badge variant="outline">{session.status === 'active' ? 'در حال اجرا' : 'پایان‌یافته'}</Badge></p></div>
-                                {session.status === 'active' ? <Button size="sm" variant="outline" disabled={submitting} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button> : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
+                            return <div key={session.id} className="space-y-2 rounded-lg border p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div><p className="font-medium">نشست #{session.id.toLocaleString('fa-IR')} · {station?.name ?? 'ایستگاه'}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span><Clock3 className="inline size-3.5" /> {durationLabel(session.elapsedSeconds)}</span><span>{new Date(session.startedAt).toLocaleString('fa-IR')}</span><Badge variant="outline">{session.status === 'active' ? 'در حال اجرا' : 'پایان‌یافته'}</Badge></p></div>
+                                    {session.chargeAmount !== null && <span className="text-sm font-semibold tabular-nums">مبلغ: {session.chargeAmount} {session.currency}</span>}
+                                    {session.status === 'active' ? <Button size="sm" variant="outline" disabled={submitting} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button> : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
+                                </div>
+                                {session.payment ? <p className="text-xs text-muted-foreground">تسویه: {session.payment.amount} {session.payment.currency} · سند دفترکل #{session.payment.ledgerEntryId}</p> : null}
+                                {session.status === 'completed' && session.chargeAmount !== null && !session.payment && props.canSettle && <div className="grid gap-2 sm:grid-cols-3">
+                                    <select aria-label={'حساب دریافت وجه نشست ' + session.id} value={paymentAccounts[session.id] ?? ''} onChange={(event) => setPaymentAccounts((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">حساب دریافت وجه</option>{props.financialAccounts.filter((account) => account.currency === session.currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select>
+                                    <select aria-label={'دسته درآمد نشست ' + session.id} value={paymentCategories[session.id] ?? ''} onChange={(event) => setPaymentCategories((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">دسته درآمد</option>{props.incomeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
+                                    <Button size="sm" disabled={submitting || !paymentAccounts[session.id] || !paymentCategories[session.id]} onClick={() => settleSession(session)}>تسویه و ثبت درآمد</Button>
+                                </div>}
                             </div>;
                         })}
                     </CardContent>
