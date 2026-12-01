@@ -116,7 +116,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_orders_scope_id_unique');
-            $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'restaurant_orders_idempotency_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key'], 'restaurant_orders_idempotency_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id'])
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('branches')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'table_id'])
