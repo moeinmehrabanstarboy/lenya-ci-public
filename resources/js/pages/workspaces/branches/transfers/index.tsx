@@ -66,7 +66,7 @@ type Page<T> = {
 };
 
 type Props = {
-    branch: { id: number; name: string; code: string };
+    branch: { id: number; name: string; code: string; workspace_id: number };
     transfers: Page<Transfer>;
     canManage: boolean;
     destinationBranches: { id: number; name: string }[];
