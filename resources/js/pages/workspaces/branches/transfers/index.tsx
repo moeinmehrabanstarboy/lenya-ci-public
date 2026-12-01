@@ -70,6 +70,7 @@ type Props = {
     transfers: Page<Transfer>;
     canManage: boolean;
     canCreate: boolean;
+    canAdvance: boolean;
     destinationBranches: { id: number; name: string }[];
     sourceWarehouses: { id: number; code: string; name: string }[];
     destinationWarehouses: {
@@ -113,6 +114,7 @@ export default function BranchTransfersPage({
     transfers,
     canManage,
     canCreate,
+    canAdvance,
     destinationBranches,
     sourceWarehouses,
     destinationWarehouses,
@@ -204,14 +206,14 @@ export default function BranchTransfersPage({
         const buttons = [];
 
         if (source && transfer.status === 'draft') {
-            buttons.push(<Button key="request" size="sm" onClick={() => performAction(transfer, 'request')}><Send aria-hidden="true" className="ml-1 size-4" />ارسال برای تأیید</Button>);
+            if (canAdvance) buttons.push(<Button key="request" size="sm" onClick={() => performAction(transfer, 'request')}><Send aria-hidden="true" className="ml-1 size-4" />ارسال برای تأیید</Button>);
             buttons.push(<Button key="cancel" size="sm" variant="outline" onClick={() => performAction(transfer, 'cancel')}><X aria-hidden="true" className="ml-1 size-4" />لغو</Button>);
         }
         if (destination && transfer.status === 'requested') {
-            buttons.push(<Button key="approve" size="sm" onClick={() => performAction(transfer, 'approve')}><Check aria-hidden="true" className="ml-1 size-4" />تأیید</Button>);
+            if (canAdvance) buttons.push(<Button key="approve" size="sm" onClick={() => performAction(transfer, 'approve')}><Check aria-hidden="true" className="ml-1 size-4" />تأیید</Button>);
             buttons.push(<Button key="reject" size="sm" variant="destructive" onClick={() => performAction(transfer, 'reject')}><X aria-hidden="true" className="ml-1 size-4" />رد درخواست</Button>);
         }
-        if (source && transfer.status === 'approved') {
+        if (source && transfer.status === 'approved' && canAdvance) {
             buttons.push(<Button key="ship" size="sm" onClick={() => performAction(transfer, 'ship')}><Package aria-hidden="true" className="ml-1 size-4" />ثبت ارسال</Button>);
         }
         if (destination && transfer.status === 'in_transit') {
