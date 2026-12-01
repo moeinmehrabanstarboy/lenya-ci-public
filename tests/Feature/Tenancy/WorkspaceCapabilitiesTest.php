@@ -25,20 +25,20 @@ class WorkspaceCapabilitiesTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces.0.id', $workspace->getKey())
-                ->where('tenancy.workspaces.0.role', 'owner')
-                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', true)
-                ->where('tenancy.workspaces.0.canViewBranches', true)
-                ->where('tenancy.workspaces.0.canViewMembers', true)
-                ->where('tenancy.workspaces.0.canViewFinancialAccounts', true)
-                ->where('tenancy.workspaces.0.canManageWorkspaceSettings', true)
-                ->where('tenancy.workspaces.0.canManageBranches', true)
-                ->where('tenancy.workspaces.0.canManageMembers', true)
-                ->where('tenancy.workspaces.0.canInviteMembers', true)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', true)
-                ->where('tenancy.workspaces.0.canReadOperations', true)
-                ->where('tenancy.workspaces.0.canWriteOperations', true)
-                ->where('tenancy.workspaces.0.isReadOnly', false));
+                ->where('tenancy.workspaces.1.id', $workspace->getKey())
+                ->where('tenancy.workspaces.1.role', 'owner')
+                ->where('tenancy.workspaces.1.canViewWorkspaceSettings', true)
+                ->where('tenancy.workspaces.1.canViewBranches', true)
+                ->where('tenancy.workspaces.1.canViewMembers', true)
+                ->where('tenancy.workspaces.1.canViewFinancialAccounts', true)
+                ->where('tenancy.workspaces.1.canManageWorkspaceSettings', true)
+                ->where('tenancy.workspaces.1.canManageBranches', true)
+                ->where('tenancy.workspaces.1.canManageMembers', true)
+                ->where('tenancy.workspaces.1.canInviteMembers', true)
+                ->where('tenancy.workspaces.1.canManageFinancialAccounts', true)
+                ->where('tenancy.workspaces.1.canReadOperations', true)
+                ->where('tenancy.workspaces.1.canWriteOperations', true)
+                ->where('tenancy.workspaces.1.isReadOnly', false));
     }
 
     public function test_manager_and_member_receive_distinct_finance_and_operations_capabilities(): void
@@ -67,22 +67,22 @@ class WorkspaceCapabilitiesTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces.0.role', 'manager')
-                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', false)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', true)
-                ->where('tenancy.workspaces.0.canReadOperations', true)
-                ->where('tenancy.workspaces.0.canWriteOperations', true));
+                ->where('tenancy.workspaces.1.role', 'manager')
+                ->where('tenancy.workspaces.1.canViewWorkspaceSettings', false)
+                ->where('tenancy.workspaces.1.canManageFinancialAccounts', true)
+                ->where('tenancy.workspaces.1.canReadOperations', true)
+                ->where('tenancy.workspaces.1.canWriteOperations', true));
 
         $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces.0.role', 'member')
-                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', false)
-                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canReadOperations', true)
-                ->where('tenancy.workspaces.0.canWriteOperations', false));
+                ->where('tenancy.workspaces.1.role', 'member')
+                ->where('tenancy.workspaces.1.canViewWorkspaceSettings', false)
+                ->where('tenancy.workspaces.1.canViewFinancialAccounts', false)
+                ->where('tenancy.workspaces.1.canManageFinancialAccounts', false)
+                ->where('tenancy.workspaces.1.canReadOperations', true)
+                ->where('tenancy.workspaces.1.canWriteOperations', false));
     }
 
     public function test_read_only_business_workspace_retains_read_capabilities_but_loses_write_capabilities(): void
@@ -99,17 +99,17 @@ class WorkspaceCapabilitiesTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces.0.id', $workspace->getKey())
-                ->where('tenancy.workspaces.0.isReadOnly', true)
-                ->where('tenancy.workspaces.0.canViewWorkspaceSettings', true)
-                ->where('tenancy.workspaces.0.canManageWorkspaceSettings', false)
-                ->where('tenancy.workspaces.0.canManageBranches', false)
-                ->where('tenancy.workspaces.0.canManageMembers', true)
-                ->where('tenancy.workspaces.0.canInviteMembers', false)
-                ->where('tenancy.workspaces.0.canViewFinancialAccounts', true)
-                ->where('tenancy.workspaces.0.canManageFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canReadOperations', true)
-                ->where('tenancy.workspaces.0.canWriteOperations', false));
+                ->where('tenancy.workspaces.1.id', $workspace->getKey())
+                ->where('tenancy.workspaces.1.isReadOnly', true)
+                ->where('tenancy.workspaces.1.canViewWorkspaceSettings', true)
+                ->where('tenancy.workspaces.1.canManageWorkspaceSettings', false)
+                ->where('tenancy.workspaces.1.canManageBranches', false)
+                ->where('tenancy.workspaces.1.canManageMembers', true)
+                ->where('tenancy.workspaces.1.canInviteMembers', false)
+                ->where('tenancy.workspaces.1.canViewFinancialAccounts', true)
+                ->where('tenancy.workspaces.1.canManageFinancialAccounts', false)
+                ->where('tenancy.workspaces.1.canReadOperations', true)
+                ->where('tenancy.workspaces.1.canWriteOperations', false));
     }
 
     public function test_inactive_and_other_tenant_workspace_memberships_are_not_shared(): void
@@ -147,8 +147,8 @@ class WorkspaceCapabilitiesTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
-                ->has('tenancy.workspaces', 1)
-                ->where('tenancy.workspaces.0.id', $activeWorkspace->getKey()));
+                ->has('tenancy.workspaces', 2)
+                ->where('tenancy.workspaces.1.id', $activeWorkspace->getKey()));
     }
 
     /**
