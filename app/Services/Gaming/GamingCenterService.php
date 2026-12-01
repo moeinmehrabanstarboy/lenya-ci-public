@@ -3,6 +3,7 @@
 namespace App\Services\Gaming;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
@@ -74,7 +75,7 @@ class GamingCenterService
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
         }
 
-        $permission = $write ? 'operations.manage' : 'operations.view';
+        $permission = $write ? 'gaming.manage' : 'gaming.view';
 
         if (! $this->permissions->allows($membership->role, $permission)) {
             throw new AuthorizationException('مجوز لازم برای عملیات گیم‌نت را ندارید.');
@@ -195,6 +196,134 @@ class GamingCenterService
         });
     }
 
+    public function transitionStationStatus(
+        int $workspaceId,
+        int $branchId,
+        int $stationId,
+        User $actor,
+        int $expectedRevision,
+        string $nextStatus,
+        string $reason,
+        string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $stationId,
+            $actor,
+            $expectedRevision,
+            $nextStatus,
+            $reason,
+            $idempotencyKey,
+        ): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+
+            $this->assertIdempotencyKey($idempotencyKey);
+            $reason = trim($reason);
+
+            if ($reason === '' || mb_strlen($reason) > 500) {
+                throw ValidationException::withMessages([
+                    'reason' => 'برای تغییر وضعیت ایستگاه، دلیل معتبر الزامی است.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'station_id' => $stationId,
+                'expected_revision' => $expectedRevision,
+                'next_status' => $nextStatus,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR));
+
+            $existingEvent = DB::table('gaming_station_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals($existingEvent->payload_hash, $payloadHash)
+                    || (int) $existingEvent->station_id !== $stationId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای تغییر وضعیت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $station = DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $stationId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($station, 404);
+
+            if ((int) $station->revision !== $expectedRevision) {
+                abort(409, 'وضعیت ایستگاه توسط کاربر دیگری تغییر کرده است؛ اطلاعات را تازه‌سازی کنید.');
+            }
+
+            $allowedTransitions = match ($station->status) {
+                'available' => ['needs_review'],
+                'needs_review' => ['available', 'out_of_service'],
+                'out_of_service' => ['available'],
+                default => [],
+            };
+
+            if (! in_array($nextStatus, $allowedTransitions, true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'انتقال وضعیت انتخاب‌شده برای این ایستگاه مجاز نیست.',
+                ]);
+            }
+
+            $occurredAt = now();
+
+            DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $station->id)
+                ->update([
+                    'status' => $nextStatus,
+                    'revision' => (int) $station->revision + 1,
+                    'updated_at' => $occurredAt,
+                ]);
+
+            DB::table('gaming_station_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'station_id' => $station->id,
+                'actor_user_id' => $actor->getKey(),
+                'from_status' => $station->status,
+                'to_status' => $nextStatus,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'occurred_at' => $occurredAt,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'gaming.station.status_changed',
+                (int) $station->id,
+                [
+                    'before' => $station->status,
+                    'after' => $nextStatus,
+                    'has_reason' => true,
+                ],
+            );
+        });
+    }
+
     public function startSession(
         int $workspaceId,
         int $branchId,
@@ -286,6 +415,7 @@ class GamingCenterService
                 'created_by' => $actor->getKey(),
                 'status' => 'active',
                 'revision' => 1,
+                'active_station_key' => $station->id,
                 'start_idempotency_key' => $idempotencyKey,
                 'start_payload_hash' => $payloadHash,
                 'started_at' => $startedAt,
@@ -414,7 +544,8 @@ class GamingCenterService
             }
 
             $endedAt = now();
-            $duration = max(0, $endedAt->getTimestamp() - strtotime((string) $session->started_at));
+            $startedAt = CarbonImmutable::parse((string) $session->started_at, config('app.timezone'));
+            $duration = max(0, $endedAt->getTimestamp() - $startedAt->getTimestamp());
 
             DB::table('gaming_sessions')
                 ->where('tenant_id', $tenant->getKey())
@@ -423,6 +554,7 @@ class GamingCenterService
                 ->where('id', $session->id)
                 ->update([
                     'status' => 'completed',
+                    'active_station_key' => null,
                     'revision' => (int) $session->revision + 1,
                     'end_idempotency_key' => $idempotencyKey,
                     'end_payload_hash' => $payloadHash,
@@ -481,8 +613,14 @@ class GamingCenterService
             'stationId' => (int) $session->station_id,
             'status' => $session->status,
             'revision' => (int) $session->revision,
-            'startedAt' => $session->started_at,
-            'endedAt' => $session->ended_at,
+            'startedAt' => CarbonImmutable::parse((string) $session->started_at, config('app.timezone'))
+                ->utc()
+                ->toIso8601String(),
+            'endedAt' => $session->ended_at === null
+                ? null
+                : CarbonImmutable::parse((string) $session->ended_at, config('app.timezone'))
+                    ->utc()
+                    ->toIso8601String(),
             'elapsedSeconds' => $elapsed,
             'durationSeconds' => $session->duration_seconds === null
                 ? null
