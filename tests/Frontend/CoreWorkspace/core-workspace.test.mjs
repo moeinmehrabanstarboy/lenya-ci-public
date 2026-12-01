@@ -100,3 +100,15 @@ await test('onboarding prevents skipping required identity steps', () => {
     assert.match(source, /localErrors\['organization\.name'\]/);
     assert.match(source, /onStepChange=\{goToStep\}/);
 });
+
+await test('branch deletion is single-flight and filtered empty states are recoverable', () => {
+    const source = read(pages.branches);
+    assert.match(source, /const \[deleting, setDeleting\] = useState\(false\)/);
+    assert.match(source, /onStart: \(\) => setDeleting\(true\)/);
+    assert.match(source, /onFinish: \(\) => setDeleting\(false\)/);
+    assert.match(source, /disabled=\{deleting\}/);
+    assert.match(source, /حذف شعبه انجام نشد/);
+    assert.match(source, /role="group" aria-labelledby="delete-branch-title"/);
+    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+    assert.match(source, /پاک‌کردن جست‌وجو و فیلترها/);
+});

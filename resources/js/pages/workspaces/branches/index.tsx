@@ -46,6 +46,8 @@ const textFields: { key: keyof Omit<BranchForm, 'is_main' | 'status'>; label: st
 export default function WorkspaceBranches({ workspace, branches }: Props) {
     const [editing, setEditing] = useState<Branch | null>(null);
     const [pendingDelete, setPendingDelete] = useState<Branch | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
     const form = useForm<BranchForm>(defaults);
@@ -105,10 +107,14 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     }
 
     function confirmDelete() {
-        if (!pendingDelete || pendingDelete.is_main) return;
+        if (!pendingDelete || pendingDelete.is_main || deleting) return;
+        setDeleteError('');
         router.delete('/branches/' + pendingDelete.id, {
             preserveScroll: true,
+            onStart: () => setDeleting(true),
             onSuccess: () => setPendingDelete(null),
+            onError: () => setDeleteError('حذف شعبه انجام نشد. دسترسی و وضعیت شعبه را بررسی کنید.'),
+            onFinish: () => setDeleting(false),
         });
     }
 
@@ -189,6 +195,9 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                         <div>
                             <h2 className="text-lg font-semibold">فهرست شعب ({branches.length.toLocaleString('fa-IR')})</h2>
                             <p className="mt-1 text-sm text-muted-foreground">شعبه اصلی در ابتدای فهرست نمایش داده می‌شود.</p>
+                            <p className="mt-1 text-xs text-muted-foreground" aria-live="polite" aria-atomic="true">
+                                نمایش {visibleBranches.length.toLocaleString('fa-IR')} از {branches.length.toLocaleString('fa-IR')} شعبه
+                            </p>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem]">
                             <div className="relative">
@@ -211,6 +220,9 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                         <div className="rounded-xl border border-dashed p-8 text-center">
                             <p className="font-medium">نتیجه‌ای پیدا نشد</p>
                             <p className="mt-1 text-sm text-muted-foreground">عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.</p>
+                            <Button type="button" variant="outline" className="mt-4" onClick={() => { setSearch(''); setStatusFilter('all'); }}>
+                                پاک‌کردن جست‌وجو و فیلترها
+                            </Button>
                         </div>
                     ) : (
                         <div className="grid gap-3">
@@ -220,13 +232,20 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                 </section>
 
                 {pendingDelete && (
-                    <section role="alertdialog" aria-labelledby="delete-branch-title" aria-describedby="delete-branch-description" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5">
+                    <section role="group" aria-labelledby="delete-branch-title" aria-describedby="delete-branch-description" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5">
                         <h2 id="delete-branch-title" className="font-semibold">تأیید حذف شعبه</h2>
                         <p id="delete-branch-description" className="mt-1 text-sm text-muted-foreground">آیا از حذف «{pendingDelete.name}» مطمئن هستید؟ این عملیات از مسیر فعلی برنامه انجام می‌شود.</p>
-                        <div className="mt-4 flex gap-2">
-                            <Button type="button" variant="destructive" onClick={confirmDelete}>حذف شعبه</Button>
-                            <Button type="button" variant="outline" onClick={() => setPendingDelete(null)}>انصراف</Button>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            <Button type="button" variant="destructive" disabled={deleting} onClick={confirmDelete}>
+                                {deleting ? 'در حال حذف...' : 'حذف شعبه'}
+                            </Button>
+                            <Button type="button" variant="outline" disabled={deleting} onClick={() => { setPendingDelete(null); setDeleteError(''); }}>انصراف</Button>
                         </div>
+                        {(deleting || deleteError) && (
+                            <p role={deleteError ? 'alert' : 'status'} aria-live="polite" aria-atomic="true" className="mt-3 text-sm text-muted-foreground">
+                                {deleting ? 'در حال حذف شعبه...' : deleteError}
+                            </p>
+                        )}
                     </section>
                 )}
             </main>
