@@ -39,7 +39,9 @@ jobs:
           cache: npm
 
       - name: Regenerate npm lockfile from the reviewed manifest
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+        run: |
+          rm package-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Install PHP dependencies without changing the lockfile
         run: composer install --no-interaction --prefer-dist
