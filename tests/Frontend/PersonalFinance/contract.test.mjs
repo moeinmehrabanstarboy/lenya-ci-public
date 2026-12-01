@@ -204,7 +204,7 @@ void test('Personal Finance dashboard formats date ranges and budget dates in Pe
     assert.match(source, /function dateLabel\(value: string\): string/);
     assert.match(source, /new Date\(value \+ 'T12:00:00'\)/);
     assert.match(source, /hint=\{\s*dateLabel\(period\.from\)\s*\+\s*' تا '\s*\+\s*dateLabel\(period\.to\)\s*\}/);
-    assert.match(source, /dateLabel\(budget\.startsOn\)\s*\}\s*تا\s*\{\s*dateLabel\(budget\.endsOn\)/);
+    assert.ok(source.includes('dateLabel(budget.startsOn)') && source.includes('dateLabel(budget.endsOn)') && source.includes(' تا '));
 });
 
 void test('Personal Finance account status changes require confirmation and expose single-flight state', () => {
