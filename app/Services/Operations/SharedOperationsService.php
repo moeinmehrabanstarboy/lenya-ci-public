@@ -304,7 +304,13 @@ class SharedOperationsService
         }
 
         $parties = $partiesQuery->paginate(20)->withQueryString();
-        $products = $scope(DB::table('operations_products'))->when($status, fn ($q) => $q->where('status', $status))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
+        $products = $scope(DB::table('operations_products'))
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('sku', 'like', "%{$search}%")
+                ->orWhere('barcode', 'like', "%{$search}%")))
+            ->orderBy('name')->paginate(20)->withQueryString();
         $warehousesQuery = $scope(DB::table('operations_warehouses'))->orderBy('name');
         if ($allowedBranchIds !== null) {
             $warehousesQuery->whereIn('branch_id', $allowedBranchIds);
@@ -323,7 +329,14 @@ class SharedOperationsService
             $join->on('operations_warehouses.id', '=', 'operations_stock_balances.warehouse_id')
                 ->on('operations_warehouses.tenant_id', '=', 'operations_stock_balances.tenant_id')
                 ->on('operations_warehouses.workspace_id', '=', 'operations_stock_balances.workspace_id');
-        })->select('operations_stock_balances.*', 'operations_products.name as product_name', 'operations_products.sku', 'operations_warehouses.name as warehouse_name')->orderBy('operations_products.name')->paginate(20)->withQueryString();
+        })->select(
+            'operations_stock_balances.*',
+            'operations_products.name as product_name',
+            'operations_products.sku',
+            'operations_products.barcode',
+            'operations_warehouses.name as warehouse_name',
+        )->selectRaw('(operations_stock_balances.quantity - operations_stock_balances.reserved_quantity) as available_quantity')
+            ->orderBy('operations_products.name')->paginate(20)->withQueryString();
         $movementsQuery = DB::table('operations_inventory_movements')
             ->where('operations_inventory_movements.tenant_id', $tenant->id)
             ->where('operations_inventory_movements.workspace_id', $workspace->id);
@@ -567,7 +580,13 @@ class SharedOperationsService
             $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('product_id', $productId)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
         }
         $next = Decimal::add((string) $balance->quantity, $delta);
-        if (Decimal::compare($next, '0') < 0) throw ValidationException::withMessages(['quantity' => 'موجودی انبار نمی‌تواند منفی شود.']);
+        $reserved = (string) ($balance->reserved_quantity ?? '0.0000');
+        if (Decimal::compare($next, '0') < 0) {
+            throw ValidationException::withMessages(['quantity' => 'موجودی انبار نمی‌تواند منفی شود.']);
+        }
+        if (Decimal::compare($next, $reserved) < 0) {
+            throw ValidationException::withMessages(['quantity' => 'مقدار خروجی از موجودی آزاد پس از کسر رزروها بیشتر است.']);
+        }
         DB::table('operations_stock_balances')->where('id', $balance->id)->update(['quantity' => $next, 'updated_at' => now()]);
         DB::table('operations_inventory_movements')->insert([
             'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'warehouse_id' => $warehouseId, 'product_id' => $productId,
@@ -857,6 +876,71 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
+
+            $stockReservations = DB::table('operations_stock_reservations')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('sale_order_id', $orderId)
+                ->where('status', 'reserved')
+                ->orderBy('product_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($stockReservations->groupBy('product_id') as $productId => $heldRows) {
+                $heldQuantity = '0.0000';
+                foreach ($heldRows as $held) {
+                    $heldQuantity = Decimal::add($heldQuantity, (string) $held->quantity);
+                }
+
+                $balance = DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('warehouse_id', $order->warehouse_id)
+                    ->where('product_id', (int) $productId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $balance || Decimal::compare((string) $balance->reserved_quantity, $heldQuantity) < 0) {
+                    throw ValidationException::withMessages([
+                        'stock_reservations' => 'رزرو موجودی سفارش با مانده رزروشده انبار سازگار نیست.',
+                    ]);
+                }
+
+                DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('warehouse_id', $order->warehouse_id)
+                    ->where('product_id', (int) $productId)
+                    ->update([
+                        'reserved_quantity' => Decimal::subtract((string) $balance->reserved_quantity, $heldQuantity),
+                        'updated_at' => now(),
+                    ]);
+
+                foreach ($heldRows as $held) {
+                    DB::table('operations_stock_reservations')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('id', $held->id)
+                        ->update(['status' => 'consumed', 'consumed_at' => now(), 'updated_at' => now()]);
+
+                    $eventKey = hash('sha256', 'stock-reservation-consumed:'.$held->id);
+                    DB::table('operations_stock_reservation_events')->insert([
+                        'tenant_id' => $tenant->id,
+                        'workspace_id' => $workspace->id,
+                        'reservation_id' => $held->id,
+                        'actor_user_id' => $actor->id,
+                        'from_status' => 'reserved',
+                        'to_status' => 'consumed',
+                        'event_key' => 'sale_posted',
+                        'idempotency_key' => $eventKey,
+                        'payload_hash' => hash('sha256', $eventKey.'|'.$orderId),
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
 
             foreach ($lines as $line) {
                 $product = $products->get((int) $line->product_id);
