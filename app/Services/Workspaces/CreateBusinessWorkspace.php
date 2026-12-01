@@ -67,6 +67,7 @@ class CreateBusinessWorkspace
             }
 
             $slugExists = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('slug', $slug)
                 ->exists();
 
