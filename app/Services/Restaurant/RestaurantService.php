@@ -294,6 +294,187 @@ class RestaurantService
         });
     }
 
+    public function createModifierGroup(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $name,
+        int $minimum,
+        int $maximum,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $branchId, $actor, $name, $minimum, $maximum): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $branchId, $actor, true);
+
+            if ($minimum < 0 || $maximum < 1 || $minimum > $maximum || $maximum > 20) {
+                throw ValidationException::withMessages([
+                    'max_selections' => 'محدوده انتخاب افزودنی معتبر نیست.',
+                ]);
+            }
+
+            $name = trim($name);
+            if (DB::table('restaurant_modifier_groups')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('name', $name)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'name' => 'این گروه افزودنی قبلاً ثبت شده است.',
+                ]);
+            }
+
+            $id = (int) DB::table('restaurant_modifier_groups')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => $name,
+                'min_selections' => $minimum,
+                'max_selections' => $maximum,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'restaurant.modifier_group.created',
+                $id,
+                ['min_selections' => $minimum, 'max_selections' => $maximum],
+            );
+
+            return $id;
+        });
+    }
+
+    public function createModifier(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        int $groupId,
+        string $name,
+        string $priceDelta,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $branchId, $actor, $groupId, $name, $priceDelta): int {
+            [$tenant, $workspace, , $currency] = $this->context($workspaceId, $branchId, $actor, true);
+            $group = DB::table('restaurant_modifier_groups')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $groupId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $group) {
+                throw ValidationException::withMessages([
+                    'group_id' => 'گروه افزودنی معتبر یا فعال نیست.',
+                ]);
+            }
+
+            $priceDelta = trim($priceDelta);
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $priceDelta)) {
+                throw ValidationException::withMessages([
+                    'price_delta' => 'مبلغ افزودنی باید عدد غیرمنفی با حداکثر چهار رقم اعشار باشد.',
+                ]);
+            }
+
+            $name = trim($name);
+            if (DB::table('restaurant_modifiers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('group_id', $group->id)
+                ->where('name', $name)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'name' => 'این افزودنی قبلاً در گروه ثبت شده است.',
+                ]);
+            }
+
+            $id = (int) DB::table('restaurant_modifiers')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'group_id' => $group->id,
+                'name' => $name,
+                'price_delta' => $priceDelta,
+                'currency' => $currency,
+                'is_available' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'restaurant.modifier.created',
+                $id,
+                ['currency' => $currency],
+            );
+
+            return $id;
+        });
+    }
+
+    public function attachModifierGroup(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        int $menuItemId,
+        int $groupId,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $actor, $menuItemId, $groupId): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $branchId, $actor, true);
+
+            $menuItem = DB::table('restaurant_menu_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $menuItemId)
+                ->lockForUpdate()
+                ->first();
+            $group = DB::table('restaurant_modifier_groups')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $groupId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $menuItem || ! $group) {
+                throw ValidationException::withMessages([
+                    'group_id' => 'آیتم منو یا گروه افزودنی معتبر نیست.',
+                ]);
+            }
+
+            $exists = DB::table('restaurant_menu_item_modifier_groups')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('menu_item_id', $menuItem->id)
+                ->where('group_id', $group->id)
+                ->exists();
+
+            if ($exists) {
+                return;
+            }
+
+            DB::table('restaurant_menu_item_modifier_groups')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'menu_item_id' => $menuItem->id,
+                'group_id' => $group->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'restaurant.menu_item.modifier_group_attached',
+                (int) $menuItem->id,
+                ['modifier_group_id' => (int) $group->id],
+            );
+        });
+    }
+
     public function createDiningArea(
         int $workspaceId,
         int $branchId,
