@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, BarChart3, Boxes, Building2, ClipboardList, Filter, Gamepad2, Receipt, Users } from 'lucide-react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -99,7 +99,7 @@ type Props = {
 const number = (value: number) => value.toLocaleString('fa-IR');
 const amount = (value: string, currency: string) => value + ' ' + currency;
 
-function Metric({ label, value, icon }: { label: string; value: string | number; icon: React.ReactNode }) {
+function Metric({ label, value, icon }: { label: string; value: string | number; icon: ReactNode }) {
     return (
         <article className="rounded-xl border bg-card p-4">
             <div className="flex items-center justify-between gap-3">
