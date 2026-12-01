@@ -1,0 +1,59 @@
+<?php
+
+use App\Http\Controllers\Workspaces\HospitalityController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware($dashboardMiddleware)
+    ->prefix('/workspaces/{workspace}/branches/{branch}/hospitality')
+    ->group(function (): void {
+        Route::get('/', [HospitalityController::class, 'show'])
+            ->name('workspaces.hospitality.show');
+
+        Route::post('/room-types', [HospitalityController::class, 'storeRoomType'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.hospitality.room-types.store');
+
+        Route::post('/rooms', [HospitalityController::class, 'storeRoom'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.hospitality.rooms.store');
+
+        Route::post('/rates', [HospitalityController::class, 'storeRate'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.hospitality.rates.store');
+
+        Route::post('/reservations', [HospitalityController::class, 'storeReservation'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.hospitality.reservations.store');
+
+        Route::patch('/reservations/{reservation}/dates', [HospitalityController::class, 'updateReservationDates'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.hospitality.reservations.dates');
+
+        Route::patch('/reservations/{reservation}/cancel', [HospitalityController::class, 'cancelReservation'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.hospitality.reservations.cancel');
+
+        Route::post('/reservations/{reservation}/check-in', [HospitalityController::class, 'checkIn'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.hospitality.reservations.check-in');
+
+        Route::post('/stays/{stay}/check-out', [HospitalityController::class, 'checkOut'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.hospitality.stays.check-out');
+
+        Route::post('/stays/{stay}/folio-items', [HospitalityController::class, 'addFolioItem'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.hospitality.folio-items.store');
+
+        Route::post('/folios/{folio}/settlement', [HospitalityController::class, 'settleFolio'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.hospitality.folios.settlement');
+
+        Route::post('/housekeeping/tasks', [HospitalityController::class, 'storeHousekeepingTask'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.hospitality.housekeeping.store');
+
+        Route::patch('/housekeeping/tasks/{task}/status', [HospitalityController::class, 'transitionHousekeepingTask'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.hospitality.housekeeping.status');
+    });
