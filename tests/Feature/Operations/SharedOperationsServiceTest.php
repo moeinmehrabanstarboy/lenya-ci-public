@@ -365,9 +365,9 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->assertSame(
             '7.0000',
-            (string) \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+            \App\Support\Operations\Decimal::add('0', (string) \Illuminate\Support\Facades\DB::table('operations_stock_balances')
                 ->where('warehouse_id', $source)
-                ->value('quantity'),
+                ->value('quantity')),
         );
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
