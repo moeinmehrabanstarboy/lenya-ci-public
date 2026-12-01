@@ -103,14 +103,20 @@ await test('onboarding prevents skipping required identity steps', () => {
 
 await test('branch deletion is single-flight and filtered empty states are recoverable', () => {
     const source = read(pages.branches);
-    assert.match(source, /const \[deleting, setDeleting\] = useState\(false\)/);
-    assert.match(source, /onStart: \(\) => setDeleting\(true\)/);
-    assert.match(source, /onFinish: \(\) => setDeleting\(false\)/);
-    assert.match(source, /disabled=\{deleting\}/);
-    assert.match(source, /حذف شعبه انجام نشد/);
-    assert.match(source, /role="group" aria-labelledby="delete-branch-title"/);
-    assert.match(source, /aria-live="polite" aria-atomic="true"/);
-    assert.match(source, /پاک‌کردن جست‌وجو و فیلترها/);
+    for (const token of [
+        'const [deleting, setDeleting] = useState(false)',
+        'onStart: () => setDeleting(true)',
+        'onFinish: () => setDeleting(false)',
+        'disabled={deleting}',
+        'حذف شعبه انجام نشد',
+        'role="group"',
+        'aria-labelledby="delete-branch-title"',
+        'aria-live="polite"',
+        'aria-atomic="true"',
+        'پاک‌کردن جست‌وجو و فیلترها',
+    ]) {
+        assert.ok(source.includes(token), 'Missing branch UX contract: ' + token);
+    }
 });
 
 await test('business workspace cards expose only implemented shared operations and retail entry points', () => {
