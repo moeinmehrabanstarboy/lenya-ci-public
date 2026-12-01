@@ -13,6 +13,10 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.stations.store');
 
+        Route::patch('/stations/{station}/status', [GamingCenterController::class, 'updateStationStatus'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.gaming.stations.status');
+
         Route::post('/stations/{station}/sessions', [GamingCenterController::class, 'startSession'])
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.sessions.start');
