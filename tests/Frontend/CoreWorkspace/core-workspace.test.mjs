@@ -105,6 +105,10 @@ await test('branch deletion is single-flight and filtered empty states are recov
     const source = read(pages.branches);
     for (const token of [
         'const [deleting, setDeleting] = useState(false)',
+        'function requestDelete(branch: Branch)',
+        "setDeleteError('');",
+        'onDelete={requestDelete}',
+        'setPendingDelete(null)',
         'onStart: () => setDeleting(true)',
         'onFinish: () => setDeleting(false)',
         'disabled={deleting}',

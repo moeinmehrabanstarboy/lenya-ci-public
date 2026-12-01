@@ -83,6 +83,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
     function edit(branch: Branch) {
         setEditing(branch);
         setPendingDelete(null);
+        setDeleteError('');
         form.setData({
             name: branch.name,
             code: branch.code,
@@ -102,8 +103,16 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
 
     function cancelEdit() {
         setEditing(null);
+        setPendingDelete(null);
+        setDeleteError('');
         form.reset();
         form.clearErrors();
+    }
+
+    function requestDelete(branch: Branch) {
+        if (branch.is_main || deleting) return;
+        setDeleteError('');
+        setPendingDelete(branch);
     }
 
     function confirmDelete() {
@@ -226,7 +235,7 @@ export default function WorkspaceBranches({ workspace, branches }: Props) {
                         </div>
                     ) : (
                         <div className="grid gap-3">
-                            {visibleBranches.map((branch) => <BranchCard key={branch.id} branch={branch} onEdit={edit} onDelete={setPendingDelete} />)}
+                            {visibleBranches.map((branch) => <BranchCard key={branch.id} branch={branch} onEdit={edit} onDelete={requestDelete} />)}
                         </div>
                     )}
                 </section>
