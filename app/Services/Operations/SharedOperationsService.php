@@ -24,7 +24,7 @@ class SharedOperationsService
         private readonly WorkspacePermission $permissions,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = true, array $requiredBranchIds = []): array
+    private function context(int $workspaceId, User $actor, bool $write = true, array $requiredBranchIds = [], bool $allowInactiveOrganizationWrite = false): array
     {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
@@ -45,6 +45,20 @@ class SharedOperationsService
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
         }
+
+        $organizationStatus = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('status');
+
+        if (! $organizationStatus) {
+            abort(404);
+        }
+
+        if ($write && $organizationStatus !== 'active' && ! $allowInactiveOrganizationWrite) {
+            throw new AuthorizationException('عملیات جدید در سازمان غیرفعال مجاز نیست.');
+        }
+
         $requiredPermission = $write ? 'operations.manage' : 'operations.view';
 
         if (! $this->permissions->allows($membership->role, $requiredPermission)) {
@@ -630,6 +644,7 @@ class SharedOperationsService
                 $actor,
                 true,
                 $branchIds,
+                true,
             );
 
             if ((int) $tenant->getKey() !== $tenantId) {
