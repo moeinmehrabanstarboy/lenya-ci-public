@@ -83,6 +83,13 @@ class UpdateOrganization
                 true,
             );
 
+            if (array_key_exists('currency', $updates)
+                && preg_match('/^[A-Z]{3}$/', $updates['currency']) !== 1) {
+                throw ValidationException::withMessages([
+                    'currency' => 'واحد پول باید یک کد سه‌حرفی معتبر باشد.',
+                ]);
+            }
+
             $lockedOrganization = Organization::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
