@@ -77,6 +77,10 @@ class ManageBranchMembers
         [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch);
         $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
 
+        if (! $targetBranch->isActive()) {
+            return collect();
+        }
+
         return DB::table('workspace_user as workspace_membership')
             ->join('tenant_user as tenant_membership', function ($join) use ($tenant): void {
                 $join->on('tenant_membership.user_id', '=', 'workspace_membership.user_id')
@@ -110,6 +114,12 @@ class ManageBranchMembers
             if (! $organization->isActive()) {
                 throw ValidationException::withMessages([
                     'organization' => 'افزودن کارمند به سازمان غیرفعال مجاز نیست.',
+                ]);
+            }
+
+            if (! $targetBranch->isActive()) {
+                throw ValidationException::withMessages([
+                    'branch' => 'افزودن یا فعال‌سازی کارمند فقط در شعبه فعال امکان‌پذیر است.',
                 ]);
             }
 
@@ -230,6 +240,12 @@ class ManageBranchMembers
                 ]);
             }
 
+            if ($status === 'active' && ! $targetBranch->isActive()) {
+                throw ValidationException::withMessages([
+                    'branch' => 'فعال‌کردن عضویت فقط در شعبه فعال امکان‌پذیر است.',
+                ]);
+            }
+
             if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
                 throw ValidationException::withMessages([
                     'status' => 'برای فعال‌سازی عضویت شعبه، عضویت فعال Workspace الزامی است.',
@@ -325,6 +341,12 @@ class ManageBranchMembers
                 ]);
             }
 
+            if (! $targetBranch->isActive()) {
+                throw ValidationException::withMessages([
+                    'branch' => 'تعیین شعبه غیرفعال به‌عنوان شعبه پیش‌فرض مجاز نیست.',
+                ]);
+            }
+
             $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
 
             $activeMember = $this->activeWorkspaceMembership($tenant, $workspace, $member);
@@ -383,6 +405,12 @@ class ManageBranchMembers
             if (! $organization->isActive()) {
                 throw ValidationException::withMessages([
                     'organization' => 'انتقال کارکنان در سازمان غیرفعال مجاز نیست.',
+                ]);
+            }
+
+            if (! $source->isActive()) {
+                throw ValidationException::withMessages([
+                    'branch' => 'انتقال کارمند فقط از شعبه فعال امکان‌پذیر است.',
                 ]);
             }
 
