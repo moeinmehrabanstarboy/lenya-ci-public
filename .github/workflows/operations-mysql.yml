@@ -96,6 +96,10 @@ jobs:
           tests/Feature/Security/TenantStorageEngineTest.php
           tests/Feature/Invitations/WorkspaceInvitationTest.php
           tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php
+          tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php
+          tests/Feature/Workspaces/WorkspaceMemberEntitlementTest.php
+          tests/Feature/Workspaces/WorkspaceSwitchTest.php
+          tests/Feature/Workspaces/WorkspaceArchiveLifecycleTest.php
           tests/Feature/Operations/SharedOperationsServiceTest.php
           tests/Feature/Operations/StoreVerticalRoutesTest.php
           tests/Feature/Gaming/GamingCenterBranchAccessTest.php
