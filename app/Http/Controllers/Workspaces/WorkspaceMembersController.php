@@ -245,6 +245,7 @@ class WorkspaceMembersController extends Controller
             'workspace.invitation.accepted' => 'دعوت‌نامه پذیرفته شد',
             'workspace.invitation.revoked' => 'دعوت‌نامه لغو شد',
             'workspace.invitation.declined' => 'دعوت‌نامه توسط دعوت‌شونده رد شد',
+            'workspace.invitation.declined' => 'دعوت‌نامه توسط دعوت‌شونده رد شد',
             'workspace.invitation.delivery_failed' => 'ارسال دعوت‌نامه ناموفق بود',
             'workspace.branch.created' => 'شعبه جدید ایجاد شد',
             'workspace.branch.updated' => 'مشخصات شعبه تغییر کرد',
