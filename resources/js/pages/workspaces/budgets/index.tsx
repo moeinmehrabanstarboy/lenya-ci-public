@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Plus, Target } from 'lucide-react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -56,6 +57,9 @@ export default function WorkspaceBudgets({
     currencies,
 }: Props) {
     const today = localDateString();
+    const statusMutationRef = useRef(false);
+    const [pendingBudgetId, setPendingBudgetId] = useState<number | null>(null);
+    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
     const form = useForm<BudgetForm>({
         name: '',
         category_id: '',
@@ -65,6 +69,40 @@ export default function WorkspaceBudgets({
         ends_on: today,
         branch_id: '',
     });
+
+    function toggleBudgetStatus(budget: Budget) {
+        if (statusMutationRef.current || pendingBudgetId !== null) return;
+
+        const nextActive = !budget.isActive;
+        const confirmation = nextActive
+            ? 'بودجه «' + budget.name + '» دوباره فعال شود؟'
+            : 'بودجه «' + budget.name + '» بایگانی شود؟ اطلاعات و سوابق مصرف آن حفظ می‌شوند.';
+
+        if (!window.confirm(confirmation)) return;
+
+        statusMutationRef.current = true;
+        setPendingBudgetId(budget.id);
+        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت بودجه...' });
+        router.patch(
+            '/workspaces/' + workspace.id + '/budgets/' + budget.id,
+            { is_active: nextActive },
+            {
+                preserveScroll: true,
+                onSuccess: () => setStatusFeedback({
+                    type: 'status',
+                    message: nextActive ? 'بودجه با موفقیت فعال شد.' : 'بودجه با موفقیت بایگانی شد.',
+                }),
+                onError: () => setStatusFeedback({
+                    type: 'alert',
+                    message: 'تغییر وضعیت بودجه انجام نشد. وضعیت و مجوز دسترسی را بررسی کنید.',
+                }),
+                onFinish: () => {
+                    statusMutationRef.current = false;
+                    setPendingBudgetId(null);
+                },
+            },
+        );
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -97,6 +135,11 @@ export default function WorkspaceBudgets({
                     </p>
                 </header>
 
+                {statusFeedback && (
+                    <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                        {statusFeedback.message}
+                    </p>
+                )}
                 <section className="rounded-xl border p-5">
                     <h2 className="mb-4 font-semibold">تعریف بودجه جدید</h2>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -278,13 +321,12 @@ export default function WorkspaceBudgets({
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            onClick={() => router.patch(
-                                                '/workspaces/' + workspace.id + '/budgets/' + budget.id,
-                                                { is_active: !budget.isActive },
-                                                { preserveScroll: true },
-                                            )}
+                                            disabled={pendingBudgetId !== null}
+                                            onClick={() => toggleBudgetStatus(budget)}
                                         >
-                                            {budget.isActive ? 'بایگانی بودجه' : 'فعال‌سازی بودجه'}
+                                            {pendingBudgetId === budget.id
+                                                ? 'در حال ذخیره...'
+                                                : budget.isActive ? 'بایگانی بودجه' : 'فعال‌سازی بودجه'}
                                         </Button>
                                     </div>
                                 </article>

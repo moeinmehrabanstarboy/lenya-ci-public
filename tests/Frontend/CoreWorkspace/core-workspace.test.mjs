@@ -189,3 +189,21 @@ await test('workspace invitation copy does not promise email delivery before mai
     assert.match(source, /دریافت ایمیل را قطعی فرض نکنید/);
     assert.doesNotMatch(source, /دعوت‌نامه به ایمیل ارسال می‌شود و تا ۷۲ ساعت/);
 });
+
+await test('financial account deactivation requires confirmation and guarded feedback', () => {
+    const source = read('resources/js/pages/workspaces/financial-accounts/index.tsx');
+    assert.match(source, /function toggleAccountStatus\(account: Account\)/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /disabled=\{pendingAccountId !== null\}/);
+    assert.match(source, /role=\{statusFeedback\.type\} aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+});
+
+await test('budget archive and reactivation require confirmation and guarded feedback', () => {
+    const source = read('resources/js/pages/workspaces/budgets/index.tsx');
+    assert.match(source, /function toggleBudgetStatus\(budget: Budget\)/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /disabled=\{pendingBudgetId !== null\}/);
+    assert.match(source, /role=\{statusFeedback\.type\} aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+});

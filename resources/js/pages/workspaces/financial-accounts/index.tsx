@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight, Plus, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -59,6 +59,9 @@ export default function WorkspaceFinancialAccounts({
     branches,
 }: Props) {
     const [editingAccountId, setEditingAccountId] = useState<number | null>(null);
+    const statusMutationRef = useRef(false);
+    const [pendingAccountId, setPendingAccountId] = useState<number | null>(null);
+    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
     const editForm = useForm<AccountForm>({
         name: '',
         type: 'cash',
@@ -103,6 +106,40 @@ export default function WorkspaceFinancialAccounts({
         );
     }
 
+    function toggleAccountStatus(account: Account) {
+        if (statusMutationRef.current || pendingAccountId !== null) return;
+
+        const nextActive = !account.isActive;
+        const confirmation = nextActive
+            ? 'حساب «' + account.name + '» دوباره فعال شود؟'
+            : 'حساب «' + account.name + '» غیرفعال شود؟ ثبت‌های قبلی حفظ می‌شوند و تا فعال‌سازی مجدد، امکان استفاده در ثبت‌های جدید نخواهد بود.';
+
+        if (!window.confirm(confirmation)) return;
+
+        statusMutationRef.current = true;
+        setPendingAccountId(account.id);
+        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت حساب...' });
+        router.patch(
+            '/workspaces/' + workspace.id + '/financial-accounts/' + account.id,
+            { is_active: nextActive },
+            {
+                preserveScroll: true,
+                onSuccess: () => setStatusFeedback({
+                    type: 'status',
+                    message: nextActive ? 'حساب با موفقیت فعال شد.' : 'حساب با موفقیت غیرفعال شد.',
+                }),
+                onError: () => setStatusFeedback({
+                    type: 'alert',
+                    message: 'تغییر وضعیت حساب انجام نشد. وضعیت حساب و مجوز دسترسی را بررسی کنید.',
+                }),
+                onFinish: () => {
+                    statusMutationRef.current = false;
+                    setPendingAccountId(null);
+                },
+            },
+        );
+    }
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post('/workspaces/' + workspace.id + '/financial-accounts', {
@@ -137,6 +174,11 @@ export default function WorkspaceFinancialAccounts({
                         مشاهده دفترکل و ثبت تراکنش‌ها
                     </Link>
                 </header>
+                {statusFeedback && (
+                    <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                        {statusFeedback.message}
+                    </p>
+                )}
 
                 <section className="rounded-xl border p-5">
                     <h2 className="mb-4 font-semibold">تعریف حساب جدید</h2>
@@ -363,13 +405,12 @@ export default function WorkspaceFinancialAccounts({
                                             type="button"
                                             size="sm"
                                             variant={account.isActive ? 'outline' : 'default'}
-                                            onClick={() => router.patch(
-                                                '/workspaces/' + workspace.id + '/financial-accounts/' + account.id,
-                                                { is_active: !account.isActive },
-                                                { preserveScroll: true },
-                                            )}
+                                            disabled={pendingAccountId !== null}
+                                            onClick={() => toggleAccountStatus(account)}
                                         >
-                                            {account.isActive ? 'غیرفعال‌کردن حساب' : 'فعال‌کردن حساب'}
+                                            {pendingAccountId === account.id
+                                                ? 'در حال ذخیره...'
+                                                : account.isActive ? 'غیرفعال‌کردن حساب' : 'فعال‌کردن حساب'}
                                         </Button>
                                     </div>
                                 </article>
