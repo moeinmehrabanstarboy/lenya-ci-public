@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Unit\\Financial;
+namespace Tests\Unit\Financial;
 
-use App\\Support\\Financial\\DecimalAmount;
+use App\Support\Financial\DecimalAmount;
 use InvalidArgumentException;
-use PHPUnit\\Framework\\Attributes\\DataProvider;
-use PHPUnit\\Framework\\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
 
 class DecimalAmountTest extends TestCase
 {
