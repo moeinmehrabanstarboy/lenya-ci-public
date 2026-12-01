@@ -85,42 +85,7 @@ export function SectionCard({ title, description, children, action }: {
 export function SampleTable({ headers, rows, empty = 'موردی برای نمایش وجود ندارد.' }: {
     headers: string[]; rows: ReactNode[][]; empty?: string;
 }) {
-    if (!rows.length) {
-        return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
-    }
-
-    return (
-        <>
-            <div className="space-y-3 md:hidden">
-                {rows.map((row, rowIndex) => (
-                    <article key={rowIndex} className="rounded-xl border bg-card p-4">
-                        <dl className="grid gap-3">
-                            {row.map((cell, cellIndex) => (
-                                <div key={cellIndex} className="flex min-w-0 items-start justify-between gap-4">
-                                    <dt className="shrink-0 text-xs text-muted-foreground">{headers[cellIndex] ?? 'جزئیات'}</dt>
-                                    <dd className="min-w-0 break-words text-left text-sm">{cell}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </article>
-                ))}
-            </div>
-            <div className="hidden overflow-x-auto rounded-xl border md:block">
-                <table className="w-full min-w-[650px] text-right text-sm">
-                    <thead className="bg-muted/60 text-muted-foreground">
-                        <tr>{headers.map(header => <th key={header} scope="col" className="px-4 py-3 font-medium">{header}</th>)}</tr>
-                    </thead>
-                    <tbody className="divide-y">
-                        {rows.map((row, rowIndex) => (
-                            <tr key={rowIndex} className="hover:bg-muted/30">
-                                {row.map((cell, cellIndex) => <td key={cellIndex} className="px-4 py-3 align-middle">{cell}</td>)}
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </>
-    );
+    return rows.length ? <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[650px] text-right text-sm"><thead className="bg-muted/60 text-muted-foreground"><tr>{headers.map(h => <th key={h} scope="col" className="px-4 py-3 font-medium">{h}</th>)}</tr></thead><tbody className="divide-y">{rows.map((row, i) => <tr key={i} className="hover:bg-muted/30">{row.map((cell, j) => <td key={j} className="px-4 py-3 align-middle">{cell}</td>)}</tr>)}</tbody></table></div> : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
 }
 
 export function ProgressLine({ value, color = 'bg-primary', label = 'پیشرفت' }: { value: number; color?: string; label?: string }) {
