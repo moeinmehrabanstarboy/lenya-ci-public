@@ -98,7 +98,9 @@ class HandleInertiaRequests extends Middleware
 
         $personalFinanceEntitlement = $subscription?->plan?->entitlements
             ->firstWhere('feature_key', 'personal_finance')?->value ?? [];
-        $personalFinanceEnabled = ($personalFinanceEntitlement['enabled'] ?? false) === true;
+        $personalFinanceEnabled = ($subscription?->isActive() ?? false)
+            && is_array($personalFinanceEntitlement)
+            && ($personalFinanceEntitlement['enabled'] ?? false) === true;
         $permissions = app(WorkspacePermission::class);
 
         $workspaces = collect($workspaces)
@@ -122,7 +124,7 @@ class HandleInertiaRequests extends Middleware
                     && ($isBusiness || $personalFinanceEnabled);
                 $workspace['canManageWorkspaceSettings'] = $isWorkspaceManager && ! $isReadOnly;
                 $workspace['canManageBranches'] = $isWorkspaceManager && ! $isReadOnly;
-                $workspace['canManageMembers'] = $isWorkspaceManager;
+                $workspace['canManageMembers'] = $isWorkspaceManager && ! $isReadOnly;
                 $workspace['canInviteMembers'] = $isWorkspaceManager && ! $isReadOnly;
                 $workspace['canManageFinancialAccounts'] = $canManageFinanceRole
                     && ($isBusiness ? ! $isReadOnly : $personalFinanceEnabled);
