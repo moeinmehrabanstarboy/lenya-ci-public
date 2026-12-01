@@ -28,6 +28,11 @@ class RecordAuditEvent
         'workspace.branch.created' => 'branch',
         'workspace.branch.updated' => 'branch',
         'workspace.branch.deleted' => 'branch',
+        'workspace.branch.member.added' => 'user',
+        'workspace.branch.member.updated' => 'user',
+        'workspace.branch.member.transferred_out' => 'user',
+        'workspace.branch.member.transferred_in' => 'user',
+        'workspace.branch.member.default_changed' => 'user',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
         'financial.account.created' => 'financial_account',
@@ -73,6 +78,11 @@ class RecordAuditEvent
         'workspace.branch.created' => ['status', 'is_main'],
         'workspace.branch.updated' => ['before', 'after', 'changed_fields'],
         'workspace.branch.deleted' => ['status', 'is_main'],
+        'workspace.branch.member.added' => ['branch_id', 'role', 'status', 'is_default'],
+        'workspace.branch.member.updated' => ['branch_id', 'before', 'after'],
+        'workspace.branch.member.transferred_out' => ['source_branch_id', 'destination_branch_id', 'role'],
+        'workspace.branch.member.transferred_in' => ['source_branch_id', 'destination_branch_id', 'role', 'is_default'],
+        'workspace.branch.member.default_changed' => ['branch_id', 'is_default'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
@@ -269,6 +279,15 @@ class RecordAuditEvent
             }
         }
 
+        if (str_starts_with($eventKey, 'workspace.branch.member.')) {
+            $this->assertBranchMembershipAuditReferences(
+                $eventKey,
+                $metadata,
+                $tenant,
+                $workspace,
+            );
+        }
+
         $safeMetadata = $this->normalizeMetadata($eventKey, $metadata);
         $encodedMetadata = json_encode(
             $safeMetadata,
@@ -349,6 +368,47 @@ class RecordAuditEvent
                 'before' => $this->branchState($metadata['before'] ?? null),
                 'after' => $this->branchState($metadata['after'] ?? null),
                 'changed_fields' => $this->branchChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.branch.member.added') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'role' => $this->branchMembershipRole($metadata['role'] ?? null),
+                'status' => $this->status($metadata['status'] ?? null),
+                'is_default' => $this->boolean($metadata['is_default'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.branch.member.updated') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'before' => $this->branchMembershipState($metadata['before'] ?? null),
+                'after' => $this->branchMembershipState($metadata['after'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'workspace.branch.member.transferred_out',
+            'workspace.branch.member.transferred_in',
+        ], true)) {
+            $normalized = [
+                'source_branch_id' => $this->positiveIdentifier($metadata['source_branch_id'] ?? null),
+                'destination_branch_id' => $this->positiveIdentifier($metadata['destination_branch_id'] ?? null),
+                'role' => $this->branchMembershipRole($metadata['role'] ?? null),
+            ];
+
+            if ($eventKey === 'workspace.branch.member.transferred_in') {
+                $normalized['is_default'] = $this->boolean($metadata['is_default'] ?? null);
+            }
+
+            return $normalized;
+        }
+
+        if ($eventKey === 'workspace.branch.member.default_changed') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'is_default' => $this->boolean($metadata['is_default'] ?? null),
             ];
         }
 
@@ -637,6 +697,95 @@ class RecordAuditEvent
         }
 
         return $normalized;
+    }
+
+    private function assertBranchMembershipAuditReferences(
+        string $eventKey,
+        array $metadata,
+        Tenant $tenant,
+        Workspace $workspace,
+    ): void {
+        if (in_array($eventKey, [
+            'workspace.branch.member.transferred_out',
+            'workspace.branch.member.transferred_in',
+        ], true)) {
+            $sourceId = $this->positiveIdentifier($metadata['source_branch_id'] ?? null);
+            $destinationId = $this->positiveIdentifier($metadata['destination_branch_id'] ?? null);
+
+            $source = DB::table('branches')
+                ->where('id', $sourceId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+
+            $destination = DB::table('branches')
+                ->where('id', $destinationId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+
+            if (! $source || ! $destination
+                || (int) $source->organization_id !== (int) $destination->organization_id) {
+                throw new AuthorizationException(
+                    'Branch membership audit references must belong to the same organization.'
+                );
+            }
+
+            return;
+        }
+
+        $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+
+        if (! DB::table('branches')
+            ->where('id', $branchId)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->exists()) {
+            throw new AuthorizationException(
+                'The branch membership audit reference does not belong to this workspace.'
+            );
+        }
+    }
+
+    private function positiveIdentifier(mixed $value): int
+    {
+        if (! is_int($value) || $value < 1) {
+            throw new InvalidArgumentException('Invalid audit identifier.');
+        }
+
+        return $value;
+    }
+
+    private function branchMembershipRole(mixed $role): string
+    {
+        if (! is_string($role)
+            || ! in_array($role, [
+                'organization_manager',
+                'branch_manager',
+                'supervisor',
+                'employee',
+                'viewer',
+            ], true)) {
+            throw new InvalidArgumentException('Invalid branch membership audit role.');
+        }
+
+        return $role;
+    }
+
+    /**
+     * @return array{role: string, status: string, is_default: bool}
+     */
+    private function branchMembershipState(mixed $state): array
+    {
+        if (! is_array($state)) {
+            throw new InvalidArgumentException('Invalid branch membership audit state.');
+        }
+
+        return [
+            'role' => $this->branchMembershipRole($state['role'] ?? null),
+            'status' => $this->status($state['status'] ?? null),
+            'is_default' => $this->boolean($state['is_default'] ?? null),
+        ];
     }
 
     /**

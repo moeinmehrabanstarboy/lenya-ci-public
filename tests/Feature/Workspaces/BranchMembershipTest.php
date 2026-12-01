@@ -5,6 +5,7 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -119,6 +120,28 @@ class BranchMembershipTest extends TestCase
             'event_key' => 'workspace.branch.member.transferred_in',
             'subject_id' => $staff->getKey(),
         ]);
+    }
+
+    public function test_branch_membership_audit_cannot_reference_a_branch_from_another_tenant(): void
+    {
+        [$ownerA, $tenantA, $workspaceA] = $this->createScenario();
+        [, , , $branchB] = $this->createScenario();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(RecordAuditEvent::class)->execute(
+            $tenantA,
+            $workspaceA,
+            $ownerA,
+            'workspace.branch.member.added',
+            (int) $ownerA->getKey(),
+            [
+                'branch_id' => (int) $branchB->getKey(),
+                'role' => 'employee',
+                'status' => 'active',
+                'is_default' => false,
+            ],
+        );
     }
 
     public function test_branch_cannot_be_deactivated_while_active_staff_are_assigned(): void
