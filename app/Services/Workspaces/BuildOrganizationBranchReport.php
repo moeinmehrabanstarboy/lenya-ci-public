@@ -111,9 +111,9 @@ class BuildOrganizationBranchReport
                 throw new AuthorizationException('گزارش شامل شعبه‌ای خارج از محدوده دسترسی شماست.');
             }
 
-            $branchIds = $requestedBranchIds;
+            $baseBranchIds = $requestedBranchIds;
         } else {
-            $branchIds = $allowedBranchIds;
+            $baseBranchIds = $allowedBranchIds;
         }
 
         $canViewFinancials = $this->permissions->allows(
@@ -132,6 +132,26 @@ class BuildOrganizationBranchReport
         $search = trim((string) ($filters['search'] ?? ''));
         $status = $filters['status'] ?? null;
         $perPage = (int) ($filters['per_page'] ?? 15);
+
+        $filteredBranchQuery = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->getKey())
+            ->whereIn('id', $baseBranchIds)
+            ->when($status, fn (Builder $query) => $query->where('status', $status))
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $nested) use ($search): void {
+                    $nested->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('code', 'like', '%'.$search.'%')
+                        ->orWhere('city', 'like', '%'.$search.'%');
+                });
+            });
+
+        $branchIds = $filteredBranchQuery
+            ->orderBy('name')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values();
 
         $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
@@ -152,11 +172,6 @@ class BuildOrganizationBranchReport
         $branches = $branchQuery
             ->paginate($perPage)
             ->withQueryString();
-
-        $pageBranchIds = collect($branches->items())
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->values();
 
         $allMetrics = $this->branchMetrics(
             $tenant,
