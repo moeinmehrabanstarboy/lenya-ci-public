@@ -99,7 +99,7 @@ void test('retail vertical routes resolve to live shared operations pages', () =
 void test('shared operations mutations use a single-flight request guard and visible processing state', () => {
     const content = source(componentPath);
     assert.match(content, /useRef/);
-    assert.match(content, /if \(processingRef\.current\) return/);
+    assert.match(content, /if \(!canManage \|\| processingRef\.current\) return/);
     assert.match(content, /processingRef\.current = true/);
     assert.match(content, /onFinish:/);
     assert.match(content, /setProcessing\(false\)/);
