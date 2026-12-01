@@ -5,8 +5,10 @@ namespace App\Services\Financial;
 use App\Models\FinancialBudget;
 use App\Models\Workspace;
 use App\Models\User;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class ListWorkspaceBudgets
@@ -22,61 +24,101 @@ class ListWorkspaceBudgets
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
 
-        $actualAmount = DB::table('ledger_lines as lines')
-            ->join('ledger_entries as entries', function ($join): void {
-                $join->on('entries.tenant_id', '=', 'lines.tenant_id')
-                    ->on('entries.workspace_id', '=', 'lines.workspace_id')
-                    ->on('entries.id', '=', 'lines.ledger_entry_id');
-            })
-            ->join('financial_categories as categories', function ($join): void {
-                $join->on('categories.tenant_id', '=', 'lines.tenant_id')
-                    ->on('categories.workspace_id', '=', 'lines.workspace_id')
-                    ->on('categories.id', '=', 'lines.category_id');
-            })
-            ->leftJoin('ledger_entries as original', function ($join): void {
-                $join->on('original.tenant_id', '=', 'entries.tenant_id')
-                    ->on('original.workspace_id', '=', 'entries.workspace_id')
-                    ->on('original.id', '=', 'entries.reversal_of_id');
-            })
-            ->selectRaw("
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN entries.type = 'expense' AND lines.side = 'debit' THEN lines.amount
-                            WHEN entries.type = 'reversal'
-                                AND original.type = 'expense'
-                                AND lines.side = 'credit' THEN -lines.amount
-                            ELSE 0
-                        END
-                    ),
-                    0
-                )
-            ")
-            ->whereColumn('lines.tenant_id', 'financial_budgets.tenant_id')
-            ->whereColumn('lines.workspace_id', 'financial_budgets.workspace_id')
-            ->whereColumn('lines.category_id', 'financial_budgets.category_id')
-            ->whereColumn('entries.currency', 'financial_budgets.currency')
-            ->whereColumn('entries.tenant_id', 'financial_budgets.tenant_id')
-            ->whereColumn('entries.workspace_id', 'financial_budgets.workspace_id')
-            ->where('categories.type', 'expense')
-            ->whereIn('entries.type', ['expense', 'reversal'])
-            ->whereRaw('DATE(entries.occurred_at) BETWEEN financial_budgets.starts_on AND financial_budgets.ends_on')
-            ->whereRaw('(financial_budgets.branch_id IS NULL OR entries.branch_id = financial_budgets.branch_id)');
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
 
-        return FinancialBudget::query()
+        $budgets = FinancialBudget::query()
             ->with(['category:id,name', 'branch:id,name'])
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('starts_on')
             ->orderBy('name')
-            ->addSelect(['actual_amount' => $actualAmount])
-            ->get()
+            ->get();
+
+        $actualAmounts = [];
+
+        foreach ($budgets->chunk(50) as $budgetChunk) {
+            $unionQuery = null;
+
+            foreach ($budgetChunk as $budget) {
+                $startsAtUtc = CarbonImmutable::parse(
+                    $budget->starts_on->toDateString(),
+                    $timezone,
+                )->startOfDay()->utc()->toDateTimeString();
+
+                $endsAtUtc = CarbonImmutable::parse(
+                    $budget->ends_on->toDateString(),
+                    $timezone,
+                )->addDay()->startOfDay()->utc()->toDateTimeString();
+
+                $actualQuery = DB::table('ledger_lines as lines')
+                    ->join('ledger_entries as entries', function ($join): void {
+                        $join->on('entries.tenant_id', '=', 'lines.tenant_id')
+                            ->on('entries.workspace_id', '=', 'lines.workspace_id')
+                            ->on('entries.id', '=', 'lines.ledger_entry_id');
+                    })
+                    ->join('financial_categories as categories', function ($join): void {
+                        $join->on('categories.tenant_id', '=', 'lines.tenant_id')
+                            ->on('categories.workspace_id', '=', 'lines.workspace_id')
+                            ->on('categories.id', '=', 'lines.category_id');
+                    })
+                    ->leftJoin('ledger_entries as original', function ($join): void {
+                        $join->on('original.tenant_id', '=', 'entries.tenant_id')
+                            ->on('original.workspace_id', '=', 'entries.workspace_id')
+                            ->on('original.id', '=', 'entries.reversal_of_id');
+                    })
+                    ->selectRaw('? as budget_id', [(int) $budget->getKey()])
+                    ->selectRaw("
+                        COALESCE(
+                            SUM(
+                                CASE
+                                    WHEN entries.type = 'expense' AND lines.side = 'debit' THEN lines.amount
+                                    WHEN entries.type = 'reversal'
+                                        AND original.type = 'expense'
+                                        AND lines.side = 'credit' THEN -lines.amount
+                                    ELSE 0
+                                END
+                            ),
+                            0
+                        ) AS actual_amount
+                    ")
+                    ->where('lines.tenant_id', $tenant->getKey())
+                    ->where('lines.workspace_id', $workspace->getKey())
+                    ->where('lines.category_id', $budget->category_id)
+                    ->where('entries.currency', $budget->currency)
+                    ->where('entries.occurred_at', '>=', $startsAtUtc)
+                    ->where('entries.occurred_at', '<', $endsAtUtc)
+                    ->where('categories.type', 'expense')
+                    ->whereIn('entries.type', ['expense', 'reversal']);
+
+                if ($budget->branch_id !== null) {
+                    $actualQuery->where('entries.branch_id', $budget->branch_id);
+                }
+
+                $unionQuery = $unionQuery === null
+                    ? $actualQuery
+                    : $unionQuery->unionAll($actualQuery);
+            }
+
+            if ($unionQuery !== null) {
+                foreach ($unionQuery->get() as $row) {
+                    $actualAmounts[(int) $row->budget_id] = (string) $row->actual_amount;
+                }
+            }
+        }
+
+        return $budgets
             ->map(fn (FinancialBudget $budget): array => [
                 'id' => $budget->getKey(),
                 'name' => $budget->name,
                 'categoryName' => $budget->category->name,
                 'branchName' => $budget->branch?->name,
                 'targetAmount' => $budget->target_amount,
-                'actualAmount' => (string) $budget->getAttribute('actual_amount'),
+                'actualAmount' => DecimalAmount::format(
+                    $actualAmounts[$budget->getKey()] ?? '0.0000',
+                ),
                 'currency' => $budget->currency,
                 'startsOn' => $budget->starts_on->toDateString(),
                 'endsOn' => $budget->ends_on->toDateString(),
