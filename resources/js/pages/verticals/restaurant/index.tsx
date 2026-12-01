@@ -96,6 +96,7 @@ export default function RestaurantOverview() {
                     <CardHeader><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><CardTitle>سفارش‌های فعال</CardTitle><CardDescription>فیلتر وضعیت سفارش‌های نمونه</CardDescription></div><div className="flex flex-wrap gap-2">{(['همه', 'ثبت‌شده', 'در حال آماده‌سازی', 'آماده تحویل'] as const).map((filter) => <Button key={filter} size="sm" type="button" variant={orderFilter === filter ? 'default' : 'outline'} aria-pressed={orderFilter === filter} onClick={() => setOrderFilter(filter)}>{filter}</Button>)}</div></div></CardHeader>
                     <CardContent>
                         {visibleOrders.length === 0 ? <div className="rounded-lg border border-dashed p-8 text-center"><ChefHat className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">سفارشی در این وضعیت نیست</p><p className="mt-1 text-sm text-muted-foreground">فیلتر دیگری انتخاب کنید.</p></div> : (
+                            <>
                             <div className="grid gap-3 md:hidden">
                                 {visibleOrders.map((order) => (
                                     <article key={order.id} className="rounded-xl border p-4">
