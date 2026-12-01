@@ -6,6 +6,7 @@ use App\Models\FinancialAccount;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -35,6 +36,8 @@ class PersonalFinanceAccountTest extends TestCase
             'institution_name' => 'بانک آزمایشی',
             'reference_hint' => '1234',
         ])->assertRedirect();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $account = FinancialAccount::query()->where('workspace_id', $workspace->getKey())->firstOrFail();
         $this->assertSame('EUR', $account->currency);
