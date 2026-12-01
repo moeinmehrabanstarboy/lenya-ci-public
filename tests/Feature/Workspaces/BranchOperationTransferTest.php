@@ -420,12 +420,12 @@ class BranchOperationTransferTest extends TestCase
     ): void {
         $this->assertSame(
             $expected,
-            (string) DB::table('operations_stock_balances')
+            \App\Support\Operations\Decimal::add('0', (string) DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('product_id', $product)
                 ->where('warehouse_id', $warehouse)
-                ->value('quantity'),
+                ->value('quantity')),
         );
     }
 }
