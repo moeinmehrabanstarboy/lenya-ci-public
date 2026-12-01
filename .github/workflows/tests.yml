@@ -4,10 +4,43 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - '.github/workflows/tests.yml'
   pull_request:
     branches:
       - main
       - development
+    paths:
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - '.github/workflows/tests.yml'
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -17,9 +50,9 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
 
     steps:
       - name: Checkout code
@@ -40,11 +73,25 @@ jobs:
           node-version: '22'
           cache: npm
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install frontend dependencies
+        run: npm ci
 
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Run static quality checks
+        run: composer ci:check:static
+
+      - name: Run frontend contract tests
+        run: npm run test:frontend:contracts
+
+      - name: Build frontend
+        run: npm run build
