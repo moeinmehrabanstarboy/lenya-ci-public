@@ -33,7 +33,7 @@ class CreatePersonalSavingGoal
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $amount = trim((string) $data['target_amount']);
             if (
