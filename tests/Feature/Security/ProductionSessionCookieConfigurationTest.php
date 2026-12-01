@@ -8,7 +8,7 @@ class ProductionSessionCookieConfigurationTest extends TestCase
 {
     public function test_production_session_cookie_remains_secure_when_env_flag_is_false(): void
     {
-        $keys = ['APP_ENV', 'SESSION_SECURE_COOKIE'];
+        $keys = ['APP_ENV', 'SESSION_SECURE_COOKIE', 'SESSION_HTTP_ONLY'];
         $previous = [];
 
         foreach ($keys as $key) {
@@ -24,8 +24,10 @@ class ProductionSessionCookieConfigurationTest extends TestCase
         try {
             $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'production';
             $_SERVER['SESSION_SECURE_COOKIE'] = $_ENV['SESSION_SECURE_COOKIE'] = 'false';
+            $_SERVER['SESSION_HTTP_ONLY'] = $_ENV['SESSION_HTTP_ONLY'] = 'false';
             putenv('APP_ENV=production');
             putenv('SESSION_SECURE_COOKIE=false');
+            putenv('SESSION_HTTP_ONLY=false');
 
             $session = require base_path('config/session.php');
         } finally {
@@ -51,5 +53,6 @@ class ProductionSessionCookieConfigurationTest extends TestCase
         }
 
         $this->assertTrue($session['secure']);
+        $this->assertTrue($session['http_only']);
     }
 }
