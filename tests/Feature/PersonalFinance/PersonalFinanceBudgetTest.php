@@ -10,6 +10,7 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -43,6 +44,8 @@ class PersonalFinanceBudgetTest extends TestCase
             'starts_on' => $startsOn,
             'ends_on' => $endsOn,
         ])->assertRedirect()->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $budget = FinancialBudget::query()
             ->where('workspace_id', $workspace->getKey())
@@ -105,6 +108,8 @@ class PersonalFinanceBudgetTest extends TestCase
         $this->patch(route('personal-finance.budgets.status', $budget), [
             'is_active' => false,
         ])->assertRedirect()->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertDatabaseHas('financial_budgets', [
             'id' => $budget->getKey(),
