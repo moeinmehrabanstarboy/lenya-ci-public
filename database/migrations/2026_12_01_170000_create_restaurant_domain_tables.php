@@ -150,7 +150,6 @@ return new class extends Migration
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('workspace_id');
             $table->unsignedBigInteger('order_id');
-            $table->unsignedBigInteger('actor_user_id')->nullable();
             $table->string('from_status', 24)->nullable();
             $table->string('to_status', 24);
             $table->string('reason', 500)->nullable();
