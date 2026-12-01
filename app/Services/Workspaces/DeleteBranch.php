@@ -61,6 +61,7 @@ class DeleteBranch
                 'operations_cash_shifts',
                 'restaurant_dining_areas',
                 'restaurant_orders',
+                'gaming_stations',
             ];
 
             foreach ($referencingTables as $table) {
