@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class Plan extends Model
 {
@@ -24,6 +25,60 @@ class Plan extends Model
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (Plan $plan): void {
+            if (! $plan->isDirty([
+                'code',
+                'name',
+                'tagline',
+                'description',
+                'level',
+                'sort_order',
+            ])) {
+                return;
+            }
+
+            if (static::hasCurrentSubscribers((int) $plan->getKey())) {
+                throw ValidationException::withMessages([
+                    'plan' => 'مشخصات پلنی که اشتراک فعال دارد قابل تغییر نیست؛ ابتدا اشتراک‌های آن را تعیین تکلیف کنید.',
+                ]);
+            }
+        });
+
+        static::deleting(function (Plan $plan): void {
+            $hasSubscriptionHistory = Subscription::withoutGlobalScopes()
+                ->where('plan_id', $plan->getKey())
+                ->exists();
+
+            $hasEventHistory = SubscriptionEvent::withoutGlobalScopes()
+                ->where(function ($query) use ($plan): void {
+                    $query->where('from_plan_id', $plan->getKey())
+                        ->orWhere('to_plan_id', $plan->getKey());
+                })
+                ->exists();
+
+            if ($hasSubscriptionHistory || $hasEventHistory) {
+                throw ValidationException::withMessages([
+                    'plan' => 'پلنی که در سوابق اشتراک استفاده شده است قابل حذف نیست.',
+                ]);
+            }
+        });
+    }
+
+    private static function hasCurrentSubscribers(int $planId): bool
+    {
+        return Subscription::withoutGlobalScopes()
+            ->where('plan_id', $planId)
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->exists();
     }
 
     public function entitlements(): HasMany
