@@ -7,9 +7,10 @@ import type { WorkspaceOwnershipTransferSummary } from '@/types';
 
 type Props = {
     transfers: WorkspaceOwnershipTransferSummary[];
+    currentTenantId: number | null;
 };
 
-export default function WorkspaceOwnershipRequests({ transfers }: Props) {
+export default function WorkspaceOwnershipRequests({ transfers, currentTenantId }: Props) {
     const [pendingId, setPendingId] = useState<number | null>(null);
     const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -29,16 +30,33 @@ export default function WorkspaceOwnershipRequests({ transfers }: Props) {
 
         setPendingId(transfer.id);
         setFeedback('در حال ثبت پاسخ...');
-        router.post(
-            '/workspace-ownership-transfers/' + transfer.id + (accept ? '/accept' : '/decline'),
-            {},
-            {
+
+        const submitResponse = () => {
+            router.post(
+                '/workspace-ownership-transfers/' + transfer.id + (accept ? '/accept' : '/decline'),
+                {},
+                {
+                    preserveScroll: true,
+                    onSuccess: () => setFeedback(accept ? 'مالکیت Workspace به شما منتقل شد.' : 'درخواست انتقال مالکیت رد شد.'),
+                    onError: () => setFeedback('ثبت پاسخ انجام نشد. وضعیت درخواست را دوباره بررسی کنید.'),
+                    onFinish: () => setPendingId(null),
+                },
+            );
+        };
+
+        if (currentTenantId !== transfer.tenantId) {
+            router.post('/tenant/switch', { tenant_id: transfer.tenantId }, {
                 preserveScroll: true,
-                onSuccess: () => setFeedback(accept ? 'مالکیت Workspace به شما منتقل شد.' : 'درخواست انتقال مالکیت رد شد.'),
-                onError: () => setFeedback('ثبت پاسخ انجام نشد. وضعیت درخواست را دوباره بررسی کنید.'),
-                onFinish: () => setPendingId(null),
-            },
-        );
+                onSuccess: submitResponse,
+                onError: () => {
+                    setFeedback('فعال‌سازی فضای حساب مربوط به این درخواست انجام نشد.');
+                    setPendingId(null);
+                },
+            });
+            return;
+        }
+
+        submitResponse();
     }
 
     return (
@@ -59,6 +77,9 @@ export default function WorkspaceOwnershipRequests({ transfers }: Props) {
                         <p className="mt-1 text-sm text-muted-foreground">
                             درخواست از طرف {transfer.senderName ?? 'مالک فعلی'}
                         </p>
+                        {transfer.tenantName && (
+                            <p className="mt-1 text-xs text-muted-foreground">فضای حساب: {transfer.tenantName}</p>
+                        )}
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock3 aria-hidden="true" className="size-3" />
                             مهلت پاسخ: {new Date(transfer.expiresAt).toLocaleString('fa-IR')}
