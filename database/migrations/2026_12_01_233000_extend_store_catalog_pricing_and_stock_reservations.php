@@ -109,6 +109,8 @@ return new class extends Migration
             $table->string('from_status', 20)->nullable();
             $table->string('to_status', 20);
             $table->string('event_key', 32);
+            $table->string('request_key', 100)->nullable();
+            $table->char('request_payload_hash', 64)->nullable();
             $table->string('idempotency_key', 100);
             $table->char('payload_hash', 64);
             $table->timestamp('occurred_at');
@@ -119,6 +121,7 @@ return new class extends Migration
             $table->foreign('actor_user_id')->references('id')->on('users')->nullOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'ops_stock_reservation_events_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'reservation_id', 'occurred_at'], 'ops_stock_reservation_events_timeline_index');
+            $table->index(['tenant_id', 'workspace_id', 'request_key'], 'ops_stock_reservation_events_request_index');
         });
     }
 
