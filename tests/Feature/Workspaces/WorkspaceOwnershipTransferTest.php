@@ -9,6 +9,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class WorkspaceOwnershipTransferTest extends TestCase
@@ -354,6 +355,39 @@ class WorkspaceOwnershipTransferTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'user_id' => $recipient->getKey(),
             'role' => 'manager',
+        ]);
+    }
+
+    public function test_removing_a_member_does_not_delete_ownership_transfer_history(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->delete();
+
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'pending',
+            'from_user_id' => $owner->getKey(),
+            'to_user_id' => $recipient->getKey(),
         ]);
     }
 
