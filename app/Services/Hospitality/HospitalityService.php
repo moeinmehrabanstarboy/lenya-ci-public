@@ -653,6 +653,120 @@ class HospitalityService
         ];
     }
 
+    public function availability(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $arrivalDate,
+        string $departureDate,
+        int $guestCount = 1,
+        ?int $roomTypeId = null,
+    ): array {
+        [$tenant, $workspace, $organization, $branch, $currency] = $this->context(
+            $workspaceId,
+            $branchId,
+            $actor,
+        );
+
+        $nights = $this->assertDateRange($arrivalDate, $departureDate);
+        if ($arrivalDate < now()->toDateString() || $guestCount < 1 || $guestCount > 300) {
+            throw ValidationException::withMessages([
+                'availability' => 'تاریخ یا تعداد مهمان برای بررسی ظرفیت معتبر نیست.',
+            ]);
+        }
+
+        $rooms = DB::table('hospitality_rooms')
+            ->join('hospitality_room_types', function ($join): void {
+                $join->on('hospitality_room_types.id', '=', 'hospitality_rooms.room_type_id')
+                    ->on('hospitality_room_types.tenant_id', '=', 'hospitality_rooms.tenant_id')
+                    ->on('hospitality_room_types.workspace_id', '=', 'hospitality_rooms.workspace_id');
+            })
+            ->where('hospitality_rooms.tenant_id', $tenant->getKey())
+            ->where('hospitality_rooms.workspace_id', $workspace->getKey())
+            ->where('hospitality_rooms.branch_id', $branch->id)
+            ->where('hospitality_rooms.operational_status', 'ready')
+            ->where('hospitality_room_types.is_active', true)
+            ->where('hospitality_room_types.capacity', '>=', $guestCount)
+            ->when($roomTypeId !== null, fn ($query) => $query->where('hospitality_rooms.room_type_id', $roomTypeId))
+            ->orderBy('hospitality_rooms.room_number')
+            ->get([
+                'hospitality_rooms.id',
+                'hospitality_rooms.room_type_id',
+                'hospitality_rooms.room_number',
+                'hospitality_rooms.floor',
+                'hospitality_room_types.name as room_type_name',
+                'hospitality_room_types.capacity',
+            ]);
+
+        $availableRooms = $rooms->reject(fn (object $room): bool => $this->reservationOverlapExists(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->id,
+            (int) $room->id,
+            $arrivalDate,
+            $departureDate,
+        ))->values();
+
+        $roomTypeIds = $availableRooms->pluck('room_type_id')->unique()->values();
+        $rates = DB::table('hospitality_room_rates')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->whereIn('room_type_id', $roomTypeIds)
+            ->where('is_active', true)
+            ->whereDate('valid_from', '<=', $arrivalDate)
+            ->where(function ($query) use ($departureDate): void {
+                $query->whereNull('valid_until')
+                    ->orWhereDate('valid_until', '>=', CarbonImmutable::parse($departureDate)->subDay()->toDateString());
+            })
+            ->where('max_occupancy', '>=', $guestCount)
+            ->where('minimum_nights', '<=', $nights)
+            ->where('currency', $currency)
+            ->orderBy('name')
+            ->get([
+                'id',
+                'room_type_id',
+                'name',
+                'nightly_rate',
+                'currency',
+                'minimum_nights',
+                'max_occupancy',
+                'valid_from',
+                'valid_until',
+            ])
+            ->groupBy('room_type_id');
+
+        return [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'currency' => $currency,
+                'timezone' => $organization->timezone,
+            ],
+            'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
+            'arrivalDate' => $arrivalDate,
+            'departureDate' => $departureDate,
+            'nights' => $nights,
+            'guestCount' => $guestCount,
+            'rooms' => $availableRooms->map(fn (object $room): array => [
+                'id' => (int) $room->id,
+                'roomTypeId' => (int) $room->room_type_id,
+                'roomNumber' => $room->room_number,
+                'floor' => $room->floor,
+                'roomTypeName' => $room->room_type_name,
+                'capacity' => (int) $room->capacity,
+                'rates' => $rates->get($room->room_type_id, collect())->map(fn (object $rate): array => [
+                    'id' => (int) $rate->id,
+                    'name' => $rate->name,
+                    'nightlyRate' => (string) $rate->nightly_rate,
+                    'currency' => $rate->currency,
+                    'minimumNights' => (int) $rate->minimum_nights,
+                    'maxOccupancy' => (int) $rate->max_occupancy,
+                ])->values(),
+            ])->values(),
+        ];
+    }
+
     public function createRoomType(
         int $workspaceId,
         int $branchId,
