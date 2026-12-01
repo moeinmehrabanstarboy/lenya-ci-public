@@ -242,3 +242,12 @@ void test('Personal Finance account type and currency are locked after ledger ac
     assert.match(source, /نوع و واحد پول آن قفل شده‌اند/);
     assert.match(source, /نام و اطلاعات نمایشی همچنان قابل ویرایش هستند/);
 });
+
+void test('Personal Finance shared tables render accessible mobile cards', () => {
+    const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
+    assert.match(source, /md:hidden/);
+    assert.match(source, /<dl className="grid gap-3">/);
+    assert.match(source, /<dt className="shrink-0 text-xs text-muted-foreground">/);
+    assert.match(source, /hidden overflow-x-auto rounded-xl border md:block/);
+    assert.match(source, /scope="col"/);
+});
