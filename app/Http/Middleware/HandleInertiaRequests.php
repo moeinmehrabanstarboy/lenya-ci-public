@@ -123,7 +123,7 @@ class HandleInertiaRequests extends Middleware
                     && ($isBusiness || $personalFinanceEnabled);
                 $workspace['canManageWorkspaceSettings'] = $isWorkspaceManager && ! $isReadOnly;
                 $workspace['canManageBranches'] = $isWorkspaceManager && ! $isReadOnly;
-                $workspace['canManageMembers'] = $isWorkspaceManager && ! $isReadOnly;
+                $workspace['canManageMembers'] = $isWorkspaceManager;
                 $workspace['canInviteMembers'] = $isWorkspaceManager && ! $isReadOnly;
                 $workspace['canManageFinancialAccounts'] = $canManageFinanceRole
                     && ($isBusiness ? ! $isReadOnly : $personalFinanceEnabled);
