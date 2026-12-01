@@ -31,10 +31,20 @@ class SharedOperationsService
         if ($write) $workspaceQuery->lockForUpdate();
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
-        $membership = DB::table('workspace_user')->where('tenant_id', $tenant->id)
-            ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
-            ->where('status', 'active')->first();
-        if (! $membership) throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $actor->id)
+            ->exists();
+
+        $membership = $tenantMembership
+            ? DB::table('workspace_user')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
+                ->where('status', 'active')->first()
+            : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
+        }
         $requiredPermission = $write ? 'operations.manage' : 'operations.view';
 
         if (! $this->permissions->allows($membership->role, $requiredPermission)) {
