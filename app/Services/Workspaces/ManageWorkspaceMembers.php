@@ -2,6 +2,7 @@
 
 namespace App\Services\Workspaces;
 
+use App\Models\BranchMembership;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -134,6 +135,10 @@ class ManageWorkspaceMembers
                     'updated_at' => now(),
                 ]);
 
+            if ($status === 'inactive' && $membership->status !== 'inactive') {
+                $this->deactivateBranchMemberships($lockedWorkspace, $tenant, $actor, $member);
+            }
+
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
@@ -165,6 +170,8 @@ class ManageWorkspaceMembers
                 ]);
             }
 
+            $this->deactivateBranchMemberships($lockedWorkspace, $tenant, $actor, $member);
+
             DB::table('workspace_user')
                 ->where('id', $membership->id)
                 ->where('tenant_id', $tenant->getKey())
@@ -180,6 +187,42 @@ class ManageWorkspaceMembers
                 ['role' => $membership->role, 'status' => $membership->status],
             );
         });
+    }
+
+    private function deactivateBranchMemberships(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $actor,
+        User $member,
+    ): void {
+        $memberships = BranchMembership::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($memberships as $branchMembership) {
+            $wasDefault = $branchMembership->is_default;
+            $branchMembership->forceFill([
+                'status' => 'inactive',
+                'is_default' => false,
+            ])->save();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'workspace.branch.member.workspace_access_revoked',
+                (int) $member->getKey(),
+                [
+                    'branch_id' => (int) $branchMembership->branch_id,
+                    'role' => $branchMembership->role,
+                    'was_default' => $wasDefault,
+                ],
+            );
+        }
     }
 
     private function lockWorkspace(Workspace $workspace, Tenant $tenant): Workspace
