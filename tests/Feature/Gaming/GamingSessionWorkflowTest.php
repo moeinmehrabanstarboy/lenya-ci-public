@@ -311,7 +311,7 @@ class GamingSessionWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
 
-        $this->expectException(\\Illuminate\\Database\\QueryException::class);
+        $this->expectException(\Illuminate\Database\QueryException::class);
 
         DB::table('gaming_sessions')->insert([
             'tenant_id' => $tenant->getKey(),
