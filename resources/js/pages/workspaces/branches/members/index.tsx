@@ -89,6 +89,17 @@ export default function BranchMembersPage({
         });
     }
 
+    function setMemberStatus(member: Member, nextStatus: 'active' | 'inactive') {
+        router.patch('/branches/' + branch.id + '/members/' + member.user_id, {
+            role: member.role,
+            status: nextStatus,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice(nextStatus === 'active' ? 'عضویت کارمند فعال شد.' : 'عضویت کارمند غیرفعال شد.'),
+            onError: () => setNotice('تغییر وضعیت عضویت انجام نشد.'),
+        });
+    }
+
     function deactivateMember(member: Member) {
         if (!window.confirm('عضویت «' + member.name + '» در این شعبه غیرفعال شود؟')) return;
         router.delete('/branches/' + branch.id + '/members/' + member.user_id, {
@@ -233,7 +244,7 @@ export default function BranchMembersPage({
                                                     {roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                                                 </select>
                                             </div>
-                                            {member.status === 'active' && (
+                                            {member.status === 'active' ? (
                                                 <>
                                                     <Button type="button" variant="outline" disabled={destinationBranchId === ''} onClick={() => transferMember(member)}>
                                                         <ArrowLeftRight aria-hidden="true" className="ml-2 size-4" />انتقال
@@ -242,6 +253,8 @@ export default function BranchMembersPage({
                                                         <UserX aria-hidden="true" className="ml-2 size-4" />غیرفعال‌سازی
                                                     </Button>
                                                 </>
+                                            ) : (
+                                                <Button type="button" variant="outline" onClick={() => setMemberStatus(member, 'active')}>فعال‌سازی</Button>
                                             )}
                                         </div>
                                     </div>
