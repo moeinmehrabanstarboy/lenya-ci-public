@@ -567,7 +567,7 @@ void test('hospitality reservation edits and cancellation enforce valid state tr
 
 void test('all native reservation form controls expose visible keyboard focus', () => {
     const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
-    const controls = [...source.matchAll(/<(?:input|select|textarea)\\b/g)].length;
+    const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)].length;
     const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
     assert.equal(controls, 8, 'Expected eight native reservation form controls.');
     assert.equal(focusIndicators, controls, 'Every reservation form control must expose visible keyboard focus.');
