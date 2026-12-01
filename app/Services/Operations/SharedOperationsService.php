@@ -135,12 +135,67 @@ class SharedOperationsService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id);
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true);
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['id']);
+
+        $isOrganizationManager = $organization && DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
+
+        if ($canViewAllBranches || $isOrganizationManager) {
+            $allowedBranchIds = null;
+        } else {
+            $allowedBranchIds = DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
+            if ($allowedBranchIds->isEmpty()) {
+                throw new AuthorizationException('برای مشاهده عملیات، عضویت فعال در حداقل یک شعبه لازم است.');
+            }
+        }
+
+        $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view');
         $search = trim((string) ($filters['search'] ?? ''));
         $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
         $parties = $scope(DB::table('operations_parties'))->when($status, fn ($q) => $q->where('status', $status))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
         $products = $scope(DB::table('operations_products'))->when($status, fn ($q) => $q->where('status', $status))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
-        $warehouses = $scope(DB::table('operations_warehouses'))->orderBy('name')->get();
-        $balances = DB::table('operations_stock_balances')->where('operations_stock_balances.tenant_id', $tenant->id)->where('operations_stock_balances.workspace_id', $workspace->id)->join('operations_products', function ($join) {
+        $warehousesQuery = $scope(DB::table('operations_warehouses'))->orderBy('name');
+        if ($allowedBranchIds !== null) {
+            $warehousesQuery->whereIn('branch_id', $allowedBranchIds);
+        }
+        $warehouses = $warehousesQuery->get();
+        $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id);
+        $balancesQuery = DB::table('operations_stock_balances')->where('operations_stock_balances.tenant_id', $tenant->id)->where('operations_stock_balances.workspace_id', $workspace->id);
+        if ($allowedBranchIds !== null) {
+            $balancesQuery->whereIn('operations_stock_balances.warehouse_id', $visibleWarehouseIds);
+        }
+        $balances = $balancesQuery->join('operations_products', function ($join) {
             $join->on('operations_products.id', '=', 'operations_stock_balances.product_id')
                 ->on('operations_products.tenant_id', '=', 'operations_stock_balances.tenant_id')
                 ->on('operations_products.workspace_id', '=', 'operations_stock_balances.workspace_id');
@@ -149,9 +204,13 @@ class SharedOperationsService
                 ->on('operations_warehouses.tenant_id', '=', 'operations_stock_balances.tenant_id')
                 ->on('operations_warehouses.workspace_id', '=', 'operations_stock_balances.workspace_id');
         })->select('operations_stock_balances.*', 'operations_products.name as product_name', 'operations_products.sku', 'operations_warehouses.name as warehouse_name')->orderBy('operations_products.name')->paginate(20)->withQueryString();
-        $movements = DB::table('operations_inventory_movements')
+        $movementsQuery = DB::table('operations_inventory_movements')
             ->where('operations_inventory_movements.tenant_id', $tenant->id)
-            ->where('operations_inventory_movements.workspace_id', $workspace->id)
+            ->where('operations_inventory_movements.workspace_id', $workspace->id);
+        if ($allowedBranchIds !== null) {
+            $movementsQuery->whereIn('operations_inventory_movements.warehouse_id', $visibleWarehouseIds);
+        }
+        $movements = $movementsQuery
             ->join('operations_products', function ($join) {
                 $join->on('operations_products.id', '=', 'operations_inventory_movements.product_id')
                     ->on('operations_products.tenant_id', '=', 'operations_inventory_movements.tenant_id')
@@ -166,9 +225,44 @@ class SharedOperationsService
             ->orderByDesc('operations_inventory_movements.id')
             ->paginate(20)
             ->withQueryString();
+        $purchaseOrdersQuery = DB::table('operations_purchase_orders')
+            ->where('operations_purchase_orders.tenant_id', $tenant->id)
+            ->where('operations_purchase_orders.workspace_id', $workspace->id)
+            ->leftJoin('operations_parties', function ($join): void {
+                $join->on('operations_parties.id', '=', 'operations_purchase_orders.party_id')
+                    ->on('operations_parties.tenant_id', '=', 'operations_purchase_orders.tenant_id')
+                    ->on('operations_parties.workspace_id', '=', 'operations_purchase_orders.workspace_id');
+            })
+            ->leftJoin('operations_warehouses as order_warehouses', function ($join): void {
+                $join->on('order_warehouses.id', '=', 'operations_purchase_orders.warehouse_id')
+                    ->on('order_warehouses.tenant_id', '=', 'operations_purchase_orders.tenant_id')
+                    ->on('order_warehouses.workspace_id', '=', 'operations_purchase_orders.workspace_id');
+            })
+            ->select('operations_purchase_orders.*', 'operations_parties.name as party_name');
+
+        $salesOrdersQuery = DB::table('operations_sales_orders')
+            ->where('operations_sales_orders.tenant_id', $tenant->id)
+            ->where('operations_sales_orders.workspace_id', $workspace->id)
+            ->leftJoin('operations_parties', function ($join): void {
+                $join->on('operations_parties.id', '=', 'operations_sales_orders.party_id')
+                    ->on('operations_parties.tenant_id', '=', 'operations_sales_orders.tenant_id')
+                    ->on('operations_parties.workspace_id', '=', 'operations_sales_orders.workspace_id');
+            })
+            ->leftJoin('operations_warehouses as order_warehouses', function ($join): void {
+                $join->on('order_warehouses.id', '=', 'operations_sales_orders.warehouse_id')
+                    ->on('order_warehouses.tenant_id', '=', 'operations_sales_orders.tenant_id')
+                    ->on('order_warehouses.workspace_id', '=', 'operations_sales_orders.workspace_id');
+            })
+            ->select('operations_sales_orders.*', 'operations_parties.name as party_name');
+
+        if ($allowedBranchIds !== null) {
+            $purchaseOrdersQuery->whereIn('order_warehouses.branch_id', $allowedBranchIds);
+            $salesOrdersQuery->whereIn('order_warehouses.branch_id', $allowedBranchIds);
+        }
+
         $orders = $section === 'purchasing'
-            ? DB::table('operations_purchase_orders')->where('operations_purchase_orders.tenant_id', $tenant->id)->where('operations_purchase_orders.workspace_id', $workspace->id)->leftJoin('operations_parties', function ($join) { $join->on('operations_parties.id', '=', 'operations_purchase_orders.party_id')->on('operations_parties.tenant_id', '=', 'operations_purchase_orders.tenant_id')->on('operations_parties.workspace_id', '=', 'operations_purchase_orders.workspace_id'); })->select('operations_purchase_orders.*', 'operations_parties.name as party_name')->orderByDesc('operations_purchase_orders.id')->paginate(20)->withQueryString()
-            : DB::table('operations_sales_orders')->where('operations_sales_orders.tenant_id', $tenant->id)->where('operations_sales_orders.workspace_id', $workspace->id)->leftJoin('operations_parties', function ($join) { $join->on('operations_parties.id', '=', 'operations_sales_orders.party_id')->on('operations_parties.tenant_id', '=', 'operations_sales_orders.tenant_id')->on('operations_parties.workspace_id', '=', 'operations_sales_orders.workspace_id'); })->select('operations_sales_orders.*', 'operations_parties.name as party_name')->orderByDesc('operations_sales_orders.id')->paginate(20)->withQueryString();
+            ? $purchaseOrdersQuery->orderByDesc('operations_purchase_orders.id')->paginate(20)->withQueryString()
+            : $salesOrdersQuery->orderByDesc('operations_sales_orders.id')->paginate(20)->withQueryString();
         $orderItemsTable = $section === 'purchasing' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
         $orderKey = $section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id';
         $orderIds = collect($orders->items())->pluck('id')->all();
@@ -179,7 +273,13 @@ class SharedOperationsService
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
         $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
-        $shifts = $scope(DB::table('operations_cash_shifts'))->orderByDesc('id')->paginate(20)->withQueryString();
+        $shifts = $canViewFinancials
+            ? $scope(DB::table('operations_cash_shifts'))
+                ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
+                ->orderByDesc('id')
+                ->paginate(20)
+                ->withQueryString()
+            : collect();
         return [
             'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
             'section' => $section, 'canManage' => $this->permissions->allows(
@@ -195,10 +295,24 @@ class SharedOperationsService
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
                 'categories' => $scope(DB::table('operations_categories'))->where('status', 'active')->orderBy('name')->get(),
-                'branches' => $scope(DB::table('branches'))->where('status', 'active')->orderBy('name')->get(['id', 'name']),
-                'accounts' => $scope(DB::table('financial_accounts'))->where('is_active', true)->orderBy('name')->get(['id', 'name', 'currency', 'branch_id']),
-                'incomeCategories' => $scope(DB::table('financial_categories'))->where('type', 'income')->where('is_active', true)->get(['id', 'name']),
-                'expenseCategories' => $scope(DB::table('financial_categories'))->where('type', 'expense')->where('is_active', true)->get(['id', 'name']),
+                'branches' => $scope(DB::table('branches'))
+                    ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('id', $allowedBranchIds))
+                    ->where('status', 'active')
+                    ->orderBy('name')
+                    ->get(['id', 'name']),
+                'accounts' => $canViewFinancials
+                    ? $scope(DB::table('financial_accounts'))
+                        ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
+                        ->where('is_active', true)
+                        ->orderBy('name')
+                        ->get(['id', 'name', 'currency', 'branch_id'])
+                    : collect(),
+                'incomeCategories' => $canViewFinancials
+                    ? $scope(DB::table('financial_categories'))->where('type', 'income')->where('is_active', true)->get(['id', 'name'])
+                    : collect(),
+                'expenseCategories' => $canViewFinancials
+                    ? $scope(DB::table('financial_categories'))->where('type', 'expense')->where('is_active', true)->get(['id', 'name'])
+                    : collect(),
             ],
         ];
     }
