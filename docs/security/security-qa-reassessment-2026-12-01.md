@@ -92,6 +92,8 @@ The branch change still requires a successful PR security-audit run.
 | OPS-001 | Medium | Verify the host runs `php artisan schedule:run` every minute and supervises queue workers. Repository scheduler registration does not provision host cron/supervisor. |
 | OPS-002 | Medium | `config/queue.php` currently has `after_commit=false` for the database connection. Before dispatching jobs inside transactions, switch to after-commit behavior or explicitly use `afterCommit()` and test rollback semantics. |
 | DEP-001 | Low | Composer reports three abandoned transitive packages: `dragon-code/contracts`, `dragon-code/support`, and `laravel-lang/native-currency-names`. No Composer vulnerability advisory was reported in the previously audited revision; trace their dependency paths and replace only after compatibility tests. |
+| OPS-003 | Medium | `config/mail.php` and `.env.example` default to `MAIL_MAILER=log`. Production must configure a real mail transport and verify registration verification, password reset and invitation delivery. Track: [#27](https://github.com/moeinmehrabanstarboy/lenya-project/issues/27). |
+| OPS-004 | Medium | Queue connections default to `after_commit=false` (database, Beanstalkd, SQS, Redis). Audit dispatches inside transactions, defer dependent jobs until commit and test rollback semantics. Track: [#27](https://github.com/moeinmehrabanstarboy/lenya-project/issues/27). |
 
 ## 5A. Follow-up CI verification after the initial baseline
 
