@@ -152,6 +152,37 @@ class LedgerTransactionTest extends TestCase
         $this->assertDatabaseCount('ledger_lines', 0);
     }
 
+    public function test_database_restricts_bulk_deletion_of_posted_ledger_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        try {
+            // Bypass Eloquent model events deliberately: the database must
+            // still prevent a posted parent entry from cascading away its lines.
+            DB::table('ledger_entries')->where('id', $entry->getKey())->delete();
+            $this->fail('The database must restrict deletion of a posted ledger entry.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('ledger_entries', [
+                'id' => $entry->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+            ]);
+            $this->assertDatabaseCount('ledger_lines', 2);
+        }
+    }
+
     public function test_income_creates_balanced_debit_and_credit_lines(): void
     {
         [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
