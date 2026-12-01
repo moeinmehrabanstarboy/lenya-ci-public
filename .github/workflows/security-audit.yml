@@ -3,7 +3,6 @@ name: security-audit
 on:
   pull_request:
     branches:
-      - main
       - development
     paths:
       - 'composer.json'
