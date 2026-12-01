@@ -18,6 +18,13 @@ type Member = {
     isCurrentUser: boolean;
 };
 
+type OwnershipTransfer = {
+    id: number;
+    recipientName: string | null;
+    recipientEmail: string | null;
+    expiresAt: string;
+};
+
 type Invitation = {
     id: number;
     email: string;
@@ -37,6 +44,7 @@ type Props = {
     workspace: { id: number; name: string };
     members: Member[];
     invitations: Invitation[];
+    ownershipTransfers: OwnershipTransfer[];
     auditEvents: AuditActivity[];
     canGrantAdmin: boolean;
     canTransferOwnership: boolean;
@@ -44,7 +52,7 @@ type Props = {
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, members, invitations, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
+export default function WorkspaceMembers({ workspace, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
     const form = useForm({ email: '', role: 'member' });
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
@@ -169,7 +177,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
 
         runMutation(
             'ownership:' + member.id,
-            'مالکیت فضای کاری به «' + member.name + '» منتقل شد.',
+            'درخواست انتقال مالکیت برای «' + member.name + '» ارسال شد؛ انتقال پس از پذیرش او انجام می‌شود.',
             'انتقال مالکیت انجام نشد. عضویت و وضعیت مالک فعلی و عضو مقصد را بررسی کنید.',
             (options) => router.post(
                 '/workspaces/' + workspace.id + '/members/' + member.id + '/transfer-ownership',
@@ -276,6 +284,32 @@ export default function WorkspaceMembers({ workspace, members, invitations, audi
                         </div>
                     ))}
                 </section>
+
+                {canTransferOwnership && ownershipTransfers.length > 0 && (
+                    <section className="space-y-3 rounded-xl border p-5">
+                        <h2 className="font-semibold">درخواست‌های انتقال مالکیت در انتظار پاسخ</h2>
+                        {ownershipTransfers.map((transfer) => (
+                            <div key={transfer.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="font-medium">{transfer.recipientName ?? 'عضو فضای کاری'}</p>
+                                    <p className="text-sm text-muted-foreground">{transfer.recipientEmail ?? ''}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        مهلت پذیرش: {new Date(transfer.expiresAt).toLocaleString('fa-IR')}
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={pendingMutation !== null}
+                                    onClick={() => cancelOwnershipTransfer(transfer)}
+                                >
+                                    {pendingMutation === 'ownership-cancel:' + transfer.id ? 'در حال لغو...' : 'لغو درخواست'}
+                                </Button>
+                            </div>
+                        ))}
+                    </section>
+                )}
 
                 <section className="space-y-3">
                     <h2 className="font-semibold">اعضای فضای کاری ({members.length})</h2>
