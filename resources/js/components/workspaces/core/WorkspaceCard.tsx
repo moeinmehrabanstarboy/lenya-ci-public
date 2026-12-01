@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowLeft, Building2, CircleUserRound, ShoppingBag, Store, Wallet } from 'lucide-react';
+import { ArrowLeft, Building2, CircleUserRound, ClipboardList, ShoppingBag, Store, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { WorkspaceSummary } from '@/types';
@@ -34,6 +34,13 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <Button asChild className="w-full">
                         <Link href={'/workspaces/' + workspace.id + '/store'}>
                             <ShoppingBag aria-hidden="true" className="ml-2 size-4" />ورود به فروشگاه<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                        </Link>
+                    </Button>
+                )}
+                {!isPersonal && (
+                    <Button asChild variant="outline" className="w-full">
+                        <Link href={'/workspaces/' + workspace.id + '/operations/parties'}>
+                            <ClipboardList aria-hidden="true" className="ml-2 size-4" />عملیات مشترک کسب‌وکار<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
                         </Link>
                     </Button>
                 )}

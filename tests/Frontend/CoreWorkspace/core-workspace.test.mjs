@@ -112,3 +112,12 @@ await test('branch deletion is single-flight and filtered empty states are recov
     assert.match(source, /aria-live="polite" aria-atomic="true"/);
     assert.match(source, /پاک‌کردن جست‌وجو و فیلترها/);
 });
+
+await test('business workspace cards expose only implemented shared operations and retail entry points', () => {
+    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    assert.match(source, /operations\/parties/);
+    assert.match(source, /عملیات مشترک کسب‌وکار/);
+    assert.match(source, /business_type === 'retail'/);
+    assert.match(source, /\/store/);
+    assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);
+});
