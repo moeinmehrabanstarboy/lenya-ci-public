@@ -82,7 +82,15 @@ class GamingCenterService
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات گیم‌نت لازم است.');
         }
 
-        $workspaceWideRole = $this->permissions->allows($membership->role, 'gaming.view');
+        $hasAnyBranchMembership = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
+            || (! $hasAnyBranchMembership && $this->permissions->allows($membership->role, 'gaming.view'));
         $branchMembership = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
