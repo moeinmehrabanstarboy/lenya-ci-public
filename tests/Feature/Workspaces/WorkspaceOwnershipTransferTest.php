@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Inertia\Testing\AssertableInertia as Assert;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,6 +20,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         $newOwner = User::factory()->create();
 
+        $recipientTenant = app(ProvisionPersonalTenant::class)->execute($newOwner);
         $tenant->users()->attach($newOwner->getKey(), ['role' => 'member']);
         $workspace->users()->attach($newOwner->getKey(), [
             'tenant_id' => $tenant->getKey(),
@@ -59,8 +61,22 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
 
         $this->actingAs($newOwner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->post(route('workspace-ownership-transfers.accept', $transfer))
+            ->withSession(['current_tenant_id' => $recipientTenant->getKey()])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.currentTenant.id', $recipientTenant->getKey())
+                ->has('tenancy.pendingOwnershipTransfers', 1)
+                ->where('tenancy.pendingOwnershipTransfers.0.id', $transfer->getKey())
+                ->where('tenancy.pendingOwnershipTransfers.0.tenantId', $tenant->getKey())
+                ->where('tenancy.pendingOwnershipTransfers.0.workspaceName', $workspace->name),
+            );
+
+        $this->post(route('tenant.switch'), ['tenant_id' => $tenant->getKey()])
+            ->assertRedirect()
+            ->assertSessionHas('current_tenant_id', $tenant->getKey());
+
+        $this->post(route('workspace-ownership-transfers.accept', $transfer))
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasNoErrors();
 
