@@ -21,11 +21,11 @@ class DeleteBranch
     ) {
     }
 
-    public function execute(Branch $branch, User $user): void
+    public function execute(Branch $branch, User $user, ?int $replacementBranchId = null): void
     {
         $tenant = $this->currentTenant->require();
 
-        DB::transaction(function () use ($branch, $tenant, $user): void {
+        DB::transaction(function () use ($branch, $tenant, $user, $replacementBranchId): void {
             // Use the same parent-first lock order as create and update.
             $workspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -55,9 +55,66 @@ class DeleteBranch
                 ->firstOrFail();
 
             if ($lockedBranch->is_main) {
-                throw ValidationException::withMessages([
-                    'branch' => 'The main branch cannot be deleted.',
-                ]);
+                if ($replacementBranchId === null || $replacementBranchId === (int) $lockedBranch->getKey()) {
+                    throw ValidationException::withMessages([
+                        'replacement_branch_id' => 'برای حذف شعبه اصلی، ابتدا یک شعبه فعال دیگر را به‌عنوان جایگزین انتخاب کنید.',
+                    ]);
+                }
+
+                $replacementBranch = Branch::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('organization_id', $organization->getKey())
+                    ->where('status', 'active')
+                    ->whereKey($replacementBranchId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $replacementBranch) {
+                    throw ValidationException::withMessages([
+                        'replacement_branch_id' => 'شعبه جایگزین باید فعال و متعلق به همین سازمان باشد.',
+                    ]);
+                }
+
+                $lockedBranch->is_main = false;
+                $lockedBranch->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $user,
+                    'workspace.branch.updated',
+                    (int) $lockedBranch->getKey(),
+                    [
+                        'before' => ['status' => $lockedBranch->status, 'is_main' => true],
+                        'after' => ['status' => $lockedBranch->status, 'is_main' => false],
+                        'changed_fields' => ['is_main'],
+                    ],
+                );
+
+                $replacementBefore = [
+                    'status' => $replacementBranch->status,
+                    'is_main' => $replacementBranch->is_main,
+                ];
+
+                $replacementBranch->is_main = true;
+                $replacementBranch->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $user,
+                    'workspace.branch.updated',
+                    (int) $replacementBranch->getKey(),
+                    [
+                        'before' => $replacementBefore,
+                        'after' => [
+                            'status' => $replacementBranch->status,
+                            'is_main' => $replacementBranch->is_main,
+                        ],
+                        'changed_fields' => ['is_main'],
+                    ],
+                );
             }
 
             $referencingTables = [
