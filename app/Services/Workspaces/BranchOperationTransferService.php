@@ -60,6 +60,14 @@ class BranchOperationTransferService
             throw new AuthorizationException('به انتقال‌های عملیاتی این شعبه دسترسی ندارید.');
         }
 
+        $canManage = false;
+        try {
+            $this->assertCanManageBranch($tenant, $workspace, $organization, $currentBranch, $actor);
+            $canManage = true;
+        } catch (AuthorizationException) {
+            $canManage = false;
+        }
+
         $search = trim((string) ($filters['search'] ?? ''));
         $status = $filters['status'] ?? null;
 
@@ -155,55 +163,63 @@ class BranchOperationTransferService
             $transfer->items = $itemsByTransfer->get($transfer->id, collect())->values();
         }
 
-        $destinationBranches = $workspace->branches()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('organization_id', $organization->getKey())
-            ->where('status', 'active')
-            ->whereKeyNot($currentBranch->getKey())
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        $destinationBranches = collect();
+        $sourceWarehouses = collect();
+        $destinationWarehouses = collect();
+        $products = collect();
 
-        $sourceWarehouses = DB::table('operations_warehouses')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $currentBranch->getKey())
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'code', 'name']);
+        if ($canManage) {
+            $destinationBranches = $workspace->branches()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('organization_id', $organization->getKey())
+                ->where('status', 'active')
+                ->whereKeyNot($currentBranch->getKey())
+                ->orderBy('name')
+                ->get(['id', 'name']);
 
-        $destinationWarehouses = DB::table('operations_warehouses')
-            ->join('branches', function ($join): void {
-                $join->on('branches.id', '=', 'operations_warehouses.branch_id')
-                    ->on('branches.tenant_id', '=', 'operations_warehouses.tenant_id')
-                    ->on('branches.workspace_id', '=', 'operations_warehouses.workspace_id');
-            })
-            ->where('operations_warehouses.tenant_id', $tenant->getKey())
-            ->where('operations_warehouses.workspace_id', $workspace->getKey())
-            ->where('operations_warehouses.status', 'active')
-            ->where('branches.organization_id', $organization->getKey())
-            ->where('branches.status', 'active')
-            ->orderBy('branches.name')
-            ->orderBy('operations_warehouses.name')
-            ->get([
-                'operations_warehouses.id',
-                'operations_warehouses.branch_id',
-                'operations_warehouses.code',
-                'operations_warehouses.name',
-                'branches.name as branch_name',
-            ]);
+            $sourceWarehouses = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $currentBranch->getKey())
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'code', 'name']);
 
-        $products = DB::table('operations_products')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('status', 'active')
-            ->where('track_inventory', true)
-            ->orderBy('name')
-            ->limit(500)
-            ->get(['id', 'sku', 'name', 'unit']);
+            $destinationWarehouses = DB::table('operations_warehouses')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'operations_warehouses.branch_id')
+                        ->on('branches.tenant_id', '=', 'operations_warehouses.tenant_id')
+                        ->on('branches.workspace_id', '=', 'operations_warehouses.workspace_id');
+                })
+                ->where('operations_warehouses.tenant_id', $tenant->getKey())
+                ->where('operations_warehouses.workspace_id', $workspace->getKey())
+                ->where('operations_warehouses.status', 'active')
+                ->where('branches.organization_id', $organization->getKey())
+                ->where('branches.status', 'active')
+                ->orderBy('branches.name')
+                ->orderBy('operations_warehouses.name')
+                ->get([
+                    'operations_warehouses.id',
+                    'operations_warehouses.branch_id',
+                    'operations_warehouses.code',
+                    'operations_warehouses.name',
+                    'branches.name as branch_name',
+                ]);
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->where('track_inventory', true)
+                ->orderBy('name')
+                ->limit(500)
+                ->get(['id', 'sku', 'name', 'unit']);
+        }
 
         return [
             'branch' => $currentBranch->only(['id', 'name', 'code']),
             'transfers' => $transfers,
+            'canManage' => $canManage,
             'destinationBranches' => $destinationBranches,
             'sourceWarehouses' => $sourceWarehouses,
             'destinationWarehouses' => $destinationWarehouses,
@@ -236,25 +252,6 @@ class BranchOperationTransferService
                 ]);
             }
 
-            $idempotencyKey = trim((string) $data['idempotency_key']);
-            $existing = DB::table('branch_operation_transfers')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
-
-            if ($existing) {
-                if ((int) $existing->created_by !== (int) $actor->getKey()
-                    || (int) $existing->source_branch_id !== (int) $source->getKey()
-                    || (int) $existing->destination_branch_id !== (int) $destination->getKey()) {
-                    throw ValidationException::withMessages([
-                        'idempotency_key' => 'کلید تکرار برای یک درخواست انتقال متفاوت استفاده شده است.',
-                    ]);
-                }
-
-                return (int) $existing->id;
-            }
-
             $items = $this->validateItems(
                 $tenant,
                 $workspace,
@@ -269,6 +266,35 @@ class BranchOperationTransferService
                 ]);
             }
 
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $payloadHash = hash('sha256', json_encode([
+                'source_branch_id' => (int) $source->getKey(),
+                'destination_branch_id' => (int) $destination->getKey(),
+                'reason' => trim((string) $data['reason']),
+                'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
+                'items' => $items,
+            ], JSON_THROW_ON_ERROR));
+
+            $existing = DB::table('branch_operation_transfers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                if ((int) $existing->created_by !== (int) $actor->getKey()
+                    || (int) $existing->source_branch_id !== (int) $source->getKey()
+                    || (int) $existing->destination_branch_id !== (int) $destination->getKey()
+                    || ! isset($existing->payload_hash)
+                    || ! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'کلید تکرار قبلاً برای درخواست انتقال دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
             $transferId = DB::table('branch_operation_transfers')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -278,6 +304,7 @@ class BranchOperationTransferService
                 'reference' => 'BT-'.Str::upper(Str::random(12)),
                 'status' => 'draft',
                 'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
                 'reason' => trim((string) $data['reason']),
                 'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
                 'created_by' => $actor->getKey(),
@@ -824,11 +851,12 @@ class BranchOperationTransferService
         }
 
         $validated = [];
+        $seenItems = [];
 
         foreach ($items as $index => $item) {
             $quantity = trim((string) ($item['quantity'] ?? ''));
 
-            if ($quantity === '' || ! is_numeric($quantity) || Decimal::compare($quantity, '0') <= 0) {
+            if (! preg_match('/^\\d+(?:\\.\\d{1,4})?$/D', $quantity) || Decimal::compare($quantity, '0') <= 0) {
                 throw ValidationException::withMessages([
                     'items.'.$index.'.quantity' => 'مقدار انتقال باید عددی و بزرگ‌تر از صفر باشد.',
                 ]);
@@ -866,6 +894,16 @@ class BranchOperationTransferService
                     'items.'.$index => 'کالا یا انبار انتخاب‌شده به شعبه صحیح تعلق ندارد یا فعال نیست.',
                 ]);
             }
+
+            $identity = (int) $product->id.':'.(int) $sourceWarehouse->id.':'.(int) $destinationWarehouse->id;
+
+            if (isset($seenItems[$identity])) {
+                throw ValidationException::withMessages([
+                    'items.'.$index => 'یک ترکیب یکسان کالا و انبار را فقط یک بار در هر انتقال ثبت کنید.',
+                ]);
+            }
+
+            $seenItems[$identity] = true;
 
             $validated[] = [
                 'product_id' => (int) $product->id,
