@@ -7,7 +7,6 @@ use App\Models\Tenant;
 use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class EntitlementService
@@ -169,90 +168,6 @@ class EntitlementService
             throw new AuthorizationException(
                 'Personal finance is not included in the active subscription.'
             );
-        }
-    }
-
-    /**
-     * Reserve a member seat for a direct membership or a pending invitation.
-     * The subscription row is locked so simultaneous invitations cannot
-     * exceed the configured per-workspace seat limit.
-     */
-    public function assertCanAddWorkspaceMember(
-        Tenant $tenant,
-        Workspace $workspace,
-        int $additionalSeats = 1,
-        ?int $excludeInvitationId = null,
-    ): void {
-        if (
-            (int) $workspace->tenant_id !== (int) $tenant->getKey()
-            || ! $workspace->isBusiness()
-        ) {
-            throw new AuthorizationException(
-                'Workspace member quotas are only available for the active tenant business workspaces.'
-            );
-        }
-
-        if ($additionalSeats < 1) {
-            throw new \InvalidArgumentException('At least one additional workspace seat must be reserved.');
-        }
-
-        $subscription = Subscription::withoutGlobalScopes()
-            ->with(['plan.entitlements'])
-            ->where('tenant_id', $tenant->getKey())
-            ->where('status', Subscription::STATUS_ACTIVE)
-            ->where('starts_at', '<=', now())
-            ->where(function ($query): void {
-                $query->whereNull('ends_at')
-                    ->orWhere('ends_at', '>', now());
-            })
-            ->lockForUpdate()
-            ->first();
-
-        $entitlement = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', 'workspace_members')?->value;
-
-        if (! is_array($entitlement)) {
-            throw ValidationException::withMessages([
-                'members' => 'سهمیه اعضای فضای کاری برای پلن فعلی تعریف نشده است.',
-            ]);
-        }
-
-        if (($entitlement['mode'] ?? null) === 'multi') {
-            return;
-        }
-
-        $limit = $entitlement['limit'] ?? null;
-
-        if (! is_int($limit) || $limit < 1) {
-            throw ValidationException::withMessages([
-                'members' => 'تنظیم سهمیه اعضای پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
-            ]);
-        }
-
-        $activeMembers = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('status', 'active')
-            ->count();
-
-        $pendingInvitationsQuery = DB::table('workspace_invitations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereNull('accepted_at')
-            ->whereNull('revoked_at')
-            ->whereNull('declined_at')
-            ->where('expires_at', '>', now());
-
-        if ($excludeInvitationId !== null) {
-            $pendingInvitationsQuery->where('id', '<>', $excludeInvitationId);
-        }
-
-        $reservedInvitations = $pendingInvitationsQuery->count();
-
-        if ($activeMembers + $reservedInvitations + $additionalSeats > $limit) {
-            throw ValidationException::withMessages([
-                'members' => 'ظرفیت اعضای فضای کاری در پلن فعلی تکمیل شده است. برای افزودن عضو، پلن را ارتقا دهید یا دعوت‌های در انتظار را لغو کنید.',
-            ]);
         }
     }
 
