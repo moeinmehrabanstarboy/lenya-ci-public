@@ -16,12 +16,22 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         {isPersonal ? <CircleUserRound aria-hidden="true" className="size-5" /> : <Store aria-hidden="true" className="size-5" />}
                     </span>
-                    <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{isPersonal ? 'شخصی' : 'کسب‌وکار'}</span>
+                    <div className="flex flex-wrap justify-end gap-2">
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{isPersonal ? 'شخصی' : 'کسب‌وکار'}</span>
+                        {!isPersonal && workspace.isReadOnly && (
+                            <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">فقط مشاهده</span>
+                        )}
+                    </div>
                 </div>
                 <CardTitle className="mt-3 break-words">{workspace.name}</CardTitle>
                 <CardDescription>{isPersonal ? 'فضای مدیریت امور شخصی' : (workspace.organization?.name ?? 'فضای مدیریت کسب‌وکار')}</CardDescription>
             </CardHeader>
             <CardContent className="mt-auto space-y-3">
+                {!isPersonal && workspace.isReadOnly && (
+                    <p role="note" className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                        این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.
+                    </p>
+                )}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <span className="inline-flex items-center gap-2"><Building2 aria-hidden="true" className="size-4" />{isPersonal ? 'فضای شخصی' : 'شعب'}</span>
                     {!isPersonal && <span className="font-medium text-foreground">{workspace.branches_count.toLocaleString('fa-IR')}</span>}
