@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { Archive, CalendarClock, CheckCircle2, Flag, Plus, Target, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -62,6 +62,8 @@ function percent(saved: string, target: string): number {
 export default function PersonalFinanceGoals({ workspace, goals, accounts }: Props) {
     const [formOpen, setFormOpen] = useState(false);
     const [updatingId, setUpdatingId] = useState<number | null>(null);
+    const statusMutationRef = useRef(false);
+    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
     const active = useMemo(() => goals.filter((goal) => goal.isActive), [goals]);
     const completed = useMemo(
         () => active.filter((goal) => units(goal.savedAmount) >= units(goal.targetAmount)),
@@ -95,12 +97,33 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
     };
 
     const toggleStatus = (goal: Goal) => {
+        if (statusMutationRef.current) return;
+
+        const message = goal.isActive
+            ? 'هدف «' + goal.name + '» بایگانی شود؟ مانده حساب و تراکنش‌های آن تغییر نمی‌کنند.'
+            : 'هدف «' + goal.name + '» دوباره فعال شود؟';
+
+        if (!window.confirm(message)) return;
+
+        statusMutationRef.current = true;
         setUpdatingId(goal.id);
+        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت هدف…' });
         router.patch('/personal-finance/goals/' + goal.id + '/status', {
             is_active: !goal.isActive,
         }, {
             preserveScroll: true,
-            onFinish: () => setUpdatingId(null),
+            onSuccess: () => setStatusFeedback({
+                type: 'status',
+                message: goal.isActive ? 'هدف بایگانی شد.' : 'هدف دوباره فعال شد.',
+            }),
+            onError: () => setStatusFeedback({
+                type: 'alert',
+                message: 'تغییر وضعیت هدف انجام نشد. وضعیت و دسترسی را بررسی کنید.',
+            }),
+            onFinish: () => {
+                statusMutationRef.current = false;
+                setUpdatingId(null);
+            },
         });
     };
 
@@ -117,6 +140,12 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                 <MetricCard label="هدف‌های تکمیل‌شده" value={String(completed.length)} hint="بر اساس مانده حساب" tone="positive" icon={<CheckCircle2 className="size-5" />} />
                 <MetricCard label="حساب‌های قابل اتصال" value={String(accounts.length)} hint="حساب فعال بدون هدف" icon={<TrendingUp className="size-5" />} />
             </section>
+
+            {statusFeedback && (
+                <p role={statusFeedback.type} aria-live="polite" aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    {statusFeedback.message}
+                </p>
+            )}
 
             {formOpen && (
                 <SectionCard title="تعریف هدف پس‌انداز" description="هر هدف به یک حساب اختصاصی متصل می‌شود. واریزها و برداشت‌های ثبت‌شده در همان حساب، پیشرفت هدف را به‌روز می‌کنند.">
@@ -182,7 +211,7 @@ export default function PersonalFinanceGoals({ workspace, goals, accounts }: Pro
                                         <span>{reached ? 'به هدف رسیده‌اید' : 'باقی‌مانده: ' + remainingText}</span>
                                     </div>
                                     <div className="flex justify-end border-t pt-3">
-                                        <Button size="sm" variant="outline" disabled={updatingId === goal.id} onClick={() => toggleStatus(goal)}>
+                                        <Button size="sm" variant="outline" disabled={updatingId !== null} onClick={() => toggleStatus(goal)}>
                                             <Archive className="size-4" /> {updatingId === goal.id ? 'در حال ذخیره…' : goal.isActive ? 'بایگانی هدف' : 'فعال‌سازی مجدد'}
                                         </Button>
                                     </div>

@@ -206,3 +206,31 @@ void test('Personal Finance dashboard formats date ranges and budget dates in Pe
     assert.match(source, /hint=\{dateLabel\(period\.from\) \+ ' تا ' \+ dateLabel\(period\.to\)\}/);
     assert.match(source, /dateLabel\(budget\.startsOn\)\} تا \{dateLabel\(budget\.endsOn\)/);
 });
+
+void test('Personal Finance account status changes require confirmation and expose single-flight state', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/accounts/index.tsx');
+    assert.match(source, /function toggleStatus\(account: Account\)/);
+    assert.match(source, /window\.confirm\(message\)/);
+    assert.match(source, /setUpdatingAccountId\(account\.id\)/);
+    assert.match(source, /onError: \(\) => setStatusFeedback/);
+    assert.match(source, /disabled=\{updatingAccountId !== null\}/);
+    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+});
+
+void test('Personal Finance budget archive and activation are confirmed and single-flight', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/budgets/index.tsx');
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /window\.confirm\(message\)/);
+    assert.match(source, /disabled=\{updatingBudgetId !== null\}/);
+    assert.match(source, /onError: \(\) => setStatusFeedback/);
+    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+});
+
+void test('Personal Finance goal archive and activation are confirmed and single-flight', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/goals/index.tsx');
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /window\.confirm\(message\)/);
+    assert.match(source, /disabled=\{updatingId !== null\}/);
+    assert.match(source, /onError: \(\) => setStatusFeedback/);
+    assert.match(source, /aria-live="polite" aria-atomic="true"/);
+});

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -70,6 +70,8 @@ function usagePercent(actual: string, target: string): number {
 export default function PersonalFinanceBudgets({ workspace, budgets, categories, currencies }: Props) {
     const [showForm, setShowForm] = useState(false);
     const [updatingBudgetId, setUpdatingBudgetId] = useState<number | null>(null);
+    const statusMutationRef = useRef(false);
+    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
     const activeBudgets = useMemo(() => budgets.filter((budget) => budget.isActive), [budgets]);
     const exceededBudgets = useMemo(
         () => activeBudgets.filter((budget) => toUnits(budget.actualAmount) > toUnits(budget.targetAmount)),
@@ -114,12 +116,33 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
     };
 
     const toggleStatus = (budget: Budget) => {
+        if (statusMutationRef.current) return;
+
+        const message = budget.isActive
+            ? 'بودجه «' + budget.name + '» بایگانی شود؟ داده‌های مصرف و سابقه آن حفظ می‌شوند.'
+            : 'بودجه «' + budget.name + '» دوباره فعال شود؟';
+
+        if (!window.confirm(message)) return;
+
+        statusMutationRef.current = true;
         setUpdatingBudgetId(budget.id);
+        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت بودجه…' });
         router.patch('/personal-finance/budgets/' + budget.id + '/status', {
             is_active: !budget.isActive,
         }, {
             preserveScroll: true,
-            onFinish: () => setUpdatingBudgetId(null),
+            onSuccess: () => setStatusFeedback({
+                type: 'status',
+                message: budget.isActive ? 'بودجه بایگانی شد.' : 'بودجه دوباره فعال شد.',
+            }),
+            onError: () => setStatusFeedback({
+                type: 'alert',
+                message: 'تغییر وضعیت بودجه انجام نشد. وضعیت و دسترسی را بررسی کنید.',
+            }),
+            onFinish: () => {
+                statusMutationRef.current = false;
+                setUpdatingBudgetId(null);
+            },
         });
     };
 
@@ -136,6 +159,12 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                 <MetricCard label="بودجه‌های فعال" value={String(activeBudgets.length)} hint="در حال پایش" tone="positive" icon={<CheckCircle2 className="size-5" />} />
                 <MetricCard label="عبور از سقف" value={String(exceededBudgets.length)} hint="نیازمند بازبینی" tone={exceededBudgets.length > 0 ? 'warning' : 'default'} icon={<AlertTriangle className="size-5" />} />
             </section>
+
+            {statusFeedback && (
+                <p role={statusFeedback.type} aria-live="polite" aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    {statusFeedback.message}
+                </p>
+            )}
 
             {showForm && (
                 <SectionCard title="ساخت بودجه جدید" description="مصرف بودجه از تراکنش‌های هزینه در دسته و بازه انتخابی محاسبه می‌شود؛ ارزهای متفاوت با هم جمع نمی‌شوند.">
@@ -207,7 +236,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                                         <div><p className="text-xs text-muted-foreground">{exceeded ? 'بیش از سقف' : 'باقی‌مانده'}</p><p className={'mt-1 font-semibold tabular-nums ' + (exceeded ? 'text-destructive' : 'text-foreground')}>{remainingText}</p></div>
                                     </div>
                                     <div className="flex justify-end border-t pt-3">
-                                        <Button size="sm" variant="outline" disabled={updatingBudgetId === budget.id} onClick={() => toggleStatus(budget)}>
+                                        <Button size="sm" variant="outline" disabled={updatingBudgetId !== null} onClick={() => toggleStatus(budget)}>
                                             <Wallet className="size-4" /> {updatingBudgetId === budget.id ? 'در حال ذخیره…' : budget.isActive ? 'بایگانی بودجه' : 'فعال‌سازی مجدد'}
                                         </Button>
                                     </div>

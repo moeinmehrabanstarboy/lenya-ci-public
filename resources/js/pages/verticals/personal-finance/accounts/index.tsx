@@ -34,6 +34,8 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
     const [kind, setKind] = useState('همه');
     const [editing, setEditing] = useState<Account | null>(null);
     const [showForm, setShowForm] = useState(false);
+    const [updatingAccountId, setUpdatingAccountId] = useState<number | null>(null);
+    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
     const form = useForm({
         name: '',
         type: 'bank' as Account['type'],
@@ -80,6 +82,33 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
         }
     };
 
+    const toggleStatus = (account: Account) => {
+        if (updatingAccountId !== null) return;
+
+        const message = account.isActive
+            ? 'وضعیت حساب «' + account.name + '» غیرفعال شود؟'
+            : 'حساب «' + account.name + '» دوباره فعال شود؟';
+
+        if (!window.confirm(message)) return;
+
+        setUpdatingAccountId(account.id);
+        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت حساب…' });
+        router.patch('/personal-finance/accounts/' + account.id + '/status', {
+            is_active: !account.isActive,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setStatusFeedback({
+                type: 'status',
+                message: account.isActive ? 'حساب غیرفعال شد.' : 'حساب دوباره فعال شد.',
+            }),
+            onError: () => setStatusFeedback({
+                type: 'alert',
+                message: 'تغییر وضعیت حساب انجام نشد. دوباره وضعیت و دسترسی را بررسی کنید.',
+            }),
+            onFinish: () => setUpdatingAccountId(null),
+        });
+    };
+
     const activeCount = accounts.filter((account) => account.isActive).length;
     const currencies = [...new Set(accounts.map((account) => account.currency))];
 
@@ -96,6 +125,12 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
                 <MetricCard label="حساب‌های فعال" value={String(activeCount)} hint="قابل استفاده برای ثبت تراکنش" icon={<Wallet className="size-5" />} />
                 <MetricCard label="واحدهای پول" value={String(currencies.length)} hint="مانده‌ها با هم جمع نمی‌شوند" icon={<Landmark className="size-5" />} />
             </section>
+
+            {statusFeedback && (
+                <p role={statusFeedback.type} aria-live="polite" aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    {statusFeedback.message}
+                </p>
+            )}
 
             {showForm && (
                 <SectionCard title={editing ? 'ویرایش حساب' : 'افزودن حساب'} description="واحد پول باید کد سه‌حرفی ISO 4217 باشد؛ برای نمونه EUR یا USD.">
@@ -128,7 +163,9 @@ export default function PersonalFinanceAccounts({ accounts, workspace }: Props) 
                             <p className="mt-1 text-xs text-muted-foreground">{account.institutionName || 'بدون مؤسسه ثبت‌شده'}{account.referenceHint ? ` · ${account.referenceHint}` : ''}</p>
                             <div className="mt-4 flex flex-wrap justify-between gap-2 border-t pt-3">
                                 <Button size="sm" variant="outline" onClick={() => openEdit(account)}>ویرایش</Button>
-                                <Button size="sm" variant="outline" onClick={() => router.patch('/personal-finance/accounts/' + account.id + '/status', { is_active: !account.isActive })}>{account.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                                <Button size="sm" variant="outline" disabled={updatingAccountId !== null} onClick={() => toggleStatus(account)}>
+                                    {updatingAccountId === account.id ? 'در حال ذخیره…' : account.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                                </Button>
                             </div>
                         </article>
                     ))}
