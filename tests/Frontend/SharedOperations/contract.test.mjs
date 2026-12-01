@@ -176,7 +176,7 @@ void test('cash register opening, movements and closing require explicit confirm
     const content = source('resources/js/pages/workspaces/operations/cash-register/index.tsx');
     assert.match(content, /type PendingCashAction/);
     assert.match(content, /setPendingAction\(\{ type: 'open'/);
-    assert.match(content, /setPendingAction\(\{ type: 'movement'/);
+    assert.ok(content.includes("setPendingAction({ type: 'movement'") && content.includes('movementType'));
     assert.match(content, /setPendingAction\(\{ type: 'close'/);
     assert.match(content, /function confirmPendingAction/);
     assert.match(content, /current\.status !== 'باز'/);
