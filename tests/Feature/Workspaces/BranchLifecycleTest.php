@@ -446,6 +446,90 @@ class BranchLifecycleTest extends TestCase
         }
     }
 
+    public function test_deleting_main_branch_promotes_an_explicit_active_replacement_atomically(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $main = $this->createBranch($workspace, $owner, 'شعبه اصلی فعلی', 'MAIN-REPLACE', true);
+        $replacement = $this->createBranch($workspace, $owner, 'شعبه جایگزین', 'MAIN-NEW', false);
+
+        app(DeleteBranch::class)->execute(
+            $main,
+            $owner,
+            (int) $replacement->getKey(),
+        );
+
+        $this->assertDatabaseMissing('branches', ['id' => $main->getKey()]);
+        $this->assertDatabaseHas('branches', [
+            'id' => $replacement->getKey(),
+            'is_main' => true,
+        ]);
+        $this->assertSame(
+            1,
+            Branch::query()
+                ->where('organization_id', $replacement->organization_id)
+                ->where('is_main', true)
+                ->count(),
+        );
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.branch.deleted',
+            'subject_type' => 'branch',
+            'subject_id' => $main->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'workspace.branch.updated',
+            'subject_type' => 'branch',
+            'subject_id' => $replacement->getKey(),
+        ]);
+    }
+
+    public function test_failed_main_branch_deletion_rolls_back_replacement_promotion(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $main = $this->createBranch($workspace, $owner, 'شعبه اصلی دارای وابستگی', 'MAIN-DEPENDENT', true);
+        $replacement = $this->createBranch($workspace, $owner, 'شعبه جایگزین', 'MAIN-ROLLBACK', false);
+
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب متصل به شعبه اصلی',
+            'type' => 'cash',
+            'currency' => 'EUR',
+            'branch_id' => $main->getKey(),
+        ]);
+
+        try {
+            app(DeleteBranch::class)->execute(
+                $main,
+                $owner,
+                (int) $replacement->getKey(),
+            );
+
+            $this->fail('A branch with financial dependencies must not be deleted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $main->getKey(),
+            'is_main' => true,
+        ]);
+        $this->assertDatabaseHas('branches', [
+            'id' => $replacement->getKey(),
+            'is_main' => false,
+        ]);
+        $this->assertSame(
+            1,
+            Branch::query()
+                ->where('organization_id', $main->organization_id)
+                ->where('is_main', true)
+                ->count(),
+        );
+        $this->assertDatabaseMissing('audit_events', [
+            'event_key' => 'workspace.branch.deleted',
+            'subject_id' => $main->getKey(),
+        ]);
+    }
+
     private function createBusinessWorkspace(): array
     {
         [$owner, $workspace] = $this->createBusinessWorkspaceWithTenant();
