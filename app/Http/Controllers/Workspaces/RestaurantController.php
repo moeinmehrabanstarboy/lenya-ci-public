@@ -270,4 +270,106 @@ class RestaurantController extends Controller
 
         return back()->with('status', 'restaurant-order-status-updated');
     }
+
+    public function reservationsPage(
+        Request $request, int $workspace, int $branch, RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/reservations/index',
+            $restaurant->reservationsData($workspace, $branch, $request->user()),
+        );
+    }
+
+    public function reservationsData(
+        Request $request, int $workspace, int $branch, RestaurantService $restaurant,
+    ): JsonResponse {
+        return response()->json($restaurant->reservationsData($workspace, $branch, $request->user()));
+    }
+
+    public function storeReservation(
+        Request $request, int $workspace, int $branch, RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'guest_name' => ['required', 'string', 'max:180'],
+            'contact' => ['nullable', 'string', 'max:100'],
+            'party_size' => ['required', 'integer', 'min:1', 'max:100'],
+            'area_id' => ['nullable', 'integer', 'min:1'],
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['required', 'date', 'after:starts_at'],
+            'source' => ['sometimes', Rule::in(['direct', 'phone', 'walk_in', 'online'])],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $id = $restaurant->createReservation($workspace, $branch, $request->user(), $data);
+        return back()->with('status', 'restaurant-reservation-created')->with('created_reservation_id', $id);
+    }
+
+    public function confirmReservation(
+        Request $request, int $workspace, int $branch, int $reservation, RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'table_id' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $restaurant->confirmReservation(
+            $workspace, $branch, $reservation, $request->user(),
+            (int) $data['expected_revision'], (int) $data['table_id'], $data['idempotency_key'],
+        );
+        return back()->with('status', 'restaurant-reservation-confirmed');
+    }
+
+    public function transitionReservation(
+        Request $request, int $workspace, int $branch, int $reservation, RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'next_status' => ['required', Rule::in(['arrived', 'cancelled', 'no_show'])],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $restaurant->transitionReservation(
+            $workspace, $branch, $reservation, $request->user(),
+            (int) $data['expected_revision'], $data['next_status'],
+            (string) ($data['reason'] ?? ''), $data['idempotency_key'],
+        );
+        return back()->with('status', 'restaurant-reservation-status-updated');
+    }
+
+    public function waitlistData(
+        Request $request, int $workspace, int $branch, RestaurantService $restaurant,
+    ): JsonResponse {
+        return response()->json($restaurant->waitlistData($workspace, $branch, $request->user()));
+    }
+
+    public function storeWaitlistEntry(
+        Request $request, int $workspace, int $branch, RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'guest_name' => ['required', 'string', 'max:180'],
+            'contact' => ['nullable', 'string', 'max:100'],
+            'party_size' => ['required', 'integer', 'min:1', 'max:100'],
+            'area_id' => ['nullable', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $id = $restaurant->createWaitlistEntry($workspace, $branch, $request->user(), $data);
+        return back()->with('status', 'restaurant-waitlist-entry-created')->with('created_waitlist_entry_id', $id);
+    }
+
+    public function transitionWaitlistEntry(
+        Request $request, int $workspace, int $branch, int $entry, RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'next_status' => ['required', Rule::in(['ready', 'cancelled'])],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $restaurant->transitionWaitlistEntry(
+            $workspace, $branch, $entry, $request->user(),
+            (int) $data['expected_revision'], $data['next_status'],
+            (string) ($data['reason'] ?? ''), $data['idempotency_key'],
+        );
+        return back()->with('status', 'restaurant-waitlist-entry-updated');
+    }
+
 }
