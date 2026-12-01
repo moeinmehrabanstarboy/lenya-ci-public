@@ -126,3 +126,13 @@ void test('purchase and sales returns require a user-entered reason', () => {
     assert.ok(content.includes('reason: val('));
     assert.ok(!content.includes('برگشت ثبت‌شده از پنل عملیات'));
 });
+
+void test('confirmed shared operations preserve unrelated form drafts', () => {
+    const content = source(componentPath);
+    const start = content.indexOf('const submitConfirmed');
+    const end = content.indexOf('const confirmAndSend', start);
+    assert.ok(start >= 0 && end > start, 'Confirmed form helper should exist.');
+    const helper = content.slice(start, end);
+    assert.ok(helper.includes("send(path, build(), 'post')"), 'Confirmed actions should preserve other form drafts.');
+    assert.ok(!helper.includes("send(path, build(), 'post', true)"), 'Confirmed actions must not clear every form.');
+});
