@@ -34,6 +34,15 @@ class RecordAuditEvent
         'workspace.branch.member.transferred_out' => 'user',
         'workspace.branch.member.transferred_in' => 'user',
         'workspace.branch.member.default_changed' => 'user',
+        'workspace.branch.member.workspace_access_revoked' => 'user',
+        'branch.operation_transfer.draft_created' => 'branch_operation_transfer',
+        'branch.operation_transfer.requested' => 'branch_operation_transfer',
+        'branch.operation_transfer.approved' => 'branch_operation_transfer',
+        'branch.operation_transfer.rejected' => 'branch_operation_transfer',
+        'branch.operation_transfer.in_transit' => 'branch_operation_transfer',
+        'branch.operation_transfer.received' => 'branch_operation_transfer',
+        'branch.operation_transfer.completed' => 'branch_operation_transfer',
+        'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
         'financial.account.created' => 'financial_account',
@@ -85,6 +94,15 @@ class RecordAuditEvent
         'workspace.branch.member.transferred_out' => ['source_branch_id', 'destination_branch_id', 'role'],
         'workspace.branch.member.transferred_in' => ['source_branch_id', 'destination_branch_id', 'role', 'is_default'],
         'workspace.branch.member.default_changed' => ['branch_id', 'is_default'],
+        'workspace.branch.member.workspace_access_revoked' => ['branch_id', 'role', 'was_default'],
+        'branch.operation_transfer.draft_created' => ['source_branch_id', 'destination_branch_id', 'item_count'],
+        'branch.operation_transfer.requested' => [],
+        'branch.operation_transfer.approved' => [],
+        'branch.operation_transfer.rejected' => [],
+        'branch.operation_transfer.in_transit' => ['transit_warehouse_id', 'item_count'],
+        'branch.operation_transfer.received' => ['item_count'],
+        'branch.operation_transfer.completed' => [],
+        'branch.operation_transfer.cancelled' => ['has_reason'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
@@ -268,6 +286,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'branch_operation_transfer' => DB::table('branch_operation_transfers')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             default => false,
         };
 
@@ -304,6 +327,34 @@ class RecordAuditEvent
                 $tenant,
                 $workspace,
             );
+        }
+
+        if ($eventKey === 'branch.operation_transfer.draft_created') {
+            $source = DB::table('branches')
+                ->where('id', $metadata['source_branch_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+            $destination = DB::table('branches')
+                ->where('id', $metadata['destination_branch_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+
+            if (! $source || ! $destination
+                || (int) $source->organization_id !== (int) $destination->organization_id) {
+                throw new AuthorizationException('Transfer audit branches must belong to the same organization.');
+            }
+        }
+
+        if ($eventKey === 'branch.operation_transfer.in_transit'
+            && ! DB::table('operations_warehouses')
+                ->where('id', $metadata['transit_warehouse_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNull('branch_id')
+                ->exists()) {
+            throw new AuthorizationException('The transit warehouse does not belong to this workspace.');
         }
 
         $safeMetadata = $this->normalizeMetadata($eventKey, $metadata);
@@ -364,7 +415,7 @@ class RecordAuditEvent
             ];
         }
 
-        if ($eventKey === 'workspace.member.updated') {
+        if (in_array($eventKey, ['workspace.member.updated', 'workspace.member.reactivated'], true)) {
             return [
                 'before' => $this->accessState($metadata['before'] ?? null),
                 'after' => $this->accessState($metadata['after'] ?? null),
@@ -428,6 +479,41 @@ class RecordAuditEvent
                 'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'is_default' => $this->boolean($metadata['is_default'] ?? null),
             ];
+        }
+
+        if ($eventKey === 'workspace.branch.member.workspace_access_revoked') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'role' => $this->branchMembershipRole($metadata['role'] ?? null),
+                'was_default' => $this->boolean($metadata['was_default'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.draft_created') {
+            return [
+                'source_branch_id' => $this->positiveIdentifier($metadata['source_branch_id'] ?? null),
+                'destination_branch_id' => $this->positiveIdentifier($metadata['destination_branch_id'] ?? null),
+                'item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 100),
+            ];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.in_transit') {
+            return [
+                'transit_warehouse_id' => $this->positiveIdentifier($metadata['transit_warehouse_id'] ?? null),
+                'item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 100),
+            ];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.received') {
+            return ['item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 100)];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.cancelled') {
+            return ['has_reason' => $this->boolean($metadata['has_reason'] ?? null)];
+        }
+
+        if (str_starts_with($eventKey, 'branch.operation_transfer.')) {
+            return [];
         }
 
         if ($eventKey === 'financial.transaction.recorded') {
@@ -763,6 +849,15 @@ class RecordAuditEvent
                 'The branch membership audit reference does not belong to this workspace.'
             );
         }
+    }
+
+    private function boundedCount(mixed $value, int $minimum, int $maximum): int
+    {
+        if (! is_int($value) || $value < $minimum || $value > $maximum) {
+            throw new InvalidArgumentException('Invalid audit count metadata.');
+        }
+
+        return $value;
     }
 
     private function positiveIdentifier(mixed $value): int
