@@ -45,13 +45,47 @@ class ManageWorkspaceMembers
                 ]);
             }
 
-            if ($lockedWorkspace->users()
-                ->whereKey($member->getKey())
-                ->wherePivot('tenant_id', $tenant->getKey())
-                ->exists()) {
+            $existingMembership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $member->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingMembership?->status === 'active') {
                 throw ValidationException::withMessages([
-                    'email' => 'این کاربر از قبل عضو این فضای کاری است.',
+                    'email' => 'این کاربر از قبل عضو فعال این فضای کاری است.',
                 ]);
+            }
+
+            if ($existingMembership) {
+                DB::table('workspace_user')
+                    ->where('id', $existingMembership->id)
+                    ->update([
+                        'role' => $role,
+                        'status' => 'active',
+                        'updated_at' => now(),
+                    ]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'workspace.member.reactivated',
+                    (int) $member->getKey(),
+                    [
+                        'before' => [
+                            'role' => $existingMembership->role,
+                            'status' => $existingMembership->status,
+                        ],
+                        'after' => [
+                            'role' => $role,
+                            'status' => 'active',
+                        ],
+                    ],
+                );
+
+                return;
             }
 
             $lockedWorkspace->users()->attach($member->getKey(), [
@@ -176,7 +210,10 @@ class ManageWorkspaceMembers
                 ->where('id', $membership->id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->delete();
+                ->update([
+                    'status' => 'inactive',
+                    'updated_at' => now(),
+                ]);
 
             $this->auditEvents->execute(
                 $tenant,
