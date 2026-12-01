@@ -28,6 +28,7 @@ class WorkspaceFinancialAccountController extends Controller
         FinancialAccountAuthorization $authorization,
     ): Response {
         $tenant = $currentTenant->require();
+        abort_unless(! $workspace->isArchived(), 404);
         $authorization->assertCanManage($workspace, $tenant, $request->user());
         $organization = $workspace->organization;
 
