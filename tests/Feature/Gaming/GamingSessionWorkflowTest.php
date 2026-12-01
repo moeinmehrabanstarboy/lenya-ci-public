@@ -375,6 +375,8 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('branch_id', $branch->id)
             ->firstOrFail();
 
+        app(CurrentTenant::class)->set($tenant);
+
         app(\App\Services\Gaming\GamingCenterService::class)->startSession(
             $workspace->getKey(),
             $branch->id,
