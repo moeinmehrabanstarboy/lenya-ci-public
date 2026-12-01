@@ -45,6 +45,9 @@ class RecordAuditEvent
         'restaurant.dining_table.created' => 'restaurant_dining_table',
         'restaurant.order.created' => 'restaurant_order',
         'restaurant.order.status_changed' => 'restaurant_order',
+        'restaurant.modifier_group.created' => 'restaurant_modifier_group',
+        'restaurant.modifier.created' => 'restaurant_modifier',
+        'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
     ];
 
     private const METADATA_KEYS = [
@@ -80,6 +83,9 @@ class RecordAuditEvent
         'restaurant.dining_table.created' => ['capacity'],
         'restaurant.order.created' => ['channel', 'currency', 'line_count'],
         'restaurant.order.status_changed' => ['before', 'after', 'revision', 'has_reason'],
+        'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
+        'restaurant.modifier.created' => ['currency'],
+        'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
     ];
 
     /**
@@ -191,6 +197,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'restaurant_order' => DB::table('restaurant_orders')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_modifier_group' => DB::table('restaurant_modifier_groups')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_modifier' => DB::table('restaurant_modifiers')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -421,6 +437,35 @@ class RecordAuditEvent
             }
 
             return ['capacity' => $capacity];
+        }
+
+        if ($eventKey === 'restaurant.modifier_group.created') {
+            $minimum = $metadata['min_selections'] ?? null;
+            $maximum = $metadata['max_selections'] ?? null;
+
+            if (! is_int($minimum) || ! is_int($maximum)
+                || $minimum < 0 || $maximum < 1 || $minimum > $maximum || $maximum > 20) {
+                throw new InvalidArgumentException('Invalid restaurant modifier group audit metadata.');
+            }
+
+            return [
+                'min_selections' => $minimum,
+                'max_selections' => $maximum,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.modifier.created') {
+            return ['currency' => $this->currency($metadata['currency'] ?? null)];
+        }
+
+        if ($eventKey === 'restaurant.menu_item.modifier_group_attached') {
+            $groupId = $metadata['modifier_group_id'] ?? null;
+
+            if (! is_int($groupId) || $groupId < 1) {
+                throw new InvalidArgumentException('Invalid restaurant modifier group reference.');
+            }
+
+            return ['modifier_group_id' => $groupId];
         }
 
         if ($eventKey === 'restaurant.order.created') {
