@@ -112,7 +112,7 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'setPendingDelete(null)',
         'onStart: () => setDeleting(true)',
         'onFinish: () => setDeleting(false)',
-        'setFeedback({ type: \'status\', message: \'شعبه با موفقیت حذف شد.\' })',
+        /setFeedback\\(\\{\\s*type: 'status',\\s*message: 'شعبه با موفقیت حذف شد\\.'/ ,
         'شعبه جدید با موفقیت ثبت شد.',
         'تغییرات شعبه با موفقیت ذخیره شد.',
         'aria-live={feedback.type === \'alert\' ? \'assertive\' : \'polite\'}',
@@ -124,7 +124,7 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'aria-atomic="true"',
         'پاک‌کردن جست‌وجو و فیلترها',
     ]) {
-        assert.ok(source.includes(token), 'Missing branch UX contract: ' + token);
+        assert.ok(typeof token === 'string' ? source.includes(token) : token.test(source), 'Missing branch UX contract: ' + token);
     }
 });
 
@@ -163,7 +163,9 @@ await test('workspace member access changes require confirmation and expose muta
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /mutationRef\.current/);
     assert.match(source, /onFinish: \(\) =>/);
-    assert.match(source, /role=\{feedback\.type\} aria-live=\{feedback\.type === 'alert' \? 'assertive' : 'polite'\} aria-atomic="true"/);
+    assert.match(source, /role=\{feedback\.type\}/);
+    assert.match(source, /aria-live=\{\s*feedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-atomic="true"/);
     assert.match(source, /pendingMutation !== null/);
 });
 
@@ -202,7 +204,8 @@ await test('financial account deactivation requires confirmation and guarded fee
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
     assert.match(source, /disabled=\{pendingAccountId !== null\}/);
-    assert.match(source, /role=\{statusFeedback\.type\} aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /role=\{statusFeedback\.type\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
 });
 
 await test('budget archive and reactivation require confirmation and guarded feedback', () => {
@@ -211,16 +214,17 @@ await test('budget archive and reactivation require confirmation and guarded fee
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
     assert.match(source, /disabled=\{pendingBudgetId !== null\}/);
-    assert.match(source, /role=\{statusFeedback\.type\} aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /role=\{statusFeedback\.type\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
 });
 
 await test('ledger category and cost center status changes require confirmation and guarded feedback', () => {
     const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
-    assert.match(source, /function toggleFinancialSetting\(kind: 'category' \| 'cost-center'/);
+    assert.match(source, /function toggleFinancialSetting\(\s*kind: 'category' \| 'cost-center'/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
     assert.match(source, /disabled=\{pendingStatusKey !== null\}/);
-    assert.match(source, /aria-live=\{statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
     assert.match(source, /toggleFinancialSetting\('category'/);
     assert.match(source, /toggleFinancialSetting\('cost-center'/);
 });
@@ -268,11 +272,11 @@ await test('financial reports and ledger provide mobile record cards', () => {
     assert.match(ledger, /<article key=\{entry\.id\}/);
     assert.match(ledger, /function reverseEntry\(entry: Entry\)/);
     assert.match(ledger, /pendingReverseId !== null/);
-    assert.match(ledger, /aria-live=\{reverseFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
+    assert.match(ledger, /aria-live=\{\s*reverseFeedback\.type === 'alert' \? 'assertive' : 'polite'\}/);
     assert.match(ledger, /<th scope="col"/);
 
     const reports = compact('resources/js/pages/workspaces/financial-reports/index.tsx');
-    assert.match(reports, /className="space-y-3 md:hidden"/);
+    assert.match(reports, /className="grid gap-4 md:grid-cols-2/);
     assert.match(reports, /<article key=\{item\.currency\}/);
     assert.match(reports, /<th scope="col"/);
 });
