@@ -37,8 +37,8 @@ const optionLabel = (item: Row): string => {
 };
 const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: optionLabel(item) }));
 
-function Field({ label, value, onChange, type = 'text', required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string }) {
-    return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
+function Field({ label, value, onChange, type = 'text', required = false, placeholder, min, step }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: number; step?: number | 'any' }) {
+    return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} min={min} step={step} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function SelectField({ label, value, onChange, options, required = false }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; required?: boolean }) {
     return <label className="grid gap-1 text-sm"><span>{label}</span><select required={required} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">انتخاب کنید</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
@@ -110,8 +110,8 @@ function Lines({ value, onChange, products }: { value: DraftLine[]; onChange: (n
     const options = toOptions(products);
     return <div className="space-y-3">{value.map((line, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
         <SelectField label={`کالا / خدمت ${index + 1}`} value={line.product_id} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, product_id: v } : x))} options={options} required />
-        <Field label="تعداد" type="number" value={line.quantity} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, quantity: v } : x))} required />
-        <Field label="قیمت واحد (ورودی)" type="number" value={line.unit_price} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, unit_price: v } : x))} required />
+        <Field label="تعداد" type="number" min={0.0001} step="any" value={line.quantity} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, quantity: v } : x))} required />
+        <Field label="قیمت واحد (ورودی)" type="number" min={0} step="any" value={line.unit_price} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, unit_price: v } : x))} required />
         <Button type="button" size="sm" variant="outline" className="self-end" disabled={value.length === 1} onClick={() => onChange(value.filter((_, i) => i !== index))}>حذف</Button>
     </div>)}<Button type="button" size="sm" variant="outline" onClick={() => onChange([...value, { product_id: '', quantity: '1', unit_price: '' }])}>افزودن قلم</Button></div>;
 }
@@ -233,13 +233,13 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <SelectField label="کالا" value={val('product_id')} onChange={(v) => set('product_id', v)} options={optionRows(products.filter((p) => p.track_inventory && p.status === 'active'))} required />
                 <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses)} required />
                 <SelectField label="نوع گردش" value={val('direction', 'in')} onChange={(v) => set('direction', v)} options={[{ value: 'in', label: 'ورود' }, { value: 'out', label: 'خروج' }]} />
-                <Field label="مقدار" type="number" value={val('quantity')} onChange={(v) => set('quantity', v)} required /><Button disabled={!canManage || processing}>ثبت گردش</Button>
+                <Field label="مقدار" type="number" min={0.0001} step="any" value={val('quantity')} onChange={(v) => set('quantity', v)} required /><Button disabled={!canManage || processing}>ثبت گردش</Button>
             </form>)}
             {panel('انتقال بین انبارها', 'انتقال خروج و ورود در یک تراکنش اتمیک انجام می‌شود.', <form onSubmit={submitConfirmed('/inventory/transfers', () => ({ product_id: Number(val('transfer_product_id')), from_warehouse_id: Number(val('from_warehouse_id')), to_warehouse_id: Number(val('to_warehouse_id')), quantity: val('transfer_quantity'), idempotency_key: key() }), 'انتقال موجودی ثبت شود؟ خروج از انبار مبدأ و ورود به انبار مقصد در یک تراکنش انجام می‌شود.')} className="grid gap-3 md:grid-cols-4">
                 <SelectField label="کالا" value={val('transfer_product_id')} onChange={(v) => set('transfer_product_id', v)} options={optionRows(products.filter((p) => p.track_inventory))} required />
                 <SelectField label="از انبار" value={val('from_warehouse_id')} onChange={(v) => { set('from_warehouse_id', v); if (v === val('to_warehouse_id')) set('to_warehouse_id', ''); }} options={optionRows(warehouses)} required />
                 <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={transferDestinationOptions} required />
-                <Field label="مقدار" type="number" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage || processing}>انتقال موجودی</Button>
+                <Field label="مقدار" type="number" min={0.0001} step="any" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required /><Button disabled={!canManage || processing}>انتقال موجودی</Button>
             </form>)}
             {panel('مانده موجودی', 'موجودی به تفکیک انبار و کالا.', <><DataTable data={balances} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'product_name', label: 'کالا' }, { key: 'sku', label: 'کد' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'quantity', label: 'موجودی' }]} /><Pager value={records.balances} /></>)}
             {panel('تاریخچه گردش موجودی', 'تمام ورودها، خروج‌ها و انتقال‌های ثبت‌شده در این فضای کاری.', <><DataTable data={movements} empty="هنوز گردش موجودی ثبت نشده است." columns={[{ key: 'created_at', label: 'زمان' }, { key: 'product_name', label: 'کالا' }, { key: 'warehouse_name', label: 'انبار' }, { key: 'type', label: 'نوع گردش' }, { key: 'quantity', label: 'تغییر مقدار' }, { key: 'reference_type', label: 'مرجع' }]} /><Pager value={records.movements} /></>)}
