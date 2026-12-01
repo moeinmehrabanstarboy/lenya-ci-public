@@ -5,6 +5,7 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -48,6 +49,11 @@ class WorkspaceArchiveLifecycleTest extends TestCase
         $this->assertDatabaseHas('organizations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseHas('branches', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'ARCHIVE-BRANCH',
         ]);
         $this->assertDatabaseHas('financial_accounts', [
             'tenant_id' => $tenant->getKey(),
@@ -205,6 +211,12 @@ class WorkspaceArchiveLifecycleTest extends TestCase
                 'business_type' => 'retail',
             ],
         );
+
+        app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه حفظ‌شده',
+            'code' => 'ARCHIVE-BRANCH',
+            'is_main' => true,
+        ]);
 
         return [$owner, $tenant, $workspace];
     }
