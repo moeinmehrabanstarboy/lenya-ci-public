@@ -161,7 +161,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
             </section>
 
             {statusFeedback && (
-                <p role={statusFeedback.type} aria-live="polite" aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
                     {statusFeedback.message}
                 </p>
             )}
