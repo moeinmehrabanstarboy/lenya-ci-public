@@ -183,7 +183,22 @@ class SharedOperationsService
         $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view');
         $search = trim((string) ($filters['search'] ?? ''));
         $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
-        $parties = $scope(DB::table('operations_parties'))->when($status, fn ($q) => $q->where('status', $status))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
+        $partiesQuery = $scope(DB::table('operations_parties'))
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('code', 'like', "%{$search}%")
+                ->orWhere('phone', 'like', "%{$search}%")))
+            ->orderBy('name');
+
+        // The business partner directory is Workspace-wide and has no Branch
+        // owner. Branch-scoped users only see partner names attached to their
+        // own filtered orders, not the complete contact directory.
+        if ($allowedBranchIds !== null) {
+            $partiesQuery->whereRaw('1 = 0');
+        }
+
+        $parties = $partiesQuery->paginate(20)->withQueryString();
         $products = $scope(DB::table('operations_products'))->when($status, fn ($q) => $q->where('status', $status))->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))->orderBy('name')->paginate(20)->withQueryString();
         $warehousesQuery = $scope(DB::table('operations_warehouses'))->orderBy('name');
         if ($allowedBranchIds !== null) {
@@ -273,13 +288,13 @@ class SharedOperationsService
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
         $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
-        $shifts = $canViewFinancials
-            ? $scope(DB::table('operations_cash_shifts'))
-                ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
-                ->orderByDesc('id')
-                ->paginate(20)
-                ->withQueryString()
-            : collect();
+        $shiftsQuery = $scope(DB::table('operations_cash_shifts'));
+        if (! $canViewFinancials) {
+            $shiftsQuery->whereRaw('1 = 0');
+        } elseif ($allowedBranchIds !== null) {
+            $shiftsQuery->whereIn('branch_id', $allowedBranchIds);
+        }
+        $shifts = $shiftsQuery->orderByDesc('id')->paginate(20)->withQueryString();
         return [
             'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
             'section' => $section, 'canManage' => $this->permissions->allows(
