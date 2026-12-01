@@ -53,12 +53,21 @@ export type SubscriptionSummary = {
     };
 };
 
+export type WorkspaceOwnershipTransferSummary = {
+    id: number;
+    workspaceId: number;
+    workspaceName: string | null;
+    senderName: string | null;
+    expiresAt: string;
+};
+
 export type Tenancy = {
     currentTenant: TenantSummary | null;
     tenants: TenantSummary[];
     workspaces: WorkspaceSummary[];
     currentWorkspaceId: number | null;
     currentWorkspace: { id: number; name: string; type: 'personal' | 'business'; isArchived: boolean } | null;
+    pendingOwnershipTransfers: WorkspaceOwnershipTransferSummary[];
     subscription: SubscriptionSummary | null;
 };
 
