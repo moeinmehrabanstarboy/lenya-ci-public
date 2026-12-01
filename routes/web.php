@@ -29,6 +29,7 @@ use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
 use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -161,7 +162,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:5,1')
         ->name('workspaces.leave');
     Route::post('/workspaces/{workspace}/members/{user}/transfer-ownership', [WorkspaceMembersController::class, 'transferOwnership'])
-        ->middleware('throttle:5,1')
+        ->middleware([RequirePassword::class, 'throttle:5,1'])
         ->name('workspaces.members.transfer-ownership');
     Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])
         ->middleware('throttle:20,1')
