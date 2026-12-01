@@ -40,6 +40,7 @@ class WorkspaceInvitationDeclineTest extends TestCase
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasNoErrors();
 
+        app(CurrentTenant::class)->set($tenant);
         $declined = $created['invitation']->fresh();
 
         $this->assertNotNull($declined->declined_at);
@@ -120,6 +121,7 @@ class WorkspaceInvitationDeclineTest extends TestCase
             ->post(route('invitations.decline', ['token' => $token]))
             ->assertForbidden();
 
+        app(CurrentTenant::class)->set($tenant);
         $this->assertNull($created['invitation']->fresh()->declined_at);
         $this->assertTrue($created['invitation']->fresh()->isPending());
     }
