@@ -105,6 +105,9 @@ export default function WorkspaceLedger({
     const statusMutationRef = useRef(false);
     const [pendingStatusKey, setPendingStatusKey] = useState<string | null>(null);
     const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+    const reverseMutationRef = useRef(false);
+    const [pendingReverseId, setPendingReverseId] = useState<number | null>(null);
+    const [reverseFeedback, setReverseFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
 
     function toggleFinancialSetting(kind: 'category' | 'cost-center', id: number, name: string, isActive: boolean) {
         if (statusMutationRef.current) return;
@@ -141,6 +144,35 @@ export default function WorkspaceLedger({
                 setPendingStatusKey(null);
             },
         });
+    }
+
+    function reverseEntry(entry: Entry) {
+        if (reverseMutationRef.current || entry.type === 'reversal' || entry.reversedById) return;
+        if (!window.confirm('این تراکنش با یک ثبت معکوس اصلاح شود؟ سابقه اصلی حذف نخواهد شد.')) return;
+
+        reverseMutationRef.current = true;
+        setPendingReverseId(entry.id);
+        setReverseFeedback({ type: 'status', message: 'در حال ثبت برگشت تراکنش…' });
+
+        router.post(
+            '/workspaces/' + workspace.id + '/ledger/' + entry.id + '/reverse',
+            { reason: 'اصلاح ثبت مالی' },
+            {
+                preserveScroll: true,
+                onSuccess: () => setReverseFeedback({
+                    type: 'status',
+                    message: 'ثبت معکوس تراکنش با موفقیت انجام شد.',
+                }),
+                onError: () => setReverseFeedback({
+                    type: 'alert',
+                    message: 'برگشت تراکنش انجام نشد. وضعیت ثبت و مجوز دسترسی را بررسی کنید.',
+                }),
+                onFinish: () => {
+                    reverseMutationRef.current = false;
+                    setPendingReverseId(null);
+                },
+            },
+        );
     }
 
     function submitLedgerFilters(event: FormEvent<HTMLFormElement>) {
@@ -664,61 +696,71 @@ export default function WorkspaceLedger({
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        {reverseFeedback && (
+                            <p role={reverseFeedback.type} aria-live={reverseFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="mb-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                                {reverseFeedback.message}
+                            </p>
+                        )}
+                        <div className="space-y-3 md:hidden">
+                            {entries.data.map((entry) => (
+                                <article key={entry.id} className="rounded-xl border p-4">
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">{new Date(entry.occurredAt).toLocaleString('fa-IR')}</p>
+                                            <p className="mt-1 font-medium">{typeLabels[entry.type]}</p>
+                                        </div>
+                                        <p className="font-semibold tabular-nums" dir="ltr">{entry.amount} {entry.currency}</p>
+                                    </div>
+                                    <p className="mt-3 text-sm leading-6">{entry.description || '—'}</p>
+                                    <dl className="mt-3 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
+                                        <div><dt className="text-xs text-muted-foreground">بدهکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</dd></div>
+                                        <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
+                                    </dl>
+                                    <div className="mt-3">
+                                        {entry.type !== 'reversal' && !entry.reversedById ? (
+                                            <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
+                                                {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
+                                            </Button>
+                                        ) : entry.reversedById ? (
+                                            <span className="text-xs text-muted-foreground">برگشت‌شده</span>
+                                        ) : (
+                                            <span className="text-xs text-muted-foreground">ثبت معکوس</span>
+                                        )}
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                        <div className="hidden overflow-x-auto rounded-xl border md:block">
                             <table className="w-full min-w-[680px] text-right text-sm">
                                 <thead className="bg-muted/50">
                                     <tr>
-                                        <th className="p-3">تاریخ</th>
-                                        <th className="p-3">نوع</th>
-                                        <th className="p-3">شرح</th>
-                                        <th className="p-3">بدهکار</th>
-                                        <th className="p-3">بستانکار</th>
-                                        <th className="p-3">مبلغ</th>
-                                        <th className="p-3">عملیات</th>
+                                        <th scope="col" className="p-3">تاریخ</th>
+                                        <th scope="col" className="p-3">نوع</th>
+                                        <th scope="col" className="p-3">شرح</th>
+                                        <th scope="col" className="p-3">بدهکار</th>
+                                        <th scope="col" className="p-3">بستانکار</th>
+                                        <th scope="col" className="p-3">مبلغ</th>
+                                        <th scope="col" className="p-3">عملیات</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {entries.data.map((entry) => (
                                         <tr key={entry.id} className="border-t">
-                                            <td className="whitespace-nowrap p-3">
-                                                {new Date(entry.occurredAt).toLocaleString('fa-IR')}
-                                            </td>
+                                            <td className="whitespace-nowrap p-3">{new Date(entry.occurredAt).toLocaleString('fa-IR')}</td>
                                             <td className="p-3">{typeLabels[entry.type]}</td>
                                             <td className="p-3">{entry.description || '—'}</td>
-                                            <td className="p-3">
-                                                {entry.lines.find((line) => line.side === 'debit')?.financialAccount
-                                                    || entry.lines.find((line) => line.side === 'debit')?.category
-                                                    || '—'}
-                                            </td>
-                                            <td className="p-3">
-                                                {entry.lines.find((line) => line.side === 'credit')?.financialAccount
-                                                    || entry.lines.find((line) => line.side === 'credit')?.category
-                                                    || '—'}
-                                            </td>
-                                            <td className="whitespace-nowrap p-3 font-medium tabular-nums">
-                                                {entry.amount} {entry.currency}
-                                            </td>
+                                            <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>
+                                            <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
+                                            <td className="whitespace-nowrap p-3 font-medium tabular-nums">{entry.amount} {entry.currency}</td>
                                             <td className="whitespace-nowrap p-3">
                                                 {entry.type !== 'reversal' && !entry.reversedById ? (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => {
-                                                            if (!window.confirm('این تراکنش با یک ثبت معکوس اصلاح شود؟ سابقه اصلی حذف نخواهد شد.')) return;
-                                                            router.post(
-                                                                '/workspaces/' + workspace.id + '/ledger/' + entry.id + '/reverse',
-                                                                { reason: 'اصلاح ثبت مالی' },
-                                                                { preserveScroll: true },
-                                                            );
-                                                        }}
-                                                    >
-                                                        برگشت ثبت
+                                                    <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
+                                                        {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
                                                     </Button>
                                                 ) : entry.reversedById ? (
                                                     <span className="text-xs text-muted-foreground">برگشت‌شده</span>
                                                 ) : (
-                                                    <span className="text-xs text-muted-foreground">ثبت اصلاحی</span>
+                                                    <span className="text-xs text-muted-foreground">ثبت معکوس</span>
                                                 )}
                                             </td>
                                         </tr>
