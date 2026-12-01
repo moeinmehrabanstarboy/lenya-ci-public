@@ -155,6 +155,7 @@ class RecordAuditEvent
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($actor->email))])
+                    ->whereNotNull('declined_at')
                     ->exists();
 
             if (! $isTenantMember && ! $isDecliningOwnInvitation) {
