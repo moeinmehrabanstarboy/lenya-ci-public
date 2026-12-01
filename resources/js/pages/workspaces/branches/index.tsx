@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, Plus, Search, X } from 'lucide-react';
+import { ArrowRight, Plus, Search, X, BarChart3 } from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -184,9 +184,16 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                         <h1 className="text-2xl font-bold">مدیریت شعب</h1>
                         <p className="mt-1 text-sm text-muted-foreground">{workspace.name} · {workspace.organization}</p>
                     </div>
-                    <Button type="button" onClick={() => { cancelEdit(); document.getElementById('branch-form')?.scrollIntoView({ behavior: 'smooth' }); }}>
-                        <Plus aria-hidden="true" className="ml-2 size-4" />افزودن شعبه
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" asChild>
+                            <Link href={'/workspaces/' + workspace.id + '/branch-reports'}>
+                                <BarChart3 aria-hidden="true" className="ml-2 size-4" />گزارش و مقایسه شعب
+                            </Link>
+                        </Button>
+                        <Button type="button" onClick={() => { cancelEdit(); document.getElementById('branch-form')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                            <Plus aria-hidden="true" className="ml-2 size-4" />افزودن شعبه
+                        </Button>
+                    </div>
                 </header>
 
                 {feedback && (
