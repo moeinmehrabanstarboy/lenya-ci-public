@@ -18,7 +18,6 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,27 +38,6 @@ class WorkspaceMembersController extends Controller
             ->wherePivot('tenant_id', $tenant->getKey())
             ->firstOrFail();
         $actorRole = $actorMembership->pivot->role;
-        $memberEntitlement = $tenant->subscription()
-            ->with('plan.entitlements')
-            ->first()?->plan?->entitlements
-            ->firstWhere('feature_key', 'workspace_members')?->value;
-        $memberLimit = is_array($memberEntitlement) && is_int($memberEntitlement['limit'] ?? null)
-            ? $memberEntitlement['limit']
-            : null;
-        $activeMemberCount = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('status', 'active')
-            ->count();
-        $reservedInvitationCount = WorkspaceInvitation::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereNull('accepted_at')
-            ->whereNull('revoked_at')
-            ->whereNull('declined_at')
-            ->where('expires_at', '>', now())
-            ->count();
-
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
             'canGrantAdmin' => $actorRole === 'owner',
@@ -78,14 +56,6 @@ class WorkspaceMembersController extends Controller
                     'canManage' => $actorRole === 'owner'
                         || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
                 ]),
-            'memberQuota' => [
-                'limit' => $memberLimit,
-                'active' => $activeMemberCount,
-                'reserved' => $reservedInvitationCount,
-                'available' => $memberLimit === null
-                    ? null
-                    : max(0, $memberLimit - $activeMemberCount - $reservedInvitationCount),
-            ],
             'ownershipTransfers' => $actorRole === 'owner'
                 ? WorkspaceOwnershipTransfer::query()
                     ->where('tenant_id', $tenant->getKey())
