@@ -30,6 +30,7 @@ use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
 use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
+use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -75,6 +76,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspace/switch', SwitchCurrentWorkspaceController::class)
         ->middleware('throttle:20,1')
         ->name('workspace.switch');
+    Route::post('/workspace-ownership-transfers/{transfer}/accept', [WorkspaceOwnershipTransferController::class, 'accept'])
+        ->middleware('throttle:5,1')
+        ->name('workspace-ownership-transfers.accept');
+    Route::post('/workspace-ownership-transfers/{transfer}/decline', [WorkspaceOwnershipTransferController::class, 'decline'])
+        ->middleware('throttle:5,1')
+        ->name('workspace-ownership-transfers.decline');
     Route::get('/workspaces/business', CreateBusinessWorkspaceController::class)->name('workspaces.business.create');
     Route::post('/workspaces/business', StoreBusinessWorkspaceController::class)
         ->middleware('throttle:5,1')
@@ -168,6 +175,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspaces/{workspace}/members/{user}/transfer-ownership', [WorkspaceMembersController::class, 'transferOwnership'])
         ->middleware([RequirePassword::class, 'throttle:5,1'])
         ->name('workspaces.members.transfer-ownership');
+    Route::post('/workspaces/{workspace}/ownership-transfers/{transfer}/cancel', [WorkspaceOwnershipTransferController::class, 'cancel'])
+        ->middleware('throttle:5,1')
+        ->name('workspaces.ownership-transfers.cancel');
     Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])
         ->middleware('throttle:20,1')
         ->name('workspaces.members.update');
