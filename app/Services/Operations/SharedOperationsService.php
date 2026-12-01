@@ -793,6 +793,8 @@ class SharedOperationsService
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_stocktake_items')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('branch_operation_transfer_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)
@@ -931,6 +933,18 @@ class SharedOperationsService
             }
 
             $branchChanged = (int) ($warehouse->branch_id ?? 0) !== (int) ($data['branch_id'] ?? 0);
+            if ($branchChanged) {
+                $workspaceRole = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('user_id', $actor->id)
+                    ->where('status', 'active')
+                    ->value('role');
+                if (! $this->permissions->allows($workspaceRole, 'operations.manage')) {
+                    throw new AuthorizationException('تغییر محدوده سازمانی انبار فقط با مجوز مدیریت عملیات کل فضای کاری مجاز است.');
+                }
+            }
+
             $hasHistory = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
                 || DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)
@@ -968,7 +982,12 @@ class SharedOperationsService
     public function setWarehouseStatus(int $workspaceId, int $warehouseId, User $actor, string $status): void
     {
         DB::transaction(function () use ($workspaceId, $warehouseId, $actor, $status): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $tenant = $this->currentTenant->require();
+            $candidateWarehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspaceId)->where('id', $warehouseId)->first();
+            abort_unless($candidateWarehouse, 404);
+            $branchIds = $candidateWarehouse->branch_id === null ? [] : [(int) $candidateWarehouse->branch_id];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('id', $warehouseId)->lockForUpdate()->first();
             abort_unless($warehouse, 404);
