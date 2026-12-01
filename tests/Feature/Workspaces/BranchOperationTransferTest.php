@@ -86,6 +86,35 @@ class BranchOperationTransferTest extends TestCase
         ]);
     }
 
+    public function test_new_transfer_cannot_be_created_for_an_inactive_organization(): void
+    {
+        [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory(
+            $owner,
+            $workspace,
+            $source,
+            $destination,
+            '5.0000',
+        );
+
+        $workspace->organization()->update(['status' => 'inactive']);
+
+        try {
+            app(BranchOperationTransferService::class)->createDraft(
+                $source,
+                $owner,
+                $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '1.0000'),
+            );
+
+            $this->fail('A new transfer must not start for an inactive organization.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('organization', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('branch_operation_transfers', 0);
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '5.0000');
+    }
+
     public function test_transfer_idempotency_rejects_reuse_with_a_different_payload(): void
     {
         [$owner, , , , $source, $destination] = $this->scenario();
