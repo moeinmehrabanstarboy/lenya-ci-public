@@ -105,6 +105,24 @@ export default function Profile() {
                                 />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="current_password">Current password</Label>
+                                <Input
+                                    id="current_password"
+                                    type="password"
+                                    name="current_password"
+                                    autoComplete="current-password"
+                                    placeholder="Required only when changing your email"
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    برای تغییر ایمیل، رمز عبور فعلی لازم است.
+                                </p>
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.current_password}
+                                />
+                            </div>
+
                             <div className="flex items-center gap-4">
                                 <Button
                                     disabled={processing}
