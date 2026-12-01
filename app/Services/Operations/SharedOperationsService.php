@@ -304,7 +304,9 @@ class SharedOperationsService
         }
 
         $parties = $partiesQuery->paginate(20)->withQueryString();
-        $products = $scope(DB::table('operations_products'))
+        $products = DB::table('operations_products')
+            ->where('operations_products.tenant_id', $tenant->id)
+            ->where('operations_products.workspace_id', $workspace->id)
             ->leftJoin('operations_categories', function ($join): void {
                 $join->on('operations_categories.id', '=', 'operations_products.category_id')
                     ->on('operations_categories.tenant_id', '=', 'operations_products.tenant_id')
@@ -329,7 +331,9 @@ class SharedOperationsService
             )
             ->paginate(20)
             ->withQueryString();
-        $warehousesQuery = $scope(DB::table('operations_warehouses'))
+        $warehousesQuery = DB::table('operations_warehouses')
+            ->where('operations_warehouses.tenant_id', $tenant->id)
+            ->where('operations_warehouses.workspace_id', $workspace->id)
             ->leftJoin('branches', function ($join): void {
                 $join->on('branches.id', '=', 'operations_warehouses.branch_id')
                     ->on('branches.tenant_id', '=', 'operations_warehouses.tenant_id')
@@ -338,7 +342,7 @@ class SharedOperationsService
             ->select('operations_warehouses.*', 'branches.name as branch_name')
             ->orderBy('operations_warehouses.name');
         if ($allowedBranchIds !== null) {
-            $warehousesQuery->whereIn('branch_id', $allowedBranchIds);
+            $warehousesQuery->whereIn('operations_warehouses.branch_id', $allowedBranchIds);
         }
         $warehouses = $warehousesQuery->get();
         $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id);
@@ -1041,6 +1045,13 @@ class SharedOperationsService
                     ->lockForUpdate()->first();
                 if (! $product) {
                     throw ValidationException::withMessages(['items' => 'یکی از کالاها فعال نیست یا کنترل موجودی ندارد.']);
+                }
+
+                $lockedWarehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('id', $warehouseId)
+                    ->where('status', 'active')->lockForUpdate()->first();
+                if (! $lockedWarehouse) {
+                    throw ValidationException::withMessages(['warehouse_id' => 'انبار در حین موجودی‌گیری غیرفعال شده است.']);
                 }
 
                 $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
