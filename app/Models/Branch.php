@@ -51,7 +51,7 @@ class Branch extends Model
         return $this->belongsTo(Organization::class, 'organization_id');
     }
 
-    public function isActive(): bool
+    public function memberships(): HasMany\n    {\n        return $this->hasMany(BranchMembership::class, 'branch_id');\n    }\n\n    public function isActive(): bool
     {
         return $this->status === 'active';
     }
