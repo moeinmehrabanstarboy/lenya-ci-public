@@ -72,7 +72,7 @@ class SharedOperationsService
             $branch = DB::table('branches')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
-                ->whereKey($branchId)
+                ->where('id', $branchId)
                 ->where('status', 'active')
                 ->first(['id', 'organization_id']);
 
