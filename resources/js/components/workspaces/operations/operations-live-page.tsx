@@ -173,7 +173,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     ) => (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!window.confirm(message)) return;
-        send(path, build(), 'post', true);
+        send(path, build(), 'post');
     };
     const confirmAndSend = (
         message: string,
