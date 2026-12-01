@@ -19,7 +19,7 @@ class WorkspaceInvitationController extends Controller
 {
     public function show(Request $request, string $token): Response
     {
-        $invitation = WorkspaceInvitation::query()
+        $invitation = WorkspaceInvitation::withoutGlobalScopes()
             ->where('token_hash', hash('sha256', $token))
             ->first();
 

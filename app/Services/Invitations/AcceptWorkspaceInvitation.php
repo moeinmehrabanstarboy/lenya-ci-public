@@ -22,7 +22,7 @@ class AcceptWorkspaceInvitation
     {
         return DB::transaction(function () use ($token, $user): WorkspaceInvitation {
             $tokenHash = hash('sha256', $token);
-            $candidate = WorkspaceInvitation::query()
+            $candidate = WorkspaceInvitation::withoutGlobalScopes()
                 ->where('token_hash', $tokenHash)
                 ->first();
 
@@ -46,7 +46,7 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
-            $invitation = WorkspaceInvitation::query()
+            $invitation = WorkspaceInvitation::withoutGlobalScopes()
                 ->whereKey($candidate->getKey())
                 ->where('token_hash', $tokenHash)
                 ->lockForUpdate()
@@ -133,7 +133,7 @@ class AcceptWorkspaceInvitation
             $invitation->forceFill([
                 'accepted_at' => $timestamp,
                 'accepted_by' => $user->getKey(),
-            ])->save();
+            ])->saveQuietly();
 
             $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
 

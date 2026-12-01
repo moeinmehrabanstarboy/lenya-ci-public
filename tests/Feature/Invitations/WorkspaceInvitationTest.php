@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
@@ -70,6 +71,41 @@ class WorkspaceInvitationTest extends TestCase
         app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
     }
 
+    public function test_invitation_queries_are_tenant_scoped_while_valid_token_acceptance_can_cross_context(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'cross.context@example.com',
+            'manager',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee = User::factory()->create([
+            'email' => 'cross.context@example.com',
+        ]);
+        $personalTenant = app(ProvisionPersonalTenant::class)->execute($invitee);
+        app(CurrentTenant::class)->set($personalTenant);
+
+        $this->assertNull(WorkspaceInvitation::query()->find($created['invitation']->getKey()));
+        $this->assertNotNull(WorkspaceInvitation::withoutGlobalScopes()->find($created['invitation']->getKey()));
+
+        $accepted = app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+
+        $this->assertSame((int) $tenant->getKey(), (int) $accepted->tenant_id);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+    }
+
     public function test_accepting_an_invitation_switches_tenant_and_rotates_the_session(): void
     {
         Notification::fake();
@@ -100,7 +136,7 @@ class WorkspaceInvitationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertNotSame($originalSessionId, session()->getId());
-        $this->assertSame($tenant->getKey(), app(CurrentTenant::class)->id());
+        $this->assertNull(app(CurrentTenant::class)->id());
 
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
