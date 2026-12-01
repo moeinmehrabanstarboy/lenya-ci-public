@@ -70,6 +70,23 @@ class BranchOperationTransferService
             $canManage = false;
         }
 
+        $canManageAllBranches = ($workspaceMembership
+            && $this->permissions->allows($workspaceMembership->role, 'operations.manage'))
+            || $this->isOrganizationManager($tenant, $workspace, $organization, $actor);
+
+        $authorizedTransferBranchIds = $canManageAllBranches
+            ? null
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('role', 'branch_manager')
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
         $search = trim((string) ($filters['search'] ?? ''));
         $status = $filters['status'] ?? null;
 
@@ -176,6 +193,7 @@ class BranchOperationTransferService
                 ->where('organization_id', $organization->getKey())
                 ->where('status', 'active')
                 ->whereKeyNot($currentBranch->getKey())
+                ->when($authorizedTransferBranchIds !== null, fn ($query) => $query->whereIn('id', $authorizedTransferBranchIds))
                 ->orderBy('name')
                 ->get(['id', 'name']);
 
@@ -198,6 +216,7 @@ class BranchOperationTransferService
                 ->where('operations_warehouses.status', 'active')
                 ->where('branches.organization_id', $organization->getKey())
                 ->where('branches.status', 'active')
+                ->when($authorizedTransferBranchIds !== null, fn ($query) => $query->whereIn('branches.id', $authorizedTransferBranchIds))
                 ->orderBy('branches.name')
                 ->orderBy('operations_warehouses.name')
                 ->get([
@@ -264,6 +283,8 @@ class BranchOperationTransferService
                     'destination_branch_id' => 'شعبه مقصد باید فعال و متفاوت از مبدأ و متعلق به همین سازمان باشد.',
                 ]);
             }
+
+            $this->assertCanManageBranch($tenant, $workspace, $organization, $destination, $actor);
 
             $items = $this->validateItems(
                 $tenant,
