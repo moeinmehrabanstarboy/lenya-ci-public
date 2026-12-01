@@ -141,7 +141,12 @@ class MainBranchConcurrencyTest extends TestCase
         $processes = [];
 
         try {
-            foreach ($branchIds as $branchId) {
+            $workerLogPaths = [];
+
+            foreach ($branchIds as $index => $branchId) {
+                $workerLogPath = $barrierPath.'.worker-'.$index.'.log';
+                $workerLogPaths[] = $workerLogPath;
+
                 $process = new Process(
                     [
                         PHP_BINARY,
@@ -150,6 +155,7 @@ class MainBranchConcurrencyTest extends TestCase
                         (string) $userId,
                         (string) $branchId,
                         $barrierPath,
+                        $workerLogPath,
                     ],
                     base_path(),
                     ['LENYA_BRANCH_WORKER_COUNT' => (string) count($branchIds)],
@@ -163,15 +169,18 @@ class MainBranchConcurrencyTest extends TestCase
             foreach ($processes as $index => $process) {
                 $process->wait();
 
-                // Reading Symfony Process pipe buffers can fail on Windows
-                // after the child exits. The exit status is sufficient here:
-                // each worker's database effects are asserted by the caller.
+                $workerLogPath = $workerLogPaths[$index];
+                $diagnostics = is_file($workerLogPath)
+                    ? trim((string) file_get_contents($workerLogPath))
+                    : 'Worker did not create its diagnostic log.';
+
                 $this->assertTrue(
                     $process->isSuccessful(),
                     sprintf(
-                        'Concurrent worker %d exited with code %s.',
+                        "Concurrent worker %d exited with code %s.\n%s",
                         $index + 1,
                         (string) $process->getExitCode(),
+                        $diagnostics,
                     ),
                 );
             }
@@ -183,6 +192,10 @@ class MainBranchConcurrencyTest extends TestCase
             }
 
             @unlink($barrierPath);
+
+            foreach ($workerLogPaths ?? [] as $workerLogPath) {
+                @unlink($workerLogPath);
+            }
         }
     }
 }
