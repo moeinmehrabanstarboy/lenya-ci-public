@@ -540,6 +540,65 @@ class RestaurantService
         }
     }
 
+    public function kitchenQueueData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+
+        $orders = DB::table('restaurant_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready'])
+            ->orderByRaw("FIELD(status, 'preparing', 'submitted', 'confirmed', 'ready')")
+            ->orderBy('created_at')
+            ->limit(100)
+            ->get([
+                'id', 'table_id', 'channel', 'status', 'revision',
+                'notes', 'created_at', 'updated_at',
+            ]);
+
+        $items = DB::table('restaurant_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('order_id', $orders->pluck('id'))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('order_id');
+
+        $modifiers = DB::table('restaurant_order_item_modifiers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('order_item_id', $items->flatten()->pluck('id'))
+            ->orderBy('id')
+            ->get(['id', 'order_item_id', 'modifier_name'])
+            ->groupBy('order_item_id');
+
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
+            'serverTime' => now()->toIso8601String(),
+            'orders' => $orders->map(fn (object $order): array => [
+                'id' => (int) $order->id,
+                'tableId' => $order->table_id === null ? null : (int) $order->table_id,
+                'channel' => $order->channel,
+                'status' => $order->status,
+                'revision' => (int) $order->revision,
+                'notes' => $order->notes,
+                'createdAt' => $order->created_at,
+                'updatedAt' => $order->updated_at,
+                'items' => $items->get($order->id, collect())->map(fn (object $item): array => [
+                    'id' => (int) $item->id,
+                    'name' => $item->item_name,
+                    'quantity' => (string) $item->quantity,
+                    'notes' => $item->notes,
+                    'modifiers' => $modifiers->get($item->id, collect())
+                        ->pluck('modifier_name')
+                        ->values(),
+                ])->values(),
+            ])->values(),
+        ];
+    }
+
     public function createMenuCategory(
         int $workspaceId,
         int $branchId,
