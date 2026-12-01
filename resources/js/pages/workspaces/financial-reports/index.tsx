@@ -208,14 +208,26 @@ export default function WorkspaceFinancialReport({
                             در فیلتر انتخاب‌شده دسته‌بندی مالی ثبت نشده است.
                         </div>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div className="space-y-3 md:hidden">
+                            {categories.map((item) => (
+                                <article key={item.id + '-' + item.currency} className="rounded-xl border p-4">
+                                    <h3 className="font-semibold">{item.name}</h3>
+                                    <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                                        <div><dt className="text-xs text-muted-foreground">نوع</dt><dd className="mt-1">{item.type === 'income' ? 'درآمد' : 'هزینه'}</dd></div>
+                                        <div><dt className="text-xs text-muted-foreground">واحد پول</dt><dd className="mt-1">{item.currency}</dd></div>
+                                        <div className="col-span-2 rounded-lg bg-muted/40 p-3"><dt className="text-xs text-muted-foreground">مبلغ خالص</dt><dd className="mt-1 font-semibold tabular-nums">{item.total} {item.currency}</dd></div>
+                                    </dl>
+                                </article>
+                            ))}
+                        </div>
+                        <div className="hidden overflow-x-auto rounded-xl border md:block">
                             <table className="w-full min-w-[520px] text-right text-sm">
                                 <thead className="bg-muted/50">
                                     <tr>
-                                        <th className="p-3">دسته‌بندی</th>
-                                        <th className="p-3">نوع</th>
-                                        <th className="p-3">واحد پول</th>
-                                        <th className="p-3">مبلغ خالص</th>
+                                        <th scope="col" className="p-3">دسته‌بندی</th>
+                                        <th scope="col" className="p-3">نوع</th>
+                                        <th scope="col" className="p-3">واحد پول</th>
+                                        <th scope="col" className="p-3">مبلغ خالص</th>
                                     </tr>
                                 </thead>
                                 <tbody>
