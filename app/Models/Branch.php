@@ -6,6 +6,7 @@ use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Branch extends Model
 {
@@ -51,7 +52,12 @@ class Branch extends Model
         return $this->belongsTo(Organization::class, 'organization_id');
     }
 
-    public function memberships(): HasMany\n    {\n        return $this->hasMany(BranchMembership::class, 'branch_id');\n    }\n\n    public function isActive(): bool
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(BranchMembership::class, 'branch_id');
+    }
+
+    public function isActive(): bool
     {
         return $this->status === 'active';
     }
