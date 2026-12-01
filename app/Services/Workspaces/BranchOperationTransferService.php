@@ -798,6 +798,15 @@ class BranchOperationTransferService
 
     private function workspaceMembership(Tenant $tenant, Workspace $workspace, User $actor): ?object
     {
+        $hasTenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        if (! $hasTenantMembership) {
+            return null;
+        }
+
         return DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
