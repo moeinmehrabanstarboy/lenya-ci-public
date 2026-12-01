@@ -17,13 +17,6 @@ return new class extends Migration
             });
         }
 
-        Schema::table('restaurant_order_items', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                'restaurant_order_items_scope_id_unique',
-            );
-        });
-
         if (! Schema::hasTable('restaurant_modifier_groups')) {
             Schema::create('restaurant_modifier_groups', function (Blueprint $table): void {
                 $table->id();
@@ -120,8 +113,5 @@ return new class extends Migration
             });
         }
 
-        Schema::table('restaurant_order_items', function (Blueprint $table): void {
-            $table->dropUnique('restaurant_order_items_scope_id_unique');
-        });
     }
 };
