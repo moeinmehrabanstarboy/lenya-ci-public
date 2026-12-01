@@ -18,6 +18,11 @@ class PersonalFinanceReportTest extends TestCase
 
     public function test_personal_report_uses_ledger_filters_currencies_and_reversals(): void
     {
+        // Keep the original transactions and their reversal in one calendar month.
+        // CI may run on the first day of a month, which otherwise splits the report
+        // into an extra monthly row and makes this fixture depend on the wall clock.
+        $this->travelTo(now()->startOfMonth()->addDays(14)->setTime(12, 0));
+
         [$owner, $tenant, $workspace, $account, $usdAccount, $income, $expense] = $this->fixture();
 
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
