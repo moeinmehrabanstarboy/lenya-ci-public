@@ -92,7 +92,8 @@ class ReverseFinancialTransaction
                 $description .= ' — ' . $reason;
             }
 
-            $reversal = LedgerEntry::query()->create([
+            $timestamp = now();
+            $reversalId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $original->branch_id,
@@ -100,13 +101,21 @@ class ReverseFinancialTransaction
                 'amount' => $original->amount,
                 'currency' => $original->currency,
                 'description' => $description,
-                'occurred_at' => now(),
+                'occurred_at' => $timestamp,
                 'created_by' => $actor->getKey(),
                 'reversal_of_id' => $original->getKey(),
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
             ]);
 
+            $reversal = LedgerEntry::query()
+                ->whereKey($reversalId)
+                ->firstOrFail();
+
+            $reversalLines = [];
+
             foreach ($lines as $index => $line) {
-                LedgerLine::query()->create([
+                $reversalLines[] = [
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $lockedWorkspace->getKey(),
                     'ledger_entry_id' => $reversal->getKey(),
@@ -116,8 +125,12 @@ class ReverseFinancialTransaction
                     'line_number' => $index + 1,
                     'side' => $line->side === 'debit' ? 'credit' : 'debit',
                     'amount' => $line->amount,
-                ]);
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
             }
+
+            DB::table('ledger_lines')->insert($reversalLines);
 
             $this->auditEvents->execute(
                 $tenant,

@@ -89,6 +89,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'station_id'], 'gaming_waitlist_station_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('gaming_stations')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'gaming_waitlist_entries_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key'], 'gaming_waitlist_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'status', 'joined_at'], 'gaming_waitlist_queue_index');
         });

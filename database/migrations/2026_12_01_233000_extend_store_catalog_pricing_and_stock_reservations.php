@@ -101,6 +101,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'sale_order_id'], 'ops_stock_reservations_sale_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_sales_orders')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->unique(['tenant_id', 'workspace_id', 'id'], 'ops_stock_reservations_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'ops_stock_reservations_idem_unique');
             $table->unique(['tenant_id', 'workspace_id', 'request_key', 'product_id'], 'ops_stock_reservations_request_product_unique');
             $table->index(['tenant_id', 'workspace_id', 'request_key'], 'ops_stock_reservations_request_index');

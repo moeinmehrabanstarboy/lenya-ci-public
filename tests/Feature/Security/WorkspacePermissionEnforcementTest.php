@@ -109,6 +109,7 @@ class WorkspacePermissionEnforcementTest extends TestCase
                 $workspace->getKey(),
                 $branch->getKey(),
             ]), [
+                'idempotency_key' => 'gaming-permission-station-0001',
                 'code' => 'PC-01',
                 'name' => 'ایستگاه اول',
                 'device_type' => 'pc',
@@ -120,6 +121,27 @@ class WorkspacePermissionEnforcementTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->getKey())
             ->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+        $tariffId = app(GamingCenterService::class)->createTariff(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'code' => 'PC-HOURLY',
+                'name' => 'تعرفه ساعتی رایانه',
+                'device_type' => 'pc',
+                'rate_amount' => '10.0000',
+                'currency' => $currency,
+                'billing_unit_minutes' => 60,
+                'minimum_units' => 1,
+                'idempotency_key' => 'gaming-permission-tariff-0001',
+            ],
+        );
 
         $member = User::factory()->create();
         $tenant->users()->attach($member->getKey(), ['role' => 'member']);
@@ -143,6 +165,7 @@ class WorkspacePermissionEnforcementTest extends TestCase
             $workspace->getKey(),
             $branch->getKey(),
         ]), [
+            'idempotency_key' => 'gaming-permission-denied-0001',
             'code' => 'PC-02',
             'name' => 'ایستگاه غیرمجاز',
             'device_type' => 'pc',
@@ -154,6 +177,7 @@ class WorkspacePermissionEnforcementTest extends TestCase
             $branch->getKey(),
             $station->id,
         ]), [
+            'tariff_id' => $tariffId,
             'idempotency_key' => 'gaming-member-start-session-0001',
         ])->assertForbidden();
 

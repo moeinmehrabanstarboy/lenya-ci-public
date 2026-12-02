@@ -89,11 +89,26 @@ class WorkspaceCapabilitiesTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
 
-        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
-        DB::table('plan_entitlements')
-            ->where('plan_id', $plan->getKey())
-            ->where('feature_key', 'business_workspaces')
-            ->update(['value' => json_encode(['mode' => 'limited', 'limit' => 0], JSON_THROW_ON_ERROR)]);
+        $plan = Plan::query()->create([
+            'code' => 'test-read-only',
+            'name' => 'پلن فقط‌خواندنی',
+            'tagline' => 'Test-only read-only plan',
+            'description' => null,
+            'level' => 4,
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+        $plan->entitlements()->create([
+            'feature_key' => 'business_workspaces',
+            'value' => ['limit' => 0],
+        ]);
+        $plan->entitlements()->create([
+            'feature_key' => 'personal_finance',
+            'value' => ['enabled' => true],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $plan->getKey(),
+        ]);
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])

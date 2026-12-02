@@ -78,14 +78,11 @@ class EntitlementTest extends TestCase
     public function test_personal_finance_read_and_write_routes_require_the_active_plan_entitlement(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
-
-        Plan::query()
-            ->where('code', 'personal')
-            ->firstOrFail()
-            ->entitlements()
-            ->where('feature_key', 'personal_finance')
-            ->firstOrFail()
-            ->update(['value' => ['enabled' => false]]);
+        $disabledPlan = $this->createTestPlan('test-finance-disabled', [
+            'personal_finance' => ['enabled' => false],
+            'business_workspaces' => ['limit' => 0],
+        ]);
+        $this->assignPlan($tenant, $disabledPlan);
 
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -100,7 +97,6 @@ class EntitlementTest extends TestCase
 
         $this->assertDatabaseCount('financial_accounts', 0);
     }
-
     public function test_disabling_personal_finance_blocks_all_finance_read_and_write_routes(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
@@ -139,13 +135,11 @@ class EntitlementTest extends TestCase
             'target_amount' => '500.0000',
         ]);
 
-        Plan::query()
-            ->where('code', 'personal')
-            ->firstOrFail()
-            ->entitlements()
-            ->where('feature_key', 'personal_finance')
-            ->firstOrFail()
-            ->update(['value' => ['enabled' => false]]);
+        $disabledPlan = $this->createTestPlan('test-finance-disabled-with-data', [
+            'personal_finance' => ['enabled' => false],
+            'business_workspaces' => ['limit' => 0],
+        ]);
+        $this->assignPlan($tenant, $disabledPlan);
 
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()]);
@@ -227,17 +221,13 @@ class EntitlementTest extends TestCase
         $this->assertDatabaseCount('financial_budgets', 1);
         $this->assertDatabaseCount('personal_saving_goals', 1);
     }
-
     public function test_missing_personal_finance_entitlement_fails_closed(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
-
-        Plan::query()
-            ->where('code', 'personal')
-            ->firstOrFail()
-            ->entitlements()
-            ->where('feature_key', 'personal_finance')
-            ->delete();
+        $missingEntitlementPlan = $this->createTestPlan('test-finance-missing', [
+            'business_workspaces' => ['limit' => 0],
+        ]);
+        $this->assignPlan($tenant, $missingEntitlementPlan);
 
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -246,7 +236,6 @@ class EntitlementTest extends TestCase
 
         $this->assertDatabaseCount('financial_accounts', 0);
     }
-
     public function test_personal_plan_cannot_create_a_business_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
@@ -880,6 +869,35 @@ class EntitlementTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant}
      */
+    private function createTestPlan(string $code, array $features): Plan
+    {
+        $plan = Plan::query()->create([
+            'code' => $code,
+            'name' => 'پلن آزمایشی',
+            'tagline' => 'Test-only entitlement fixture',
+            'description' => null,
+            'level' => 4,
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+
+        foreach ($features as $featureKey => $value) {
+            $plan->entitlements()->create([
+                'feature_key' => $featureKey,
+                'value' => $value,
+            ]);
+        }
+
+        return $plan;
+    }
+
+    private function assignPlan(Tenant $tenant, Plan $plan): void
+    {
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $plan->getKey(),
+        ]);
+    }
+
     private function provisionTenantWithPlan(string $planCode): array
     {
         $user = User::factory()->create();

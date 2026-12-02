@@ -241,10 +241,10 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         Notification::assertSentOnDemand(\App\Notifications\WorkspaceInvitationNotification::class);
     }
 
-    public function test_workspace_member_limit_prevents_creating_another_invitation(): void
+    public function test_workspace_members_without_a_configured_limit_can_receive_invitations(): void
     {
         Notification::fake();
-        [$owner, $tenant, $workspace, $existingMember] = $this->createBusinessWorkspaceWithMember();
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspaceWithMember();
 
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $businessPlan->getKey()]);
@@ -259,18 +259,24 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ]);
         }
 
-        $this->expectException(ValidationException::class);
-
-        app(CreateWorkspaceInvitation::class)->execute(
+        $created = app(CreateWorkspaceInvitation::class)->execute(
             $workspace,
             $tenant,
             $owner,
-            'over-limit@example.com',
+            'additional-member@example.com',
             'member',
         );
+
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $created['invitation']->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => 'additional-member@example.com',
+            'role' => 'member',
+        ]);
     }
 
-    public function test_invitation_acceptance_rechecks_member_limit_after_pending_invitation_was_created(): void
+    public function test_invitation_acceptance_is_not_blocked_when_no_member_quota_is_configured(): void
     {
         Notification::fake();
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspaceWithMember();
@@ -278,7 +284,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $businessPlan->getKey()]);
 
-        $invitee = User::factory()->create(['email' => 'last-seat@example.com']);
+        $invitee = User::factory()->create(['email' => 'additional-member@example.com']);
         $created = app(CreateWorkspaceInvitation::class)->execute(
             $workspace,
             $tenant,
@@ -298,24 +304,15 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         }
 
         $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $accepted = app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
 
-        try {
-            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
-            $this->fail('An invitation must not exceed the active plan member limit.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('plan', $exception->errors());
-        }
-
-        $this->assertDatabaseHas('workspace_invitations', [
-            'id' => $created['invitation']->getKey(),
-            'accepted_at' => null,
-            'revoked_at' => null,
-        ]);
-        $this->assertDatabaseMissing('workspace_user', [
+        $this->assertNotNull($accepted->fresh()->accepted_at);
+        $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $invitee->getKey(),
             'status' => 'active',
+            'role' => 'member',
         ]);
     }
 

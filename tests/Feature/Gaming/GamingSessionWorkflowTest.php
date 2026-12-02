@@ -29,6 +29,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonCount(0, 'stations');
 
         $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-station-create-0001',
             'code' => 'PC-01',
             'name' => 'ایستگاه اول',
             'device_type' => 'pc',
@@ -41,7 +42,12 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('branch_id', $branch->id)
             ->firstOrFail();
 
-        $startPayload = ['idempotency_key' => 'gaming-start-request-0001'];
+        $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+
+        $startPayload = [
+            'tariff_id' => $tariffId,
+            'idempotency_key' => 'gaming-start-request-0001',
+        ];
 
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
@@ -133,6 +139,7 @@ class GamingSessionWorkflowTest extends TestCase
                 $branch->id,
                 $station->id,
             ]), [
+                'tariff_id' => $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id),
                 'idempotency_key' => 'gaming-start-request-0002',
             ])->assertSessionHasErrors('station_id');
 
@@ -169,6 +176,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertOk();
 
         $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-station-member-denied-0001',
             'code' => 'PC-02',
             'name' => 'ایستگاه غیرمجاز',
             'device_type' => 'pc',
@@ -205,6 +213,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-status-flow-0001',
                 'code' => 'PC-02',
                 'name' => 'ایستگاه دوم',
                 'device_type' => 'pc',
@@ -363,6 +372,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-active-fixture-0001',
                 'code' => 'PC-01',
                 'name' => 'ایستگاه اول',
                 'device_type' => 'pc',
@@ -377,10 +387,13 @@ class GamingSessionWorkflowTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
 
+        $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+
         app(\App\Services\Gaming\GamingCenterService::class)->startSession(
             $workspace->getKey(),
             $branch->id,
             $station->id,
+            $tariffId,
             $owner,
             'gaming-start-request-0001',
         );
@@ -392,6 +405,32 @@ class GamingSessionWorkflowTest extends TestCase
             ->firstOrFail();
 
         return [$owner, $tenant, $workspace, $branch, $station, $session];
+    }
+
+    private function createTariff(\App\Models\User $owner, \App\Models\Tenant $tenant, int $workspaceId, int $branchId): int
+    {
+        app(CurrentTenant::class)->set($tenant);
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->value('currency');
+
+        return app(\App\Services\Gaming\GamingCenterService::class)->createTariff(
+            $workspaceId,
+            $branchId,
+            $owner,
+            [
+                'code' => 'PC-HOURLY',
+                'name' => 'تعرفه ساعتی رایانه',
+                'device_type' => 'pc',
+                'rate_amount' => '10.0000',
+                'currency' => $currency,
+                'billing_unit_minutes' => 60,
+                'minimum_units' => 1,
+                'idempotency_key' => 'gaming-test-tariff-0001',
+            ],
+        );
     }
 
     private function gamingWorkspace(): array

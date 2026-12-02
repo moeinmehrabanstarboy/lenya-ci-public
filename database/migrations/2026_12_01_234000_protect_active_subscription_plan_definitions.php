@@ -36,16 +36,6 @@ return new class extends Migration
             SQL);
 
             DB::unprepared(<<<'SQL'
-                CREATE TRIGGER subscriptions_protect_tenant_update
-                BEFORE UPDATE ON subscriptions
-                FOR EACH ROW
-                WHEN OLD.tenant_id IS NOT NEW.tenant_id
-                BEGIN
-                    SELECT RAISE(ABORT, 'Subscription ownership cannot be transferred between tenants');
-                END
-            SQL);
-
-            DB::unprepared(<<<'SQL'
                 CREATE TRIGGER plans_protect_active_update
                 BEFORE UPDATE ON plans
                 FOR EACH ROW
@@ -151,6 +141,16 @@ return new class extends Migration
             foreach (self::TRIGGERS as $trigger) {
                 DB::unprepared('DROP TRIGGER IF EXISTS '.$trigger);
             }
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER subscriptions_protect_tenant_update
+                BEFORE UPDATE ON subscriptions
+                FOR EACH ROW
+                WHEN OLD.tenant_id IS NOT NEW.tenant_id
+                BEGIN
+                    SELECT RAISE(ABORT, 'Subscription ownership cannot be transferred between tenants');
+                END
+            SQL);
 
             DB::unprepared(<<<'SQL'
                 CREATE TRIGGER plans_protect_active_update
