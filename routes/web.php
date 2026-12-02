@@ -10,6 +10,7 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
@@ -64,6 +65,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
         Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
     });
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
+    Route::get('/subscription/current', ShowCurrentSubscriptionController::class)
+        ->middleware('throttle:60,1')
+        ->name('subscription.current');
     Route::post('/subscription/cancellation', [SubscriptionCancellationController::class, 'schedule'])
         ->middleware('throttle:5,1')
         ->name('subscription.cancellation.schedule');
