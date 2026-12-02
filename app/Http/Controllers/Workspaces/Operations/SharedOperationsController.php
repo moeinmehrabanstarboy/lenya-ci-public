@@ -74,7 +74,7 @@ class SharedOperationsController extends Controller
             'attributes' => ['nullable', 'array', 'max:20'],
             'attributes.*' => ['nullable', 'string', 'max:255'],
             'type' => ['required', Rule::in(['product', 'service'])],
-            'unit' => ['required_without:unit_id', 'nullable', 'string', 'max:80'],
+            'unit' => ['required_without:unit_id', 'nullable', 'string', 'max:32'],
             'unit_id' => ['required_without:unit', 'nullable', 'integer', 'min:1'],
             'category_id' => ['nullable', 'integer'],
             'track_inventory' => ['sometimes', 'boolean'],
@@ -97,7 +97,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
-            'name' => ['required', 'string', 'max:80'],
+            'name' => ['required', 'string', 'max:32'],
         ]);
         $this->operations->storeUnit($workspace, $request->user(), $data);
         return back()->with('success', 'واحد اندازه‌گیری ثبت شد.');
@@ -107,7 +107,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
-            'name' => ['required', 'string', 'max:80'],
+            'name' => ['required', 'string', 'max:32'],
         ]);
         $this->operations->updateUnit($workspace, $unit, $request->user(), $data);
         return back()->with('success', 'واحد اندازه‌گیری به‌روزرسانی شد.');
