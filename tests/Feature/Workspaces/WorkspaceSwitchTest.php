@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -65,6 +66,40 @@ class WorkspaceSwitchTest extends TestCase
             ->assertForbidden()
             ->assertSessionHas('current_tenant_id', $tenant->getKey())
             ->assertSessionHas('current_workspace_id', $tenant->workspaces()->where('type', 'personal')->value('id'));
+    }
+
+    public function test_inactive_workspace_session_selection_falls_back_to_an_active_membership(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای غیرفعال'],
+            ['name' => 'سازمان غیرفعال', 'business_type' => 'retail'],
+        );
+        $personalWorkspaceId = $tenant->workspaces()->where('type', 'personal')->value('id');
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->actingAs($owner)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSessionHas('current_workspace_id', $personalWorkspaceId)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.currentWorkspaceId', $personalWorkspaceId)
+                ->where('tenancy.currentWorkspace.id', $personalWorkspaceId),
+            );
     }
 
     public function test_switching_tenant_clears_the_previous_active_workspace_selection(): void
