@@ -36,6 +36,7 @@ type Props = {
     };
     accounts: Account[];
     branches: Branch[];
+    canManage: boolean;
 };
 
 type AccountForm = {
@@ -58,6 +59,7 @@ export default function WorkspaceFinancialAccounts({
     workspace,
     accounts,
     branches,
+    canManage,
 }: Props) {
     const [editingAccountId, setEditingAccountId] = useState<number | null>(null);
     const statusMutationRef = useRef(false);
@@ -181,6 +183,7 @@ export default function WorkspaceFinancialAccounts({
                     </p>
                 )}
 
+                {canManage && (
                 <section className="rounded-xl border p-5">
                     <h2 className="mb-4 font-semibold">تعریف حساب جدید</h2>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
@@ -274,6 +277,8 @@ export default function WorkspaceFinancialAccounts({
                     </form>
                 </section>
 
+                )}
+
                 <section className="space-y-3">
                     <h2 className="font-semibold">فهرست حساب‌ها ({accounts.length})</h2>
                     {accounts.length === 0 ? (
@@ -305,7 +310,7 @@ export default function WorkspaceFinancialAccounts({
                                         {account.institutionName && <p>مؤسسه: {account.institutionName}</p>}
                                         {account.referenceHint && <p>شناسه: {account.referenceHint}</p>}
                                     </div>
-                                    {editingAccountId === account.id && (
+                                    {canManage && editingAccountId === account.id && (
                                         <form onSubmit={submitEdit} className="mt-4 grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
                                             <div className="space-y-2">
                                                 <Label htmlFor={'edit-name-' + account.id}>نام حساب</Label>
@@ -391,6 +396,7 @@ export default function WorkspaceFinancialAccounts({
                                             </div>
                                         </form>
                                     )}
+                                    {canManage && (
                                     <div className="mt-4 flex justify-end gap-2">
                                         <Button
                                             type="button"
@@ -413,7 +419,9 @@ export default function WorkspaceFinancialAccounts({
                                                 ? 'در حال ذخیره...'
                                                 : account.isActive ? 'غیرفعال‌کردن حساب' : 'فعال‌کردن حساب'}
                                         </Button>
-                                    </div>
+      
+                                    )}
+                             </div>
                                 </article>
                             ))}
                         </div>
