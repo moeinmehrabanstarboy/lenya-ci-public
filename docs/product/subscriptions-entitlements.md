@@ -59,7 +59,7 @@ The Workspace quota counts all business Workspaces, including archived Workspace
 | Capability | Current backend state |
 |---|---|
 | Read active plan and quota summary | Shared Inertia tenancy props |
-| Read current subscription, effective features and quotas as JSON | `GET /subscription/current` (`subscription.current`) |
+| Read current subscription, effective features and quotas as JSON | `GET /api/subscription/current` (`subscription.current`) |
 | Plan catalogue read | `GET /plans` |
 | Schedule cancellation at period end | `POST /subscription/cancellation` |
 | Resume scheduled cancellation | `POST /subscription/cancellation/resume` |
