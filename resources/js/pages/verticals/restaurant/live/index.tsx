@@ -6,11 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-type MenuCategory = { id: number; name: string; sort_order: number };
+type MenuCategory = { id: number; name: string; sort_order: number; status: string; revision: number };
 type MenuItem = { id: number; category_id: number; name: string; description: string | null; price: string | number; currency: string; is_available: boolean; revision: number; category_status: string };
 type DiningArea = { id: number; name: string };
 type DiningTable = { id: number; area_id: number; table_number: string; capacity: number; status: string; revision: number };
-type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string };
+type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string; is_available: boolean; revision: number; group_status: string };
 type OrderItem = { id: number; item_name: string; quantity: number; unit_price: string | number; currency: string; notes: string | null; modifiers: { id: number; modifier_name: string; price_delta: string | number; currency: string }[] };
 type OrderEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
 type OrderSettlement = { amount: string; currency: string; settledAt: string; ledgerEntryId: number };
@@ -21,7 +21,7 @@ type PageProps = {
     branch: { id: number; name: string };
     menuCategories: MenuCategory[];
     menuItems: MenuItem[];
-    modifierGroups: { id: number; name: string; min_selections: number; max_selections: number }[];
+    modifierGroups: { id: number; name: string; min_selections: number; max_selections: number; status: string; revision: number }[];
     modifiers: Modifier[];
     menuItemModifierGroups: { menu_item_id: number; group_id: number }[];
     areas: DiningArea[];
@@ -86,14 +86,16 @@ export default function RestaurantLiveOperations() {
     const [submitting, setSubmitting] = useState(false);
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
-    const availableItems = menuItems.filter((item) => item.is_available);
+    const activeCategories = menuCategories.filter((category) => category.status === 'active');
+    const activeModifierGroups = modifierGroups.filter((group) => group.status === 'active');
+    const availableItems = menuItems.filter((item) => item.is_available && item.category_status === 'active');
     const availableTables = tables.filter((table) => table.status === 'available');
     const selectedMenuItem = availableItems.find((item) => String(item.id) === orderMenuItem);
     const assignedGroupIds = new Set(menuItemModifierGroups
         .filter((link) => link.menu_item_id === selectedMenuItem?.id)
         .map((link) => link.group_id));
-    const selectedModifierGroups = modifierGroups.filter((group) => assignedGroupIds.has(group.id));
-    const selectedItemModifiers = modifiers.filter((modifier) => assignedGroupIds.has(modifier.group_id));
+    const selectedModifierGroups = activeModifierGroups.filter((group) => assignedGroupIds.has(group.id));
+    const selectedItemModifiers = modifiers.filter((modifier) => modifier.is_available && modifier.group_status === 'active' && assignedGroupIds.has(modifier.group_id));
 
     function post(path: string, data: Record<string, unknown>, successMessage: string, reset?: () => void) {
         if (!props.canManage || submitting) return;
@@ -135,6 +137,29 @@ export default function RestaurantLiveOperations() {
             setSelectedModifierIds([]);
             setQuantity('1');
             setOrderNotes('');
+        });
+    }
+
+    function toggleConfiguration(
+        subjectType: 'menu_category' | 'modifier_group' | 'modifier',
+        subjectId: number,
+        revision: number,
+        nextState: 'active' | 'inactive' | 'available' | 'unavailable',
+        successMessage: string,
+    ) {
+        if (!props.canManage || submitting) return;
+        setSubmitting(true);
+        router.patch(base + '/menu/state', {
+            subject_type: subjectType,
+            subject_id: subjectId,
+            expected_revision: revision,
+            next_state: nextState,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice(successMessage),
+            onError: () => setNotice('تغییر پیکربندی منو رد شد؛ نسخه فعلی یا وابستگی‌های آن را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
         });
     }
 
@@ -262,7 +287,7 @@ export default function RestaurantLiveOperations() {
                                 <input aria-label="نام دسته منو" required maxLength={120} value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="نام دسته جدید" className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" />
                                 <Button type="submit" disabled={submitting || !props.canManage}><Plus className="size-4" /> افزودن دسته</Button>
                             </form>
-                            <div className="flex flex-wrap gap-2">{menuCategories.map((category) => <Badge key={category.id} variant="secondary">{category.name}</Badge>)}</div>
+                            <div className="space-y-2">{menuCategories.map((category) => <div key={category.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span>{category.name}</span><div className="flex items-center gap-2"><Badge variant={category.status === 'active' ? 'secondary' : 'outline'}>{category.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => toggleConfiguration('menu_category', category.id, category.revision, category.status === 'active' ? 'inactive' : 'active', 'وضعیت دسته منو تغییر کرد.')}>{category.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div></div>)}</div>
                             <form className="grid gap-2 sm:grid-cols-2" onSubmit={(event) => {
                                 event.preventDefault();
                                 if (!itemCategory) return;
@@ -270,10 +295,10 @@ export default function RestaurantLiveOperations() {
                             }}>
                                 <input aria-label="نام قلم منو" required maxLength={160} value={itemName} onChange={(event) => setItemName(event.target.value)} placeholder="نام قلم منو" className="h-10 rounded-md border bg-background px-3 text-sm" />
                                 <select aria-label="دسته قلم" required value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm">
-                                    <option value="">انتخاب دسته</option>{menuCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                                    <option value="">انتخاب دسته</option>{activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                                 </select>
                                 <label className="grid gap-1 text-sm sm:col-span-2"><span>قیمت پایه ({workspace.currency})</span><input aria-label="قیمت پایه" required inputMode="decimal" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} placeholder="مبلغ مصوب منو" className="h-10 rounded-md border bg-background px-3" /></label>
-                                <Button type="submit" disabled={submitting || !props.canManage || menuCategories.length === 0} className="sm:col-span-2">ثبت قلم منو</Button>
+                                <Button type="submit" disabled={submitting || !props.canManage || activeCategories.length === 0} className="sm:col-span-2">ثبت قلم منو</Button>
                             </form>
                             <div className="divide-y rounded-lg border">
                                 {menuItems.length === 0 ? <p className="p-4 text-sm text-muted-foreground">هنوز قلمی در منو ثبت نشده است.</p> : menuItems.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{menuCategories.find((category) => category.id === item.category_id)?.name ?? 'بدون دسته'}{item.category_status !== 'active' ? ' · دسته غیرفعال' : ''}</p></div><div className="flex items-center gap-2"><div className="text-left"><p className="font-medium tabular-nums">{money(item.price, item.currency)}</p><Badge variant={item.is_available ? 'secondary' : 'outline'}>{item.is_available ? 'موجود' : 'ناموجود'}</Badge></div>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting || (!item.is_available && item.category_status !== 'active')} onClick={() => toggleMenuItem(item)}>{item.is_available ? 'ناموجود کردن' : 'فعال‌سازی'}</Button>}</div></div>)}
@@ -323,10 +348,10 @@ export default function RestaurantLiveOperations() {
                             event.preventDefault();
                             post('/menu/modifiers', { group_id: Number(modifierGroupId), name: modifierName, price_delta: modifierPrice }, 'گزینه افزودنی ثبت شد.', () => { setModifierName(''); setModifierPrice('0'); });
                         }}>
-                            <select aria-label="گروه گزینه" required value={modifierGroupId} onChange={(event) => setModifierGroupId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">گروه گزینه</option>{modifierGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
+                            <select aria-label="گروه گزینه" required value={modifierGroupId} onChange={(event) => setModifierGroupId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">گروه گزینه</option>{activeModifierGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
                             <input aria-label="نام گزینه افزودنی" required maxLength={120} value={modifierName} onChange={(event) => setModifierName(event.target.value)} placeholder="نام گزینه" className="h-10 rounded-md border bg-background px-3 text-sm" />
                             <input aria-label="مابه‌التفاوت قیمت افزودنی" required inputMode="decimal" value={modifierPrice} onChange={(event) => setModifierPrice(event.target.value)} placeholder={'مابه‌التفاوت (' + workspace.currency + ')'} className="h-10 rounded-md border bg-background px-3 text-sm" />
-                            <Button type="submit" disabled={submitting || !props.canManage || modifierGroups.length === 0} className="sm:col-span-3">ثبت گزینه افزودنی</Button>
+                            <Button type="submit" disabled={submitting || !props.canManage || activeModifierGroups.length === 0} className="sm:col-span-3">ثبت گزینه افزودنی</Button>
                         </form>
                         <form className="grid gap-2 sm:grid-cols-3" onSubmit={(event) => {
                             event.preventDefault();
@@ -336,7 +361,8 @@ export default function RestaurantLiveOperations() {
                             <select aria-label="گروه افزودنی برای اتصال" required value={attachGroupId} onChange={(event) => setAttachGroupId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">گروه افزودنی</option>{modifierGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
                             <Button type="submit" disabled={submitting || !props.canManage || menuItems.length === 0 || modifierGroups.length === 0}>اتصال گروه به قلم</Button>
                         </form>
-                        <div className="flex flex-wrap gap-2">{modifierGroups.map((group) => <Badge key={group.id} variant="outline">{group.name} · {group.min_selections}-{group.max_selections} انتخاب · {modifiers.filter((modifier) => modifier.group_id === group.id).length} گزینه</Badge>)}</div>
+                        <div className="space-y-2">{modifierGroups.map((group) => <div key={group.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span>{group.name} · {group.min_selections}-{group.max_selections} انتخاب · {modifiers.filter((modifier) => modifier.group_id === group.id).length} گزینه</span><div className="flex items-center gap-2"><Badge variant={group.status === 'active' ? 'secondary' : 'outline'}>{group.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => toggleConfiguration('modifier_group', group.id, group.revision, group.status === 'active' ? 'inactive' : 'active', 'وضعیت گروه افزودنی تغییر کرد.')}>{group.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div></div>)}</div>
+                        <div className="space-y-2">{modifiers.map((modifier) => <div key={modifier.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span>{modifier.name} · {money(modifier.price_delta, modifier.currency)}</span><div className="flex items-center gap-2"><Badge variant={modifier.is_available ? 'secondary' : 'outline'}>{modifier.is_available ? 'موجود' : 'ناموجود'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting || (!modifier.is_available && modifier.group_status !== 'active')} onClick={() => toggleConfiguration('modifier', modifier.id, modifier.revision, modifier.is_available ? 'unavailable' : 'available', 'وضعیت افزودنی تغییر کرد.')}>{modifier.is_available ? 'ناموجود کردن' : 'فعال‌سازی'}</Button>}</div></div>)}</div>
                     </CardContent>
                 </Card>
 
