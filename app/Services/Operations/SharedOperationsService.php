@@ -1296,6 +1296,12 @@ class SharedOperationsService
             $reason = filled($data['reason'] ?? null) ? trim((string) $data['reason']) : null;
             $idempotencyKey = trim((string) $data['idempotency_key']);
 
+            if (Decimal::compare($quantity, '0') <= 0) {
+                throw ValidationException::withMessages(['quantity' => 'مقدار انتقال باید بیشتر از صفر باشد.']);
+            }
+            if ($reason !== null && mb_strlen($reason) > 255) {
+                throw ValidationException::withMessages(['reason' => 'دلیل انتقال بیش از حد مجاز طولانی است.']);
+            }
             if ($fromWarehouseId === $toWarehouseId) {
                 throw ValidationException::withMessages([
                     'to_warehouse_id' => 'انبار مبدأ و مقصد باید متفاوت باشند.',
@@ -1385,6 +1391,9 @@ class SharedOperationsService
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $reason = trim((string) $data['reason']);
 
+            if (mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
+                throw ValidationException::withMessages(['reason' => 'دلیل موجودی‌گیری باید بین ۳ تا ۲۵۵ نویسه باشد.']);
+            }
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای موجودی‌گیری معتبر نیست.']);
             }
