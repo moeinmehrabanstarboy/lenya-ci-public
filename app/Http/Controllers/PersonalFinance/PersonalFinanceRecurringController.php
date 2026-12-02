@@ -45,6 +45,38 @@ class PersonalFinanceRecurringController extends Controller
             ->with('created_recurring_rule_id', $id);
     }
 
+    public function update(
+        Request $request,
+        int $rule,
+        PersonalFinanceRecurringService $recurring,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'title' => ['required', 'string', 'max:180'],
+            'type' => ['required', Rule::in(['income', 'expense', 'transfer'])],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'cadence' => ['required', Rule::in(['weekly', 'biweekly', 'monthly', 'yearly'])],
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'timezone' => ['required', 'timezone'],
+            'financial_account_id' => ['nullable', 'integer', 'min:1'],
+            'destination_account_id' => ['nullable', 'integer', 'min:1', 'different:financial_account_id'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $recurring->update(
+            $request->user(),
+            $rule,
+            (int) $data['expected_revision'],
+            $data,
+        );
+
+        return back()->with('status', 'personal-finance-recurring-updated');
+    }
+
     public function preview(
         Request $request,
         int $rule,
