@@ -160,6 +160,12 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
                 ->component('workspaces/ledger/index')
                 ->where('canManage', false));
 
+        $this->get(route('workspaces.budgets.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/budgets/index')
+                ->where('canManage', false));
+
         $this->get(route('workspaces.financial-reports.index', $workspace))
             ->assertForbidden();
 
