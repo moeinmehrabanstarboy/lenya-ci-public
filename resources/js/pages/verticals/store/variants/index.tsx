@@ -30,7 +30,9 @@ type PriceList = {
     validFrom: string | null; validUntil: string | null; status: string;
     items: { productId: number; unitPrice: string }[];
 };
-type SalesOrder = { id: number; number: string; status: string; totalAmount: string; currency: string; createdAt: string; warehouseId: number; warehouseName: string; branchId: number | null; customerName: string | null; canManageStock: boolean; reservations: { id: number; productId: number; productName: string; sku: string; warehouseId: number; quantity: string; status: string; createdAt: string; releasedAt: string | null; consumedAt: string | null }[] };
+type ReservationEvent = { id: number; fromStatus: string | null; toStatus: string; eventKey: string; requestKey: string | null; actorName: string | null; occurredAt: string };
+type StockReservation = { id: number; productId: number; productName: string; sku: string; warehouseId: number; quantity: string; status: string; createdAt: string; releasedAt: string | null; consumedAt: string | null; events: ReservationEvent[] };
+type SalesOrder = { id: number; number: string; status: string; totalAmount: string; currency: string; createdAt: string; warehouseId: number; warehouseName: string; branchId: number | null; customerName: string | null; canManageStock: boolean; reservations: StockReservation[] };
 type Props = {
     workspace: { id: number; name: string };
     canManageCatalog: boolean;
@@ -56,7 +58,7 @@ export default function StoreVariants() {
     const [attributeRows, setAttributeRows] = useState([{ key: '', value: '' }]);
     const [priceListCode, setPriceListCode] = useState('');
     const [priceListName, setPriceListName] = useState('');
-    const [priceCurrency, setPriceCurrency] = useState('EUR');
+    const [priceCurrency, setPriceCurrency] = useState('');
     const [priceBranch, setPriceBranch] = useState('');
     const [validFrom, setValidFrom] = useState('');
     const [validUntil, setValidUntil] = useState('');
@@ -73,6 +75,9 @@ export default function StoreVariants() {
     ), [props.products, query]);
     const parents = props.products.filter((product) => product.parent_product_id === null && product.status === 'active');
     const variants = visibleProducts.filter((product) => product.parent_product_id !== null);
+    const editablePriceLists = props.priceLists.filter((list) =>
+        props.canManageCatalog || (list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId)),
+    );
     const stockByProduct = new Map<number, Balance[]>();
     props.balances.forEach((balance) => stockByProduct.set(balance.productId, [...(stockByProduct.get(balance.productId) ?? []), balance]));
 
@@ -103,7 +108,11 @@ export default function StoreVariants() {
 
     function submitPriceList(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!props.canManageCatalog || busy || !priceListCode.trim() || !priceListName.trim()) return;
+        if (busy || !priceListCode.trim() || !priceListName.trim()) return;
+        if (!props.canManageCatalog && !priceBranch) {
+            setNotice('مدیر شعبه باید قیمت‌نامه را به یکی از شعب مجاز خود متصل کند.');
+            return;
+        }
         setBusy(true);
         router.post(base + '/price-lists', {
             code: priceListCode.trim(),
@@ -117,7 +126,7 @@ export default function StoreVariants() {
             preserveScroll: true,
             onSuccess: () => {
                 setNotice('فهرست قیمت ثبت شد.');
-                setPriceListCode(''); setPriceListName(''); setValidFrom(''); setValidUntil('');
+                setPriceListCode(''); setPriceListName(''); setPriceCurrency(''); setPriceBranch(''); setValidFrom(''); setValidUntil('');
             },
             onError: () => setNotice('ثبت فهرست قیمت انجام نشد؛ کد، ارز و بازه اعتبار را بررسی کنید.'),
             onFinish: () => setBusy(false),
@@ -126,7 +135,12 @@ export default function StoreVariants() {
 
     function savePrice(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!props.canManageCatalog || busy || !selectedList || !selectedProduct || !unitPrice) return;
+        const list = props.priceLists.find((item) => item.id === Number(selectedList));
+        const canEdit = Boolean(list && (
+            props.canManageCatalog
+            || (list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId))
+        ));
+        if (!canEdit || busy || !selectedList || !selectedProduct || !unitPrice) return;
         setBusy(true);
         router.put(base + '/price-lists/' + selectedList + '/products/' + selectedProduct, {
             unit_price: unitPrice,
@@ -221,7 +235,7 @@ export default function StoreVariants() {
                     </CardContent>
                 </Card>
 
-                {props.canManageCatalog && <section className="grid gap-4 xl:grid-cols-2">
+                {(props.canManageCatalog || props.branches.length > 0) && <section className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader><CardTitle><Plus className="ml-2 inline size-5" />ایجاد تنوع کالا</CardTitle><CardDescription>تنوع به کالای پایه متصل می‌شود و کد SKU مستقل دارد.</CardDescription></CardHeader>
                         <CardContent><form onSubmit={submitVariant} className="space-y-3">
@@ -229,7 +243,7 @@ export default function StoreVariants() {
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">نام تنوع<input required maxLength={120} value={variantName} onChange={(event) => setVariantName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">SKU یکتا<input required maxLength={100} value={variantSku} onChange={(event) => setVariantSku(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
                             <label className="grid gap-1 text-sm">بارکد (اختیاری)<input maxLength={100} value={variantBarcode} onChange={(event) => setVariantBarcode(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                             <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-sm font-medium">ویژگی‌ها</span><Button type="button" size="sm" variant="outline" onClick={() => setAttributeRows((rows) => [...rows, { key: '', value: '' }])}>افزودن ویژگی</Button></div>{attributeRows.map((row, index) => <div key={index} className="grid grid-cols-2 gap-2"><input maxLength={60} aria-label="نام ویژگی" placeholder="مثلاً رنگ" value={row.key} onChange={(event) => setAttributeRows((rows) => rows.map((item, i) => i === index ? { ...item, key: event.target.value } : item))} className="h-9 rounded-md border bg-background px-3 text-sm" /><input maxLength={100} aria-label="مقدار ویژگی" placeholder="مثلاً مشکی" value={row.value} onChange={(event) => setAttributeRows((rows) => rows.map((item, i) => i === index ? { ...item, value: event.target.value } : item))} className="h-9 rounded-md border bg-background px-3 text-sm" /></div>)}</div>
-                            <Button type="submit" disabled={busy || !parentId || !variantName.trim() || !variantSku.trim()}>ثبت تنوع</Button>
+                            <Button type="submit" disabled={busy || !props.canManageCatalog || !parentId || !variantName.trim() || !variantSku.trim()}>ثبت تنوع</Button>
                         </form></CardContent>
                     </Card>
 
@@ -239,7 +253,7 @@ export default function StoreVariants() {
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">کد فهرست<input required maxLength={64} value={priceListCode} onChange={(event) => setPriceListCode(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">نام فهرست<input required maxLength={150} value={priceListName} onChange={(event) => setPriceListName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">ارز (کد سه‌حرفی)<input required minLength={3} maxLength={3} value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value.toUpperCase())} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">دامنه شعبه<select value={priceBranch} onChange={(event) => setPriceBranch(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">کل Workspace</option>{props.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></div>
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">شروع اعتبار<input type="date" value={validFrom} onChange={(event) => setValidFrom(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">پایان اعتبار<input type="date" min={validFrom || undefined} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
-                            <Button type="submit" disabled={busy || !priceListCode.trim() || !priceListName.trim()}>ثبت فهرست قیمت</Button>
+                            <Button type="submit" disabled={busy || !priceListCode.trim() || !priceListName.trim() || (!props.canManageCatalog && !priceBranch)}>ثبت فهرست قیمت</Button>
                         </form></CardContent>
                     </Card>
                 </section>}
@@ -263,8 +277,8 @@ export default function StoreVariants() {
                             const activeReservations = order.reservations.filter((reservation) => reservation.status === 'reserved');
                             return <article key={order.id} className="space-y-2 rounded-lg border p-3">
                                 <div className="flex flex-wrap justify-between gap-2"><div><h3 className="font-semibold">سفارش {order.number}</h3><p className="text-xs text-muted-foreground">{order.customerName || 'مشتری ثبت‌نشده'} · {order.warehouseName} · {order.status}</p></div><strong className="text-sm tabular-nums">{order.totalAmount} {order.currency}</strong></div>
-                                {order.reservations.length > 0 && <div className="space-y-1 text-xs">{order.reservations.map((reservation) => <p key={reservation.id}>{reservation.productName} · {reservation.sku} · {reservation.quantity} · {reservation.status === 'reserved' ? 'رزروشده' : reservation.status === 'released' ? 'آزادشده' : 'مصرف‌شده'}</p>)}</div>}
-                                {order.canManageStock && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || order.status !== 'draft'} onClick={() => changeStockReservation(order, 'reserve')}>رزرو موجودی</Button><Button size="sm" variant="outline" disabled={busy || activeReservations.length === 0} onClick={() => changeStockReservation(order, 'release')}>آزادسازی رزروهای فعال</Button></div>}
+                                {order.reservations.length > 0 && <div className="space-y-1 text-xs">{order.reservations.map((reservation) => <div key={reservation.id} className="space-y-1"><p>{reservation.productName} · {reservation.sku} · {reservation.quantity} · {reservation.status === 'reserved' ? 'رزروشده' : reservation.status === 'released' ? 'آزادشده' : 'مصرف‌شده'}</p>{reservation.events?.length > 0 && <details className="pr-3"><summary className="cursor-pointer text-muted-foreground">تاریخچه رزرو ({reservation.events.length})</summary><ol className="mt-1 space-y-1 border-r pr-3">{reservation.events.map((event) => <li key={event.id}>{event.toStatus === 'reserved' ? 'رزرو شد' : event.toStatus === 'released' ? 'آزاد شد' : event.toStatus === 'consumed' ? 'مصرف شد' : event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</li>)}</ol></details>}</div>) }</div>}
+                                {order.canManageStock && order.status === 'draft' && <div className="flex flex-wrap gap-2">{activeReservations.length === 0 ? <Button size="sm" disabled={busy} onClick={() => changeStockReservation(order, 'reserve')}>رزرو موجودی</Button> : <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStockReservation(order, 'release')}>آزادسازی رزروهای فعال</Button>}</div>}
                             </article>;
                         })}
                     </CardContent>
