@@ -186,6 +186,8 @@ void test('catalog and inventory workflows are wired through immutable backend r
     assert.match(component, /canManage \|\| \(inventoryWrite && canManageInventory\)/);
     assert.match(component, /disabled=\{editingWarehouseId !== null && !canManage\}/);
     assert.match(component, /required=\{!canManage\}/);
+    assert.match(component, /inventoryWriteWarehouses = warehouses\.filter\(\(warehouse\) => warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\)/);
+    assert.match(component, /inventoryWriteBranches = branches\.filter\(\(branch\) => canManage \|\| inventoryManageBranchIds\.includes\(Number\(branch\.id\)\)\)/);
 });
 
 void test('POS retains branch and currency compatible server price-list selection', () => {
