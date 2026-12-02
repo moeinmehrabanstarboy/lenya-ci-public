@@ -140,10 +140,7 @@ class UpdateOrganization
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->exists()
-                    || DB::table('financial_journal_entries')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->exists()
+
                 )) {
                 throw ValidationException::withMessages([
                     'currency' => 'ارز مبنای سازمان پس از ثبت تراکنش یا سند عملیاتی قابل تغییر نیست؛ تبدیل ارز به فرایند مهاجرت و بازارزش‌گذاری رسمی نیاز دارد.',
