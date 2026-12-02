@@ -29,7 +29,7 @@ class WorkspaceFinancialAccountController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         abort_unless(! $workspace->isArchived(), 404);
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanView($workspace, $tenant, $request->user());
         $organization = $workspace->organization;
 
         $balances = LedgerLine::query()
@@ -41,6 +41,7 @@ class WorkspaceFinancialAccountController extends Controller
             ->pluck('balance', 'financial_account_id');
 
         return Inertia::render('workspaces/financial-accounts/index', [
+            'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,

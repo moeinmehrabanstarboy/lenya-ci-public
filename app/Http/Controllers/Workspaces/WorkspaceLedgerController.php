@@ -34,7 +34,7 @@ class WorkspaceLedgerController extends Controller
         FinancialAccountAuthorization $authorization,
     ): Response {
         $tenant = $currentTenant->require();
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanView($workspace, $tenant, $request->user());
 
         $validatedFilters = $request->validate([
             'from' => ['nullable', 'date'],
@@ -106,6 +106,7 @@ class WorkspaceLedgerController extends Controller
         }
 
         return Inertia::render('workspaces/ledger/index', [
+            'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
