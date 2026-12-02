@@ -493,23 +493,121 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $idempotencyKey = (string) $data['idempotency_key'];
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای ایجاد کالا معتبر نیست.',
+                ]);
+            }
+
+            $attributes = $data['attributes'] ?? [];
+            if (! is_array($attributes) || count($attributes) > 20) {
+                throw ValidationException::withMessages([
+                    'attributes' => 'ویژگی‌های کالا معتبر نیستند.',
+                ]);
+            }
+            foreach ($attributes as $attribute => $value) {
+                if (! is_string($attribute) || trim($attribute) === '' || ! is_scalar($value)
+                    || mb_strlen((string) $attribute) > 60 || mb_strlen((string) $value) > 100) {
+                    throw ValidationException::withMessages([
+                        'attributes' => 'ویژگی‌ها باید کلید و مقدار معتبر داشته باشند.',
+                    ]);
+                }
+            }
+            ksort($attributes);
+
+            $name = trim((string) $data['name']);
+            $sku = trim((string) $data['sku']);
+            $unit = trim((string) $data['unit']);
+            $barcode = trim((string) ($data['barcode'] ?? ''));
+            $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
-            if (! empty($data['category_id']) && ! DB::table('operations_categories')
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => $name,
+                'sku' => $sku,
+                'type' => (string) $data['type'],
+                'unit' => $unit,
+                'barcode' => $barcode,
+                'category_id' => $categoryId,
+                'track_inventory' => $tracked,
+                'attributes' => $attributes,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای کالای دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingEvent->product_id;
+            }
+            if ($name === '' || $sku === '' || $unit === '') {
+                throw ValidationException::withMessages([
+                    'product' => 'نام، کد کالا و واحد اندازه‌گیری الزامی هستند.',
+                ]);
+            }
+            if ($categoryId !== null && ! DB::table('operations_categories')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
-                ->where('id', $data['category_id'])
+                ->where('id', $categoryId)
                 ->where('status', 'active')
                 ->exists()) {
                 throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
             if (DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sku', trim($data['sku']))->exists()) throw ValidationException::withMessages(['sku' => 'این کد کالا قبلاً ثبت شده است.']);
-            $id = DB::table('operations_products')->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
-                'category_id' => $data['category_id'] ?? null, 'sku' => trim($data['sku']),
-                'name' => trim($data['name']), 'type' => $data['type'], 'unit' => trim($data['unit']),
-                'track_inventory' => $tracked, 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+            $id = (int) DB::table('operations_products')->insertGetId([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'category_id' => $categoryId,
+                'sku' => $sku,
+                'barcode' => $barcode !== '' ? $barcode : null,
+                'name' => $name,
+                'type' => $data['type'],
+                'unit' => $unit,
+                'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'track_inventory' => $tracked,
+                'status' => 'active',
+                'revision' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.created', 'operations_product', $id, ['type' => $data['type'], 'track_inventory' => $tracked]);
+
+            DB::table('operations_product_catalog_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $id,
+                'actor_user_id' => $actor->getKey(),
+                'event_key' => 'product_created',
+                'from_revision' => null,
+                'to_revision' => 1,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'metadata' => json_encode([
+                    'type' => $data['type'],
+                    'track_inventory' => $tracked,
+                    'barcode_present' => $barcode !== '',
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.created', 'operations_product', $id, [
+                'type' => $data['type'],
+                'track_inventory' => $tracked,
+                'barcode_present' => $barcode !== '',
+            ]);
+
             return $id;
         });
     }
