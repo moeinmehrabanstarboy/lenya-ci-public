@@ -109,6 +109,7 @@ class WorkspacePermissionEnforcementTest extends TestCase
                 $workspace->getKey(),
                 $branch->getKey(),
             ]), [
+                'idempotency_key' => 'gaming-permission-station-0001',
                 'code' => 'PC-01',
                 'name' => 'ایستگاه اول',
                 'device_type' => 'pc',
@@ -143,6 +144,7 @@ class WorkspacePermissionEnforcementTest extends TestCase
             $workspace->getKey(),
             $branch->getKey(),
         ]), [
+            'idempotency_key' => 'gaming-permission-denied-0001',
             'code' => 'PC-02',
             'name' => 'ایستگاه غیرمجاز',
             'device_type' => 'pc',
