@@ -1944,4 +1944,106 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_organization_manager_can_manage_price_lists_across_all_active_organization_branches(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مدیریت قیمت‌نامه سازمان');
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مدیر سازمان',
+            'code' => 'ORG-PRICE-A',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم سازمان',
+            'code' => 'ORG-PRICE-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $organizationManager = User::factory()->create();
+        $tenant->users()->attach($organizationManager->id, ['role' => 'member']);
+        $workspace->users()->attach($organizationManager->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branchA,
+            $owner,
+            (int) $organizationManager->id,
+            'organization_manager',
+        );
+
+        $catalog = app(StoreCatalogExtensionService::class);
+        $priceListId = $catalog->createPriceList($workspace->id, $organizationManager, [
+            'code' => 'ORG-PRICE-B',
+            'name' => 'قیمت‌نامه شعبه دوم',
+            'currency' => 'USD',
+            'branch_id' => $branchB->id,
+            'valid_from' => null,
+            'valid_until' => null,
+            'idempotency_key' => 'org-price-list-branch-b',
+        ]);
+
+        $page = $catalog->catalogData($workspace->id, $organizationManager);
+        $this->assertContains((int) $branchB->id, $page['manageableBranchIds']);
+        $this->assertTrue($page['canManagePriceLists']);
+        $this->assertDatabaseHas('operations_price_lists', [
+            'id' => $priceListId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branchB->id,
+            'code' => 'ORG-PRICE-B',
+        ]);
+    }
+
+    public function test_branch_viewer_cannot_create_or_edit_a_branch_price_list(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدودیت قیمت‌نامه شعبه');
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مدیر',
+            'code' => 'BRANCH-PRICE-A',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه فقط مشاهده',
+            'code' => 'BRANCH-PRICE-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->id, ['role' => 'member']);
+        $workspace->users()->attach($manager->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add($branchA, $owner, (int) $manager->id, 'branch_manager');
+        app(ManageBranchMembers::class)->add($branchB, $owner, (int) $manager->id, 'viewer');
+
+        $catalog = app(StoreCatalogExtensionService::class);
+        $page = $catalog->catalogData($workspace->id, $manager);
+        $this->assertSame([(int) $branchA->id], $page['manageableBranchIds']);
+
+        try {
+            $catalog->createPriceList($workspace->id, $manager, [
+                'code' => 'DENIED-PRICE-B',
+                'name' => 'نباید ایجاد شود',
+                'currency' => 'USD',
+                'branch_id' => $branchB->id,
+                'idempotency_key' => 'denied-price-list-branch-b',
+            ]);
+            $this->fail('A branch viewer cannot manage another branch price list.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('operations_price_lists', [
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'code' => 'DENIED-PRICE-B',
+            ]);
+        }
+    }
+
 }
