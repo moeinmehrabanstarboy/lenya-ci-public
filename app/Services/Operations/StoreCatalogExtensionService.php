@@ -1204,8 +1204,27 @@ class StoreCatalogExtensionService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('product_id', $productId)
                     ->exists();
+                $hasInventoryTransfers = DB::table('operations_inventory_transfers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasReservations = DB::table('operations_stock_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasBranchTransfers = DB::table('branch_operation_transfer_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
 
-                if ($hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines || $hasPriceListItems || $hasStocktakeHistory) {
+                if (
+                    $hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines
+                    || $hasPriceListItems || $hasStocktakeHistory || $hasInventoryTransfers
+                    || $hasReservations || $hasBranchTransfers
+                ) {
                     throw ValidationException::withMessages([
                         'unit' => 'پس از ثبت مانده، گردش، انبارگردانی، قیمت‌نامه یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
                     ]);
