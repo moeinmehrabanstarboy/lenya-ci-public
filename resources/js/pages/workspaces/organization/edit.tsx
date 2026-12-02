@@ -31,21 +31,21 @@ type Organization = {
 type Props = { workspace: { id: number; name: string }; organization: Organization };
 type OrganizationForm = Omit<Organization, 'id'>;
 
-const fields: { name: keyof OrganizationForm; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale' }[] = [
-    { name: 'name', label: 'نام سازمان', group: 'identity' },
+const fields: { name: keyof OrganizationForm; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale'; required?: boolean; maxLength?: number }[] = [
+    { name: 'name', label: 'نام سازمان', group: 'identity', required: true, maxLength: 150 },
     { name: 'legal_name', label: 'نام حقوقی', group: 'identity' },
-    { name: 'business_type', label: 'نوع فعالیت', group: 'identity' },
+    { name: 'business_type', label: 'نوع فعالیت', group: 'identity', required: true, maxLength: 50 },
     { name: 'registration_number', label: 'شماره ثبت', group: 'identity' },
     { name: 'tax_id', label: 'شناسه مالیاتی', group: 'identity' },
     { name: 'phone', label: 'تلفن', group: 'contact' },
     { name: 'email', label: 'ایمیل', type: 'email', group: 'contact' },
     { name: 'website', label: 'وب‌سایت', type: 'url', group: 'contact' },
-    { name: 'country_code', label: 'کد کشور (دو حرفی)', group: 'address' },
+    { name: 'country_code', label: 'کد کشور (دو حرفی)', group: 'address', maxLength: 2 },
     { name: 'province', label: 'استان / ایالت', group: 'address' },
     { name: 'city', label: 'شهر', group: 'address' },
-    { name: 'postal_code', label: 'کد پستی', group: 'address' },
+    { name: 'postal_code', label: 'کد پستی', group: 'address', maxLength: 20 },
     { name: 'timezone', label: 'منطقه زمانی', group: 'locale' },
-    { name: 'currency', label: 'واحد پول (سه حرفی)', group: 'locale' },
+    { name: 'currency', label: 'واحد پول (سه حرفی)', group: 'locale', maxLength: 3 },
 ];
 
 export default function EditOrganization({ workspace, organization }: Props) {
@@ -90,6 +90,8 @@ export default function EditOrganization({ workspace, organization }: Props) {
                 <Input
                     id={field.name}
                     type={field.type ?? 'text'}
+                    required={field.required}
+                    maxLength={field.maxLength}
                     value={form.data[field.name] ?? ''}
                     onChange={(event) => form.setData(field.name, event.target.value)}
                     aria-invalid={Boolean(form.errors[field.name])}
@@ -141,17 +143,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         <div className="max-w-sm space-y-2">
                             <Label htmlFor="status">وضعیت</Label>
                             <select id="status" value={form.data.status}
-                                onChange={(event) => {
-                                    const nextStatus = event.target.value;
-                                    if (
-                                        form.data.status === 'active'
-                                        && nextStatus === 'inactive'
-                                        && !window.confirm('با غیرفعال‌کردن سازمان «' + organization.name + '»، وضعیت آن تغییر می‌کند. این تصمیم را تأیید می‌کنید؟')
-                                    ) {
-                                        return;
-                                    }
-                                    form.setData('status', nextStatus);
-                                }}
+                                onChange={(event) => form.setData('status', event.target.value)}
                                 aria-invalid={Boolean(form.errors.status)}
                                 className="h-10 w-full rounded-md border bg-background px-3">
                                 <option value="active">فعال</option>
