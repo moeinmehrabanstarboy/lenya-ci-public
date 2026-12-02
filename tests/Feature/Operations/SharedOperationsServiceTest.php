@@ -527,6 +527,7 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_foreign_currency_bank_payment_can_be_reconciled_using_account_currency_amount(): void
     {
+        config(['app.timezone' => 'UTC']);
         [$owner, , $workspace] = $this->business();
         \\Illuminate\\Support\\Facades\\DB::table('organizations')
             ->where('workspace_id', $workspace->id)
