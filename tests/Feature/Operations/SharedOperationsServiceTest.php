@@ -1855,4 +1855,82 @@ class SharedOperationsServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_store_catalog_base_product_retries_preserve_original_inactive_unit_and_category(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازپخش واحد و دسته فروشگاهی');
+        $operations = app(SharedOperationsService::class);
+        $storeCatalog = app(StoreCatalogExtensionService::class);
+
+        $unitA = $operations->storeUnit($workspace->id, $owner, [
+            'code' => 'STORE-UNIT-A',
+            'name' => 'واحد فروشگاهی الف',
+        ]);
+        $unitB = $operations->storeUnit($workspace->id, $owner, [
+            'code' => 'STORE-UNIT-B',
+            'name' => 'واحد فروشگاهی ب',
+        ]);
+        $categoryA = $operations->storeCategory($workspace->id, $owner, 'دسته فروشگاهی الف');
+        $categoryB = $operations->storeCategory($workspace->id, $owner, 'دسته فروشگاهی ب');
+        $productId = $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'store-base-replay-product',
+            'sku' => 'STORE-BASE-REPLAY-1',
+            'name' => 'کالای پایه فروشگاهی',
+            'type' => 'product',
+            'unit_id' => $unitA,
+            'category_id' => $categoryA,
+            'track_inventory' => true,
+        ]);
+
+        $firstUpdate = [
+            'idempotency_key' => 'store-base-replay-update-a',
+            'name' => 'کالای پایه فروشگاهی',
+            'sku' => 'STORE-BASE-REPLAY-1',
+            'barcode' => null,
+            'unit' => 'واحد فروشگاهی ب',
+            'category_id' => $categoryB,
+            'attributes' => ['finish' => 'matte'],
+        ];
+        $storeCatalog->updateBaseProduct($workspace->id, $productId, $owner, 1, $firstUpdate);
+
+        $secondUpdate = [
+            'idempotency_key' => 'store-base-replay-update-b',
+            'name' => 'کالای پایه فروشگاهی',
+            'sku' => 'STORE-BASE-REPLAY-1',
+            'barcode' => null,
+            'unit' => 'واحد فروشگاهی الف',
+            'category_id' => $categoryA,
+            'attributes' => ['finish' => 'gloss'],
+        ];
+        $storeCatalog->updateBaseProduct($workspace->id, $productId, $owner, 2, $secondUpdate);
+
+        $operations->setUnitStatus($workspace->id, $unitB, $owner, 'inactive');
+        $operations->setCategoryStatus($workspace->id, $categoryB, $owner, 'inactive');
+
+        // Delayed exact replay must resolve against event metadata and must
+        // not restore the older unit/category over the current product state.
+        $storeCatalog->updateBaseProduct($workspace->id, $productId, $owner, 1, $firstUpdate);
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'unit_id' => $unitA,
+            'category_id' => $categoryA,
+            'attributes' => json_encode(['finish' => 'gloss'], JSON_UNESCAPED_UNICODE),
+            'revision' => 3,
+        ]);
+        $this->assertSame(3, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->count());
+        $this->assertDatabaseHas('operations_product_catalog_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'idempotency_key' => 'store-base-replay-update-a',
+        ]);
+    }
+
 }
