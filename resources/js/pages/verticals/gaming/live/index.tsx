@@ -41,7 +41,6 @@ type PageProps = {
     stationEvents: GamingEvent[];
     sessionEvents: GamingEvent[];
     tariffs: GamingTariff[];
-    managedTariffs: (GamingTariff & { canEdit: boolean })[];
     canManage: boolean;
     canSettle: boolean;
     financialAccounts: FinancialAccount[];
@@ -138,21 +137,6 @@ export default function GamingLiveOperations() {
                 setCapacity('1');
             },
             onError: () => setNotice('ثبت ایستگاه انجام نشد؛ خطاهای سرور را بررسی کنید.'),
-            onFinish: () => setSubmitting(false),
-        });
-    }
-
-    function toggleTariffStatus(tariff: GamingTariff & { canEdit: boolean }) {
-        if (!props.canManage || !tariff.canEdit || submitting) return;
-        setSubmitting(true);
-        router.patch(base + '/tariffs/' + tariff.id + '/status', {
-            expected_revision: tariff.revision,
-            is_active: !tariff.is_active,
-            idempotency_key: requestKey(),
-        }, {
-            preserveScroll: true,
-            onSuccess: () => setNotice(tariff.is_active ? 'تعرفه غیرفعال شد.' : 'تعرفه دوباره فعال شد.'),
-            onError: () => setNotice('تغییر وضعیت تعرفه رد شد؛ نسخه فعلی را تازه‌سازی کنید.'),
             onFinish: () => setSubmitting(false),
         });
     }
@@ -303,7 +287,7 @@ export default function GamingLiveOperations() {
                             <Button type="submit" className="w-full" disabled={submitting || !props.canManage}><Plus className="size-4" /> ثبت تعرفه</Button>
                         </form>
                         <div className="space-y-2">
-                            {managedTariffs.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">تعرفه قابل مدیریتی برای این شعبه وجود ندارد.</p> : managedTariffs.map((tariff) => <div key={tariff.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{tariff.name} {!tariff.is_active && <span className="text-xs text-muted-foreground">· غیرفعال</span>}</p><p className="text-xs text-muted-foreground">{tariff.code} · {tariff.device_type} · {tariff.branch_id === null ? 'سراسری' : 'ویژه شعبه'}</p></div><div className="flex items-center gap-3"><div className="text-left"><p className="font-medium tabular-nums">{tariff.rate_amount} {tariff.currency}</p><p className="text-xs text-muted-foreground">هر {tariff.billing_unit_minutes} دقیقه · حداقل {tariff.minimum_units} واحد</p></div>{tariff.canEdit && <Button type="button" size="sm" variant="outline" disabled={submitting || !props.canManage} onClick={() => toggleTariffStatus(tariff)}>{tariff.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div></div>)}
+                            {tariffs.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">برای این شعبه تعرفه‌ای ثبت نشده است.</p> : tariffs.map((tariff) => <div key={tariff.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{tariff.name}</p><p className="text-xs text-muted-foreground">{tariff.code} · {tariff.device_type}</p></div><div className="text-left"><p className="font-medium tabular-nums">{tariff.rate_amount} {tariff.currency}</p><p className="text-xs text-muted-foreground">هر {tariff.billing_unit_minutes} دقیقه · حداقل {tariff.minimum_units} واحد</p></div></div>)}
                         </div>
                     </CardContent>
                 </Card>
