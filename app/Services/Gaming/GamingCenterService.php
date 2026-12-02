@@ -498,7 +498,17 @@ class GamingCenterService
                     'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
                 ])
                 ->map(fn (object $tariff): array => [
-                    ...(array) $tariff,
+                    'id' => (int) $tariff->id,
+                    'code' => $tariff->code,
+                    'name' => $tariff->name,
+                    'device_type' => $tariff->device_type,
+                    'rate_amount' => (string) $tariff->rate_amount,
+                    'currency' => $tariff->currency,
+                    'billing_unit_minutes' => (int) $tariff->billing_unit_minutes,
+                    'minimum_units' => (int) $tariff->minimum_units,
+                    'branch_id' => $tariff->branch_id === null ? null : (int) $tariff->branch_id,
+                    'revision' => (int) $tariff->revision,
+                    'is_active' => (bool) $tariff->is_active,
                     'canEdit' => $tariff->branch_id !== null || $canManageWorkspaceTariffs,
                 ])
                 ->values()
