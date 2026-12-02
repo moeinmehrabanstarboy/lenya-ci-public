@@ -317,7 +317,7 @@ export default function RestaurantLiveOperations() {
                     </Card>
 
                     <Card>
-                        <CardHeader><CardTitle>سالن و میزها</CardTitle><CardDescription>میزها در همین شعبه نمایش داده می‌شوند؛ آزادسازی پس از تسویه هنوز متصل نیست.</CardDescription></CardHeader>
+                        <CardHeader><CardTitle>سالن و میزها</CardTitle><CardDescription>وضعیت میز با رزرو و سفارش باز محافظت می‌شود؛ پس از تسویه موفق، میز به‌صورت خودکار آزاد می‌شود.</CardDescription></CardHeader>
                         <CardContent className="space-y-4">
                             <form className="flex flex-wrap gap-2" onSubmit={(event) => {
                                 event.preventDefault();
