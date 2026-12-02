@@ -1118,7 +1118,6 @@ class RestaurantService
                     'reservation_id' => 'ارجاع رزرو فقط برای سفارش سالن دارای میز مجاز است.',
                 ]);
             }
-            }
 
             $itemIds = array_values(array_unique(array_column($normalized['items'], 'menu_item_id')));
             $menuItems = DB::table('restaurant_menu_items')
