@@ -512,7 +512,7 @@ class StoreCatalogExtensionService
                     ])->values(),
                 ];
             })->values(),
-            'barcodeUniqueness' => 'not_enforced_pending_owner_policy',
+            'barcodeUniqueness' => 'workspace',
         ];
     }
 
@@ -730,6 +730,14 @@ class StoreCatalogExtensionService
                 ->where('sku', $sku)
                 ->exists()) {
                 throw ValidationException::withMessages(['sku' => 'این کد کالا قبلاً ثبت شده است.']);
+            }
+
+            if ($barcode !== '' && DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('barcode', $barcode)
+                ->exists()) {
+                throw ValidationException::withMessages(['barcode' => 'این بارکد قبلاً در همین فضای کاری ثبت شده است.']);
             }
 
             $id = (int) DB::table('operations_products')->insertGetId([
