@@ -86,19 +86,24 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
     assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
 });
 
-void test('inventory transfer UX prevents selecting the same source and destination warehouse', () => {
+void test('inventory transfer UX restricts destinations to a different authorized warehouse in the same branch', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    assert.match(source, /transferDestinationOptions\s*=\s*optionRows[\s\S]*?warehouses\.filter\([\s\S]*?String\(warehouse\.id\)\s*!==\s*val\('from_warehouse_id'\)/);
+    assert.match(source, /const inventoryWriteWarehouses = warehouses\.filter\(\(warehouse\) => warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\)/);
+    assert.match(source, /const transferSourceWarehouse = inventoryWriteWarehouses\.find/);
+    assert.match(source, /const transferDestinationOptions = optionRows\(inventoryWriteWarehouses\.filter\(\(warehouse\) =>/);
+    assert.match(source, /String\(warehouse\.id\) !== val\('from_warehouse_id'\)/);
+    assert.match(source, /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/);
     assert.match(source, /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/);
-    assert.ok(source.includes('label="به انبار" value={val(\'to_warehouse_id\')} onChange={(v) => set(\'to_warehouse_id\', v)} options={transferDestinationOptions}'));
+    assert.match(source, /label="به انبار"[\s\S]*?options=\{transferDestinationOptions\}/);
 });
 
 void test('quantity and unit-price inputs expose positive and non-negative numeric constraints', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     assert.match(source, /min\?: number; step\?: number \| 'any'/);
-    assert.match(source, /label="تعداد" type="number" min=\{0\.0001\} step="any"/);
-    assert.match(source, /label="مقدار" type="number" min=\{0\.0001\} step="any"/);
-    assert.match(source, /label="قیمت واحد \(ورودی\)" type="number" min=\{0\} step="any"/);
+    assert.match(source, /<Input type=\{type\} required=\{required\} min=\{min\} step=\{step\}/);
+    assert.match(source, /<Field label="تعداد" type="number" min=\{0\.0001\} step="any"/);
+    assert.match(source, /<Field label="مقدار" type="number" min=\{0\.0001\} step="any"/);
+    assert.match(source, /label=\{usesPriceList \? "قیمت واحد \(قیمت‌نامه\)" : "قیمت واحد \(ورودی\)"\} type="number" min=\{0\} step="any"/);
 });
 
 void test('shared operations search inputs have explicit accessible names', () => {
