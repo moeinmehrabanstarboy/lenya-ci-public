@@ -68,7 +68,7 @@ export default function StoreOperationsOverview() {
                     {sections.map((section) => {
                         const Icon = section.icon;
                         return (
-                            <Link key={section.href} href={section.external ? `/workspaces/${workspace.id}/store-catalog` : `${base}/${section.href}`} className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <Link key={section.href} href={section.href === 'catalog-extensions' ? `/workspaces/${workspace.id}/store-catalog` : `${base}/${section.href}`} className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                 <Card className="h-full transition-colors hover:border-primary/50">
                                     <CardHeader className="flex flex-row items-start justify-between gap-3">
                                         <div className="space-y-1">
