@@ -37,6 +37,12 @@ class PlansPageTest extends TestCase
                 ->where('plans.0.businessWorkspaceMode', 'none')
                 ->where('plans.1.businessWorkspaceLimit', 1)
                 ->where('plans.2.businessWorkspaceMode', 'multi')
+                ->where('plans.0.memberLimit', 3)
+                ->where('plans.0.branchLimit', 1)
+                ->where('plans.1.memberLimit', 10)
+                ->where('plans.1.branchLimit', 3)
+                ->where('plans.2.memberLimit', 1000)
+                ->where('plans.2.branchLimit', 10)
             );
     }
 }

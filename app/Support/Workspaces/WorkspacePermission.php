@@ -5,6 +5,7 @@ namespace App\Support\Workspaces;
 use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Container\Container;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -58,7 +59,13 @@ final class WorkspacePermission
             return self::ROLE_PERMISSIONS[$role];
         }
 
-        $tenantId = app(CurrentTenant::class)->id();
+        $container = Container::getInstance();
+
+        if (! $container->bound(CurrentTenant::class)) {
+            return [];
+        }
+
+        $tenantId = $container->make(CurrentTenant::class)->id();
 
         if (! $tenantId) {
             return [];

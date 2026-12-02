@@ -3,6 +3,7 @@
 namespace Tests\Unit\Workspaces;
 
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use PHPUnit\Framework\TestCase;
 
 class WorkspacePermissionTest extends TestCase
@@ -50,6 +51,46 @@ class WorkspacePermissionTest extends TestCase
 
         foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
             $this->assertFalse($permissions->allows('member', $permission), $permission);
+        }
+    }
+
+    public function test_store_and_hospitality_permissions_are_module_specific(): void
+    {
+        $permissions = new WorkspacePermission();
+
+        foreach (['store.view', 'hospitality.view'] as $permission) {
+            $this->assertTrue($permissions->allows('member', $permission), $permission);
+        }
+
+        foreach (['store.manage', 'hospitality.manage', 'finance.view', 'members.manage'] as $permission) {
+            $this->assertFalse($permissions->allows('member', $permission), $permission);
+        }
+
+        foreach (['store.manage', 'hospitality.manage'] as $permission) {
+            $this->assertTrue($permissions->allows('manager', $permission), $permission);
+        }
+    }
+
+    public function test_custom_role_catalog_exposes_module_permissions_but_not_privileged_controls(): void
+    {
+        $catalog = new WorkspacePermissionCatalog();
+        $assignable = $catalog->assignableKeys();
+
+        foreach ([
+            'store.view',
+            'store.manage',
+            'hospitality.view',
+            'hospitality.manage',
+            'restaurant.manage',
+            'gaming.manage',
+            'finance.manage',
+            'operations.manage',
+        ] as $permission) {
+            $this->assertContains($permission, $assignable);
+        }
+
+        foreach (['workspace.manage', 'members.manage', 'subscription.manage'] as $permission) {
+            $this->assertNotContains($permission, $assignable);
         }
     }
 
