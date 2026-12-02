@@ -64,10 +64,8 @@ class ReverseFinancialTransaction
                 ->first();
 
             if ($existingReversal) {
-                return $existingReversal->load([
-                    'lines.financialAccount',
-                    'lines.category',
-                    'lines.costCenter',
+                throw ValidationException::withMessages([
+                    'entry' => 'این ثبت قبلاً برگشت داده شده است.',
                 ]);
             }
 

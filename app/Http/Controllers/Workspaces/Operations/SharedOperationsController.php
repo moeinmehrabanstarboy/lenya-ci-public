@@ -64,25 +64,60 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'وضعیت طرف تجاری تغییر کرد.');
     }
 
-    public function storeProduct(Request $request, int $workspace): RedirectResponse
+    private function productRules(): array
     {
-        $data = $request->validate([
+        return [
             'sku' => ['required', 'string', 'max:80'],
-            'name' => ['required', 'string', 'max:180'],
-            'type' => ['required', Rule::in(['product', 'service'])],
-            'unit' => ['required', 'string', 'max:32'],
             'barcode' => ['nullable', 'string', 'max:100'],
-            'attributes' => ['sometimes', 'array', 'max:20'],
-            'attributes.*' => ['required'],
-            'category_id' => ['nullable', 'integer', 'min:1'],
+            'name' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'attributes' => ['nullable', 'array', 'max:20'],
+            'attributes.*' => ['nullable', 'string', 'max:255'],
+            'type' => ['required', Rule::in(['product', 'service'])],
+            'unit' => ['required_without:unit_id', 'nullable', 'string', 'max:32'],
+            'unit_id' => ['required_without:unit', 'nullable', 'integer', 'min:1'],
+            'category_id' => ['nullable', 'integer'],
             'track_inventory' => ['sometimes', 'boolean'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
-        ]);
+            'expected_revision' => ['sometimes', 'required', 'integer', 'min:1'],
+        ];
+    }
+
+    public function storeProduct(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate($this->productRules());
         if ($data['type'] === 'service' && ($data['track_inventory'] ?? false)) {
             return back()->withErrors(['track_inventory' => 'خدمت بدون موجودی تعریف می‌شود.']);
         }
-        $productId = $this->operations->storeProduct($workspace, $request->user(), $data);
-        return back()->with('success', 'کالا یا خدمت ثبت شد.')->with('created_product_id', $productId);
+        $this->operations->storeProduct($workspace, $request->user(), $data);
+        return back()->with('success', 'کالا یا خدمت ثبت شد.');
+    }
+
+    public function storeUnit(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'name' => ['required', 'string', 'max:32'],
+        ]);
+        $this->operations->storeUnit($workspace, $request->user(), $data);
+        return back()->with('success', 'واحد اندازه‌گیری ثبت شد.');
+    }
+
+    public function updateUnit(Request $request, int $workspace, int $unit): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'name' => ['required', 'string', 'max:32'],
+        ]);
+        $this->operations->updateUnit($workspace, $unit, $request->user(), $data);
+        return back()->with('success', 'واحد اندازه‌گیری به‌روزرسانی شد.');
+    }
+
+    public function unitStatus(Request $request, int $workspace, int $unit): RedirectResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
+        $this->operations->setUnitStatus($workspace, $unit, $request->user(), $data['status']);
+        return back()->with('success', 'وضعیت واحد اندازه‌گیری تغییر کرد.');
     }
 
     public function storeCategory(Request $request, int $workspace): RedirectResponse
@@ -90,6 +125,32 @@ class SharedOperationsController extends Controller
         $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
         $this->operations->storeCategory($workspace, $request->user(), $data['name']);
         return back()->with('success', 'دسته‌بندی ثبت شد.');
+    }
+
+    public function updateProduct(Request $request, int $workspace, int $product): RedirectResponse
+    {
+        $rules = $this->productRules();
+        $rules['expected_revision'] = ['required', 'integer', 'min:1'];
+        $data = $request->validate($rules);
+        if ($data['type'] === 'service' && ($data['track_inventory'] ?? false)) {
+            return back()->withErrors(['track_inventory' => 'خدمت بدون موجودی تعریف می‌شود.']);
+        }
+        $this->operations->updateProduct($workspace, $product, $request->user(), $data);
+        return back()->with('success', 'اطلاعات کالا یا خدمت به‌روزرسانی شد.');
+    }
+
+    public function updateCategory(Request $request, int $workspace, int $category): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $this->operations->updateCategory($workspace, $category, $request->user(), $data['name']);
+        return back()->with('success', 'دسته‌بندی به‌روزرسانی شد.');
+    }
+
+    public function categoryStatus(Request $request, int $workspace, int $category): RedirectResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
+        $this->operations->setCategoryStatus($workspace, $category, $request->user(), $data['status']);
+        return back()->with('success', 'وضعیت دسته‌بندی تغییر کرد.');
     }
 
     public function productStatus(Request $request, int $workspace, int $product): RedirectResponse
@@ -110,6 +171,28 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'انبار ثبت شد.');
     }
 
+    private function warehouseRules(): array
+    {
+        return [
+            'code' => ['required', 'string', 'max:50'],
+            'name' => ['required', 'string', 'max:150'],
+            'branch_id' => ['nullable', 'integer'],
+        ];
+    }
+
+    public function updateWarehouse(Request $request, int $workspace, int $warehouse): RedirectResponse
+    {
+        $this->operations->updateWarehouse($workspace, $warehouse, $request->user(), $request->validate($this->warehouseRules()));
+        return back()->with('success', 'اطلاعات انبار به‌روزرسانی شد.');
+    }
+
+    public function warehouseStatus(Request $request, int $workspace, int $warehouse): RedirectResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
+        $this->operations->setWarehouseStatus($workspace, $warehouse, $request->user(), $data['status']);
+        return back()->with('success', 'وضعیت انبار تغییر کرد.');
+    }
+
     public function adjustInventory(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
@@ -117,7 +200,8 @@ class SharedOperationsController extends Controller
             'warehouse_id' => ['required', 'integer'],
             'direction' => ['required', Rule::in(['in', 'out'])],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
-            'idempotency_key' => ['required', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'min:3', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->adjustInventory($workspace, $request->user(), $data);
         return back()->with('success', 'گردش موجودی ثبت شد.');
@@ -130,10 +214,26 @@ class SharedOperationsController extends Controller
             'from_warehouse_id' => ['required', 'integer'],
             'to_warehouse_id' => ['required', 'integer', 'different:from_warehouse_id'],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
-            'idempotency_key' => ['required', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'min:3', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->transferInventory($workspace, $request->user(), $data);
         return back()->with('success', 'انتقال موجودی ثبت شد.');
+    }
+
+    public function recordStocktake(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.product_id' => ['required', 'integer', 'distinct'],
+            'items.*.counted_quantity' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'items.*.note' => ['nullable', 'string', 'max:255'],
+        ]);
+        $this->operations->recordStocktake($workspace, $request->user(), $data);
+        return back()->with('success', 'موجودی‌گیری و اختلاف‌های موجودی ثبت شد.');
     }
 
     private function orderRules(): array

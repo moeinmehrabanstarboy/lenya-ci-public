@@ -190,13 +190,19 @@ void test('Personal Finance native controls expose visible keyboard focus', () =
     }
 });
 
-void test('Personal Finance dashboard formats exact decimal amounts consistently', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/index.tsx');
-    assert.match(source, /new Intl\.NumberFormat\('fa-IR'\)\.format\(BigInt\(whole\)\)/);
-    assert.match(source, /fraction\.replace\(\/0\+\$\//);
-    assert.match(source, /value=\{amount\(row\.incomeTotal, row\.currency\)\}/);
-    assert.match(source, /value=\{amount\(row\.expenseTotal, row\.currency\)\}/);
-    assert.match(source, /value=\{amount\(row\.netTotal, row\.currency\)\}/);
+void test('Personal Finance dashboard uses the shared exact-decimal currency formatter', () => {
+    const dashboard = read('resources/js/pages/verticals/personal-finance/index.tsx');
+    const finance = read('resources/js/lib/finance.ts');
+    assert.match(finance, /const DECIMAL_SCALE = 10000n/);
+    assert.match(finance, /const units = decimalUnits\(normalized\)/);
+    assert.match(finance, /new Intl\.NumberFormat\('fa-IR'\)\.format\(whole\)/);
+    assert.match(finance, /\.replace\(\/0\+\$\/,\s*''\)/);
+    assert.match(finance, /fraction\.replace\(\/\\d\/g/);
+    assert.match(finance, /function formatCurrencyAmount\(value: string, currency: string\)/);
+    assert.match(dashboard, /formatCurrencyAmount\(row\.incomeTotal, row\.currency\)/);
+    assert.match(dashboard, /formatCurrencyAmount\(row\.expenseTotal, row\.currency\)/);
+    assert.match(dashboard, /formatCurrencyAmount\(row\.netTotal, row\.currency\)/);
+    assert.doesNotMatch(finance, /parseFloat|toFixed\(/);
 });
 
 void test('Personal Finance dashboard formats date ranges and budget dates in Persian', () => {

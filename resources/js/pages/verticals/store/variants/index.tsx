@@ -57,6 +57,7 @@ type Props = {
     workspace: { id: number; name: string };
     canManageCatalog: boolean;
     canManagePriceLists: boolean;
+    manageableBranchIds?: number[];
     branches: Branch[];
     products: Product[];
     balances: Balance[];
@@ -106,8 +107,12 @@ export default function StoreVariants() {
     const parents = props.products.filter((product) => product.parent_product_id === null && product.status === 'active');
     const variants = visibleProducts.filter((product) => product.parent_product_id !== null);
     const visibleBaseProducts = visibleProducts.filter((product) => product.parent_product_id === null);
+    const manageableBranchIds = Array.isArray(props.manageableBranchIds) ? props.manageableBranchIds : [];
     const editablePriceLists = props.priceLists.filter((list) =>
-        props.canManageCatalog || (props.canManagePriceLists && list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId)),
+        props.canManageCatalog || (props.canManagePriceLists && list.branchId !== null && manageableBranchIds.includes(list.branchId)),
+    );
+    const editableBranches = props.branches.filter((branch) =>
+        props.canManageCatalog || manageableBranchIds.includes(branch.id),
     );
     const stockByProduct = new Map<number, Balance[]>();
     props.balances.forEach((balance) => stockByProduct.set(balance.productId, [...(stockByProduct.get(balance.productId) ?? []), balance]));
@@ -278,7 +283,7 @@ export default function StoreVariants() {
     function submitPriceList(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (busy || !priceListCode.trim() || !priceListName.trim()) return;
-        if (!props.canManageCatalog && (!props.canManagePriceLists || !priceBranch)) {
+        if (!props.canManageCatalog && (!props.canManagePriceLists || !priceBranch || !manageableBranchIds.includes(Number(priceBranch)))) {
             setNotice('مدیر شعبه باید قیمت‌نامه را به یکی از شعب مجاز خود متصل کند.');
             return;
         }
@@ -307,7 +312,7 @@ export default function StoreVariants() {
         const list = props.priceLists.find((item) => item.id === Number(selectedList));
         const canEdit = Boolean(list && (
             props.canManageCatalog
-            || (props.canManagePriceLists && list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId))
+            || (props.canManagePriceLists && list.branchId !== null && manageableBranchIds.includes(list.branchId))
         ));
         if (!canEdit || busy || !selectedList || !selectedProduct || !unitPrice) return;
         setBusy(true);
@@ -411,7 +416,7 @@ export default function StoreVariants() {
                                 <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">کالای پایه</p><p className="mt-1 font-semibold">{productDetail.parent.name}</p><p className="text-xs text-muted-foreground">واحد: {productDetail.parent.unit} · وضعیت: {productDetail.product.status === 'active' ? 'فعال' : 'غیرفعال'}</p></div>
                             </div>
                             {productDetail.variants.length > 0 && <section className="space-y-2"><h3 className="text-sm font-semibold">تنوع‌های مرتبط</h3><div className="divide-y rounded-lg border">{productDetail.variants.map((variant) => <div key={variant.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{variant.name}</p><p className="text-xs text-muted-foreground">SKU: {variant.sku} · بارکد: {variant.barcode ?? '—'}</p></div><Badge variant={variant.status === 'active' ? 'secondary' : 'outline'}>{variant.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge></div>)}</div></section>}
-                            <section className="space-y-2"><h3 className="text-sm font-semibold">ماندهٔ موجودی</h3>{productDetail.balances.length === 0 ? <p className="text-sm text-muted-foreground">برای این کالا مانده‌ای در انبارهای قابل مشاهده ثبت نشده است.</p> : <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[600px] text-sm"><thead className="bg-muted/40 text-right"><tr><th className="p-2">انبار</th><th className="p-2">کل</th><th className="p-2">رزروشده</th><th className="p-2">آزاد</th></tr></thead><tbody className="divide-y">{productDetail.balances.map((balance, index) => <tr key={balance.productId + '-' + balance.warehouseId + '-' + index}><td className="p-2">{balance.warehouseName}</td><td className="p-2 tabular-nums">{balance.quantity}</td><td className="p-2 tabular-nums">{balance.reservedQuantity}</td><td className="p-2 tabular-nums font-semibold">{balance.availableQuantity}</td></tr>)}</tbody></table></div>}</section>
+                            <section className="space-y-2"><h3 className="text-sm font-semibold">ماندهٔ موجودی</h3>{productDetail.balances.length === 0 ? <p className="text-sm text-muted-foreground">برای این کالا مانده‌ای در انبارهای قابل مشاهده ثبت نشده است.</p> : <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[600px] text-sm"><thead className="bg-muted/40 text-right"><tr><th scope="col" className="p-2">انبار</th><th scope="col" className="p-2">کل</th><th scope="col" className="p-2">رزروشده</th><th scope="col" className="p-2">آزاد</th></tr></thead><tbody className="divide-y">{productDetail.balances.map((balance, index) => <tr key={balance.productId + '-' + balance.warehouseId + '-' + index}><td className="p-2">{balance.warehouseName}</td><td className="p-2 tabular-nums">{balance.quantity}</td><td className="p-2 tabular-nums">{balance.reservedQuantity}</td><td className="p-2 tabular-nums font-semibold">{balance.availableQuantity}</td></tr>)}</tbody></table></div>}</section>
                             <section className="space-y-2"><h3 className="text-sm font-semibold">گردش انبار اخیر</h3>{productDetail.movements.length === 0 ? <p className="text-sm text-muted-foreground">گردشی برای این کالا ثبت نشده است.</p> : <div className="space-y-2">{productDetail.movements.map((movement) => <div key={movement.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{movement.type} · {movement.warehouseName}</p><p className="text-xs text-muted-foreground">{movement.referenceType ?? 'بدون مرجع'}{movement.referenceId ? ' #' + movement.referenceId : ''} · {new Date(movement.createdAt).toLocaleString('fa-IR')}</p></div><span className="font-semibold tabular-nums">{movement.quantity}</span></div>)}</div>}</section>
                             <section className="space-y-2"><h3 className="text-sm font-semibold">قیمت‌نامه‌های فعال</h3>{productDetail.priceLists.length === 0 ? <p className="text-sm text-muted-foreground">قیمت فعالی برای کالا در محدوده مجاز وجود ندارد.</p> : <div className="divide-y rounded-lg border">{productDetail.priceLists.map((price, index) => <div key={price.priceListId + '-' + price.productId + '-' + index} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{price.priceListName}</p><p className="text-xs text-muted-foreground">{price.priceListCode} · {price.branchId === null ? 'کل Workspace' : 'قیمت‌نامه شعبه'} · {price.validFrom ?? 'بدون شروع'} تا {price.validUntil ?? 'بدون پایان'}</p></div><span className="font-semibold tabular-nums">{price.unitPrice} {price.currency}</span></div>)}</div>}</section>
                             <section className="space-y-2"><h3 className="text-sm font-semibold">تاریخچهٔ تغییرات کاتالوگ</h3>
@@ -449,7 +454,13 @@ export default function StoreVariants() {
                 <Card>
                     <CardHeader><CardTitle><Layers3 className="ml-2 inline size-5" />تنوع‌های ثبت‌شده</CardTitle><CardDescription>SKU و ویژگی‌ها از کاتالوگ مرکزی خوانده می‌شوند؛ موجودی از گردش انبار مشترک می‌آید.</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
-                        <div className="relative"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی نام، SKU یا بارکد" className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm" /></div>
+                        <div role="group" aria-label="فیلتر تنوع کالا" className="space-y-2">
+                            <div className="relative"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><input aria-label="جست‌وجوی تنوع کالا" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی نام، SKU یا بارکد" className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-muted-foreground">نمایش {variants.length.toLocaleString('fa-IR')} از {props.products.filter((product) => product.parent_product_id !== null).length.toLocaleString('fa-IR')} تنوع</p>
+                                <Button type="button" size="sm" variant="outline" disabled={!query.trim()} onClick={() => setQuery('')}>پاک‌کردن جست‌وجو و فیلترها</Button>
+                            </div>
+                        </div>
                         {variants.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">تنوعی برای نمایش وجود ندارد.</p> : variants.map((product) => {
                             const balances = stockByProduct.get(product.id) ?? [];
                             const attributes = typeof product.attributes === 'string' ? product.attributes : JSON.stringify(product.attributes ?? {});
@@ -480,7 +491,7 @@ export default function StoreVariants() {
                         <CardHeader><CardTitle><Tag className="ml-2 inline size-5" />ایجاد فهرست قیمت</CardTitle><CardDescription>فهرست می‌تواند در سطح Workspace یا یک شعبه تعریف شود.</CardDescription></CardHeader>
                         <CardContent><form onSubmit={submitPriceList} className="space-y-3">
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">کد فهرست<input required maxLength={64} value={priceListCode} onChange={(event) => setPriceListCode(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">نام فهرست<input required maxLength={150} value={priceListName} onChange={(event) => setPriceListName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
-                            <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">ارز (کد سه‌حرفی)<input required minLength={3} maxLength={3} value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value.toUpperCase())} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">دامنه شعبه<select value={priceBranch} onChange={(event) => setPriceBranch(event.target.value)} className="h-10 rounded-md border bg-background px-3">{props.canManageCatalog && <option value="">کل Workspace</option>}{props.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></div>
+                            <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">ارز (کد سه‌حرفی)<input required minLength={3} maxLength={3} value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value.toUpperCase())} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">دامنه شعبه<select value={priceBranch} onChange={(event) => setPriceBranch(event.target.value)} className="h-10 rounded-md border bg-background px-3">{props.canManageCatalog && <option value="">کل Workspace</option>}{editableBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></div>
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">شروع اعتبار<input type="date" value={validFrom} onChange={(event) => setValidFrom(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">پایان اعتبار<input type="date" min={validFrom || undefined} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
                             <Button type="submit" disabled={busy || !props.canManagePriceLists || !priceListCode.trim() || !priceListName.trim() || (!props.canManageCatalog && !priceBranch)}>ثبت فهرست قیمت</Button>
                         </form></CardContent>
@@ -492,7 +503,7 @@ export default function StoreVariants() {
                     <CardContent className="space-y-4">
                         {props.priceLists.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">فهرست قیمتی ثبت نشده است.</p> : props.priceLists.map((list) => <article key={list.id} className="space-y-2 rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><div><h3 className="font-semibold">{list.name}</h3><p className="text-xs text-muted-foreground">{list.code} · {list.currency} · {list.branchId ? 'شعبه ' + list.branchId : 'کل Workspace'}</p></div><Badge variant="outline">{list.status}</Badge></div><div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>از: {list.validFrom || 'بدون محدودیت'}</span><span>تا: {list.validUntil || 'بدون محدودیت'}</span><span>{list.items.length.toLocaleString('fa-IR')} قلم قیمت‌گذاری‌شده</span></div>{list.items.map((item) => <p key={item.productId} className="text-xs">{props.products.find((product) => product.id === item.productId)?.name ?? 'کالای #' + item.productId}: {item.unitPrice} {list.currency}</p>)}</article>)}
                         {props.canManagePriceLists && <form onSubmit={savePrice} className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-4">
-                            <select required value={selectedList} onChange={(event) => setSelectedList(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">فهرست قیمت</option>{props.priceLists.filter((list) => list.status === 'active').map((list) => <option key={list.id} value={list.id}>{list.name} · {list.currency}</option>)}</select>
+                            <select required value={selectedList} onChange={(event) => setSelectedList(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">فهرست قیمت</option>{editablePriceLists.filter((list) => list.status === 'active').map((list) => <option key={list.id} value={list.id}>{list.name} · {list.currency}</option>)}</select>
                             <select required value={selectedProduct} onChange={(event) => setSelectedProduct(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">کالا</option>{props.products.filter((product) => product.status === 'active').map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select>
                             <input required type="number" min="0.0001" step="0.0001" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} placeholder="قیمت واحد" className="h-10 rounded-md border bg-background px-3 text-sm" />
                             <Button type="submit" disabled={busy || !selectedList || !selectedProduct || !unitPrice}>ثبت / به‌روزرسانی قیمت</Button>

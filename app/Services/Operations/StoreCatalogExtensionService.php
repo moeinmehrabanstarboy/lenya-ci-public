@@ -41,12 +41,19 @@ class StoreCatalogExtensionService
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $membership = DB::table('workspace_user')
+        $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->exists();
+
+        $membership = $tenantMembership
+            ? DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first()
+            : null;
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
@@ -65,14 +72,12 @@ class StoreCatalogExtensionService
         $canManageWorkspace = $this->permissions->allows($workspaceRole, 'operations.manage');
 
         $branchCanManage = $write && $requiredBranchId !== null
-            && DB::table('branch_memberships')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $requiredBranchId)
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->whereIn('role', ['branch_manager', 'organization_manager'])
-                ->exists();
+            && $this->canManageBranch(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $requiredBranchId,
+                (int) $actor->getKey(),
+            );
 
         if ($write && ! $canManageWorkspace && ! $branchCanManage) {
             throw new AuthorizationException('برای مدیریت کاتالوگ و موجودی مجوز عملیات لازم است.');
@@ -133,17 +138,64 @@ class StoreCatalogExtensionService
         return [$tenant, $workspace, $allowedBranchIds];
     }
 
-    private function assertBranchManage(int $tenantId, int $workspaceId, int $branchId, User $actor): void
-    {
-        $membership = DB::table('branch_memberships')
+    private function isOrganizationManagerForOrganization(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        int $organizationId,
+    ): bool {
+        return DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenantId)
+            ->where('membership.workspace_id', $workspaceId)
+            ->where('membership.user_id', $actorId)
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $organizationId)
+            ->where('branches.status', 'active')
+            ->exists();
+    }
+
+    private function canManageBranch(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        int $actorId,
+    ): bool {
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            return false;
+        }
+
+        $isBranchManager = DB::table('branch_memberships')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('branch_id', $branchId)
-            ->where('user_id', $actor->getKey())
+            ->where('user_id', $actorId)
+            ->where('role', 'branch_manager')
             ->where('status', 'active')
-            ->whereIn('role', ['branch_manager', 'organization_manager'])
             ->exists();
 
+        return $isBranchManager || $this->isOrganizationManagerForOrganization(
+            $tenantId,
+            $workspaceId,
+            $actorId,
+            (int) $branch->organization_id,
+        );
+    }
+
+    private function assertBranchManage(int $tenantId, int $workspaceId, int $branchId, User $actor): void
+    {
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -151,18 +203,20 @@ class StoreCatalogExtensionService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $membership && ! $this->permissions->allows((string) $workspaceRole, 'operations.manage')) {
+        if (! $this->permissions->allows((string) $workspaceRole, 'operations.manage')
+            && ! $this->canManageBranch($tenantId, $workspaceId, $branchId, (int) $actor->getKey())) {
             throw new AuthorizationException('مجوز مدیریت موجودی این شعبه را ندارید.');
         }
 
-        $branch = DB::table('branches')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first();
-
-        abort_unless($branch, 404);
+        abort_unless(
+            DB::table('branches')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->exists(),
+            404,
+        );
     }
 
     private function key(string $key): void
@@ -186,6 +240,63 @@ class StoreCatalogExtensionService
             'metadata' => $metadata,
             'occurred_at' => now(),
         ]);
+    }
+
+    private function resolveMeasurementUnit(
+        int $tenantId,
+        int $workspaceId,
+        string $name,
+        ?object $currentProductUnit = null,
+    ): object {
+        $name = trim($name);
+
+        if ($name === '' || mb_strlen($name) > 32) {
+            throw ValidationException::withMessages([
+                'unit' => 'نام واحد اندازه‌گیری باید بین ۱ تا ۳۲ نویسه باشد.',
+            ]);
+        }
+
+        if ($currentProductUnit && (string) $currentProductUnit->name === $name) {
+            return $currentProductUnit;
+        }
+
+        $activeUnit = DB::table('operations_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('name', $name)
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->first();
+
+        if ($activeUnit) {
+            return $activeUnit;
+        }
+
+        $code = 'legacy-'.substr(hash('sha256', $name), 0, 24);
+
+        DB::table('operations_units')->insertOrIgnore([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'code' => $code,
+            'name' => $name,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $unit = DB::table('operations_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('code', $code)
+            ->first();
+
+        if (! $unit || $unit->status !== 'active') {
+            throw ValidationException::withMessages([
+                'unit' => 'واحد انتخاب‌شده غیرفعال است؛ ابتدا آن را فعال کنید یا واحد دیگری انتخاب کنید.',
+            ]);
+        }
+
+        return $unit;
     }
 
     private function recordProductEvent(
@@ -321,13 +432,36 @@ class StoreCatalogExtensionService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->get(['branch_id', 'role']);
-        $manageableBranchIds = $branchMemberships
-            ->whereIn('role', ['branch_manager', 'organization_manager'])
-            ->pluck('branch_id')
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        $organizationId = (int) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->value('id');
+        $isOrganizationManager = $organizationId > 0
+            && $this->isOrganizationManagerForOrganization(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                $organizationId,
+            );
+
+        $manageableBranchIds = $isOrganizationManager
+            ? DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organizationId)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all()
+            : $branchMemberships
+                ->where('role', 'branch_manager')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
 
         $branches = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
@@ -487,6 +621,7 @@ class StoreCatalogExtensionService
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManageCatalog' => $canManageWorkspaceCatalog,
             'canManagePriceLists' => $canManageWorkspaceCatalog || $manageableBranchIds !== [],
+            'manageableBranchIds' => $manageableBranchIds,
             'branches' => $branches->values(),
             'salesOrders' => $salesOrders,
             'products' => $productPage->items(),
@@ -799,6 +934,7 @@ class StoreCatalogExtensionService
                 'name' => $parent->name.' — '.$name,
                 'type' => $parent->type,
                 'unit' => $parent->unit,
+                'unit_id' => $parent->unit_id,
                 'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'track_inventory' => (bool) $parent->track_inventory,
                 'status' => 'active',
@@ -856,6 +992,25 @@ class StoreCatalogExtensionService
 
             abort_unless($product, 404);
 
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($existingEvent && (int) $existingEvent->product_id !== $productId) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید برای کالای دیگری ثبت شده است.',
+                ]);
+            }
+
+            $existingEventMetadata = $existingEvent
+                ? json_decode((string) $existingEvent->metadata, true)
+                : null;
+            $replayUnitId = $existingEvent && is_array($existingEventMetadata) && isset($existingEventMetadata['unit_id'])
+                ? (int) $existingEventMetadata['unit_id']
+                : (int) ($product->unit_id ?? 0);
+
             $name = trim((string) $data['name']);
             $sku = trim((string) $data['sku']);
             $barcode = trim((string) ($data['barcode'] ?? ''));
@@ -880,7 +1035,7 @@ class StoreCatalogExtensionService
                 }
             }
 
-            if ($categoryId !== null) {
+            if (! $existingEvent && $categoryId !== null && $categoryId !== (int) ($product->category_id ?? 0)) {
                 $categoryExists = DB::table('operations_categories')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -895,6 +1050,27 @@ class StoreCatalogExtensionService
                 }
             }
 
+            $currentProductUnit = $replayUnitId
+                ? DB::table('operations_units')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $replayUnitId)
+                    ->first()
+                : null;
+
+            if ($existingEvent && (! $currentProductUnit || (string) $currentProductUnit->name !== $unit)) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید برای ویرایش کالایی با واحد دیگری ثبت شده است.',
+                ]);
+            }
+
+            $unitRecord = $this->resolveMeasurementUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $unit,
+                $currentProductUnit,
+            );
+
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'product_id' => $productId,
@@ -907,12 +1083,6 @@ class StoreCatalogExtensionService
                 'attributes' => $attributes,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
-            $existingEvent = DB::table('operations_product_catalog_events')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $key)
-                ->first();
-
             if ($existingEvent) {
                 if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages([
@@ -922,6 +1092,7 @@ class StoreCatalogExtensionService
 
                 return;
             }
+
 
             if ((int) $product->revision !== $expectedRevision) {
                 abort(409, 'کالا توسط کاربر دیگری تغییر کرده است.');
@@ -961,7 +1132,76 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->get();
 
-            $unitChanged = $unit !== $product->unit;
+            $relatedProductIds = collect([$productId])
+                ->merge($children->pluck('id'))
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $hasOperationalHistory = false;
+            foreach ([
+                'operations_stock_balances',
+                'operations_inventory_movements',
+                'operations_inventory_transfers',
+                'operations_stocktake_items',
+                'operations_stock_reservations',
+                'operations_purchase_order_items',
+                'operations_sales_order_items',
+                'operations_price_list_items',
+                'branch_operation_transfer_items',
+            ] as $historyTable) {
+                if (DB::table($historyTable)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('product_id', $relatedProductIds)
+                    ->exists()) {
+                    $hasOperationalHistory = true;
+                    break;
+                }
+            }
+
+            if ($hasOperationalHistory && ((string) $product->name !== $name || (string) $product->sku !== $sku)) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام و SKU کالای پایه پس از استفاده در اسناد، رزرو یا گردش موجودی ثابت می‌مانند تا تاریخچه تغییر نکند.',
+                ]);
+            }
+
+            $categoryChanged = (int) ($product->category_id ?? 0) !== (int) ($categoryId ?? 0);
+            if ($categoryChanged) {
+                $relatedProductIds = collect([$productId])
+                    ->merge($children->pluck('id'))
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $historyTables = [
+                    'operations_stock_balances',
+                    'operations_inventory_movements',
+                    'operations_inventory_transfers',
+                    'operations_stocktake_items',
+                    'operations_stock_reservations',
+                    'operations_purchase_order_items',
+                    'operations_sales_order_items',
+                    'operations_price_list_items',
+                    'branch_operation_transfer_items',
+                ];
+
+                foreach ($historyTables as $historyTable) {
+                    if (DB::table($historyTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->whereIn('product_id', $relatedProductIds)
+                        ->exists()) {
+                        throw ValidationException::withMessages([
+                            'category_id' => 'دسته‌بندی کالای دارای سابقه عملیاتی یا فروشگاهی قابل تغییر نیست.',
+                        ]);
+                    }
+                }
+            }
+
+            $unitChanged = $unit !== $product->unit || (int) $unitRecord->id !== (int) ($product->unit_id ?? 0);
             if ($unitChanged && $children->isNotEmpty()) {
                 throw ValidationException::withMessages([
                     'unit' => 'واحد کالای پایه پس از ایجاد تنوع قابل تغییر نیست.',
@@ -994,10 +1234,34 @@ class StoreCatalogExtensionService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('product_id', $productId)
                     ->exists();
+                $hasStocktakeHistory = DB::table('operations_stocktake_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasInventoryTransfers = DB::table('operations_inventory_transfers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasReservations = DB::table('operations_stock_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasBranchTransfers = DB::table('branch_operation_transfer_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
 
-                if ($hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines || $hasPriceListItems) {
+                if (
+                    $hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines
+                    || $hasPriceListItems || $hasStocktakeHistory || $hasInventoryTransfers
+                    || $hasReservations || $hasBranchTransfers
+                ) {
                     throw ValidationException::withMessages([
-                        'unit' => 'پس از ثبت مانده، گردش، قیمت‌نامه یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
+                        'unit' => 'پس از ثبت مانده، گردش، انبارگردانی، قیمت‌نامه یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
                     ]);
                 }
             }
@@ -1012,6 +1276,7 @@ class StoreCatalogExtensionService
                     'sku' => $sku,
                     'barcode' => $barcode !== '' ? $barcode : null,
                     'unit' => $unit,
+                    'unit_id' => $unitRecord->id,
                     'category_id' => $categoryId,
                     'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                     'revision' => $nextRevision,
@@ -1070,6 +1335,7 @@ class StoreCatalogExtensionService
                     'sku' => $sku,
                     'barcode_present' => $barcode !== '',
                     'unit' => $unit,
+                    'unit_id' => (int) $unitRecord->id,
                     'category_id' => $categoryId,
                 ],
             );
@@ -1189,6 +1455,58 @@ class StoreCatalogExtensionService
 
             abort_unless($parent, 404);
             $nextRevision = $expectedRevision + 1;
+            $nextName = (string) $parent->name.' — '.$label;
+            $hasOperationalHistory = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $variantId)
+                ->exists()
+                || DB::table('operations_inventory_movements')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_inventory_transfers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_stocktake_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_stock_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_purchase_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_sales_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_price_list_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('branch_operation_transfer_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists();
+
+            if ($hasOperationalHistory && ((string) $variant->sku !== $sku || (string) $variant->name !== $nextName)) {
+                throw ValidationException::withMessages([
+                    'sku' => 'نام و SKU تنوع پس از استفاده در اسناد، رزرو یا گردش موجودی ثابت می‌مانند تا تاریخچه تغییر نکند.',
+                ]);
+            }
 
             DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
@@ -1197,7 +1515,7 @@ class StoreCatalogExtensionService
                 ->update([
                     'sku' => $sku,
                     'barcode' => $barcode !== '' ? $barcode : null,
-                    'name' => $parent->name.' — '.$label,
+                    'name' => $nextName,
                     'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                     'revision' => $nextRevision,
                     'updated_at' => now(),
@@ -1579,11 +1897,6 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->first(['orders.id', 'orders.status', 'orders.tenant_id', 'orders.workspace_id', 'warehouses.branch_id']);
             abort_unless($order, 404);
-            if ($order->status !== 'draft') {
-                throw ValidationException::withMessages([
-                    'order' => 'آزادسازی رزرو موجودی فقط برای پیش‌نویس فروش مجاز است.',
-                ]);
-            }
             [$tenant, $workspace] = $this->context(
                 $workspaceId,
                 $actor,
@@ -1592,6 +1905,11 @@ class StoreCatalogExtensionService
             );
             if ($order->branch_id !== null) {
                 $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $order->branch_id, $actor);
+            }
+            if ($order->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'order' => 'آزادسازی رزرو موجودی فقط برای پیش‌نویس فروش مجاز است.',
+                ]);
             }
 
             $requestPayloadHash = hash('sha256', json_encode([
