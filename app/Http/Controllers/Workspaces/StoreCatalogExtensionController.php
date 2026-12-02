@@ -20,6 +20,7 @@ class StoreCatalogExtensionController extends Controller
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'type' => ['nullable', Rule::in(['product', 'service'])],
             'category_id' => ['nullable', 'integer', 'min:1'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
             'sort' => ['nullable', Rule::in(['name', 'sku', 'newest'])],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:10', 'max:100'],
