@@ -857,6 +857,8 @@ class SharedOperationsServiceTest extends TestCase
             ->update(['reserved_quantity' => '2.0000']);
 
         $transferId = $service->transferInventory($workspace->id, $owner, $transfer);
+        // Numerically equivalent decimal formats must replay the same event.
+        $transfer['quantity'] = '3';
         $replayedId = $service->transferInventory($workspace->id, $owner, $transfer);
 
         $this->assertSame($transferId, $replayedId);
@@ -924,6 +926,8 @@ class SharedOperationsServiceTest extends TestCase
         ];
 
         $stocktakeId = $service->recordStocktake($workspace->id, $owner, $stocktake);
+        // The same count expressed without trailing zeroes is an exact retry.
+        $stocktake['items'][0]['counted_quantity'] = '7';
         $replayedId = $service->recordStocktake($workspace->id, $owner, $stocktake);
 
         $this->assertSame($stocktakeId, $replayedId);
