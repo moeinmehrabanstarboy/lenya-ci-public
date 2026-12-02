@@ -24,10 +24,10 @@ class ShowPlansController extends Controller
             ->get()
             ->map(function (Plan $plan): array {
                 $businessEntitlement = $plan->entitlements
-                    ->firstWhere('feature_key', 'business_workspaces')?->value ?? [];
+                    ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
 
                 $personalFinanceEntitlement = $plan->entitlements
-                    ->firstWhere('feature_key', 'personal_finance')?->value ?? [];
+                    ->firstWhere('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)?->value ?? [];
 
                 return [
                     'code' => $plan->code,
