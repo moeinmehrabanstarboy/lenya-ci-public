@@ -57,6 +57,7 @@ type Props = {
     workspace: { id: number; name: string };
     canManageCatalog: boolean;
     canManagePriceLists: boolean;
+    manageableBranchIds?: number[];
     branches: Branch[];
     products: Product[];
     balances: Balance[];
@@ -106,8 +107,12 @@ export default function StoreVariants() {
     const parents = props.products.filter((product) => product.parent_product_id === null && product.status === 'active');
     const variants = visibleProducts.filter((product) => product.parent_product_id !== null);
     const visibleBaseProducts = visibleProducts.filter((product) => product.parent_product_id === null);
+    const manageableBranchIds = Array.isArray(props.manageableBranchIds) ? props.manageableBranchIds : [];
     const editablePriceLists = props.priceLists.filter((list) =>
-        props.canManageCatalog || (props.canManagePriceLists && list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId)),
+        props.canManageCatalog || (props.canManagePriceLists && list.branchId !== null && manageableBranchIds.includes(list.branchId)),
+    );
+    const editableBranches = props.branches.filter((branch) =>
+        props.canManageCatalog || manageableBranchIds.includes(branch.id),
     );
     const stockByProduct = new Map<number, Balance[]>();
     props.balances.forEach((balance) => stockByProduct.set(balance.productId, [...(stockByProduct.get(balance.productId) ?? []), balance]));
@@ -278,7 +283,7 @@ export default function StoreVariants() {
     function submitPriceList(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (busy || !priceListCode.trim() || !priceListName.trim()) return;
-        if (!props.canManageCatalog && (!props.canManagePriceLists || !priceBranch)) {
+        if (!props.canManageCatalog && (!props.canManagePriceLists || !priceBranch || !manageableBranchIds.includes(Number(priceBranch)))) {
             setNotice('مدیر شعبه باید قیمت‌نامه را به یکی از شعب مجاز خود متصل کند.');
             return;
         }
@@ -307,7 +312,7 @@ export default function StoreVariants() {
         const list = props.priceLists.find((item) => item.id === Number(selectedList));
         const canEdit = Boolean(list && (
             props.canManageCatalog
-            || (props.canManagePriceLists && list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId))
+            || (props.canManagePriceLists && list.branchId !== null && manageableBranchIds.includes(list.branchId))
         ));
         if (!canEdit || busy || !selectedList || !selectedProduct || !unitPrice) return;
         setBusy(true);
@@ -480,7 +485,7 @@ export default function StoreVariants() {
                         <CardHeader><CardTitle><Tag className="ml-2 inline size-5" />ایجاد فهرست قیمت</CardTitle><CardDescription>فهرست می‌تواند در سطح Workspace یا یک شعبه تعریف شود.</CardDescription></CardHeader>
                         <CardContent><form onSubmit={submitPriceList} className="space-y-3">
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">کد فهرست<input required maxLength={64} value={priceListCode} onChange={(event) => setPriceListCode(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">نام فهرست<input required maxLength={150} value={priceListName} onChange={(event) => setPriceListName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
-                            <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">ارز (کد سه‌حرفی)<input required minLength={3} maxLength={3} value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value.toUpperCase())} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">دامنه شعبه<select value={priceBranch} onChange={(event) => setPriceBranch(event.target.value)} className="h-10 rounded-md border bg-background px-3">{props.canManageCatalog && <option value="">کل Workspace</option>}{props.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></div>
+                            <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">ارز (کد سه‌حرفی)<input required minLength={3} maxLength={3} value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value.toUpperCase())} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">دامنه شعبه<select value={priceBranch} onChange={(event) => setPriceBranch(event.target.value)} className="h-10 rounded-md border bg-background px-3">{props.canManageCatalog && <option value="">کل Workspace</option>}{editableBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></div>
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">شروع اعتبار<input type="date" value={validFrom} onChange={(event) => setValidFrom(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">پایان اعتبار<input type="date" min={validFrom || undefined} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
                             <Button type="submit" disabled={busy || !props.canManagePriceLists || !priceListCode.trim() || !priceListName.trim() || (!props.canManageCatalog && !priceBranch)}>ثبت فهرست قیمت</Button>
                         </form></CardContent>
@@ -492,7 +497,7 @@ export default function StoreVariants() {
                     <CardContent className="space-y-4">
                         {props.priceLists.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">فهرست قیمتی ثبت نشده است.</p> : props.priceLists.map((list) => <article key={list.id} className="space-y-2 rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><div><h3 className="font-semibold">{list.name}</h3><p className="text-xs text-muted-foreground">{list.code} · {list.currency} · {list.branchId ? 'شعبه ' + list.branchId : 'کل Workspace'}</p></div><Badge variant="outline">{list.status}</Badge></div><div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>از: {list.validFrom || 'بدون محدودیت'}</span><span>تا: {list.validUntil || 'بدون محدودیت'}</span><span>{list.items.length.toLocaleString('fa-IR')} قلم قیمت‌گذاری‌شده</span></div>{list.items.map((item) => <p key={item.productId} className="text-xs">{props.products.find((product) => product.id === item.productId)?.name ?? 'کالای #' + item.productId}: {item.unitPrice} {list.currency}</p>)}</article>)}
                         {props.canManagePriceLists && <form onSubmit={savePrice} className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-4">
-                            <select required value={selectedList} onChange={(event) => setSelectedList(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">فهرست قیمت</option>{props.priceLists.filter((list) => list.status === 'active').map((list) => <option key={list.id} value={list.id}>{list.name} · {list.currency}</option>)}</select>
+                            <select required value={selectedList} onChange={(event) => setSelectedList(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">فهرست قیمت</option>{editablePriceLists.filter((list) => list.status === 'active').map((list) => <option key={list.id} value={list.id}>{list.name} · {list.currency}</option>)}</select>
                             <select required value={selectedProduct} onChange={(event) => setSelectedProduct(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">کالا</option>{props.products.filter((product) => product.status === 'active').map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select>
                             <input required type="number" min="0.0001" step="0.0001" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} placeholder="قیمت واحد" className="h-10 rounded-md border bg-background px-3 text-sm" />
                             <Button type="submit" disabled={busy || !selectedList || !selectedProduct || !unitPrice}>ثبت / به‌روزرسانی قیمت</Button>
