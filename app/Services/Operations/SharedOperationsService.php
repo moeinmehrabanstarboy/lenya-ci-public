@@ -143,8 +143,11 @@ class SharedOperationsService
      * @param  list<int>  $warehouseIds
      * @return list<int>|null
      */
-    private function branchIdsForWarehouses(int $workspaceId, array $warehouseIds): ?array
-    {
+    private function branchIdsForWarehouses(
+        int $workspaceId,
+        array $warehouseIds,
+        bool $requireActive = true,
+    ): ?array {
         $tenant = $this->currentTenant->require();
         $ids = array_values(array_unique(array_map('intval', $warehouseIds)));
 
@@ -158,12 +161,14 @@ class SharedOperationsService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspaceId)
             ->whereIn('id', $ids)
-            ->where('status', 'active')
+            ->when($requireActive, static fn ($query) => $query->where('status', 'active'))
             ->get(['id', 'branch_id']);
 
         if ($warehouses->count() !== count($ids)) {
             throw ValidationException::withMessages([
-                'warehouse_id' => 'یکی از انبارها غیرفعال یا متعلق به این فضای کاری نیست.',
+                'warehouse_id' => $requireActive
+                    ? 'یکی از انبارها غیرفعال یا متعلق به این فضای کاری نیست.'
+                    : 'یکی از انبارها متعلق به این فضای کاری نیست.',
             ]);
         }
 
@@ -1488,7 +1493,7 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای انتقال معتبر نیست.']);
             }
 
-            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$fromWarehouseId, $toWarehouseId]);
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$fromWarehouseId, $toWarehouseId], requireActive: false);
             if ($branchIds === null || count($branchIds) > 1) {
                 throw ValidationException::withMessages([
                     'to_warehouse_id' => 'انتقال میان شعب باید از گردش‌کار رسمی انتقال بین شعب انجام شود.',
@@ -1523,6 +1528,10 @@ class SharedOperationsService
 
                 return (int) $existing->id;
             }
+
+            // New transfers require active warehouses; exact retries above may
+            // replay after an empty warehouse was safely deactivated.
+            $this->branchIdsForWarehouses($workspaceId, [$fromWarehouseId, $toWarehouseId]);
 
             $transferId = (int) DB::table('operations_inventory_transfers')->insertGetId([
                 'tenant_id' => $tenant->id,
@@ -1603,7 +1612,7 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['items' => 'اقلام موجودی‌گیری باید یکتا و بین ۱ تا ۱۰۰ قلم باشند.']);
             }
 
-            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]) ?? [];
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId], requireActive: false) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
 
             $payloadHash = hash('sha256', json_encode([
