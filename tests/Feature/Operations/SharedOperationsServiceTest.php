@@ -2046,4 +2046,33 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
+
+    public function test_legacy_product_unit_contract_reuses_an_existing_active_catalog_unit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('واحد یکسان سازگار');
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->id, $owner, [
+            'code' => 'PCS-LEGACY',
+            'name' => 'عدد',
+        ]);
+
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'legacy-existing-unit-reuse',
+            'sku' => 'LEGACY-UNIT-REUSE',
+            'name' => 'کالای واحد موجود',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'unit_id' => $unitId,
+            'unit' => 'عدد',
+        ]);
+        $this->assertDatabaseCount('operations_units', 1);
+    }
+
 }
