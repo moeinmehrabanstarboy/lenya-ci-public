@@ -89,6 +89,7 @@ class AcceptWorkspaceInvitation
             // A pending invitation cannot increase membership in a read-only workspace.
             // The invitation remains pending until the workspace becomes writable again.
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+            $this->entitlements->assertCanAddWorkspaceMember($tenant, $workspace);
 
             $timestamp = now();
 
