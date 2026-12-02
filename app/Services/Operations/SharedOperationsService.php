@@ -493,8 +493,11 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
-            $idempotencyKey = (string) $data['idempotency_key'];
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            $idempotencyKey = $data['idempotency_key'] ?? null;
+            if (
+                ! is_string($idempotencyKey)
+                || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1
+            ) {
                 throw ValidationException::withMessages([
                     'idempotency_key' => 'شناسه یکتای ایجاد کالا معتبر نیست.',
                 ]);
