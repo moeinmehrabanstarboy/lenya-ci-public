@@ -387,7 +387,7 @@ class FinancialDocumentService
                     'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
-                    'paidAt' => $payment->paid_at,
+                    'paidAt' => CarbonImmutable::parse($payment->paid_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
                     'note' => $payment->note,
                     'journalEntryId' => (int) $payment->journal_entry_id,
                 ])->values(),
@@ -858,7 +858,7 @@ class FinancialDocumentService
                     'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
-                    'receivedAt' => $payment->received_at,
+                    'receivedAt' => CarbonImmutable::parse($payment->received_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
                     'note' => $payment->note,
                     'journalEntryId' => (int) $payment->journal_entry_id,
                 ])->values(),
@@ -1144,7 +1144,7 @@ class FinancialDocumentService
         $this->chart->ensure($workspace, $actor);
 
         return [
-            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $workspace->organization?->currency],
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $workspace->organization?->currency, 'timezone' => $workspace->organization?->timezone],
             'accounts' => DB::table('financial_chart_accounts')->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())->where('is_active', true)
                 ->orderBy('code')->get(['id', 'code', 'name', 'account_type']),
