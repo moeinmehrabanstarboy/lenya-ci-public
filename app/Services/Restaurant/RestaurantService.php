@@ -248,8 +248,6 @@ class RestaurantService
                 })
                 ->where('restaurant_menu_items.tenant_id', $tenant->getKey())
                 ->where('restaurant_menu_items.workspace_id', $workspace->getKey())
-                ->where('restaurant_menu_items.is_available', true)
-                ->where('categories.status', 'active')
                 ->orderBy('restaurant_menu_items.name')
                 ->get([
                     'restaurant_menu_items.id',
@@ -260,6 +258,7 @@ class RestaurantService
                     'restaurant_menu_items.currency',
                     'restaurant_menu_items.is_available',
                     'restaurant_menu_items.revision',
+                    'categories.status as category_status',
                 ]),
             'modifierGroups' => $scope(DB::table('restaurant_modifier_groups'))
                 ->where('status', 'active')
