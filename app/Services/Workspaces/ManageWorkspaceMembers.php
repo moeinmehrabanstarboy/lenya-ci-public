@@ -25,10 +25,9 @@ class ManageWorkspaceMembers
 
     public function add(Workspace $workspace, Tenant $tenant, User $actor, string $email, string $role): void
     {
-        $this->assertRole($workspace, $tenant, $role);
-
         DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
 
@@ -117,11 +116,11 @@ class ManageWorkspaceMembers
         string $role,
         string $status,
     ): void {
-        $this->assertRole($workspace, $tenant, $role);
         $this->assertStatus($status);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
+            $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
