@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { router } from '@inertiajs/react';
 import { ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, Download, Wallet } from 'lucide-react';
+import { decimalFromUnits, decimalUnits, formatCurrencyAmount, percentOfAmount, percentOfMaximum } from '@/lib/finance';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,12 +12,7 @@ type Category = { id: number; name: string; type: 'income' | 'expense'; currency
 type Monthly = { period: string; currency: string; incomeTotal: string; expenseTotal: string; netTotal: string };
 
 function amount(value: string, currency: string): string {
-    const number = Number(value);
-    return new Intl.NumberFormat('fa-IR', {
-        style: 'currency',
-        currency,
-        maximumFractionDigits: 2,
-    }).format(Number.isFinite(number) ? number : 0);
+    return formatCurrencyAmount(value, currency);
 }
 
 export default function PersonalFinanceReports({
@@ -36,20 +32,30 @@ export default function PersonalFinanceReports({
 
     const expenseCategories = useMemo(() => categories.filter(item => item.type === 'expense'), [categories]);
     const shares = useMemo(() => {
-        const totals = new Map<string, number>();
+        const totals = new Map<string, bigint>();
+
         for (const item of expenseCategories) {
-            totals.set(item.currency, (totals.get(item.currency) ?? 0) + Number(item.total));
+            totals.set(item.currency, (totals.get(item.currency) ?? 0n) + decimalUnits(item.total));
         }
+
         return expenseCategories.map(item => ({
             ...item,
-            share: (Number(item.total) / (totals.get(item.currency) || 1)) * 100,
+            share: Math.max(0, Math.min(100, percentOfAmount(
+                item.total,
+                decimalFromUnits(totals.get(item.currency) ?? 0n),
+            ))),
         }));
     }, [expenseCategories]);
 
     const monthlyByCurrency = useMemo(() => summary.map(item => {
         const rows = monthly.filter(row => row.currency === item.currency);
-        const max = Math.max(1, ...rows.flatMap(row => [Number(row.incomeTotal), Number(row.expenseTotal)]));
-        return { currency: item.currency, rows, max };
+        const maxUnits = rows.reduce((maximum, row) => {
+            const income = decimalUnits(row.incomeTotal);
+            const expense = decimalUnits(row.expenseTotal);
+            return [maximum, income, expense].reduce((largest, value) => value > largest ? value : largest, 0n);
+        }, 0n);
+
+        return { currency: item.currency, rows, max: decimalFromUnits(maxUnits) };
     }), [monthly, summary]);
 
     function monthLabel(period: string): string {
@@ -134,8 +140,8 @@ export default function PersonalFinanceReports({
                                         {group.rows.map(row => (
                                             <div key={row.period} className="flex h-full min-w-12 flex-1 flex-col items-center justify-end gap-2">
                                                 <div className="flex h-28 w-full items-end justify-center gap-1">
-                                                    <div role="img" aria-label={'درآمد ' + monthLabel(row.period) + ': ' + amount(row.incomeTotal, group.currency)} title={'درآمد: ' + amount(row.incomeTotal, group.currency)} className="w-3 rounded-t bg-primary" style={{ height: (Number(row.incomeTotal) > 0 ? Math.max(2, Number(row.incomeTotal) / group.max * 100) : 0) + '%' }} />
-                                                    <div role="img" aria-label={'هزینه ' + monthLabel(row.period) + ': ' + amount(row.expenseTotal, group.currency)} title={'هزینه: ' + amount(row.expenseTotal, group.currency)} className="w-3 rounded-t bg-amber-500" style={{ height: (Number(row.expenseTotal) > 0 ? Math.max(2, Number(row.expenseTotal) / group.max * 100) : 0) + '%' }} />
+                                                    <div role="img" aria-label={'درآمد ' + monthLabel(row.period) + ': ' + amount(row.incomeTotal, group.currency)} title={'درآمد: ' + amount(row.incomeTotal, group.currency)} className="w-3 rounded-t bg-primary" style={{ height: (decimalUnits(row.incomeTotal) > 0n ? Math.max(2, percentOfMaximum(row.incomeTotal, group.max)) : 0) + '%' }} />
+                                                    <div role="img" aria-label={'هزینه ' + monthLabel(row.period) + ': ' + amount(row.expenseTotal, group.currency)} title={'هزینه: ' + amount(row.expenseTotal, group.currency)} className="w-3 rounded-t bg-amber-500" style={{ height: (decimalUnits(row.expenseTotal) > 0n ? Math.max(2, percentOfMaximum(row.expenseTotal, group.max)) : 0) + '%' }} />
                                                 </div>
                                                 <span className="pb-2 text-xs text-muted-foreground">{monthLabel(row.period)}</span>
                                             </div>

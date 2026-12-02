@@ -42,7 +42,7 @@ class ReverseFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
 
             $original = LedgerEntry::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -56,16 +56,22 @@ class ReverseFinancialTransaction
                 ]);
             }
 
-            $alreadyReversed = LedgerEntry::query()
+            $existingReversal = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('reversal_of_id', $original->getKey())
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
-            if ($alreadyReversed) {
-                throw ValidationException::withMessages([
-                    'entry' => 'این تراکنش قبلاً برگشت داده شده است.',
+            if ($existingReversal) {
+                return $existingReversal->load([
+                    'lines.financialAccount',
+                    'lines.category',
+                    'lines.costCenter',
                 ]);
             }
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lines = $original->lines()
                 ->orderBy('line_number')

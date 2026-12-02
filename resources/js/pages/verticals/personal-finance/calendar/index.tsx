@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
+import { formatCurrencyAmount } from '@/lib/finance';
 
 import { Button } from '@/components/ui/button';
 import { FinanceShell, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
@@ -41,7 +42,7 @@ function persianDate(date: Date, options: Intl.DateTimeFormatOptions = {}): stri
 }
 
 function amount(value: string, currency: string): string {
-    return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 4 }).format(Number(value)) + ' ' + currency;
+    return formatCurrencyAmount(value, currency);
 }
 
 export default function PersonalFinanceCalendar({
