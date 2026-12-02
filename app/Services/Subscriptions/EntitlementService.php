@@ -5,6 +5,7 @@ namespace App\Services\Subscriptions;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\Workspace;
+use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -63,6 +64,10 @@ class EntitlementService
             ? $businessWorkspaceIds
             : $businessWorkspaceIds->take($limit ?? 0)->values();
 
+        $planPresentation = $subscription?->plan
+            ? PlanPresentation::resolve($subscription->plan)
+            : null;
+
         return [
             'tenant_id' => (int) $tenant->getKey(),
             'subscription' => $subscription ? [
@@ -72,8 +77,8 @@ class EntitlementService
                 'plan' => $subscription->plan ? [
                     'id' => (int) $subscription->plan->getKey(),
                     'code' => $subscription->plan->code,
-                    'name' => $subscription->plan->name,
-                    'tagline' => $subscription->plan->tagline,
+                    'name' => $planPresentation['name'],
+                    'tagline' => $planPresentation['tagline'],
                     'level' => (int) $subscription->plan->level,
                 ] : null,
                 'starts_at' => $subscription->starts_at?->toIso8601String(),
