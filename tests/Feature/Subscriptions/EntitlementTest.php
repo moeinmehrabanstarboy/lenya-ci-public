@@ -619,6 +619,18 @@ class EntitlementTest extends TestCase
                 }),
             );
 
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-accounts.index', $newerWorkspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canManage', false));
+
+        $this->get(route('workspaces.ledger.index', $newerWorkspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canManage', false));
+
         app(CurrentTenant::class)->set($tenant);
 
         // Both existing workspaces remain available for reading.
