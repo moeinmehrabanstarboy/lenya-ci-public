@@ -121,7 +121,7 @@ function Lines({ value, onChange, products, priceMap = null }: { value: DraftLin
     const options = toOptions(products);
     const usesPriceList = priceMap !== null;
     return <div className="space-y-3">{value.map((line, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
-        <SelectField label={`کالا / خدمت ${index + 1}`} value={line.product_id} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, product_id: v, unit_price: usesPriceList ? (priceMap[Number(v)] ?? '') : x.unit_price } : x))} options={options} required />
+        <SelectField label={`کالا / خدمت ${index + 1}`} value={line.product_id} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, product_id: v, unit_price: usesPriceList ? (priceMap?.[Number(v)] ?? '') : x.unit_price } : x))} options={options} required />
         <Field label="تعداد" type="number" min={0.0001} step="any" value={line.quantity} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, quantity: v } : x))} required />
         <Field label={usesPriceList ? "قیمت واحد (قیمت‌نامه)" : "قیمت واحد (ورودی)"} type="number" min={0} step="any" value={line.unit_price} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, unit_price: v } : x))} required readOnly={usesPriceList} />
         <Button type="button" size="sm" variant="outline" className="self-end" disabled={value.length === 1} onClick={() => onChange(value.filter((_, i) => i !== index))}>حذف</Button>
@@ -249,9 +249,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const availablePosPriceLists = storePriceLists.filter((list) =>
         list.status === 'active'
         && list.currency === val('currency').toUpperCase()
-        && (list.branchId === null || list.branchId === Number(selectedPosWarehouse?.branch_id ?? -1))
-        && (!list.validFrom || list.validFrom <= new Date().toISOString().slice(0, 10))
-        && (!list.validUntil || list.validUntil >= new Date().toISOString().slice(0, 10)),
+        && (list.branchId === null || list.branchId === Number(selectedPosWarehouse?.branch_id ?? -1)),
     );
     const selectedPosPriceListRecord = availablePosPriceLists.find((list) => String(list.id) === selectedPosPriceList);
     const selectedPosPriceMap = selectedPosPriceListRecord
@@ -324,7 +322,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                         <p className="text-xs text-muted-foreground">{storePriceListsLoaded
                             ? selectedPosPriceListRecord
                                 ? 'قیمت هر قلم از قیمت‌نامه انتخاب‌شده Snapshot می‌شود و در فرم قابل تغییر نیست.'
-                                : 'با انتخاب انبار و ارز، فقط قیمت‌نامه‌های فعال و معتبر همان محدوده نمایش داده می‌شوند.'
+                                : 'فهرست‌های فعال همان شعبه و ارز نمایش داده می‌شوند؛ بازه اعتبار در لحظه ثبت سفارش دوباره در سرور کنترل می‌شود.'
                             : 'در حال دریافت قیمت‌نامه‌های مجاز...'}</p>
                     </div> : null}
                     <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} priceMap={section === 'pos' ? selectedPosPriceMap : null} />
