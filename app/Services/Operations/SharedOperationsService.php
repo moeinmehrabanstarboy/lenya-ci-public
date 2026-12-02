@@ -710,6 +710,18 @@ class SharedOperationsService
             throw ValidationException::withMessages(['unit' => 'واحد اندازه‌گیری الزامی است.']);
         }
 
+        if ($existingUnitId !== null) {
+            $existingUnit = DB::table('operations_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $existingUnitId)
+                ->first();
+
+            if ($existingUnit && (string) $existingUnit->name === $legacyName) {
+                return $existingUnit;
+            }
+        }
+
         $code = 'legacy-'.substr(hash('sha256', $legacyName), 0, 24);
         DB::table('operations_units')->insertOrIgnore([
             'tenant_id' => $tenantId,
@@ -744,6 +756,21 @@ class SharedOperationsService
                 ]);
             }
 
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            $existingProduct = $existingEvent
+                ? DB::table('operations_products')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $existingEvent->product_id)
+                    ->first()
+                : null;
+            $existingUnitId = $existingProduct ? (int) ($existingProduct->unit_id ?? 0) : null;
+
             $attributes = $data['attributes'] ?? [];
             if (! is_array($attributes) || count($attributes) > 20) {
                 throw ValidationException::withMessages([
@@ -762,7 +789,18 @@ class SharedOperationsService
 
             $name = trim((string) $data['name']);
             $sku = trim((string) $data['sku']);
-            $unitRecord = $this->resolveProductUnit($tenant->id, $workspace->id, $data);
+            if ($existingEvent && ! $existingProduct) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'رکورد اصلی درخواست قبلی پیدا نشد؛ از کلید جدید استفاده کنید.',
+                ]);
+            }
+
+            $unitRecord = $this->resolveProductUnit(
+                $tenant->id,
+                $workspace->id,
+                $data,
+                $existingUnitId,
+            );
             $unit = trim((string) $unitRecord->name);
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
@@ -790,12 +828,6 @@ class SharedOperationsService
                 $payload['description'] = $description;
             }
             $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-
-            $existingEvent = DB::table('operations_product_catalog_events')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
 
             if ($existingEvent) {
                 if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
