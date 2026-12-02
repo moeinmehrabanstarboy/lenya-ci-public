@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,17 @@ type Props = {
     flash?: { success?: string };
 };
 type DraftLine = { product_id: string; quantity: string; unit_price: string };
+type StorePriceList = {
+    id: number;
+    branchId: number | null;
+    code: string;
+    name: string;
+    currency: string;
+    validFrom: string | null;
+    validUntil: string | null;
+    status: string;
+    items: { productId: number; unitPrice: string }[];
+};
 type OperationPayload = NonNullable<Parameters<typeof router.post>[1]>;
 const titles: Record<Section, string> = {
     parties: 'طرف‌های تجاری', catalog: 'کالا و خدمات', inventory: 'انبار و موجودی',
@@ -37,8 +48,8 @@ const optionLabel = (item: Row): string => {
 };
 const toOptions = (items: Row[]) => items.map((item) => ({ value: String(item.id), label: optionLabel(item) }));
 
-function Field({ label, value, onChange, type = 'text', required = false, placeholder, min, step }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: number; step?: number | 'any' }) {
-    return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} min={min} step={step} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
+function Field({ label, value, onChange, type = 'text', required = false, placeholder, min, step, readOnly = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: number; step?: number | 'any'; readOnly?: boolean }) {
+    return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} min={min} step={step} value={value} placeholder={placeholder} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function SelectField({ label, value, onChange, options, required = false }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; required?: boolean }) {
     return <label className="grid gap-1 text-sm"><span>{label}</span><select required={required} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">انتخاب کنید</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
@@ -106,12 +117,13 @@ function Pager({ value }: { value: unknown }) {
         ? <a key={i} href={link.url} aria-current={link.active ? 'page' : undefined} className={`rounded-md border px-3 py-1.5 text-xs ${link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}>{safePageLabel(link.label)}</a>
         : <span key={i} className="rounded-md border px-3 py-1.5 text-xs text-muted-foreground">{safePageLabel(link.label)}</span>)}</nav>;
 }
-function Lines({ value, onChange, products }: { value: DraftLine[]; onChange: (next: DraftLine[]) => void; products: Row[] }) {
+function Lines({ value, onChange, products, priceMap = null }: { value: DraftLine[]; onChange: (next: DraftLine[]) => void; products: Row[]; priceMap?: Record<number, string> | null }) {
     const options = toOptions(products);
+    const usesPriceList = priceMap !== null;
     return <div className="space-y-3">{value.map((line, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
-        <SelectField label={`کالا / خدمت ${index + 1}`} value={line.product_id} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, product_id: v } : x))} options={options} required />
+        <SelectField label={`کالا / خدمت ${index + 1}`} value={line.product_id} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, product_id: v, unit_price: usesPriceList ? (priceMap[Number(v)] ?? '') : x.unit_price } : x))} options={options} required />
         <Field label="تعداد" type="number" min={0.0001} step="any" value={line.quantity} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, quantity: v } : x))} required />
-        <Field label="قیمت واحد (ورودی)" type="number" min={0} step="any" value={line.unit_price} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, unit_price: v } : x))} required />
+        <Field label={usesPriceList ? "قیمت واحد (قیمت‌نامه)" : "قیمت واحد (ورودی)"} type="number" min={0} step="any" value={line.unit_price} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, unit_price: v } : x))} required readOnly={usesPriceList} />
         <Button type="button" size="sm" variant="outline" className="self-end" disabled={value.length === 1} onClick={() => onChange(value.filter((_, i) => i !== index))}>حذف</Button>
     </div>)}<Button type="button" size="sm" variant="outline" onClick={() => onChange([...value, { product_id: '', quantity: '1', unit_price: '' }])}>افزودن قلم</Button></div>;
 }
@@ -128,6 +140,9 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const categories = rows(records.categories), incomeCategories = rows(records.incomeCategories), expenseCategories = rows(records.expenseCategories);
     const [values, setValues] = useState<Record<string, string>>({});
     const [lineItems, setLineItems] = useState<DraftLine[]>([{ product_id: '', quantity: '1', unit_price: '' }]);
+    const [storePriceLists, setStorePriceLists] = useState<StorePriceList[]>([]);
+    const [storePriceListsLoaded, setStorePriceListsLoaded] = useState(false);
+    const [selectedPosPriceList, setSelectedPosPriceList] = useState('');
     const [query, setQuery] = useState('');
     const [feedback, setFeedback] = useState('');
     const [feedbackType, setFeedbackType] = useState<'status' | 'alert'>('status');
@@ -156,6 +171,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 if (clearDrafts) {
                     setValues({});
                     setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]);
+                    setSelectedPosPriceList('');
                 }
             },
             onError: (errors: Record<string, string>) => {
@@ -170,6 +186,39 @@ export default function OperationsLivePage({ section }: { section: Section }) {
         if (method === 'patch') router.patch(base + path, data, options);
         else router.post(base + path, data, options);
     };
+    useEffect(() => {
+        if (section !== 'pos' || !workspaceId) {
+            setStorePriceLists([]);
+            setStorePriceListsLoaded(false);
+            setSelectedPosPriceList('');
+            return;
+        }
+
+        let active = true;
+        setStorePriceListsLoaded(false);
+        fetch(`/workspaces/${workspaceId}/store-catalog/data`, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        })
+            .then(async (response) => {
+                const payload = await response.json() as { priceLists?: StorePriceList[]; message?: string };
+                if (!response.ok) throw new Error(payload.message ?? 'قیمت‌نامه‌ها دریافت نشدند.');
+                if (active) setStorePriceLists(Array.isArray(payload.priceLists) ? payload.priceLists : []);
+            })
+            .catch((error: unknown) => {
+                if (!active) return;
+                setStorePriceLists([]);
+                setFeedbackType('alert');
+                setFeedback(error instanceof Error ? error.message : 'دریافت قیمت‌نامه‌ها انجام نشد.');
+            })
+            .finally(() => {
+                if (active) setStorePriceListsLoaded(true);
+            });
+
+        return () => { active = false; };
+    }, [section, workspaceId]);
+
     const submit = (path: string, build: () => OperationPayload) => (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         send(path, build(), 'post', true);
@@ -196,6 +245,18 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const optionRows = (source: Row[]) => toOptions(source);
     const transferDestinationOptions = optionRows(warehouses.filter((warehouse) => String(warehouse.id) !== val('from_warehouse_id')));
     const orderLines = (orderId: unknown) => orderItems.filter((line) => Number(line[section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id']) === Number(orderId));
+    const selectedPosWarehouse = warehouses.find((warehouse) => Number(warehouse.id) === Number(val('warehouse_id')));
+    const availablePosPriceLists = storePriceLists.filter((list) =>
+        list.status === 'active'
+        && list.currency === val('currency').toUpperCase()
+        && (list.branchId === null || list.branchId === Number(selectedPosWarehouse?.branch_id ?? -1))
+        && (!list.validFrom || list.validFrom <= new Date().toISOString().slice(0, 10))
+        && (!list.validUntil || list.validUntil >= new Date().toISOString().slice(0, 10)),
+    );
+    const selectedPosPriceListRecord = availablePosPriceLists.find((list) => String(list.id) === selectedPosPriceList);
+    const selectedPosPriceMap = selectedPosPriceListRecord
+        ? Object.fromEntries(selectedPosPriceListRecord.items.map((item) => [item.productId, item.unitPrice]))
+        : null;
 
     const content = (() => {
         if (section === 'parties') return <>
@@ -249,11 +310,24 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             const createPath = purchase ? '/purchasing' : '/sales';
             return <>
                 {section === 'pos' ? panel('حساب و دسته دریافت POS', 'برای ثبت فروش از صندوق، حساب مالی و دسته درآمد را انتخاب کنید؛ مبلغ دقیقاً برابر جمع سند خواهد بود.', <div className="grid gap-3 md:grid-cols-2"><SelectField label="حساب دریافت" value={val('pos_account')} onChange={(v) => set('pos_account', v)} options={optionRows(accounts)} required /><SelectField label="دسته درآمد" value={val('pos_category')} onChange={(v) => set('pos_category', v)} options={optionRows(incomeCategories)} required /></div>) : null}
-                {panel(purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش', 'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.', <form onSubmit={submit(createPath, () => ({ party_id: val('party_id') ? Number(val('party_id')) : null, warehouse_id: Number(val('warehouse_id')), currency: val('currency').toUpperCase(), idempotency_key: key(), items: lineItems.map((line) => ({ product_id: Number(line.product_id), quantity: line.quantity, unit_price: line.unit_price })) }))} className="space-y-4">
+                {panel(purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش', 'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.', <form onSubmit={submit(createPath, () => ({ party_id: val('party_id') ? Number(val('party_id')) : null, warehouse_id: Number(val('warehouse_id')), currency: val('currency').toUpperCase(), ...(section === 'pos' && selectedPosPriceList ? { price_list_id: Number(selectedPosPriceList) } : {}), idempotency_key: key(), items: lineItems.map((line) => ({ product_id: Number(line.product_id), quantity: line.quantity, unit_price: line.unit_price })) }))} className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-3"><SelectField label={purchase ? 'تأمین‌کننده' : 'مشتری'} value={val('party_id')} onChange={(v) => set('party_id', v)} options={optionRows(parties.filter((p) => p.status === 'active' && (purchase ? p.type !== 'customer' : p.type !== 'supplier')))} />
-                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses)} required />
-                    <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => set('currency', v.toUpperCase())} placeholder="کد مورد توافق" required /></div>
-                    <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} />
+                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => { set('warehouse_id', v); setSelectedPosPriceList(''); }} options={optionRows(warehouses)} required />
+                    <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => { set('currency', v.toUpperCase()); setSelectedPosPriceList(''); }} placeholder="کد مورد توافق" required /></div>
+                    {section === 'pos' ? <div className="space-y-2 rounded-lg border p-3">
+                        <SelectField label="قیمت‌نامه معتبر برای این انبار و ارز" value={selectedPosPriceList} onChange={(v) => {
+                            setSelectedPosPriceList(v);
+                            const list = availablePosPriceLists.find((item) => String(item.id) === v);
+                            const prices = list ? Object.fromEntries(list.items.map((item) => [item.productId, item.unitPrice])) : {};
+                            setLineItems((current) => current.map((line) => ({ ...line, unit_price: line.product_id ? (prices[Number(line.product_id)] ?? '') : '' })));
+                        }} options={availablePosPriceLists.map((list) => ({ value: String(list.id), label: list.name + ' · ' + list.currency + (list.branchId === null ? ' · کل فضای کاری' : ' · شعبه') }))} />
+                        <p className="text-xs text-muted-foreground">{storePriceListsLoaded
+                            ? selectedPosPriceListRecord
+                                ? 'قیمت هر قلم از قیمت‌نامه انتخاب‌شده Snapshot می‌شود و در فرم قابل تغییر نیست.'
+                                : 'با انتخاب انبار و ارز، فقط قیمت‌نامه‌های فعال و معتبر همان محدوده نمایش داده می‌شوند.'
+                            : 'در حال دریافت قیمت‌نامه‌های مجاز...'}</p>
+                    </div> : null}
+                    <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} priceMap={section === 'pos' ? selectedPosPriceMap : null} />
                     <Button disabled={!canManage || processing}>ایجاد پیش‌نویس</Button>
                 </form>)}
                 {panel('اسناد', 'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.', <><DataTable data={orders} empty="سفارشی وجود ندارد." columns={[
