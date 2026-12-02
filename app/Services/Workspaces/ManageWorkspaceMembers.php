@@ -153,11 +153,17 @@ class ManageWorkspaceMembers
                 return;
             }
 
-            $requiresWriteEntitlement = (
-                (in_array($role, ['manager', 'admin'], true) && $membership->role !== $role)
-                || ($status === 'active' && $membership->status !== 'active')
-                || $membership->role !== $role
-            );
+            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role);
+            $requestedPermissions = $this->workspacePermissions->permissionsFor($role);
+            $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
+
+            // Downgrades and deactivations stay available in read-only workspaces.
+            // Activations or permission grants require an eligible writable workspace.
+            $requiresWriteEntitlement = $status === 'active'
+                && (
+                    $membership->status !== 'active'
+                    || $grantsAdditionalPermissions
+                );
 
             if ($requiresWriteEntitlement) {
                 $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
