@@ -14,11 +14,14 @@ use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Workspaces\LeaveWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,6 +35,7 @@ class WorkspaceMembersController extends Controller
         WorkspaceAuthorization $authorization,
         ListWorkspaceAuditEvents $auditEvents,
         EntitlementService $entitlements,
+        WorkspacePermissionCatalog $permissionCatalog,
     ): Response {
         $tenant = $currentTenant->require();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
@@ -44,6 +48,18 @@ class WorkspaceMembersController extends Controller
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
             'memberQuota' => $entitlements->workspaceMemberQuota($tenant, $workspace),
+            'customRoles' => DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->orderBy('name')
+                ->get(['role_key', 'name', 'permissions'])
+                ->map(fn (object $role) => [
+                    'key' => $role->role_key,
+                    'name' => $role->name,
+                    'permissions' => is_string($role->permissions) ? json_decode($role->permissions, true) : $role->permissions,
+                ]),
+            'permissionGroups' => $permissionCatalog->groups(),
+            'canManageRoles' => in_array($actorRole, ['owner', 'admin'], true),
             'canGrantAdmin' => $actorRole === 'owner',
             'canTransferOwnership' => $actorRole === 'owner',
             'members' => $workspace->users()
@@ -110,7 +126,7 @@ class WorkspaceMembersController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
+            'role' => ['required', 'string', 'max:64'],
         ]);
 
         $invitations->execute(
@@ -122,6 +138,46 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-invitation-sent');
+    }
+
+    public function storeRole(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+            'permissions' => ['required', 'array', 'min:1', 'max:40'],
+            'permissions.*' => ['required', 'string', 'distinct'],
+        ]);
+
+        $roles->create(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $validated['name'],
+            $validated['permissions'],
+        );
+
+        return back()->with('status', 'workspace-role-created');
+    }
+
+    public function destroyRole(
+        Request $request,
+        Workspace $workspace,
+        string $roleKey,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $roles->delete(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $roleKey,
+        );
+
+        return back()->with('status', 'workspace-role-deleted');
     }
 
     public function revokeInvitation(
@@ -203,7 +259,7 @@ class WorkspaceMembersController extends Controller
         ManageWorkspaceMembers $members
     ): RedirectResponse {
         $validated = $request->validate([
-            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
+            'role' => ['required', 'string', 'max:64'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
 
