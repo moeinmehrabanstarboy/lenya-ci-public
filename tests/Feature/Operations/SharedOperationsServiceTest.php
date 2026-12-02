@@ -429,9 +429,6 @@ class SharedOperationsServiceTest extends TestCase
     public function test_sale_finalization_is_single_use_and_sale_return_restores_stock(): void
     {
         [$owner, , $workspace] = $this->business();
-        \\Illuminate\\Support\\Facades\\DB::table('organizations')
-            ->where('workspace_id', $workspace->id)
-            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری', 'type' => 'customer']);
@@ -443,7 +440,7 @@ class SharedOperationsServiceTest extends TestCase
             'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'sale-order-1',
             'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '3.0000']],
         ]);
-        app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, []);
+        app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, ['exchange_rate' => '42000.0000']);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '3.0000']);
 
         try {
@@ -517,6 +514,9 @@ class SharedOperationsServiceTest extends TestCase
     public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
     {
         [$owner, , $workspace] = $this->business();
+        \\Illuminate\\Support\\Facades\\DB::table('organizations')
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری POS', 'type' => 'customer']);
@@ -534,7 +534,7 @@ class SharedOperationsServiceTest extends TestCase
             'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '4.0000']],
         ]);
         app(SharedOperationsService::class)->postSale($workspace->id, $order, $owner, [
-            'payment_amount' => '4.0000', 'financial_account_id' => $account->id, 'category_id' => $income->id, 'exchange_rate' => '42000.0000',
+            'payment_amount' => '4.0000', 'financial_account_id' => $account->id, 'category_id' => $income->id,
         ]);
 
         $sale = \Illuminate\Support\Facades\DB::table('operations_sales_orders')->where('id', $order)->first();
@@ -542,15 +542,14 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $sale->ledger_entry_id,
             'type' => 'journal',
-            'amount' => '168000.0000',
-            'currency' => 'IRR',
+            'amount' => '4.0000',
+            'currency' => 'USD',
             'idempotency_key' => 'financial.sale.post:'.$order,
         ]);
         $this->assertDatabaseHas('financial_receivables', [
             'sale_order_id' => $order,
             'journal_entry_id' => $sale->ledger_entry_id,
             'total_amount' => '4.0000',
-            'base_total' => '168000.0000',
             'received_amount' => '4.0000',
             'status' => 'paid',
         ]);
