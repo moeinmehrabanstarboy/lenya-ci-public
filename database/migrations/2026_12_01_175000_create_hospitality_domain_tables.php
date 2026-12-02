@@ -159,6 +159,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'room_id'], 'hosp_stays_room_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('hospitality_rooms')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'reservation_id'], 'hosp_stays_reservation_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'hosp_stays_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'check_in_idempotency_key'], 'hosp_stays_checkin_idem_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'check_out_idempotency_key'], 'hosp_stays_checkout_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'status', 'checked_in_at'], 'hosp_stays_status_index');
