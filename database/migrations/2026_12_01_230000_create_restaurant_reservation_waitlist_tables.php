@@ -86,6 +86,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'area_id'], 'restaurant_waitlist_area_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('restaurant_dining_areas')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'restaurant_waitlist_entries_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key'], 'restaurant_waitlist_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'status', 'joined_at'], 'restaurant_waitlist_queue_index');
         });
