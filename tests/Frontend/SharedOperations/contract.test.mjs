@@ -181,6 +181,7 @@ void test('catalog and inventory workflows are wired through immutable backend r
     assert.match(service, /operations_stocktake_items/);
     assert.match(service, /'canManageInventory' => \\$canManageInventory/);
     assert.match(component, /canManageInventory/);
+    assert.match(component, /disabled=\{stocktakeLines\.length >= 100\}/);
 });
 
 void test('POS retains branch and currency compatible server price-list selection', () => {
