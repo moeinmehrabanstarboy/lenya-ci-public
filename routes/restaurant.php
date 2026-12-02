@@ -19,6 +19,8 @@ Route::middleware($dashboardMiddleware)
 
         Route::get('/kitchen/queue', [RestaurantController::class, 'kitchenQueue'])
             ->name('workspaces.restaurant.kitchen.queue');
+        Route::get('/orders', [RestaurantController::class, 'ordersPage'])
+            ->name('workspaces.restaurant.orders.page');
         Route::patch('/kitchen/orders/{order}/status', [RestaurantController::class, 'transitionOrder'])
             ->middleware('throttle:30,1')->name('workspaces.restaurant.kitchen.orders.status');
 
