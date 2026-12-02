@@ -143,8 +143,11 @@ function Pager({ value }: { value: unknown }) {
         : <span key={i} className="rounded-md border px-3 py-1.5 text-xs text-muted-foreground">{safePageLabel(link.label)}</span>)}</nav>;
 }
 function Lines({ value, onChange, products, priceMap = null }: { value: DraftLine[]; onChange: (next: DraftLine[]) => void; products: Row[]; priceMap?: Record<number, string> | null }) {
-    const options = toOptions(products);
     const usesPriceList = priceMap !== null;
+    const availableProducts = usesPriceList
+        ? products.filter((product) => priceMap?.[Number(product.id)] !== undefined)
+        : products;
+    const options = toOptions(availableProducts);
     return <div className="space-y-3">{value.map((line, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
         <SelectField label={`کالا / خدمت ${index + 1}`} value={line.product_id} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, product_id: v, unit_price: usesPriceList ? (priceMap?.[Number(v)] ?? '') : x.unit_price } : x))} options={options} required />
         <Field label="تعداد" type="number" min={0.0001} step="any" value={line.quantity} onChange={(v) => onChange(value.map((x, i) => i === index ? { ...x, quantity: v } : x))} required />
@@ -228,6 +231,9 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             setStorePriceLists([]);
             setStorePriceListsLoaded(false);
             setSelectedPosPriceList('');
+            // Price-list-derived values must not silently become manual prices
+            // when leaving POS or switching to a different operations section.
+            setLineItems((items) => items.map((item) => ({ ...item, unit_price: '' })));
             return;
         }
 
@@ -524,7 +530,14 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                             setSelectedPosPriceList(v);
                             const list = availablePosPriceLists.find((item) => String(item.id) === v);
                             const prices = list ? Object.fromEntries(list.items.map((item) => [item.productId, item.unitPrice])) : {};
-                            setLineItems((current) => current.map((line) => ({ ...line, unit_price: line.product_id ? (prices[Number(line.product_id)] ?? '') : '' })));
+                            setLineItems((current) => current.map((line) => {
+                                const listedPrice = line.product_id ? prices[Number(line.product_id)] : undefined;
+                                return {
+                                    ...line,
+                                    product_id: listedPrice === undefined ? '' : line.product_id,
+                                    unit_price: listedPrice ?? '',
+                                };
+                            }));
                         }} options={availablePosPriceLists.map((list) => ({ value: String(list.id), label: list.name + ' · ' + list.currency + (list.branchId === null ? ' · کل فضای کاری' : ' · شعبه') }))} />
                         <p className="text-xs text-muted-foreground">{storePriceListsLoaded ? (availablePosPriceLists.length ? 'فقط قیمت‌نامه‌های فعال و منطبق با ارز و انبار انتخاب‌شده نمایش داده می‌شوند.' : 'برای این ارز و انبار قیمت‌نامه فعالی وجود ندارد؛ قیمت هر قلم را دستی وارد کنید.') : 'در حال دریافت قیمت‌نامه‌ها...'}</p>
                     </div> : null}
