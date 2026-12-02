@@ -1022,6 +1022,7 @@ class StoreCatalogExtensionService
                 return;
             }
 
+
             if ((int) $product->revision !== $expectedRevision) {
                 abort(409, 'کالا توسط کاربر دیگری تغییر کرده است.');
             }
