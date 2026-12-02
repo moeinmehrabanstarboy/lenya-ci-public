@@ -129,7 +129,9 @@ class SharedOperationsController extends Controller
 
     public function updateProduct(Request $request, int $workspace, int $product): RedirectResponse
     {
-        $data = $request->validate($this->productRules());
+        $rules = $this->productRules();
+        $rules['expected_revision'] = ['required', 'integer', 'min:1'];
+        $data = $request->validate($rules);
         if ($data['type'] === 'service' && ($data['track_inventory'] ?? false)) {
             return back()->withErrors(['track_inventory' => 'خدمت بدون موجودی تعریف می‌شود.']);
         }
