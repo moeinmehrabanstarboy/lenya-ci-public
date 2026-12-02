@@ -242,7 +242,8 @@ class RecordFinancialTransaction
                 ]);
             }
 
-            $entry = LedgerEntry::query()->create([
+            $timestamp = now();
+            $entryId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
@@ -254,7 +255,13 @@ class RecordFinancialTransaction
                 'idempotency_key' => $idempotencyKey,
                 'idempotency_hash' => $idempotencyHash,
                 'created_by' => $actor->getKey(),
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
             ]);
+
+            $entry = LedgerEntry::query()
+                ->whereKey($entryId)
+                ->firstOrFail();
 
             $lines = match ($type) {
                 'income' => [
@@ -301,16 +308,22 @@ class RecordFinancialTransaction
                 ],
             };
 
+            $lineRows = [];
+
             foreach ($lines as $index => $line) {
-                LedgerLine::query()->create([
+                $lineRows[] = [
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $lockedWorkspace->getKey(),
                     'ledger_entry_id' => $entry->getKey(),
                     ...$line,
                     'line_number' => $index + 1,
                     'amount' => $amount,
-                ]);
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
             }
+
+            DB::table('ledger_lines')->insert($lineRows);
 
             $this->auditEvents->execute(
                 $tenant,
