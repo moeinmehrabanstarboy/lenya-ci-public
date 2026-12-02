@@ -73,6 +73,13 @@ return new class extends Migration
 
     public function up(): void
     {
+        // Normalize legacy empty/whitespace barcodes to NULL before adding
+        // the unique constraint. Empty strings are not "no barcode" to SQL
+        // unique indexes and could otherwise abort production migrations.
+        DB::table('operations_products')
+            ->whereNotNull('barcode')
+            ->update(['barcode' => DB::raw("NULLIF(TRIM(barcode), '')")]);
+
         $duplicateBarcode = DB::table('operations_products')
             ->whereNotNull('barcode')
             ->where('barcode', '!=', '')
