@@ -79,6 +79,7 @@ class SharedOperationsController extends Controller
             'category_id' => ['nullable', 'integer'],
             'track_inventory' => ['sometimes', 'boolean'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'expected_revision' => ['sometimes', 'required', 'integer', 'min:1'],
         ];
     }
 
