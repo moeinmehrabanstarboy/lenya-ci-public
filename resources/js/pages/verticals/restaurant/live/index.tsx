@@ -357,7 +357,7 @@ export default function RestaurantLiveOperations() {
                             event.preventDefault();
                             post('/menu/items/' + attachItemId + '/modifier-groups', { group_id: Number(attachGroupId) }, 'گروه به قلم منو متصل شد.', () => setAttachGroupId(''));
                         }}>
-                            <select aria-label="قلم منو برای اتصال" required value={attachItemId} onChange={(event) => setAttachItemId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">قلم منو</option>{menuItems.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                            <select aria-label="قلم منو برای اتصال" required value={attachItemId} onChange={(event) => setAttachItemId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">قلم منو</option>{availableItems.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
                             <select aria-label="گروه افزودنی برای اتصال" required value={attachGroupId} onChange={(event) => setAttachGroupId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">گروه افزودنی</option>{modifierGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
                             <Button type="submit" disabled={submitting || !props.canManage || menuItems.length === 0 || modifierGroups.length === 0}>اتصال گروه به قلم</Button>
                         </form>
