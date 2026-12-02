@@ -98,6 +98,14 @@ class UpdateOrganization
                 ]);
             }
 
+            if (array_key_exists('currency_precision', $updates)
+                && ((int) $updates['currency_precision'] < 0 || (int) $updates['currency_precision'] > 4)) {
+                throw ValidationException::withMessages(['currency_precision' => 'دقت ارز باید بین صفر تا چهار رقم اعشار باشد.']);
+            }
+            if (array_key_exists('rounding_mode', $updates)
+                && ! in_array($updates['rounding_mode'], ['half_up', 'half_even', 'down', 'up'], true)) {
+                throw ValidationException::withMessages(['rounding_mode' => 'روش گردکردن انتخاب‌شده معتبر نیست.']);
+            }
             if (array_key_exists('currency', $updates)
                 && preg_match('/^[A-Z]{3}$/', $updates['currency']) !== 1) {
                 throw ValidationException::withMessages([
