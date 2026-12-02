@@ -107,7 +107,7 @@ export default function StoreVariants() {
     const variants = visibleProducts.filter((product) => product.parent_product_id !== null);
     const visibleBaseProducts = visibleProducts.filter((product) => product.parent_product_id === null);
     const editablePriceLists = props.priceLists.filter((list) =>
-        props.canManageCatalog || (list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId)),
+        props.canManageCatalog || (props.canManagePriceLists && list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId)),
     );
     const stockByProduct = new Map<number, Balance[]>();
     props.balances.forEach((balance) => stockByProduct.set(balance.productId, [...(stockByProduct.get(balance.productId) ?? []), balance]));
@@ -271,7 +271,7 @@ export default function StoreVariants() {
     function submitPriceList(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (busy || !priceListCode.trim() || !priceListName.trim()) return;
-        if (!props.canManageCatalog && !priceBranch) {
+        if (!props.canManageCatalog && (!props.canManagePriceLists || !priceBranch)) {
             setNotice('مدیر شعبه باید قیمت‌نامه را به یکی از شعب مجاز خود متصل کند.');
             return;
         }
@@ -300,7 +300,7 @@ export default function StoreVariants() {
         const list = props.priceLists.find((item) => item.id === Number(selectedList));
         const canEdit = Boolean(list && (
             props.canManageCatalog
-            || (list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId))
+            || (props.canManagePriceLists && list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId))
         ));
         if (!canEdit || busy || !selectedList || !selectedProduct || !unitPrice) return;
         setBusy(true);
@@ -457,7 +457,7 @@ export default function StoreVariants() {
                     </CardContent>
                 </Card>
 
-                {(props.canManageCatalog || props.branches.length > 0) && <section className="grid gap-4 xl:grid-cols-2">
+                {(props.canManageCatalog || props.canManagePriceLists) && <section className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader><CardTitle><Plus className="ml-2 inline size-5" />ایجاد تنوع کالا</CardTitle><CardDescription>تنوع به کالای پایه متصل می‌شود و کد SKU مستقل دارد.</CardDescription></CardHeader>
                         <CardContent><form onSubmit={submitVariant} className="space-y-3">
@@ -475,7 +475,7 @@ export default function StoreVariants() {
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">کد فهرست<input required maxLength={64} value={priceListCode} onChange={(event) => setPriceListCode(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">نام فهرست<input required maxLength={150} value={priceListName} onChange={(event) => setPriceListName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">ارز (کد سه‌حرفی)<input required minLength={3} maxLength={3} value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value.toUpperCase())} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">دامنه شعبه<select value={priceBranch} onChange={(event) => setPriceBranch(event.target.value)} className="h-10 rounded-md border bg-background px-3">{props.canManageCatalog && <option value="">کل Workspace</option>}{props.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></div>
                             <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">شروع اعتبار<input type="date" value={validFrom} onChange={(event) => setValidFrom(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label><label className="grid gap-1 text-sm">پایان اعتبار<input type="date" min={validFrom || undefined} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label></div>
-                            <Button type="submit" disabled={busy || !priceListCode.trim() || !priceListName.trim() || (!props.canManageCatalog && !priceBranch)}>ثبت فهرست قیمت</Button>
+                            <Button type="submit" disabled={busy || !props.canManagePriceLists || !priceListCode.trim() || !priceListName.trim() || (!props.canManageCatalog && !priceBranch)}>ثبت فهرست قیمت</Button>
                         </form></CardContent>
                     </Card>
                 </section>}
