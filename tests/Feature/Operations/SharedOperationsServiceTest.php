@@ -441,6 +441,18 @@ class SharedOperationsServiceTest extends TestCase
             'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '3.0000']],
         ]);
         app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, ['exchange_rate' => '42000.0000']);
+        $this->assertDatabaseHas('financial_receivables', [
+            'sale_order_id' => $orderId,
+            'total_amount' => '6.0000',
+            'base_total' => '252000.0000',
+            'status' => 'open',
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'idempotency_key' => 'financial.sale.post:'.$orderId,
+            'currency' => 'IRR',
+            'amount' => '252000.0000',
+            'type' => 'journal',
+        ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '3.0000']);
 
         try {
