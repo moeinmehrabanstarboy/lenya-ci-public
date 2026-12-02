@@ -713,6 +713,18 @@ class SharedOperationsServiceTest extends TestCase
         $service->setUnitStatus($workspace->id, $unitId, $owner, 'inactive');
         $replayedId = $service->storeProduct($workspace->id, $owner, $payload);
 
+        $legacyUpdate = [
+            'idempotency_key' => 'legacy-unit-update-once',
+            'sku' => 'LEGACY-UNIT-1',
+            'name' => 'کالای دارای واحد قدیمی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'description' => 'توضیح ثبت‌شده با واحد قدیمی',
+            'track_inventory' => true,
+        ];
+        $service->updateProduct($workspace->id, $productId, $owner, $legacyUpdate);
+        $service->updateProduct($workspace->id, $productId, $owner, $legacyUpdate);
+
         $this->assertSame($productId, $replayedId);
         $this->assertGreaterThan(0, $unitId);
         $this->assertDatabaseHas('operations_units', [
@@ -722,7 +734,12 @@ class SharedOperationsServiceTest extends TestCase
             'name' => 'عدد',
             'status' => 'inactive',
         ]);
-        $this->assertDatabaseCount('operations_product_catalog_events', 1);
+        $this->assertDatabaseCount('operations_product_catalog_events', 2);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'description' => 'توضیح ثبت‌شده با واحد قدیمی',
+            'revision' => 2,
+        ]);
     }
 
     public function test_product_updates_create_revisioned_idempotent_catalog_events(): void
