@@ -523,6 +523,63 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 0);
     }
 
+    public function test_foreign_currency_sale_can_be_paid_into_a_base_currency_account(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        \\Illuminate\\Support\\Facades\\DB::table('organizations')
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری ارزی',
+            'type' => 'customer',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق دلاری',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'fx-sale-stock',
+        ]);
+        $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'EUR',
+            'idempotency_key' => 'fx-sale-order',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '4.0000']],
+        ]);
+
+        app(SharedOperationsService::class)->postSale($workspace->id, $order, $owner, [
+            'payment_amount' => '4.0000',
+            'financial_account_id' => $account->id,
+            'exchange_rate' => '1.1000',
+        ]);
+
+        $receivable = \\Illuminate\\Support\\Facades\\DB::table('financial_receivables')
+            ->where('sale_order_id', $order)
+            ->first();
+        $this->assertSame('EUR', $receivable->currency);
+        $this->assertSame('4.4000', $receivable->base_total);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $receivable->journal_entry_id,
+            'currency' => 'USD',
+            'amount' => '4.4000',
+        ]);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'receivable_id' => $receivable->id,
+            'currency' => 'EUR',
+            'account_currency' => 'USD',
+            'exchange_rate' => '1.1000',
+            'base_amount' => '4.4000',
+        ]);
+    }
+
     public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
     {
         [$owner, , $workspace] = $this->business();
