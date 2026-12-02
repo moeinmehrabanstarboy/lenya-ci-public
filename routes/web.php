@@ -65,7 +65,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
         Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
     });
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
-    Route::get('/subscription/current', ShowCurrentSubscriptionController::class)
+    Route::get('/api/subscription/current', ShowCurrentSubscriptionController::class)
         ->middleware('throttle:60,1')
         ->name('subscription.current');
     Route::post('/subscription/cancellation', [SubscriptionCancellationController::class, 'schedule'])
