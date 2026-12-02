@@ -14,6 +14,7 @@ use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class WorkspaceModulePermissionEnforcementTest extends TestCase
@@ -134,6 +135,78 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'code' => 'MANAGED-ROOM',
         ]);
+    }
+
+    public function test_custom_branches_view_role_can_open_branch_list_but_cannot_create_branches(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->workspace('retail');
+        $role = $this->createRole($owner, $tenant, $workspace, 'مشاهده‌گر شعب', ['branches.view']);
+        $viewer = $this->assignRole($owner, $tenant, $workspace, 'branch-viewer', $role);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.branches.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/branches/index')
+                ->where('canManageBranches', false)
+                ->where('branchQuota.limit', 10)
+                ->has('branches.data', 1));
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(CreateBranch::class)->execute($workspace, $viewer, [
+                'name' => 'شعبه غیرمجاز',
+                'code' => 'DENIED-BRANCH',
+                'status' => 'active',
+            ]);
+
+            $this->fail('branches.view must not authorize branch creation.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('branches', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'DENIED-BRANCH',
+            ]);
+        }
+    }
+
+    public function test_custom_members_view_role_can_open_directory_but_cannot_manage_members(): void
+    {
+        [$owner, $tenant, $workspace] = $this->workspace('retail');
+        $role = $this->createRole($owner, $tenant, $workspace, 'مشاهده‌گر اعضا', ['members.view']);
+        $viewer = $this->assignRole($owner, $tenant, $workspace, 'member-viewer', $role);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.members.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/members/index')
+                ->where('canManageMembers', false)
+                ->where('memberQuota.limit', 1000)
+                ->has('members', 2));
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $viewer,
+                'not-added@example.test',
+                'member',
+            );
+
+            $this->fail('members.view must not authorize member management.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => User::query()->where('email', 'not-added@example.test')->value('id'),
+            ]);
+        }
     }
 
     private function workspace(string $businessType): array
