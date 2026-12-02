@@ -238,6 +238,7 @@ return new class extends Migration
             $table->foreign('assignee_user_id')->references('id')->on('users')->nullOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->foreign('completed_by')->references('id')->on('users')->nullOnDelete();
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'hosp_tasks_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key'], 'hosp_tasks_idempotency_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'status', 'priority'], 'hosp_tasks_queue_index');
         });
