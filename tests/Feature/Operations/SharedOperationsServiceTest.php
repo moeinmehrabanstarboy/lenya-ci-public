@@ -1529,4 +1529,64 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_products', 0);
     }
 
+
+    public function test_catalog_update_retry_uses_the_unit_reference_from_its_original_event(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازپخش واحد تاریخی');
+        $service = app(SharedOperationsService::class);
+        $unitA = $service->storeUnit($workspace->id, $owner, ['code' => 'UNIT-A', 'name' => 'واحد الف']);
+        $unitB = $service->storeUnit($workspace->id, $owner, ['code' => 'UNIT-B', 'name' => 'واحد ب']);
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'historical-unit-product',
+            'sku' => 'HISTORICAL-UNIT-1',
+            'name' => 'کالای واحددار',
+            'type' => 'product',
+            'unit_id' => $unitA,
+            'track_inventory' => true,
+        ]);
+
+        $firstUpdate = [
+            'idempotency_key' => 'historical-unit-update-a',
+            'expected_revision' => 1,
+            'sku' => 'HISTORICAL-UNIT-1',
+            'name' => 'کالای واحددار',
+            'type' => 'product',
+            'unit_id' => $unitA,
+            'description' => 'ویرایش با واحد الف',
+            'track_inventory' => true,
+        ];
+        $service->updateProduct($workspace->id, $productId, $owner, $firstUpdate);
+
+        $secondUpdate = [
+            'idempotency_key' => 'historical-unit-update-b',
+            'expected_revision' => 2,
+            'sku' => 'HISTORICAL-UNIT-1',
+            'name' => 'کالای واحددار',
+            'type' => 'product',
+            'unit_id' => $unitB,
+            'description' => 'ویرایش جدیدتر با واحد ب',
+            'track_inventory' => true,
+        ];
+        $service->updateProduct($workspace->id, $productId, $owner, $secondUpdate);
+        $service->setUnitStatus($workspace->id, $unitA, $owner, 'inactive');
+
+        // Delayed delivery of the exact first update must replay against the
+        // immutable event's unit reference, not the product's newer unit.
+        $service->updateProduct($workspace->id, $productId, $owner, $firstUpdate);
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'unit_id' => $unitB,
+            'description' => 'ویرایش جدیدتر با واحد ب',
+            'revision' => 3,
+        ]);
+        $this->assertSame(3, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->count());
+    }
+
 }
