@@ -58,6 +58,8 @@ class ManageWorkspaceMembers
                 ]);
             }
 
+            $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
+
             if ($existingMembership) {
 
                 DB::table('workspace_user')
