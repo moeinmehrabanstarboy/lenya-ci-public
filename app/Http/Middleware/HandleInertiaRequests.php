@@ -258,6 +258,8 @@ class HandleInertiaRequests extends Middleware
                             'used' => $businessWorkspaceCount,
                             'canCreate' => $businessWorkspaceCanCreate,
                         ],
+                        'features' => $entitlementSnapshot['features'] ?? [],
+                        'quotas' => $entitlementSnapshot['quotas'] ?? [],
                     ]
                     : null,
             ],
