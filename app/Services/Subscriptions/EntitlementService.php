@@ -26,10 +26,16 @@ class EntitlementService
     {
         $this->assertActiveTenant($tenant);
 
-        $subscription = $this->activeSubscription($tenant);
+        $effectiveSubscription = $this->activeSubscription($tenant);
+        $subscription = $effectiveSubscription
+            ?? Subscription::withoutGlobalScopes()
+                ->with('plan')
+                ->where('tenant_id', $tenant->getKey())
+                ->orderByDesc('id')
+                ->first();
         $features = [];
 
-        foreach ($subscription?->plan?->entitlements ?? collect() as $entitlement) {
+        foreach ($effectiveSubscription?->plan?->entitlements ?? collect() as $entitlement) {
             $features[$entitlement->feature_key] = is_array($entitlement->value)
                 ? $entitlement->value
                 : [];
@@ -59,6 +65,7 @@ class EntitlementService
         return [
             'tenant_id' => (int) $tenant->getKey(),
             'subscription' => $subscription ? [
+                'is_effective' => $effectiveSubscription !== null,
                 'id' => (int) $subscription->getKey(),
                 'status' => $subscription->status,
                 'plan' => $subscription->plan ? [
