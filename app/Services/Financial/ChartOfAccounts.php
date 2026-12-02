@@ -54,7 +54,6 @@ class ChartOfAccounts
 
             $financialAccounts = FinancialAccount::query()
                 ->where('workspace_id', $workspace->getKey())
-                ->where('is_active', true)
                 ->orderBy('id')
                 ->get();
 
@@ -75,6 +74,68 @@ class ChartOfAccounts
                     'updated_at' => now(),
                 ]);
             }
+
+            $categories = DB::table('financial_categories')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('type', ['income', 'expense'])
+                ->orderBy('id')
+                ->get(['id', 'type', 'name']);
+
+            foreach ($categories as $category) {
+                $prefix = $category->type === 'income' ? 'I-' : 'E-';
+                DB::table('financial_chart_accounts')->insertOrIgnore([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'financial_account_id' => null,
+                    'financial_category_id' => $category->id,
+                    'parent_account_id' => null,
+                    'code' => $prefix.$category->id,
+                    'name' => $category->name,
+                    'account_type' => $category->type,
+                    'normal_side' => $category->type === 'income' ? 'credit' : 'debit',
+                    'is_system' => false,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $financialAccountMap = DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNotNull('financial_account_id')
+                ->pluck('id', 'financial_account_id')
+                ->all();
+
+            $financialCategoryMap = DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNotNull('financial_category_id')
+                ->pluck('id', 'financial_category_id')
+                ->all();
+
+            DB::table('ledger_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNull('chart_account_id')
+                ->orderBy('id')
+                ->chunkById(500, function ($lines) use ($tenant, $workspace, $financialAccountMap, $financialCategoryMap): void {
+                    foreach ($lines as $line) {
+                        $chartAccountId = $line->financial_account_id !== null
+                            ? ($financialAccountMap[(int) $line->financial_account_id] ?? null)
+                            : ($line->category_id !== null ? ($financialCategoryMap[(int) $line->category_id] ?? null) : null);
+
+                        if ($chartAccountId !== null) {
+                            DB::table('ledger_lines')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $line->id)
+                                ->whereNull('chart_account_id')
+                                ->update(['chart_account_id' => $chartAccountId]);
+                        }
+                    }
+                }, 'id');
 
             return DB::table('financial_chart_accounts')
                 ->where('tenant_id', $tenant->getKey())
