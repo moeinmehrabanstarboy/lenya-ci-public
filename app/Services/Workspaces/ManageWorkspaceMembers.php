@@ -7,8 +7,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
-use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -61,7 +61,6 @@ class ManageWorkspaceMembers
             $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
 
             if ($existingMembership) {
-
                 DB::table('workspace_user')
                     ->where('id', $existingMembership->id)
                     ->update([
@@ -90,7 +89,6 @@ class ManageWorkspaceMembers
 
                 return;
             }
-
 
             $lockedWorkspace->users()->attach($member->getKey(), [
                 'tenant_id' => $tenant->getKey(),
