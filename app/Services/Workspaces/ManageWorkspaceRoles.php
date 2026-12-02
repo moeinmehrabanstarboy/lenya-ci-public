@@ -84,7 +84,7 @@ class ManageWorkspaceRoles
                 $actor,
                 'workspace.role.created',
                 (int) $roleId,
-                ['name' => $name, 'permissions' => $permissions],
+                ['name' => $name, 'permission_count' => count($permissions)],
             );
         });
     }
@@ -127,8 +127,6 @@ class ManageWorkspaceRoles
                 ]);
             }
 
-            DB::table('workspace_roles')->where('id', $role->id)->delete();
-
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
@@ -137,6 +135,8 @@ class ManageWorkspaceRoles
                 (int) $role->id,
                 ['name' => $role->name],
             );
+
+            DB::table('workspace_roles')->where('id', $role->id)->delete();
         });
     }
 
