@@ -16,6 +16,20 @@ return new class extends Migration
 
     public function up(): void
     {
+        $planIds = [];
+
+        foreach (['personal', 'business', 'growth'] as $planCode) {
+            $planId = DB::table('plans')->where('code', $planCode)->value('id');
+
+            if (! $planId) {
+                throw new RuntimeException(
+                    "Required plan [{$planCode}] is missing; quota definitions were not installed."
+                );
+            }
+
+            $planIds[$planCode] = (int) $planId;
+        }
+
         Schema::create('plan_quotas', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('plan_id')->constrained()->restrictOnDelete();
@@ -36,15 +50,9 @@ return new class extends Migration
         $timestamp = now();
 
         foreach ($limits as $planCode => $quotas) {
-            $planId = DB::table('plans')->where('code', $planCode)->value('id');
-
-            if (! $planId) {
-                throw new RuntimeException("Required plan [{$planCode}] is missing; quota definitions were not installed.");
-            }
-
             foreach ($quotas as $quotaKey => $limit) {
                 DB::table('plan_quotas')->insert([
-                    'plan_id' => $planId,
+                    'plan_id' => $planIds[$planCode],
                     'quota_key' => $quotaKey,
                     'quota_limit' => $limit,
                     'created_at' => $timestamp,
