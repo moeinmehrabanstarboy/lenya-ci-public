@@ -34,6 +34,25 @@ type PriceList = {
 type ReservationEvent = { id: number; fromStatus: string | null; toStatus: string; eventKey: string; requestKey: string | null; actorName: string | null; occurredAt: string };
 type StockReservation = { id: number; productId: number; productName: string; sku: string; warehouseId: number; quantity: string; status: string; createdAt: string; releasedAt: string | null; consumedAt: string | null; events: ReservationEvent[] };
 type SalesOrder = { id: number; number: string; status: string; totalAmount: string; currency: string; createdAt: string; warehouseId: number; warehouseName: string; branchId: number | null; customerName: string | null; canManageStock: boolean; reservations: StockReservation[] };
+type CatalogDetailEvent = {
+    id: number; eventKey: string; fromRevision: number | null; toRevision: number;
+    metadata: Record<string, unknown>; actorName: string | null; occurredAt: string;
+};
+type CatalogDetailVariant = {
+    id: number; parentProductId: number | null; categoryId: number | null;
+    sku: string; barcode: string | null; name: string; type: string; unit: string;
+    attributes: Record<string, unknown>; tracksInventory: boolean; status: string;
+    revision: number; events: CatalogDetailEvent[];
+};
+type CatalogDetail = {
+    productId: number;
+    product: CatalogDetailVariant;
+    parent: CatalogDetailVariant;
+    variants: CatalogDetailVariant[];
+    balances: { productId: number; warehouseId: number; branchId: number | null; warehouseName: string; quantity: string; reservedQuantity: string; availableQuantity: string }[];
+    movements: { id: number; productId: number; warehouseId: number; branchId: number | null; warehouseName: string; type: string; quantity: string; referenceType: string | null; referenceId: number | null; createdAt: string }[];
+    priceLists: { productId: number; priceListId: number; priceListCode: string; priceListName: string; currency: string; branchId: number | null; validFrom: string | null; validUntil: string | null; unitPrice: string }[];
+};
 type Props = {
     workspace: { id: number; name: string };
     canManageCatalog: boolean;
@@ -64,6 +83,9 @@ export default function StoreVariants() {
     const [editBarcode, setEditBarcode] = useState('');
     const [editUnit, setEditUnit] = useState('');
     const [editAttributeRows, setEditAttributeRows] = useState([{ key: '', value: '' }]);
+    const [detailProductId, setDetailProductId] = useState<number | null>(null);
+    const [productDetail, setProductDetail] = useState<CatalogDetail | null>(null);
+    const [detailLoading, setDetailLoading] = useState(false);
     const [priceListCode, setPriceListCode] = useState('');
     const [priceListName, setPriceListName] = useState('');
     const [priceCurrency, setPriceCurrency] = useState('');
@@ -89,6 +111,38 @@ export default function StoreVariants() {
     );
     const stockByProduct = new Map<number, Balance[]>();
     props.balances.forEach((balance) => stockByProduct.set(balance.productId, [...(stockByProduct.get(balance.productId) ?? []), balance]));
+
+    async function showProductDetail(product: Product) {
+        setDetailProductId(product.id);
+        setProductDetail(null);
+        setDetailLoading(true);
+
+        try {
+            const response = await fetch(base + '/products/' + product.id, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const payload = await response.json() as CatalogDetail & { message?: string };
+            if (!response.ok) {
+                throw new Error(payload.message ?? 'جزئیات کالا دریافت نشد.');
+            }
+            setProductDetail(payload);
+        } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'دریافت جزئیات کالا انجام نشد.');
+            setDetailProductId(null);
+        } finally {
+            setDetailLoading(false);
+        }
+    }
+
+    function closeProductDetail() {
+        setDetailProductId(null);
+        setProductDetail(null);
+    }
 
     function beginEditProduct(product: Product) {
         if (!props.canManageCatalog || busy) return;
@@ -330,8 +384,35 @@ export default function StoreVariants() {
                     <CardContent className="space-y-3">
                         {visibleBaseProducts.length === 0 ? <p className="text-sm text-muted-foreground">کالای پایه‌ای در فیلتر فعلی وجود ندارد.</p> : visibleBaseProducts.map((product) => <div key={product.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
                             <div><p className="font-medium">{product.name}</p><p className="text-xs text-muted-foreground">SKU: {product.sku} · بارکد: {product.barcode ?? 'ثبت‌نشده'} · واحد: {product.unit} · نسخه {product.revision}</p></div>
-                            <div className="flex items-center gap-2"><Badge variant={product.status === 'active' ? 'secondary' : 'outline'}>{product.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => beginEditProduct(product)}>ویرایش کالای پایه</Button></div>
+                            <div className="flex items-center gap-2"><Badge variant={product.status === 'active' ? 'secondary' : 'outline'}>{product.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge><Button type="button" size="sm" variant="ghost" disabled={busy || detailLoading} onClick={() => showProductDetail(product)}>جزئیات</Button><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => beginEditProduct(product)}>ویرایش کالای پایه</Button></div>
                         </div>)}
+                    </CardContent>
+                </Card>}
+
+                {detailProductId !== null && <Card>
+                    <CardHeader>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div><CardTitle>جزئیات و تاریخچه کالا</CardTitle><CardDescription>مانده و گردش انبارهای مجاز، قیمت‌نامه‌ها و تاریخچهٔ تغییرات کاتالوگ</CardDescription></div>
+                            <Button type="button" size="sm" variant="outline" onClick={closeProductDetail}>بستن</Button>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {detailLoading && <p className="text-sm text-muted-foreground">در حال دریافت جزئیات از سرور...</p>}
+                        {productDetail && <>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">کالای انتخاب‌شده</p><p className="mt-1 font-semibold">{productDetail.product.name}</p><p className="text-xs text-muted-foreground">SKU: {productDetail.product.sku} · بارکد: {productDetail.product.barcode ?? '—'}</p></div>
+                                <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">کالای پایه</p><p className="mt-1 font-semibold">{productDetail.parent.name}</p><p className="text-xs text-muted-foreground">واحد: {productDetail.parent.unit} · وضعیت: {productDetail.product.status === 'active' ? 'فعال' : 'غیرفعال'}</p></div>
+                            </div>
+                            {productDetail.variants.length > 0 && <section className="space-y-2"><h3 className="text-sm font-semibold">تنوع‌های مرتبط</h3><div className="divide-y rounded-lg border">{productDetail.variants.map((variant) => <div key={variant.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{variant.name}</p><p className="text-xs text-muted-foreground">SKU: {variant.sku} · بارکد: {variant.barcode ?? '—'}</p></div><Badge variant={variant.status === 'active' ? 'secondary' : 'outline'}>{variant.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge></div>)}</div></section>}
+                            <section className="space-y-2"><h3 className="text-sm font-semibold">ماندهٔ موجودی</h3>{productDetail.balances.length === 0 ? <p className="text-sm text-muted-foreground">برای این کالا مانده‌ای در انبارهای قابل مشاهده ثبت نشده است.</p> : <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[600px] text-sm"><thead className="bg-muted/40 text-right"><tr><th className="p-2">انبار</th><th className="p-2">کل</th><th className="p-2">رزروشده</th><th className="p-2">آزاد</th></tr></thead><tbody className="divide-y">{productDetail.balances.map((balance, index) => <tr key={balance.productId + '-' + balance.warehouseId + '-' + index}><td className="p-2">{balance.warehouseName}</td><td className="p-2 tabular-nums">{balance.quantity}</td><td className="p-2 tabular-nums">{balance.reservedQuantity}</td><td className="p-2 tabular-nums font-semibold">{balance.availableQuantity}</td></tr>)}</tbody></table></div>}</section>
+                            <section className="space-y-2"><h3 className="text-sm font-semibold">گردش انبار اخیر</h3>{productDetail.movements.length === 0 ? <p className="text-sm text-muted-foreground">گردشی برای این کالا ثبت نشده است.</p> : <div className="space-y-2">{productDetail.movements.map((movement) => <div key={movement.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{movement.type} · {movement.warehouseName}</p><p className="text-xs text-muted-foreground">{movement.referenceType ?? 'بدون مرجع'}{movement.referenceId ? ' #' + movement.referenceId : ''} · {new Date(movement.createdAt).toLocaleString('fa-IR')}</p></div><span className="font-semibold tabular-nums">{movement.quantity}</span></div>)}</div>}</section>
+                            <section className="space-y-2"><h3 className="text-sm font-semibold">قیمت‌نامه‌های فعال</h3>{productDetail.priceLists.length === 0 ? <p className="text-sm text-muted-foreground">قیمت فعالی برای کالا در محدوده مجاز وجود ندارد.</p> : <div className="divide-y rounded-lg border">{productDetail.priceLists.map((price, index) => <div key={price.priceListId + '-' + price.productId + '-' + index} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{price.priceListName}</p><p className="text-xs text-muted-foreground">{price.priceListCode} · {price.branchId === null ? 'کل Workspace' : 'قیمت‌نامه شعبه'} · {price.validFrom ?? 'بدون شروع'} تا {price.validUntil ?? 'بدون پایان'}</p></div><span className="font-semibold tabular-nums">{price.unitPrice} {price.currency}</span></div>)}</div>}</section>
+                            <section className="space-y-2"><h3 className="text-sm font-semibold">تاریخچهٔ تغییرات کاتالوگ</h3>
+                                {productDetail.variants.flatMap((variant) => variant.events.map((event) => ({ ...event, productName: variant.name, productId: variant.id }))).length === 0
+                                    ? <p className="text-sm text-muted-foreground">رویداد کاتالوگی ثبت نشده است.</p>
+                                    : <ol className="space-y-2">{productDetail.variants.flatMap((variant) => variant.events.map((event) => ({ ...event, productName: variant.name, productId: variant.id }))).sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()).map((event) => <li key={event.id} className="rounded-lg border p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{event.productName} · {event.eventKey}</span><Badge variant="outline">نسخه {event.fromRevision ?? '—'} ← {event.toRevision}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{Object.keys(event.metadata).length > 0 && <p className="mt-1 text-xs text-muted-foreground">{Object.entries(event.metadata).map(([key, value]) => key + ': ' + String(value)).join(' · ')}</p>}</li>)}</ol>}
+                            </section>
+                        </>}
                     </CardContent>
                 </Card>}
 
