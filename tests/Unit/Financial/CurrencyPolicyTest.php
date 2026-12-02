@@ -16,7 +16,7 @@ class CurrencyPolicyTest extends TestCase
         string $mode,
         string $expected,
     ): void {
-        $this->assertSame($expected, app(CurrencyPolicy::class)->normalize($amount, $precision, $mode));
+        $this->assertSame($expected, (new CurrencyPolicy())->normalize($amount, $precision, $mode));
     }
 
     public static function roundingCases(): array
