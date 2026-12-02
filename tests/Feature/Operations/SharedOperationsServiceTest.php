@@ -17,6 +17,7 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -1127,6 +1128,87 @@ class SharedOperationsServiceTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('unit_id', $exception->errors());
         }
+    }
+
+
+    public function test_inventory_movements_transfers_and_stocktake_documents_are_immutable(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اسناد تغییرناپذیر');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'IMMUTABLE-PRODUCT');
+        $sourceId = $this->warehouse($owner, $workspace, 'IMMUTABLE-SOURCE');
+        $destinationId = $this->warehouse($owner, $workspace, 'IMMUTABLE-DESTINATION');
+
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $sourceId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'idempotency_key' => 'immutable-opening-stock',
+        ]);
+        $transferId = $service->transferInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'from_warehouse_id' => $sourceId,
+            'to_warehouse_id' => $destinationId,
+            'quantity' => '1.0000',
+            'reason' => 'انتقال برای آزمون تغییرناپذیری',
+            'idempotency_key' => 'immutable-transfer-document',
+        ]);
+        $stocktakeId = $service->recordStocktake($workspace->id, $owner, [
+            'warehouse_id' => $destinationId,
+            'reason' => 'شمارش برای آزمون تغییرناپذیری',
+            'idempotency_key' => 'immutable-stocktake-document',
+            'items' => [[
+                'product_id' => $productId,
+                'counted_quantity' => '1.0000',
+            ]],
+        ]);
+
+        $movementId = (int) \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('type', 'adjustment')
+            ->value('id');
+        $stocktakeItemId = (int) \Illuminate\Support\Facades\DB::table('operations_stocktake_items')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('stocktake_id', $stocktakeId)
+            ->value('id');
+
+        foreach ([
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+                ->where('id', $movementId)->update(['reason' => 'دستکاری‌شده']),
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_inventory_transfers')
+                ->where('id', $transferId)->update(['reason' => 'دستکاری‌شده']),
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_stocktakes')
+                ->where('id', $stocktakeId)->update(['reason' => 'دستکاری‌شده']),
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_stocktake_items')
+                ->where('id', $stocktakeItemId)->delete(),
+        ] as $mutation) {
+            try {
+                $mutation();
+                $this->fail('Inventory source documents must reject direct mutation.');
+            } catch (QueryException) {
+                $this->assertTrue(true);
+            }
+        }
+
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'id' => $movementId,
+            'reason' => null,
+        ]);
+        $this->assertDatabaseHas('operations_inventory_transfers', [
+            'id' => $transferId,
+            'reason' => 'انتقال برای آزمون تغییرناپذیری',
+        ]);
+        $this->assertDatabaseHas('operations_stocktakes', [
+            'id' => $stocktakeId,
+            'reason' => 'شمارش برای آزمون تغییرناپذیری',
+        ]);
+        $this->assertDatabaseHas('operations_stocktake_items', [
+            'id' => $stocktakeItemId,
+            'stocktake_id' => $stocktakeId,
+        ]);
     }
 
 }
