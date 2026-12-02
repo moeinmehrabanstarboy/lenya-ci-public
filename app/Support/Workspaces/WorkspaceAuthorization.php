@@ -17,6 +17,11 @@ class WorkspaceAuthorization
     ) {
     }
 
+    public function assertCanAddMember(Workspace $workspace, Tenant $tenant): void
+    {
+        $this->entitlements->assertCanAddWorkspaceMember($tenant, $workspace);
+    }
+
     public function assertCanManage(
         Workspace $workspace,
         Tenant $tenant,
