@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Plans;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Services\Subscriptions\EntitlementService;
+use Illuminate\Support\Facades\DB;
 use App\Support\Tenancy\CurrentTenant;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,12 +22,20 @@ class ShowPlansController extends Controller
             ? ($snapshot['subscription']['plan']['code'] ?? null)
             : null;
 
-        $plans = Plan::query()
+        $planRecords = Plan::query()
             ->where('is_active', true)
             ->with('entitlements')
             ->orderBy('level')
+            ->get();
+
+        $quotaDefinitions = DB::table('plan_quotas')
+            ->whereIn('plan_id', $planRecords->modelKeys())
             ->get()
-            ->map(function (Plan $plan): array {
+            ->groupBy('plan_id');
+
+        $plans = $planRecords
+            ->map(function (Plan $plan) use ($quotaDefinitions): array {
+                $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
 
@@ -48,6 +57,8 @@ class ShowPlansController extends Controller
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
                         ? (int) $businessEntitlement['limit']
                         : null,
+                    'memberLimit' => (int) ($quotas->get('workspace_members')?->quota_limit ?? 0),
+                    'branchLimit' => (int) ($quotas->get('workspace_branches')?->quota_limit ?? 0),
                 ];
             })
             ->values();

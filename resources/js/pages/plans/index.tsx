@@ -20,6 +20,8 @@ type Plan = {
     personalFinanceEnabled: boolean;
     businessWorkspaceMode: 'none' | 'limited' | 'multi';
     businessWorkspaceLimit: number | null;
+    memberLimit: number;
+    branchLimit: number;
 };
 
 type Props = {
@@ -126,6 +128,14 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                             )}
                                             <span>{businessWorkspaceText(plan)}</span>
                                         </div>
+                                        <div className="flex items-start gap-2">
+                                            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                                            <span>حداکثر {plan.memberLimit.toLocaleString('fa-IR')} عضو در هر فضای کسب‌وکار</span>
+                                        </div>
+                                        <div className="flex items-start gap-2">
+                                            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                                            <span>حداکثر {plan.branchLimit.toLocaleString('fa-IR')} شعبه در هر فضای کسب‌وکار</span>
+                                        </div>
                                     </div>
                                 </CardContent>
 
@@ -170,8 +180,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                     </p>
                     <p className="mt-2 text-sm leading-7 text-muted-foreground">
                         فعلاً امکان خرید یا تغییر پلن از این صفحه وجود ندارد؛
-                        پیش از فعال‌شدن پرداخت، قیمت نهایی، دوره پرداخت و سهمیه
-                        دقیق امکانات اعلام خواهد شد.
+                        پیش از فعال‌شدن پرداخت، قیمت نهایی و دوره پرداخت پیش از فعال‌شدن پرداخت اعلام خواهد شد.
                     </p>
                 </section>
                 )}
