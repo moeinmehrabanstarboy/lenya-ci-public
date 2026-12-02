@@ -536,7 +536,27 @@ class SharedOperationsServiceTest extends TestCase
 
         $sale = \Illuminate\Support\Facades\DB::table('operations_sales_orders')->where('id', $order)->first();
         $this->assertNotNull($sale->ledger_entry_id);
-        $this->assertDatabaseHas('ledger_entries', ['id' => $sale->ledger_entry_id, 'type' => 'income', 'amount' => '4.0000']);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $sale->ledger_entry_id,
+            'type' => 'journal',
+            'amount' => '4.0000',
+            'idempotency_key' => 'financial.sale.post:'.$order,
+        ]);
+        $this->assertDatabaseHas('financial_receivables', [
+            'sale_order_id' => $order,
+            'journal_entry_id' => $sale->ledger_entry_id,
+            'total_amount' => '4.0000',
+            'received_amount' => '4.0000',
+            'status' => 'paid',
+        ]);
+        $this->assertSame(
+            1,
+            \Illuminate\Support\Facades\DB::table('ledger_entries')
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->id)
+                ->where('idempotency_key', 'financial.sale.post:'.$order)
+                ->count(),
+        );
 
         $item = (int) \Illuminate\Support\Facades\DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
         app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
