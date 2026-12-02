@@ -1,5 +1,5 @@
 import { MapPin, Pencil, Phone, Trash2, Users, ArrowLeftRight } from 'lucide-react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
 export type CoreBranch = {
@@ -8,9 +8,26 @@ export type CoreBranch = {
     postal_code: string | null; is_main: boolean; status: string;
 };
 
+type BranchNavigationProps = {
+    tenancy?: {
+        workspaces?: Array<{
+            id: number;
+            organization: { business_type: string | null } | null;
+        }>;
+    };
+};
+
 type Props = { branch: CoreBranch; onEdit: (branch: CoreBranch) => void; onDelete: (branch: CoreBranch) => void };
 
 export default function BranchCard({ branch, onEdit, onDelete }: Props) {
+    const page = usePage();
+    const pageProps = page.props as unknown as BranchNavigationProps;
+    const workspaceId = Number(page.url.match(/^\/workspaces\/(\d+)\/branches(?:\/|\?|$)/)?.[1] ?? 0);
+    const businessType = pageProps.tenancy?.workspaces?.find((workspace) => workspace.id === workspaceId)?.organization?.business_type ?? null;
+    const restaurantEnabled = ['restaurant', 'cafe'].includes(businessType ?? '');
+    const gamingEnabled = ['gaming', 'gaming_center', 'game_net', 'game-net', 'گیم نت', 'گیم‌نت'].includes(businessType ?? '');
+    const hospitalityEnabled = ['hotel', 'hospitality', 'accommodation', 'lodging', 'guest_house', 'guesthouse', 'resort', 'hotel_guesthouse', 'هتل', 'اقامتگاه', 'هتل و اقامتگاه'].includes(businessType ?? '');
+    const operationsBase = workspaceId > 0 ? '/workspaces/' + workspaceId + '/branches/' + branch.id : '';
     const address = [branch.city, branch.province, branch.address].filter(Boolean).join('، ');
     return (
         <article className="rounded-xl border bg-card p-4 sm:p-5">
@@ -42,6 +59,9 @@ export default function BranchCard({ branch, onEdit, onDelete }: Props) {
                             <ArrowLeftRight aria-hidden="true" className="ml-1 size-4" />انتقال
                         </Link>
                     </Button>
+                    {branch.status === 'active' && restaurantEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/restaurant'}>عملیات رستوران</Link></Button>}
+                    {branch.status === 'active' && gamingEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/gaming'}>عملیات گیم‌نت</Link></Button>}
+                    {branch.status === 'active' && hospitalityEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/hospitality'}>عملیات هتل</Link></Button>}
                     <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
                     <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'حذف شعبه اصلی نیازمند تعیین شعبه جایگزین است' : undefined}>
                         <Trash2 aria-hidden="true" className="ml-1 size-4" />حذف

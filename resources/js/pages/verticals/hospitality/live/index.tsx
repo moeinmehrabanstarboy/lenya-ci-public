@@ -1,0 +1,707 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { BedDouble, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+type RoomType = {
+    id: number;
+    code: string;
+    name: string;
+    description: string | null;
+    capacity: number;
+    bed_configuration: string | null;
+    amenities: string[] | string | null;
+    is_active: boolean;
+};
+type Room = {
+    id: number;
+    room_type_id: number;
+    room_number: string;
+    floor: string | null;
+    operational_status: string;
+    revision: number;
+    internal_note: string | null;
+    room_type_name: string;
+    capacity: number;
+};
+type AvailabilityRate = { id: number; name: string; nightlyRate: string; currency: string; minimumNights: number; maxOccupancy: number };
+type AvailabilityRoom = { id: number; roomTypeId: number; roomNumber: string; floor: string | null; roomTypeName: string; capacity: number; rates: AvailabilityRate[] };
+type Rate = {
+    id: number;
+    room_type_id: number;
+    name: string;
+    nightly_rate: string;
+    currency: string;
+    valid_from: string;
+    valid_until: string | null;
+    minimum_nights: number;
+    max_occupancy: number;
+};
+type ReservationEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
+type Reservation = {
+    id: number;
+    room_id: number;
+    room_type_id: number;
+    rate_id: number;
+    guest_name: string;
+    guest_email: string | null;
+    guest_phone: string | null;
+    guest_count: number;
+    arrival_date: string;
+    departure_date: string;
+    status: string;
+    revision: number;
+    nightly_rate_snapshot: string;
+    total_amount: string;
+    currency: string;
+    created_at: string;
+    room_number: string;
+    room_type_name: string;
+    events: ReservationEvent[];
+};
+type FolioItem = {
+    id: number;
+    kind: string;
+    description: string;
+    quantity: string;
+    unit_amount: string;
+    total_amount: string;
+    currency: string;
+};
+type Stay = {
+    id: number;
+    reservation_id: number;
+    room_id: number;
+    guest_name: string;
+    status: string;
+    revision: number;
+    checked_in_at: string;
+    checked_out_at: string | null;
+    arrival_date: string;
+    departure_date: string;
+    room_number: string;
+    folio_id: number | null;
+    folio_status: string | null;
+    folio_currency: string | null;
+    folio_total: string | null;
+    folio_paid: string | null;
+    folio_revision: number | null;
+    folioItems: FolioItem[];
+};
+type TaskEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
+type HousekeepingTask = {
+    id: number;
+    room_id: number;
+    task_type: string;
+    title: string;
+    description: string | null;
+    priority: string;
+    status: string;
+    assignee_user_id: number | null;
+    revision: number;
+    created_at: string;
+    completed_at: string | null;
+    room_number: string;
+    events: TaskEvent[];
+};
+type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
+type IncomeCategory = { id: number; name: string };
+
+type Props = {
+    workspace: { id: number; name: string; currency: string; timezone: string };
+    branch: { id: number; name: string };
+    canManage: boolean;
+    canSettle: boolean;
+    roomTypes: RoomType[];
+    rooms: Room[];
+    rates: Rate[];
+    reservations: Reservation[];
+    stays: Stay[];
+    tasks: HousekeepingTask[];
+    assignees: { id: number; name: string }[];
+    financialAccounts: FinancialAccount[];
+    incomeCategories: IncomeCategory[];
+    errors?: Record<string, string>;
+    flash?: { success?: string };
+};
+
+const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('hospitality-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+const money = (amount: string | null, currency: string | null) => amount === null ? '—' : amount + ' ' + (currency ?? '');
+const nightsBetween = (arrival: string, departure: string) => {
+    const start = new Date(arrival + 'T00:00:00');
+    const end = new Date(departure + 'T00:00:00');
+    return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000));
+};
+
+const roomStatus: Record<string, string> = {
+    ready: 'آماده',
+    occupied: 'اشغال',
+    cleaning: 'در حال نظافت',
+    inspection: 'منتظر بازرسی',
+    out_of_service: 'خارج از سرویس',
+};
+const reservationStatus: Record<string, string> = {
+    confirmed: 'تأییدشده',
+    checked_in: 'پذیرش‌شده',
+    completed: 'خروج تکمیل‌شده',
+    cancelled: 'لغوشده',
+};
+const taskStatus: Record<string, string> = {
+    pending: 'در انتظار',
+    in_progress: 'در حال انجام',
+    inspection: 'منتظر بازرسی',
+    completed: 'تکمیل‌شده',
+};
+
+export default function HospitalityLiveOperations() {
+    const props = usePage().props as unknown as Props;
+    const { workspace, branch } = props;
+    const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/hospitality';
+    const [notice, setNotice] = useState(props.flash?.success ?? '');
+    const [busy, setBusy] = useState(false);
+
+    const [typeCode, setTypeCode] = useState('');
+    const [typeName, setTypeName] = useState('');
+    const [typeCapacity, setTypeCapacity] = useState('2');
+    const [bedConfiguration, setBedConfiguration] = useState('');
+    const [typeDescription, setTypeDescription] = useState('');
+    const [typeAmenities, setTypeAmenities] = useState('');
+
+    const [roomTypeId, setRoomTypeId] = useState('');
+    const [roomNumber, setRoomNumber] = useState('');
+    const [roomFloor, setRoomFloor] = useState('');
+    const [roomNote, setRoomNote] = useState('');
+
+    const [rateRoomType, setRateRoomType] = useState('');
+    const [rateName, setRateName] = useState('');
+    const [nightlyRate, setNightlyRate] = useState('');
+    const [rateValidFrom, setRateValidFrom] = useState(new Date().toISOString().slice(0, 10));
+    const [rateValidUntil, setRateValidUntil] = useState('');
+    const [minimumNights, setMinimumNights] = useState('1');
+    const [maxOccupancy, setMaxOccupancy] = useState('2');
+
+    const [reservationRoom, setReservationRoom] = useState('');
+    const [reservationRate, setReservationRate] = useState('');
+    const [guestName, setGuestName] = useState('');
+    const [guestEmail, setGuestEmail] = useState('');
+    const [guestPhone, setGuestPhone] = useState('');
+    const [guestCount, setGuestCount] = useState('1');
+    const [arrivalDate, setArrivalDate] = useState(new Date().toISOString().slice(0, 10));
+    const [departureDate, setDepartureDate] = useState('');
+    const [availabilityRooms, setAvailabilityRooms] = useState<AvailabilityRoom[] | null>(null);
+    const [checkingAvailability, setCheckingAvailability] = useState(false);
+
+    const [dateChanges, setDateChanges] = useState<Record<number, { arrival: string; departure: string }>>({});
+    const [cancelReasons, setCancelReasons] = useState<Record<number, string>>({});
+    const [folioDescriptions, setFolioDescriptions] = useState<Record<number, string>>({});
+    const [folioQuantities, setFolioQuantities] = useState<Record<number, string>>({});
+    const [folioAmounts, setFolioAmounts] = useState<Record<number, string>>({});
+    const [settlementAccounts, setSettlementAccounts] = useState<Record<number, string>>({});
+    const [settlementCategories, setSettlementCategories] = useState<Record<number, string>>({});
+
+    const [taskRoom, setTaskRoom] = useState('');
+    const [taskType, setTaskType] = useState('cleaning');
+    const [taskTitle, setTaskTitle] = useState('');
+    const [taskDescription, setTaskDescription] = useState('');
+    const [taskPriority, setTaskPriority] = useState('normal');
+    const [taskReasons, setTaskReasons] = useState<Record<number, string>>({});
+    const [taskAssignees, setTaskAssignees] = useState<Record<number, string>>({});
+
+    const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const availableRooms = availabilityRooms ?? [];
+    const selectedReservationRoom = availableRooms.find((room) => String(room.id) === reservationRoom);
+    const applicableRates = selectedReservationRoom?.rates ?? [];
+    const selectedRate = applicableRates.find((rate) => String(rate.id) === reservationRate);
+
+    const counts = useMemo(() => ({
+        rooms: props.rooms.length,
+        ready: props.rooms.filter((room) => room.operational_status === 'ready').length,
+        occupied: props.rooms.filter((room) => room.operational_status === 'occupied').length,
+        cleaning: props.rooms.filter((room) => ['cleaning', 'inspection'].includes(room.operational_status)).length,
+        upcoming: props.reservations.filter((reservation) => reservation.status === 'confirmed').length,
+        activeStays: props.stays.filter((stay) => stay.status === 'active').length,
+        openTasks: props.tasks.filter((task) => ['pending', 'in_progress', 'inspection'].includes(task.status)).length,
+    }), [props.rooms, props.reservations, props.stays, props.tasks]);
+
+    function post(path: string, data: Record<string, unknown>, success: string, reset?: () => void) {
+        if (busy) return;
+        setBusy(true);
+        router.post(base + path, data, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice(success);
+                reset?.();
+            },
+            onError: () => setNotice('عملیات انجام نشد؛ وضعیت منابع و خطاهای سرور را بررسی کنید.'),
+            onFinish: () => setBusy(false),
+        });
+    }
+
+    function patch(path: string, data: Record<string, unknown>, success: string, error: string) {
+        if (busy) return;
+        setBusy(true);
+        router.patch(base + path, data, {
+            preserveScroll: true,
+            onSuccess: () => setNotice(success),
+            onError: () => setNotice(error),
+            onFinish: () => setBusy(false),
+        });
+    }
+
+    function createRoomType(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        post('/room-types', {
+            code: typeCode,
+            name: typeName,
+            capacity: Number(typeCapacity),
+            bed_configuration: bedConfiguration,
+            description: typeDescription,
+            amenities: typeAmenities.split(',').map((item) => item.trim()).filter(Boolean),
+        }, 'نوع اتاق ثبت شد.', () => {
+            setTypeCode('');
+            setTypeName('');
+            setTypeDescription('');
+            setBedConfiguration('');
+            setTypeAmenities('');
+        });
+    }
+
+    function createRoom(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        post('/rooms', {
+            room_type_id: Number(roomTypeId),
+            room_number: roomNumber,
+            floor: roomFloor,
+            internal_note: roomNote,
+        }, 'اتاق ثبت شد.', () => {
+            setRoomNumber('');
+            setRoomFloor('');
+            setRoomNote('');
+        });
+    }
+
+    function createRate(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        post('/rates', {
+            room_type_id: Number(rateRoomType),
+            name: rateName,
+            nightly_rate: nightlyRate,
+            valid_from: rateValidFrom,
+            valid_until: rateValidUntil || null,
+            minimum_nights: Number(minimumNights),
+            max_occupancy: Number(maxOccupancy),
+        }, 'تعرفه با واحد پول سازمان ثبت شد.', () => {
+            setRateName('');
+            setNightlyRate('');
+            setRateValidUntil('');
+        });
+    }
+
+    async function checkAvailability() {
+        if (!arrivalDate || !departureDate || departureDate <= arrivalDate) {
+            setNotice('تاریخ خروج باید بعد از تاریخ ورود باشد.');
+            return;
+        }
+
+        setCheckingAvailability(true);
+        setAvailabilityRooms(null);
+        setReservationRoom('');
+        setReservationRate('');
+        try {
+            const parameters = new URLSearchParams({
+                arrival_date: arrivalDate,
+                departure_date: departureDate,
+                guest_count: guestCount,
+            });
+            const response = await fetch(base + '/availability?' + parameters.toString(), {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const payload = await response.json() as { rooms?: AvailabilityRoom[]; message?: string };
+            if (!response.ok) {
+                throw new Error(payload.message ?? 'بررسی ظرفیت انجام نشد.');
+            }
+            setAvailabilityRooms(payload.rooms ?? []);
+            setNotice(payload.rooms?.length
+                ? 'ظرفیت و تعرفه‌های معتبر برای بازه انتخابی دریافت شد.'
+                : 'در این بازه، اتاق آماده با ظرفیت و تعرفه معتبر پیدا نشد.');
+        } catch (error) {
+            setAvailabilityRooms(null);
+            setNotice(error instanceof Error ? error.message : 'ارتباط با سرویس بررسی ظرفیت برقرار نشد.');
+        } finally {
+            setCheckingAvailability(false);
+        }
+    }
+
+    function createReservation(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (availabilityRooms === null || !selectedRate || !selectedReservationRoom) {
+            setNotice('ابتدا ظرفیت بازه را بررسی و سپس اتاق و تعرفه معتبر را انتخاب کنید.');
+            return;
+        }
+        post('/reservations', {
+            room_id: Number(reservationRoom),
+            rate_id: Number(reservationRate),
+            guest_name: guestName,
+            guest_email: guestEmail || null,
+            guest_phone: guestPhone || null,
+            guest_count: Number(guestCount),
+            arrival_date: arrivalDate,
+            departure_date: departureDate,
+            idempotency_key: requestKey(),
+        }, 'رزرو پس از کنترل ظرفیت و تعارض زمانی ثبت شد.', () => {
+            setGuestName('');
+            setGuestEmail('');
+            setGuestPhone('');
+            setReservationRoom('');
+            setReservationRate('');
+            setGuestCount('1');
+            setAvailabilityRooms(null);
+        });
+    }
+
+    function updateDates(reservation: Reservation) {
+        const dates = dateChanges[reservation.id] ?? {
+            arrival: reservation.arrival_date,
+            departure: reservation.departure_date,
+        };
+        patch('/reservations/' + reservation.id + '/dates', {
+            expected_revision: reservation.revision,
+            arrival_date: dates.arrival,
+            departure_date: dates.departure,
+            idempotency_key: requestKey(),
+        }, 'بازه رزرو با حفظ Snapshot تعرفه به‌روزرسانی شد.', 'تغییر تاریخ رد شد؛ احتمال تعارض رزرو، نرخ نامعتبر یا نسخه قدیمی وجود دارد.');
+    }
+
+    function cancelReservation(reservation: Reservation) {
+        const reason = cancelReasons[reservation.id] ?? '';
+        if (!reason.trim()) {
+            setNotice('برای لغو رزرو، دلیل را وارد کنید.');
+            return;
+        }
+        if (!window.confirm('رزرو «' + reservation.guest_name + '» لغو شود؟ سابقه آن حفظ می‌شود.')) return;
+        post('/reservations/' + reservation.id + '/cancel', {
+            expected_revision: reservation.revision,
+            reason,
+            idempotency_key: requestKey(),
+        }, 'رزرو لغو شد.', 'لغو رزرو انجام نشد؛ وضعیت یا نسخه رزرو تغییر کرده است.');
+    }
+
+    function checkIn(reservation: Reservation) {
+        if (!window.confirm('پذیرش مهمان «' + reservation.guest_name + '» در اتاق ' + reservation.room_number + ' ثبت شود؟')) return;
+        post('/reservations/' + reservation.id + '/check-in', {
+            expected_revision: reservation.revision,
+            idempotency_key: requestKey(),
+        }, 'پذیرش ثبت شد و پرونده مهمان ایجاد شد.');
+    }
+
+    function checkOut(stay: Stay) {
+        if (!window.confirm('خروج مهمان «' + stay.guest_name + '» ثبت شود؟ اتاق برای نظافت از دسترس رزرو خارج خواهد شد.')) return;
+        post('/stays/' + stay.id + '/check-out', {
+            expected_revision: stay.revision,
+            idempotency_key: requestKey(),
+        }, 'خروج ثبت شد؛ وظیفه نظافت ایجاد شد و اتاق هنوز آماده رزرو نیست.');
+    }
+
+    function addFolioItem(event: FormEvent<HTMLFormElement>, stay: Stay) {
+        event.preventDefault();
+        post('/stays/' + stay.id + '/folio-items', {
+            description: folioDescriptions[stay.id] ?? '',
+            quantity: folioQuantities[stay.id] ?? '1',
+            unit_amount: folioAmounts[stay.id] ?? '',
+            idempotency_key: requestKey(),
+        }, 'خدمت به پرونده مهمان افزوده شد.', () => {
+            setFolioDescriptions((current) => ({ ...current, [stay.id]: '' }));
+            setFolioQuantities((current) => ({ ...current, [stay.id]: '1' }));
+            setFolioAmounts((current) => ({ ...current, [stay.id]: '' }));
+        });
+    }
+
+    function settleFolio(stay: Stay) {
+        const accountId = settlementAccounts[stay.id] ?? '';
+        const categoryId = settlementCategories[stay.id] ?? '';
+        if (!accountId || !categoryId) {
+            setNotice('حساب دریافت وجه و دسته درآمد را انتخاب کنید.');
+            return;
+        }
+        if (!window.confirm('مانده پرونده مهمان به‌طور کامل تسویه و در دفترکل ثبت شود؟')) return;
+        post('/folios/' + stay.folio_id + '/settlement', {
+            financial_account_id: Number(accountId),
+            category_id: Number(categoryId),
+            idempotency_key: requestKey(),
+        }, 'پرونده مهمان تسویه و سند درآمد ثبت شد.');
+    }
+
+    function createTask(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        post('/housekeeping/tasks', {
+            room_id: Number(taskRoom),
+            task_type: taskType,
+            title: taskTitle,
+            description: taskDescription,
+            priority: taskPriority,
+            idempotency_key: requestKey(),
+        }, 'وظیفه خانه‌داری ثبت شد و وضعیت اتاق به‌روزرسانی شد.', () => {
+            setTaskTitle('');
+            setTaskDescription('');
+            setTaskRoom('');
+            setTaskPriority('normal');
+        });
+    }
+
+    function assignTask(task: HousekeepingTask) {
+        const rawAssignee = taskAssignees[task.id] ?? (task.assignee_user_id === null ? '' : String(task.assignee_user_id));
+        const assigneeUserId = rawAssignee === '' ? null : Number(rawAssignee);
+
+        if (assigneeUserId !== null && !props.assignees.some((assignee) => assignee.id === assigneeUserId)) {
+            setNotice('مسئول انتخاب‌شده عضو فعال همین شعبه نیست.');
+            return;
+        }
+        if (busy) return;
+
+        setBusy(true);
+        router.patch(base + '/housekeeping/tasks/' + task.id + '/assignee', {
+            expected_revision: task.revision,
+            assignee_user_id: assigneeUserId,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('مسئول وظیفه به‌روزرسانی شد و رویداد آن در تاریخچه ثبت شد.'),
+            onError: () => setNotice('تخصیص انجام نشد؛ عضویت شعبه یا نسخه فعلی وظیفه را بررسی کنید.'),
+            onFinish: () => setBusy(false),
+        });
+    }
+
+    function transitionTask(task: HousekeepingTask, nextStatus: string) {
+        const reason = taskReasons[task.id] ?? '';
+        if (nextStatus === 'completed' && !reason.trim()) {
+            setNotice('نتیجه بازرسی برای تکمیل وظیفه الزامی است.');
+            return;
+        }
+        patch('/housekeeping/tasks/' + task.id + '/status', {
+            expected_revision: task.revision,
+            next_status: nextStatus,
+            reason,
+            idempotency_key: requestKey(),
+        }, 'وضعیت وظیفه ثبت شد.', 'تغییر وضعیت وظیفه رد شد؛ نسخه فعلی را تازه‌سازی کنید.');
+    }
+
+    return (
+        <>
+            <Head title={'مدیریت هتل و اقامتگاه | ' + workspace.name + ' | لنیا'} />
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+                <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl font-bold tracking-tight">عملیات هتل و اقامتگاه</h1>
+                            <Badge variant="outline">متصل به سرور</Badge>
+                        </div>
+                        <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · منطقه زمانی {workspace.timezone}</p>
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                        <RefreshCw className="size-4" /> تازه‌سازی
+                    </Button>
+                </header>
+
+                {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
+                {errors.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">کل اتاق‌ها</p><p className="mt-1 text-2xl font-bold tabular-nums">{counts.rooms.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">آماده رزرو</p><p className="mt-1 text-2xl font-bold tabular-nums">{counts.ready.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">در حال اقامت</p><p className="mt-1 text-2xl font-bold tabular-nums">{counts.activeStays.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">وظایف باز</p><p className="mt-1 text-2xl font-bold tabular-nums">{counts.openTasks.toLocaleString('fa-IR')}</p></CardContent></Card>
+                </section>
+
+                <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
+                    نرخ هر شب در رزرو Snapshot می‌شود و جمع اقامت برابر نرخ شبانه × تعداد شب است. مالیات، تخفیف، بیعانه، جریمه لغو و پرداخت جزئی در این قرارداد ثبت نمی‌شوند. مبلغ پرونده مهمان هنگام تسویه کامل از طریق دفترکل مشترک ثبت خواهد شد.
+                </div>
+
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader><CardTitle><BedDouble className="ml-2 inline size-5" />تعریف نوع اتاق</CardTitle><CardDescription>نوع اتاق در سطح Workspace تعریف و در شعب همان فضای کاری قابل استفاده است.</CardDescription></CardHeader>
+                        <CardContent>
+                            <form onSubmit={createRoomType} className="grid gap-3 sm:grid-cols-2">
+                                <label className="grid gap-1 text-sm">کد نوع<input required minLength={2} maxLength={40} pattern="[A-Za-z0-9._-]+" dir="ltr" value={typeCode} onChange={(event) => setTypeCode(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-left" /></label>
+                                <label className="grid gap-1 text-sm">نام نوع اتاق<input required maxLength={120} value={typeName} onChange={(event) => setTypeName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">ظرفیت نفر<input required type="number" min={1} max={300} value={typeCapacity} onChange={(event) => setTypeCapacity(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">چیدمان تخت<input maxLength={180} value={bedConfiguration} onChange={(event) => setBedConfiguration(event.target.value)} placeholder="مثلاً یک تخت دونفره" className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm sm:col-span-2">امکانات (با ویرگول جدا کنید)<input value={typeAmenities} onChange={(event) => setTypeAmenities(event.target.value)} placeholder="پارکینگ، صبحانه، اینترنت" className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm sm:col-span-2">توضیحات<textarea maxLength={1000} rows={2} value={typeDescription} onChange={(event) => setTypeDescription(event.target.value)} className="rounded-md border bg-background px-3 py-2" /></label>
+                                <Button type="submit" disabled={busy || !props.canManage} className="sm:col-span-2"><Plus className="size-4" /> ثبت نوع اتاق</Button>
+                            </form>
+                            <div className="mt-4 flex flex-wrap gap-2">{props.roomTypes.map((type) => <Badge key={type.id} variant={type.is_active ? 'secondary' : 'outline'}>{type.name} · ظرفیت {type.capacity}</Badge>)}</div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader><CardTitle>ثبت اتاق فیزیکی</CardTitle><CardDescription>شماره اتاق در هر شعبه یکتا است.</CardDescription></CardHeader>
+                        <CardContent>
+                            <form onSubmit={createRoom} className="grid gap-3 sm:grid-cols-2">
+                                <label className="grid gap-1 text-sm">نوع اتاق<select required value={roomTypeId} onChange={(event) => setRoomTypeId(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب نوع</option>{props.roomTypes.filter((type) => type.is_active).map((type) => <option key={type.id} value={type.id}>{type.name} · {type.capacity} نفر</option>)}</select></label>
+                                <label className="grid gap-1 text-sm">شماره اتاق<input required maxLength={40} value={roomNumber} onChange={(event) => setRoomNumber(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">طبقه / ساختمان<input maxLength={60} value={roomFloor} onChange={(event) => setRoomFloor(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">یادداشت داخلی<input maxLength={2000} value={roomNote} onChange={(event) => setRoomNote(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <Button type="submit" disabled={busy || !props.canManage || props.roomTypes.length === 0} className="sm:col-span-2"><Plus className="size-4" /> ثبت اتاق</Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                </section>
+
+                <Card>
+                    <CardHeader><CardTitle>اتاق‌های شعبه</CardTitle><CardDescription>وضعیت عملیاتی اتاق از وضعیت رزرو جداست.</CardDescription></CardHeader>
+                    <CardContent>
+                        {props.rooms.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">برای این شعبه اتاقی ثبت نشده است.</p> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            {props.rooms.map((room) => <article key={room.id} className="rounded-xl border p-4">
+                                <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">اتاق {room.room_number}</h3><p className="text-xs text-muted-foreground">{room.room_type_name} · {room.capacity} نفر · طبقه {room.floor ?? '—'}</p></div><Badge variant="outline">{roomStatus[room.operational_status] ?? room.operational_status}</Badge></div>
+                                {room.internal_note && <p className="mt-2 text-xs text-muted-foreground">{room.internal_note}</p>}
+                                <p className="mt-2 text-xs text-muted-foreground">نسخه وضعیت: {room.revision}</p>
+                            </article>)}
+                        </div>}
+                    </CardContent>
+                </Card>
+
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader><CardTitle>تعریف تعرفه اتاق</CardTitle><CardDescription>تعرفه برای نوع اتاق و شعبه مشخص می‌شود؛ مالیات و تخفیف خارج از محاسبه هستند.</CardDescription></CardHeader>
+                        <CardContent>
+                            <form onSubmit={createRate} className="grid gap-3 sm:grid-cols-2">
+                                <label className="grid gap-1 text-sm">نوع اتاق<select required value={rateRoomType} onChange={(event) => setRateRoomType(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب نوع</option>{props.roomTypes.filter((type) => type.is_active).map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+                                <label className="grid gap-1 text-sm">نام تعرفه<input required maxLength={120} value={rateName} onChange={(event) => setRateName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">نرخ هر شب ({workspace.currency})<input required type="number" min="0.0001" step="0.0001" value={nightlyRate} onChange={(event) => setNightlyRate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">حداکثر ظرفیت نفر<input required type="number" min={1} max={300} value={maxOccupancy} onChange={(event) => setMaxOccupancy(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">شروع اعتبار<input required type="date" value={rateValidFrom} onChange={(event) => setRateValidFrom(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">پایان اعتبار (اختیاری)<input type="date" min={rateValidFrom} value={rateValidUntil} onChange={(event) => setRateValidUntil(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">حداقل شب<input required type="number" min={1} max={365} value={minimumNights} onChange={(event) => setMinimumNights(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <Button type="submit" disabled={busy || !props.canManage || props.roomTypes.length === 0} className="self-end"><Plus className="size-4" /> ثبت تعرفه</Button>
+                            </form>
+                            <div className="mt-4 space-y-2">{props.rates.map((rate) => <div key={rate.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{rate.name}</p><p className="text-xs text-muted-foreground">{props.roomTypes.find((type) => type.id === rate.room_type_id)?.name ?? 'نوع اتاق'} · {rate.valid_from} تا {rate.valid_until ?? 'بدون تاریخ پایان'}</p></div><div className="text-left"><p className="font-semibold tabular-nums">{rate.nightly_rate} {rate.currency}</p><p className="text-xs text-muted-foreground">حداقل {rate.minimum_nights} شب · ظرفیت {rate.max_occupancy}</p></div></div>)}</div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader><CardTitle><CalendarDays className="ml-2 inline size-5" />ثبت رزرو</CardTitle><CardDescription>تأیید نهایی و جلوگیری از هم‌پوشانی در تراکنش سمت سرور انجام می‌شود.</CardDescription></CardHeader>
+                        <CardContent>
+                            <form onSubmit={createReservation} className="grid gap-3 sm:grid-cols-2">
+                                <label className="grid gap-1 text-sm">تاریخ ورود<input required type="date" min={new Date().toISOString().slice(0, 10)} value={arrivalDate} onChange={(event) => { setArrivalDate(event.target.value); setAvailabilityRooms(null); setReservationRoom(''); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">تاریخ خروج<input required type="date" min={arrivalDate} value={departureDate} onChange={(event) => { setDepartureDate(event.target.value); setAvailabilityRooms(null); setReservationRoom(''); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">تعداد مهمان<input required type="number" min={1} max={300} value={guestCount} onChange={(event) => { setGuestCount(event.target.value); setAvailabilityRooms(null); setReservationRoom(''); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <div className="flex items-end"><Button type="button" variant="outline" className="w-full" disabled={checkingAvailability || !props.canManage || !departureDate || departureDate <= arrivalDate} onClick={checkAvailability}><RefreshCw className={'size-4 ' + (checkingAvailability ? 'animate-spin' : '')} /> {checkingAvailability ? 'در حال بررسی ظرفیت' : 'بررسی ظرفیت و تعرفه'}</Button></div>
+                                {availabilityRooms !== null && <label className="grid gap-1 text-sm">اتاق آزاد در این بازه<select required value={reservationRoom} onChange={(event) => { setReservationRoom(event.target.value); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب اتاق</option>{availableRooms.map((room) => <option key={room.id} value={room.id}>اتاق {room.roomNumber} · {room.roomTypeName} · ظرفیت {room.capacity}</option>)}</select></label>}
+                                {availabilityRooms !== null && <label className="grid gap-1 text-sm">تعرفه معتبر برای تمام شب‌ها<select required value={reservationRate} onChange={(event) => setReservationRate(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب تعرفه</option>{applicableRates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} · {rate.nightlyRate} {rate.currency} / شب</option>)}</select></label>}
+                                <label className="grid gap-1 text-sm">نام مهمان<input required maxLength={180} value={guestName} onChange={(event) => setGuestName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">ایمیل (اختیاری)<input type="email" maxLength={190} value={guestEmail} onChange={(event) => setGuestEmail(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">تلفن (اختیاری)<input maxLength={40} value={guestPhone} onChange={(event) => setGuestPhone(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                {availabilityRooms !== null && availabilityRooms.length === 0 && <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">اتاقی با ظرفیت و تعرفه معتبر در بازه انتخابی در دسترس نیست.</p>}
+                                {selectedRate && departureDate && <p className="text-sm text-muted-foreground sm:col-span-2">پیش‌نمایش پایه: {selectedRate.nightlyRate} × {nightsBetween(arrivalDate, departureDate)} شب · مبلغ نهایی و کنترل دوباره ظرفیت در سرور انجام می‌شود.</p>}
+                                <Button type="submit" disabled={busy || !props.canManage || availabilityRooms === null || !selectedReservationRoom || !selectedRate} className="sm:col-span-2"><Plus className="size-4" /> ثبت رزرو</Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                </section>
+
+                <Card>
+                    <CardHeader><CardTitle>رزروها و پذیرش</CardTitle><CardDescription>تغییر تاریخ، لغو و پذیرش با نسخه مورد انتظار و سابقه رخداد انجام می‌شود.</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                        {props.reservations.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">رزروی برای این شعبه ثبت نشده است.</p> : props.reservations.map((reservation) => {
+                            const draft = dateChanges[reservation.id] ?? { arrival: reservation.arrival_date, departure: reservation.departure_date };
+                            const canEdit = ['confirmed', 'checked_in'].includes(reservation.status);
+                            return <article key={reservation.id} className="space-y-3 rounded-xl border p-4">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div><h3 className="font-semibold">رزرو #{reservation.id.toLocaleString('fa-IR')} · {reservation.guest_name}</h3><p className="mt-1 text-sm text-muted-foreground">اتاق {reservation.room_number} · {reservation.room_type_name} · {reservation.guest_count} نفر</p><p className="text-xs text-muted-foreground">{reservation.arrival_date} تا {reservation.departure_date} · {nightsBetween(reservation.arrival_date, reservation.departure_date)} شب</p></div>
+                                    <div className="text-left"><Badge variant="outline">{reservationStatus[reservation.status] ?? reservation.status}</Badge><p className="mt-2 text-sm font-semibold tabular-nums">{money(reservation.total_amount, reservation.currency)}</p><p className="text-xs text-muted-foreground">نسخه {reservation.revision}</p></div>
+                                </div>
+                                {canEdit && props.canManage && <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_1fr_auto]">
+                                    <label className="grid gap-1 text-xs">ورود<input type="date" value={draft.arrival} onChange={(event) => setDateChanges((current) => ({ ...current, [reservation.id]: { ...draft, arrival: event.target.value } }))} className="h-9 rounded-md border bg-background px-2 text-sm" /></label>
+                                    <label className="grid gap-1 text-xs">خروج<input type="date" min={draft.arrival} value={draft.departure} onChange={(event) => setDateChanges((current) => ({ ...current, [reservation.id]: { ...draft, departure: event.target.value } }))} className="h-9 rounded-md border bg-background px-2 text-sm" /></label>
+                                    <Button type="button" size="sm" variant="outline" className="self-end" disabled={busy || (draft.arrival === reservation.arrival_date && draft.departure === reservation.departure_date)} onClick={() => updateDates(reservation)}>ذخیره بازه</Button>
+                                </div>}
+                                {reservation.status === 'confirmed' && props.canManage && <div className="flex flex-wrap items-end gap-2">
+                                    <Button type="button" size="sm" disabled={busy} onClick={() => checkIn(reservation)}><CheckCircle2 className="size-4" /> پذیرش مهمان</Button>
+                                    <div className="flex min-w-[14rem] flex-1 gap-2"><input maxLength={500} aria-label={'دلیل لغو رزرو ' + reservation.id} value={cancelReasons[reservation.id] ?? ''} onChange={(event) => setCancelReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="دلیل لغو" className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(cancelReasons[reservation.id] ?? '').trim()} onClick={() => cancelReservation(reservation)}>لغو رزرو</Button></div>
+                                </div>}
+                                {reservation.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه رزرو ({reservation.events.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{reservation.events.map((event) => <li key={event.id}>{reservationStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
+                            </article>;
+                        })}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader><CardTitle>اقامت و پرونده مهمان</CardTitle><CardDescription>خروج مهمان اتاق را به صف نظافت می‌فرستد؛ تسویه کامل از حساب مالی انتخاب‌شده به دفترکل مشترک می‌رود.</CardDescription></CardHeader>
+                    <CardContent className="space-y-4">
+                        {props.stays.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">اقامتی در این شعبه ثبت نشده است.</p> : props.stays.map((stay) => <article key={stay.id} className="space-y-3 rounded-xl border p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div><h3 className="font-semibold">اقامت #{stay.id.toLocaleString('fa-IR')} · {stay.guest_name}</h3><p className="text-sm text-muted-foreground">اتاق {stay.room_number} · {stay.arrival_date} تا {stay.departure_date}</p><p className="text-xs text-muted-foreground">پذیرش: {new Date(stay.checked_in_at).toLocaleString('fa-IR')}{stay.checked_out_at ? ' · خروج: ' + new Date(stay.checked_out_at).toLocaleString('fa-IR') : ''}</p></div>
+                                <div className="text-left"><Badge variant="outline">{stay.status === 'active' ? 'در حال اقامت' : 'خروج تکمیل‌شده'}</Badge>{stay.folio_id && <p className="mt-2 text-sm font-semibold tabular-nums">{money(stay.folio_total, stay.folio_currency)}</p>}</div>
+                            </div>
+                            {stay.folioItems?.length > 0 && <div className="divide-y rounded-lg border">{stay.folioItems.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 p-2 text-sm"><span>{item.description} · {item.quantity} × {item.unit_amount}</span><span className="font-medium tabular-nums">{money(item.total_amount, item.currency)}</span></div>)}</div>}
+                            {stay.status === 'active' && props.canManage && <div className="space-y-3">
+                                <form onSubmit={(event) => addFolioItem(event, stay)} className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+                                    <input required maxLength={180} value={folioDescriptions[stay.id] ?? ''} onChange={(event) => setFolioDescriptions((current) => ({ ...current, [stay.id]: event.target.value }))} placeholder="شرح خدمت" className="h-9 rounded-md border bg-background px-3 text-sm" />
+                                    <input required type="number" min="0.0001" step="0.0001" value={folioQuantities[stay.id] ?? '1'} onChange={(event) => setFolioQuantities((current) => ({ ...current, [stay.id]: event.target.value }))} aria-label="تعداد خدمت" placeholder="تعداد" className="h-9 rounded-md border bg-background px-3 text-sm" />
+                                    <input required type="number" min="0.0001" step="0.0001" value={folioAmounts[stay.id] ?? ''} onChange={(event) => setFolioAmounts((current) => ({ ...current, [stay.id]: event.target.value }))} aria-label="قیمت واحد خدمت" placeholder={'قیمت واحد ' + workspace.currency} className="h-9 rounded-md border bg-background px-3 text-sm" />
+                                    <Button type="submit" size="sm" disabled={busy || !stay.folio_id}><Plus className="size-4" /> افزودن خدمت</Button>
+                                </form>
+                                <Button type="button" variant="outline" disabled={busy} onClick={() => checkOut(stay)}>ثبت خروج مهمان</Button>
+                            </div>}
+                            {stay.status === 'completed' && stay.folio_status === 'open' && <div className="space-y-2 rounded-lg border p-3">
+                                <div className="flex flex-wrap justify-between gap-2 text-sm"><span>مانده پرونده</span><strong className="tabular-nums">{money(stay.folio_total, stay.folio_currency)}</strong></div>
+                                {props.canSettle && <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                                    <select aria-label={'حساب دریافت وجه پرونده ' + stay.folio_id} value={settlementAccounts[stay.id] ?? ''} onChange={(event) => setSettlementAccounts((current) => ({ ...current, [stay.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">حساب دریافت وجه</option>{props.financialAccounts.filter((account) => account.currency === stay.folio_currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select>
+                                    <select aria-label={'دسته درآمد پرونده ' + stay.folio_id} value={settlementCategories[stay.id] ?? ''} onChange={(event) => setSettlementCategories((current) => ({ ...current, [stay.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">دسته درآمد</option>{props.incomeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
+                                    <Button type="button" disabled={busy || !settlementAccounts[stay.id] || !settlementCategories[stay.id]} onClick={() => settleFolio(stay)}><CreditCard className="size-4" /> تسویه کامل</Button>
+                                </div>}
+                            </div>}
+                            {stay.folio_status === 'settled' && <p className="rounded-lg bg-muted/40 p-3 text-sm"><Badge>تسویه‌شده</Badge> پرونده مالی مهمان بسته شده است.</p>}
+                        </article>)}
+                    </CardContent>
+                </Card>
+
+                <section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+                    <Card>
+                        <CardHeader><CardTitle><ClipboardList className="ml-2 inline size-5" />ایجاد وظیفه خانه‌داری</CardTitle><CardDescription>تکمیل نهایی فقط پس از بازرسی ثبت می‌شود.</CardDescription></CardHeader>
+                        <CardContent>
+                            <form onSubmit={createTask} className="space-y-3">
+                                <label className="grid gap-1 text-sm">اتاق<select required value={taskRoom} onChange={(event) => setTaskRoom(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب اتاق غیر اشغال</option>{props.rooms.filter((room) => room.operational_status !== 'occupied').map((room) => <option key={room.id} value={room.id}>اتاق {room.room_number} · {roomStatus[room.operational_status]}</option>)}</select></label>
+                                <label className="grid gap-1 text-sm">نوع وظیفه<select value={taskType} onChange={(event) => setTaskType(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="cleaning">نظافت</option><option value="maintenance">تعمیرات / نگهداری</option></select></label>
+                                <label className="grid gap-1 text-sm">عنوان<input required maxLength={160} value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">شرح{taskType === 'maintenance' ? ' · الزامی' : ' · اختیاری'}<textarea maxLength={4000} rows={3} required={taskType === 'maintenance'} value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} className="rounded-md border bg-background px-3 py-2" /></label>
+                                <label className="grid gap-1 text-sm">اولویت<select value={taskPriority} onChange={(event) => setTaskPriority(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="low">کم</option><option value="normal">عادی</option><option value="high">زیاد</option><option value="urgent">فوری</option></select></label>
+                                <Button type="submit" disabled={busy || !props.canManage || !taskRoom}><Plus className="size-4" /> ثبت وظیفه</Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader><CardTitle><ShieldCheck className="ml-2 inline size-5" />صف و تاریخچه وظایف</CardTitle><CardDescription>اتاق تا پایان بازرسی آماده رزرو نمی‌شود.</CardDescription></CardHeader>
+                        <CardContent className="space-y-3">
+                            {props.tasks.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">وظیفه‌ای ثبت نشده است.</p> : props.tasks.map((task) => {
+                                const next = ({ pending: 'in_progress', in_progress: 'inspection', inspection: 'completed' } as Record<string, string>)[task.status];
+                                return <article key={task.id} className="space-y-2 rounded-lg border p-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{task.title}</p><p className="text-xs text-muted-foreground">اتاق {task.room_number} · {task.task_type === 'cleaning' ? 'نظافت' : 'تعمیرات'} · اولویت {task.priority}</p>{task.description && <p className="mt-1 text-xs text-muted-foreground">{task.description}</p>}</div><Badge variant="outline">{taskStatus[task.status] ?? task.status}</Badge></div>
+                                    {props.canManage && ['pending', 'in_progress', 'inspection'].includes(task.status) && <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_auto]">
+                                        <label className="grid gap-1 text-xs"><span>مسئول وظیفه</span><select value={taskAssignees[task.id] ?? (task.assignee_user_id === null ? '' : String(task.assignee_user_id))} onChange={(event) => setTaskAssignees((current) => ({ ...current, [task.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">بدون مسئول</option>{props.assignees.map((assignee) => <option key={assignee.id} value={assignee.id}>{assignee.name}</option>)}</select></label>
+                                        <Button type="button" size="sm" variant="outline" className="self-end" disabled={busy || props.assignees.length === 0 && !task.assignee_user_id || (taskAssignees[task.id] ?? (task.assignee_user_id === null ? '' : String(task.assignee_user_id))) === (task.assignee_user_id === null ? '' : String(task.assignee_user_id))} onClick={() => assignTask(task)}>ثبت مسئول</Button>
+                                    </div>}
+                                    {next && props.canManage && <div className="flex flex-wrap gap-2">
+                                        {next === 'completed' && <input maxLength={500} required value={taskReasons[task.id] ?? ''} onChange={(event) => setTaskReasons((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="نتیجه بازرسی" className="h-9 min-w-[12rem] flex-1 rounded-md border bg-background px-3 text-xs" />}
+                                        <Button size="sm" disabled={busy || (next === 'completed' && !(taskReasons[task.id] ?? '').trim())} onClick={() => transitionTask(task, next)}>{next === 'in_progress' ? 'شروع کار' : next === 'inspection' ? 'ارجاع برای بازرسی' : 'تأیید بازرسی و آماده‌سازی'}</Button>
+                                    </div>}
+                                    {task.events?.length > 0 && <details className="rounded-md bg-muted/30 p-2 text-xs"><summary className="cursor-pointer">تاریخچه ({task.events.length})</summary><ol className="mt-2 space-y-1">{task.events.map((event) => <li key={event.id}>{taskStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
+                                </article>;
+                            })}
+                        </CardContent>
+                    </Card>
+                </section>
+
+                <p className="text-xs leading-5 text-muted-foreground">اتاق‌ها، رزروها، نشست اقامت و وظایف با Tenant، Workspace و Branch جاری محدود شده‌اند. پذیرش و خروج از زمان سرور استفاده می‌کنند؛ تسویه فقط پس از خروج و با مجوز مالی انجام می‌شود.</p>
+            </main>
+        </>
+    );
+}

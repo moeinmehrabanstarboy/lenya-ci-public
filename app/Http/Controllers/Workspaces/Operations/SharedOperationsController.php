@@ -71,14 +71,18 @@ class SharedOperationsController extends Controller
             'name' => ['required', 'string', 'max:180'],
             'type' => ['required', Rule::in(['product', 'service'])],
             'unit' => ['required', 'string', 'max:32'],
-            'category_id' => ['nullable', 'integer'],
+            'barcode' => ['nullable', 'string', 'max:100'],
+            'attributes' => ['sometimes', 'array', 'max:20'],
+            'attributes.*' => ['required'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
             'track_inventory' => ['sometimes', 'boolean'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         if ($data['type'] === 'service' && ($data['track_inventory'] ?? false)) {
             return back()->withErrors(['track_inventory' => 'خدمت بدون موجودی تعریف می‌شود.']);
         }
-        $this->operations->storeProduct($workspace, $request->user(), $data);
-        return back()->with('success', 'کالا یا خدمت ثبت شد.');
+        $productId = $this->operations->storeProduct($workspace, $request->user(), $data);
+        return back()->with('success', 'کالا یا خدمت ثبت شد.')->with('created_product_id', $productId);
     }
 
     public function storeCategory(Request $request, int $workspace): RedirectResponse
@@ -193,7 +197,13 @@ class SharedOperationsController extends Controller
 
     public function createSale(Request $request, int $workspace): RedirectResponse
     {
-        $this->operations->createSale($workspace, $request->user(), $request->validate($this->orderRules()));
+        $data = $request->validate([
+            ...$this->orderRules(),
+            'price_list_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $this->operations->createSale($workspace, $request->user(), $data);
+
         return back()->with('success', 'پیش‌نویس فروش ایجاد شد.');
     }
 
