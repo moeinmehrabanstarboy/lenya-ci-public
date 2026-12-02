@@ -220,6 +220,20 @@ class StoreCatalogExtensionService
     public function catalogData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+        $branchFilter = isset($filters['branch_id']) ? (int) $filters['branch_id'] : null;
+        if ($branchFilter !== null) {
+            $branchExists = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $branchFilter)
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $branchExists || ($allowedBranchIds !== null && ! in_array($branchFilter, $allowedBranchIds, true))) {
+                abort(404);
+            }
+        }
+        $visibleBranchIds = $branchFilter !== null ? [$branchFilter] : $allowedBranchIds;
         $search = mb_substr(trim((string) ($filters['q'] ?? '')), 0, 100);
         $statusFilter = (string) ($filters['status'] ?? '');
         $typeFilter = (string) ($filters['type'] ?? '');
@@ -238,7 +252,7 @@ class StoreCatalogExtensionService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
-            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
+            ->when($visibleBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $visibleBranchIds))
             ->orderBy('name')
             ->get(['id', 'branch_id', 'code', 'name']);
 
@@ -255,7 +269,7 @@ class StoreCatalogExtensionService
             })
             ->where('balances.tenant_id', $tenant->getKey())
             ->where('balances.workspace_id', $workspace->getKey())
-            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $allowedBranchIds))
+            ->when($visibleBranchIds !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $visibleBranchIds))
             ->get([
                 'balances.id', 'balances.product_id', 'balances.warehouse_id',
                 'balances.quantity', 'balances.reserved_quantity',
@@ -279,8 +293,8 @@ class StoreCatalogExtensionService
         $priceLists = DB::table('operations_price_lists')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->when($allowedBranchIds !== null, fn ($query) => $query->where(function ($nested) use ($allowedBranchIds): void {
-                $nested->whereNull('branch_id')->orWhereIn('branch_id', $allowedBranchIds);
+            ->when($visibleBranchIds !== null, fn ($query) => $query->where(function ($nested) use ($visibleBranchIds): void {
+                $nested->whereNull('branch_id')->orWhereIn('branch_id', $visibleBranchIds);
             }))
             ->orderBy('name')
             ->get();
@@ -319,7 +333,7 @@ class StoreCatalogExtensionService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
-            ->when(! $canManageWorkspace, fn ($query) => $query->whereIn('id', $manageableBranchIds))
+            ->when($visibleBranchIds !== null, fn ($query) => $query->whereIn('id', $visibleBranchIds))
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -336,7 +350,7 @@ class StoreCatalogExtensionService
             })
             ->where('orders.tenant_id', $tenant->getKey())
             ->where('orders.workspace_id', $workspace->getKey())
-            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $allowedBranchIds))
+            ->when($visibleBranchIds !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $visibleBranchIds))
             ->orderByDesc('orders.id')
             ->limit(100)
             ->get([
@@ -490,6 +504,7 @@ class StoreCatalogExtensionService
                 'status' => $statusFilter,
                 'type' => $typeFilter,
                 'category_id' => $categoryFilter,
+                'branch_id' => $branchFilter,
                 'sort' => $sort,
                 'page' => $page,
                 'per_page' => $perPage,
