@@ -5,6 +5,7 @@ namespace Tests\Feature\Security;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Hospitality\HospitalityService;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -135,6 +136,53 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'code' => 'MANAGED-ROOM',
         ]);
+    }
+
+    public function test_finance_view_role_can_read_accounts_and_ledger_but_cannot_mutate_finances(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->workspace('retail');
+        app(CurrentTenant::class)->set($tenant);
+
+        $role = $this->createRole($owner, $tenant, $workspace, 'حسابدار مشاهده‌گر', ['finance.view']);
+        $viewer = $this->assignRole($owner, $tenant, $workspace, 'finance-viewer', $role);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-accounts.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-accounts/index')
+                ->where('canManage', false));
+
+        $this->get(route('workspaces.ledger.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/ledger/index')
+                ->where('canManage', false));
+
+        $this->get(route('workspaces.financial-reports.index', $workspace))
+            ->assertForbidden();
+
+        try {
+            app(CreateFinancialAccount::class)->execute(
+                $workspace,
+                $viewer,
+                [
+                    'name' => 'حساب غیرمجاز',
+                    'type' => 'cash',
+                    'currency' => 'USD',
+                    'branch_id' => $branch->getKey(),
+                ],
+            );
+
+            $this->fail('finance.view must not authorize financial account creation.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('financial_accounts', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'حساب غیرمجاز',
+            ]);
+        }
     }
 
     public function test_custom_branches_view_role_can_open_branch_list_but_cannot_create_branches(): void
