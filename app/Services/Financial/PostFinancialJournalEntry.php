@@ -162,7 +162,7 @@ class PostFinancialJournalEntry
                 ->first();
 
             if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                if (! hash_equals((string) $existing->idempotency_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای سند متفاوتی استفاده شده است.']);
                 }
 
