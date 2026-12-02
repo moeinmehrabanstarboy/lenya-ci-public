@@ -3,6 +3,7 @@
 namespace App\Services\Financial;
 
 use App\Models\AuditEvent;
+use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\CurrencyPolicy;
@@ -109,11 +110,10 @@ class PostFinancialJournalEntry
                 ->where('is_active', true)
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->pluck('id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
+                ->get(['id', 'financial_account_id'])
+                ->keyBy('id');
 
-            if (count($accounts) !== $accountIds->count()) {
+            if ($accounts->count() !== $accountIds->count()) {
                 throw ValidationException::withMessages(['lines' => 'یکی از حساب‌های سند غیرفعال یا خارج از فضای کاری است.']);
             }
 
@@ -143,6 +143,7 @@ class PostFinancialJournalEntry
                 throw ValidationException::withMessages(['source_type' => 'مرجع سند معتبر نیست.']);
             }
 
+            $storedIdempotencyKey = hash('sha256', $idempotencyKey);
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'currency' => $currency,
@@ -153,10 +154,10 @@ class PostFinancialJournalEntry
                 'lines' => $normalized,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
-            $existing = DB::table('financial_journal_entries')
+            $existing = LedgerEntry::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
+                ->where('idempotency_key', $storedIdempotencyKey)
                 ->lockForUpdate()
                 ->first();
 
@@ -169,30 +170,31 @@ class PostFinancialJournalEntry
             }
 
             $journalNumber = 'JE-'.now('UTC')->format('YmdHis').'-'.strtoupper(bin2hex(random_bytes(3)));
-            $entryId = (int) DB::table('financial_journal_entries')->insertGetId([
+            $entryId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
-                'journal_number' => $journalNumber,
-                'source_type' => $sourceType,
-                'source_id' => $sourceId,
-                'description' => $description,
+                'type' => 'journal',
+                'amount' => $debit,
                 'currency' => $currency,
-                'total_debit' => $debit,
-                'total_credit' => $credit,
+                'description' => $journalNumber.' · '.($sourceType ? $sourceType.' '.$sourceId.' · ' : '').$description,
                 'occurred_at' => $occurredAt,
-                'idempotency_key' => $idempotencyKey,
-                'payload_hash' => $payloadHash,
                 'created_by' => $actor->getKey(),
+                'reversal_of_id' => null,
+                'idempotency_key' => $storedIdempotencyKey,
+                'idempotency_hash' => $payloadHash,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
             foreach ($normalized as $line) {
-                DB::table('financial_journal_lines')->insert([
+                DB::table('ledger_lines')->insert([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $lockedWorkspace->getKey(),
-                    'journal_entry_id' => $entryId,
+                    'ledger_entry_id' => $entryId,
+                    'financial_account_id' => $accounts[$line['chart_account_id']]->financial_account_id,
+                    'category_id' => null,
+                    'cost_center_id' => null,
                     'chart_account_id' => $line['chart_account_id'],
                     'line_number' => $line['line_number'],
                     'side' => $line['side'],
@@ -207,10 +209,11 @@ class PostFinancialJournalEntry
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'actor_user_id' => $actor->getKey(),
                 'event_key' => 'financial.journal.posted',
-                'subject_type' => 'financial_journal_entry',
+                'subject_type' => 'ledger_entry',
                 'subject_id' => $entryId,
                 'metadata' => [
                     'journal_number' => $journalNumber,
+                    'ledger_entry_id' => $entryId,
                     'currency' => $currency,
                     'total' => $debit,
                     'source_type' => $sourceType,

@@ -48,53 +48,11 @@ return new class extends Migration
             $table->index(['tenant_id', 'workspace_id', 'account_type', 'is_active'], 'fin_chart_type_status_index');
         });
 
-        Schema::create('financial_journal_entries', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('tenant_id');
-            $table->unsignedBigInteger('workspace_id');
-            $table->unsignedBigInteger('branch_id')->nullable();
-            $table->string('journal_number', 64);
-            $table->string('source_type', 48)->nullable();
-            $table->unsignedBigInteger('source_id')->nullable();
-            $table->string('description', 255);
-            $table->char('currency', 3);
-            $table->decimal('total_debit', 20, 4);
-            $table->decimal('total_credit', 20, 4);
-            $table->timestamp('occurred_at');
-            $table->string('idempotency_key', 100);
-            $table->char('payload_hash', 64);
-            $table->unsignedBigInteger('created_by');
-            $table->timestamps();
-
-            $table->foreign(['tenant_id', 'workspace_id'], 'fin_journal_workspace_fk')
-                ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'branch_id'], 'fin_journal_branch_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('branches')->restrictOnDelete();
-            $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
-            $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_journal_scope_id_unique');
-            $table->unique(['tenant_id', 'workspace_id', 'journal_number'], 'fin_journal_number_unique');
-            $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'fin_journal_idempotency_unique');
-            $table->index(['tenant_id', 'workspace_id', 'occurred_at'], 'fin_journal_date_index');
-            $table->index(['tenant_id', 'workspace_id', 'source_type', 'source_id'], 'fin_journal_source_index');
-        });
-
-        Schema::create('financial_journal_lines', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('tenant_id');
-            $table->unsignedBigInteger('workspace_id');
-            $table->unsignedBigInteger('journal_entry_id');
-            $table->unsignedBigInteger('chart_account_id');
-            $table->unsignedTinyInteger('line_number');
-            $table->string('side', 6);
-            $table->decimal('amount', 20, 4);
-            $table->timestamps();
-
-            $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'fin_journal_lines_entry_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_journal_entries')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'chart_account_id'], 'fin_journal_lines_account_fk')
+        Schema::table('ledger_lines', function (Blueprint $table): void {
+            $table->unsignedBigInteger('chart_account_id')->nullable()->after('cost_center_id');
+            $table->foreign(['tenant_id', 'workspace_id', 'chart_account_id'], 'ledger_lines_chart_account_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_chart_accounts')->restrictOnDelete();
-            $table->unique(['tenant_id', 'workspace_id', 'journal_entry_id', 'line_number'], 'fin_journal_line_number_unique');
-            $table->index(['tenant_id', 'workspace_id', 'chart_account_id'], 'fin_journal_line_account_index');
+            $table->index(['tenant_id', 'workspace_id', 'chart_account_id'], 'ledger_lines_chart_account_index');
         });
 
         Schema::create('financial_payables', function (Blueprint $table): void {
@@ -131,7 +89,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'purchase_receipt_id'], 'fin_payables_receipt_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_purchase_receipts')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'fin_payables_journal_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_journal_entries')->restrictOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_payables_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'purchase_receipt_id'], 'fin_payables_receipt_unique');
@@ -348,6 +306,12 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::table('ledger_lines', function (Blueprint $table): void {
+            $table->dropForeign('ledger_lines_chart_account_fk');
+            $table->dropIndex('ledger_lines_chart_account_index');
+            $table->dropColumn('chart_account_id');
+        });
+
         Schema::dropIfExists('financial_balance_items');
         Schema::dropIfExists('financial_bank_transactions');
         Schema::dropIfExists('financial_bank_imports');
@@ -356,8 +320,6 @@ return new class extends Migration
         Schema::dropIfExists('financial_payable_payments');
         Schema::dropIfExists('financial_payable_items');
         Schema::dropIfExists('financial_payables');
-        Schema::dropIfExists('financial_journal_lines');
-        Schema::dropIfExists('financial_journal_entries');
         Schema::dropIfExists('financial_chart_accounts');
 
         Schema::table('organizations', function (Blueprint $table): void {

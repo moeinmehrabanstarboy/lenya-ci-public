@@ -36,6 +36,7 @@ class LedgerLine extends Model
         'financial_account_id',
         'category_id',
         'cost_center_id',
+        'chart_account_id',
         'line_number',
         'side',
         'amount',
@@ -64,5 +65,10 @@ class LedgerLine extends Model
     public function costCenter(): BelongsTo
     {
         return $this->belongsTo(CostCenter::class);
+    }
+
+    public function chartAccount(): BelongsTo
+    {
+        return $this->belongsTo(FinancialChartAccount::class, 'chart_account_id');
     }
 }

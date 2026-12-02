@@ -29,7 +29,7 @@ class LedgerEntry extends Model
     use HasFactory;
     use HasTenantScope;
 
-    public const TYPES = ['income', 'expense', 'transfer', 'reversal'];
+    public const TYPES = ['income', 'expense', 'transfer', 'journal', 'reversal'];
 
     public const POSTABLE_TYPES = ['income', 'expense', 'transfer'];
 
