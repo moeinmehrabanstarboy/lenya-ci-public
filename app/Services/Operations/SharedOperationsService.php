@@ -1421,7 +1421,13 @@ class SharedOperationsService
             $fromWarehouseId = (int) $data['from_warehouse_id'];
             $toWarehouseId = (int) $data['to_warehouse_id'];
             $productId = (int) $data['product_id'];
-            $quantity = trim((string) $data['quantity']);
+            try {
+                $quantity = Decimal::add(trim((string) $data['quantity']), '0');
+            } catch (\InvalidArgumentException) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'مقدار انتقال باید یک عدد معتبر با حداکثر چهار رقم اعشار باشد.',
+                ]);
+            }
             $reason = filled($data['reason'] ?? null) ? trim((string) $data['reason']) : null;
             $idempotencyKey = trim((string) $data['idempotency_key']);
 
@@ -1527,14 +1533,28 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای موجودی‌گیری معتبر نیست.']);
             }
 
-            $items = collect($data['items'])
-                ->map(static fn (array $item): array => [
-                    'product_id' => (int) $item['product_id'],
-                    'counted_quantity' => trim((string) $item['counted_quantity']),
-                    'note' => filled($item['note'] ?? null) ? trim((string) $item['note']) : null,
-                ])
-                ->sortBy('product_id')
-                ->values();
+            try {
+                $items = collect($data['items'])
+                    ->map(static fn (array $item): array => [
+                        'product_id' => (int) $item['product_id'],
+                        'counted_quantity' => Decimal::add(trim((string) $item['counted_quantity']), '0'),
+                        'note' => filled($item['note'] ?? null) ? trim((string) $item['note']) : null,
+                    ])
+                    ->sortBy('product_id')
+                    ->values();
+            } catch (\InvalidArgumentException) {
+                throw ValidationException::withMessages([
+                    'items' => 'مقدار شمارش‌شده باید یک عدد معتبر با حداکثر چهار رقم اعشار باشد.',
+                ]);
+            }
+            foreach ($items as $item) {
+                if (Decimal::compare($item['counted_quantity'], '0') < 0
+                    || ($item['note'] !== null && mb_strlen($item['note']) > 255)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'مقدار شمارش‌شده نمی‌تواند منفی باشد و یادداشت حداکثر ۲۵۵ نویسه است.',
+                    ]);
+                }
+            }
             $productIds = $items->pluck('product_id');
 
             if ($items->isEmpty() || $items->count() > 100 || $productIds->unique()->count() !== $productIds->count()) {
