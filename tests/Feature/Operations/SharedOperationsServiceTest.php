@@ -898,6 +898,39 @@ class SharedOperationsServiceTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
+
+        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $sourceId)
+            ->update(['reserved_quantity' => '0.0000']);
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $sourceId,
+            'direction' => 'out',
+            'quantity' => '7.0000',
+            'idempotency_key' => 'transfer-cleanup-source',
+        ]);
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $destinationId,
+            'direction' => 'out',
+            'quantity' => '3.0000',
+            'idempotency_key' => 'transfer-cleanup-destination',
+        ]);
+        $service->setWarehouseStatus($workspace->id, $sourceId, $owner, 'inactive');
+        $service->setWarehouseStatus($workspace->id, $destinationId, $owner, 'inactive');
+
+        $transfer['quantity'] = '3';
+        $this->assertSame($transferId, $service->transferInventory($workspace->id, $owner, $transfer));
+        $this->assertDatabaseCount('operations_inventory_transfers', 1);
+        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $transferId)
+            ->count());
     }
 
     public function test_stocktake_stores_system_snapshot_and_replays_without_duplicate_movements(): void
@@ -962,6 +995,24 @@ class SharedOperationsServiceTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
+
+        $stocktake['items'][0]['counted_quantity'] = '7';
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'out',
+            'quantity' => '7.0000',
+            'idempotency_key' => 'stocktake-cleanup-empty-warehouse',
+        ]);
+        $service->setWarehouseStatus($workspace->id, $warehouseId, $owner, 'inactive');
+
+        $this->assertSame($stocktakeId, $service->recordStocktake($workspace->id, $owner, $stocktake));
+        $this->assertDatabaseCount('operations_stocktakes', 1);
+        $this->assertDatabaseCount('operations_stocktake_items', 1);
+        $this->assertSame(3, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
     }
 
     public function test_stocktake_cannot_reduce_on_hand_quantity_below_reservations(): void
