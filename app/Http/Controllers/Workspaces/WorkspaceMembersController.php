@@ -19,6 +19,7 @@ use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,12 +34,13 @@ class WorkspaceMembersController extends Controller
         Workspace $workspace,
         CurrentTenant $currentTenant,
         WorkspaceAuthorization $authorization,
+        WorkspacePermission $permissions,
         ListWorkspaceAuditEvents $auditEvents,
         EntitlementService $entitlements,
         WorkspacePermissionCatalog $permissionCatalog,
     ): Response {
         $tenant = $currentTenant->require();
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanManage($workspace, $tenant, $request->user(), false, 'members.view');
         $actorMembership = $workspace->users()
             ->whereKey($request->user()->getKey())
             ->wherePivot('tenant_id', $tenant->getKey())
@@ -59,6 +61,7 @@ class WorkspaceMembersController extends Controller
                     'permissions' => is_string($role->permissions) ? json_decode($role->permissions, true) : $role->permissions,
                 ]),
             'permissionGroups' => $permissionCatalog->groups(),
+            'canManageMembers' => $permissions->allows($actorRole, 'members.manage'),
             'canManageRoles' => in_array($actorRole, ['owner', 'admin'], true),
             'canGrantAdmin' => $actorRole === 'owner',
             'canTransferOwnership' => $actorRole === 'owner',

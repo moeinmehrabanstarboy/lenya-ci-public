@@ -48,6 +48,7 @@ type AuditActivity = {
 type Props = {
     workspace: { id: number; name: string };
     memberQuota: { limit: number; used: number; remaining: number };
+    canManageMembers: boolean;
     customRoles: CustomRole[];
     permissionGroups: Record<string, PermissionGroup>;
     canManageRoles: boolean;
@@ -61,7 +62,7 @@ type Props = {
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, customRoles, permissionGroups, canManageRoles }: Props) {
+export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, customRoles, permissionGroups, canManageRoles, canManageMembers }: Props) {
     const form = useForm({ email: '', role: 'member' });
     const roleForm = useForm({ name: '', permissions: [] as string[] });
     const mutationRef = useRef(false);
@@ -330,6 +331,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     </p>
                 )}
 
+                {canManageMembers && (
                 <section className="space-y-4 rounded-xl border p-5">
                     <h2 className="font-semibold">دعوت عضو جدید</h2>
                     <p className="text-sm text-muted-foreground">
@@ -373,6 +375,8 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                         </Button>
                     </form>
                 </section>
+
+                )}
 
                 {canManageRoles && (
                     <section className="space-y-4 rounded-xl border p-5">
@@ -462,12 +466,16 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => resendInvitation(invitation)}>
-                                    {pendingMutation === 'resend:' + invitation.id ? 'در حال ارسال...' : 'ارسال مجدد'}
-                                </Button>
-                                <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
-                                    {pendingMutation === 'invitation:' + invitation.id ? 'در حال لغو...' : 'لغو دعوت'}
-                                </Button>
+                                {canManageMembers && (
+                                    <>
+                                                                    <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => resendInvitation(invitation)}>
+                                                                        {pendingMutation === 'resend:' + invitation.id ? 'در حال ارسال...' : 'ارسال مجدد'}
+                                                                    </Button>
+                                                                    <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
+                                                                        {pendingMutation === 'invitation:' + invitation.id ? 'در حال لغو...' : 'لغو دعوت'}
+                                                                    </Button>
+                                    </>
+                                )}
                             </div>
                         </div>
                     ))}
