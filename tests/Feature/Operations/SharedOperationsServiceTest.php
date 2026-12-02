@@ -1613,4 +1613,88 @@ class SharedOperationsServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_catalog_categories_and_product_assignments_remain_stable_after_operational_history(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ثبات تاریخچه دسته‌بندی');
+        $service = app(SharedOperationsService::class);
+        $categoryA = $service->storeCategory($workspace->id, $owner, 'دسته تاریخی الف');
+        $categoryB = $service->storeCategory($workspace->id, $owner, 'دسته تاریخی ب');
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'category-history-product',
+            'sku' => 'CATEGORY-HISTORY-1',
+            'name' => 'کالای دسته تاریخی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'category_id' => $categoryA,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $this->warehouse($owner, $workspace, 'CATEGORY-HISTORY-WH');
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'idempotency_key' => 'category-history-stock',
+        ]);
+
+        try {
+            $service->updateProduct($workspace->id, $productId, $owner, [
+                'idempotency_key' => 'category-history-product-edit',
+                'expected_revision' => 1,
+                'sku' => 'CATEGORY-HISTORY-1',
+                'name' => 'کالای دسته تاریخی',
+                'type' => 'product',
+                'unit' => 'عدد',
+                'category_id' => $categoryB,
+                'track_inventory' => true,
+            ]);
+            $this->fail('A product category cannot be reassigned after operational history exists.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('category_id', $exception->errors());
+        }
+
+        try {
+            $service->updateCategory($workspace->id, $categoryA, $owner, 'نام جدید دسته تاریخی');
+            $this->fail('A category name cannot rewrite the history of products already assigned to it.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('name', $exception->errors());
+        }
+
+        try {
+            app(StoreCatalogExtensionService::class)->updateBaseProduct(
+                $workspace->id,
+                $productId,
+                $owner,
+                1,
+                [
+                    'idempotency_key' => 'category-history-store-update',
+                    'name' => 'کالای دسته تاریخی',
+                    'sku' => 'CATEGORY-HISTORY-1',
+                    'barcode' => null,
+                    'unit' => 'عدد',
+                    'category_id' => $categoryB,
+                    'attributes' => [],
+                ],
+            );
+            $this->fail('Store catalog base-product edits must preserve historical category assignments too.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('category_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_categories', [
+            'id' => $categoryA,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'name' => 'دسته تاریخی الف',
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'category_id' => $categoryA,
+            'revision' => 1,
+        ]);
+    }
+
 }
