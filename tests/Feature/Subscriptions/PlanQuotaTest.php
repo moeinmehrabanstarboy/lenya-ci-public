@@ -4,18 +4,18 @@ namespace Tests\Feature\Subscriptions;
 
 use App\Models\Plan;
 use App\Models\User;
-use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
-use Illuminate\Support\Facades\Notification;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class PlanQuotaTest extends TestCase

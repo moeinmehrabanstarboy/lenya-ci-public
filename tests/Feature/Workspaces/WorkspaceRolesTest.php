@@ -5,16 +5,16 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
-use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class WorkspaceRolesTest extends TestCase
