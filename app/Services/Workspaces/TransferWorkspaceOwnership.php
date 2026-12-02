@@ -70,6 +70,17 @@ class TransferWorkspaceOwnership
                 ]);
             }
 
+            $targetBelongsToTenant = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $newOwner->getKey())
+                ->exists();
+
+            if (! $targetBelongsToTenant) {
+                throw ValidationException::withMessages([
+                    'owner' => 'مالک جدید باید عضو فعال همین حساب باشد.',
+                ]);
+            }
+
             $ownerCount = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
