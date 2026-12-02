@@ -203,6 +203,12 @@ class StoreCatalogExtensionService
     ): object {
         $name = trim($name);
 
+        if ($name === '' || mb_strlen($name) > 32) {
+            throw ValidationException::withMessages([
+                'unit' => 'نام واحد اندازه‌گیری باید بین ۱ تا ۳۲ نویسه باشد.',
+            ]);
+        }
+
         if ($currentProductUnit && (string) $currentProductUnit->name === $name) {
             return $currentProductUnit;
         }
