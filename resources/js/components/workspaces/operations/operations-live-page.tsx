@@ -77,8 +77,8 @@ type StocktakeLine = { product_id: string; counted_quantity: string; note: strin
 function Field({ label, value, onChange, type = 'text', required = false, placeholder, min, step, readOnly = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: number; step?: number | 'any'; readOnly?: boolean }) {
     return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} min={min} step={step} value={value} placeholder={placeholder} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} /></label>;
 }
-function SelectField({ label, value, onChange, options, required = false }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; required?: boolean }) {
-    return <label className="grid gap-1 text-sm"><span>{label}</span><select required={required} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">انتخاب کنید</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
+function SelectField({ label, value, onChange, options, required = false, disabled = false }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; required?: boolean; disabled?: boolean }) {
+    return <label className="grid gap-1 text-sm"><span>{label}</span><select required={required} disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"><option value="">انتخاب کنید</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
 }
 function DataTable({ data, columns, empty }: { data: Row[]; columns: { key: string; label: string; render?: (row: Row) => ReactNode }[]; empty: string }) {
     if (!data.length) return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</div>;
@@ -435,7 +435,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             }} className="grid gap-3 md:grid-cols-3">
                 <Field label="کد انبار" value={val('warehouse_code')} onChange={(v) => set('warehouse_code', v)} required />
                 <Field label="نام انبار" value={val('warehouse_name')} onChange={(v) => set('warehouse_name', v)} required />
-                <SelectField label="شعبه" value={val('warehouse_branch_id')} onChange={(v) => set('warehouse_branch_id', v)} options={optionRows(branches)} />
+                <SelectField label="شعبه" value={val('warehouse_branch_id')} onChange={(v) => set('warehouse_branch_id', v)} options={optionRows(branches)} required={!canManage} disabled={editingWarehouseId !== null && !canManage} />
                 <div className="flex items-end gap-2"><Button disabled={!canManageInventory || processing}>{editingWarehouseId ? 'ذخیره انبار' : 'ثبت انبار'}</Button>{editingWarehouseId ? <Button type="button" variant="outline" onClick={() => { setEditingWarehouseId(null); setValues({}); }}>انصراف</Button> : null}</div>
             </form>)}
             {panel('فهرست انبارها', 'وضعیت و شعبه متصل به هر انبار.', <DataTable data={warehouses} empty="انباری ثبت نشده است." columns={[
