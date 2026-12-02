@@ -71,6 +71,52 @@ class EntitlementService
     }
 
     /**
+     * Return the current workspace member quota for the management screen.
+     *
+     * @return array{limit: int|null, used: int, remaining: int|null}
+     */
+    public function workspaceMemberQuota(Tenant $tenant, Workspace $workspace): array
+    {
+        if (
+            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || ! $workspace->isBusiness()
+        ) {
+            throw new AuthorizationException(
+                'Workspace membership is only available in a business workspace of the active tenant.'
+            );
+        }
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->first();
+
+        $value = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'workspace_members')?->value;
+        $limit = is_array($value) && is_int($value['limit'] ?? null) && $value['limit'] > 0
+            ? $value['limit']
+            : null;
+
+        $used = \\Illuminate\\Support\\Facades\\DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->count();
+
+        return [
+            'limit' => $limit,
+            'used' => $used,
+            'remaining' => $limit === null ? null : max(0, $limit - $used),
+        ];
+    }
+
+    /**
      * Enforce the active plan's per-workspace member limit.
      *
      * Call inside the caller's transaction after locking the workspace.
