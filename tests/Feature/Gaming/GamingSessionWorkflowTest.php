@@ -29,6 +29,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonCount(0, 'stations');
 
         $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-station-create-0001',
             'code' => 'PC-01',
             'name' => 'ایستگاه اول',
             'device_type' => 'pc',
@@ -169,6 +170,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertOk();
 
         $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-station-member-denied-0001',
             'code' => 'PC-02',
             'name' => 'ایستگاه غیرمجاز',
             'device_type' => 'pc',
@@ -205,6 +207,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-status-flow-0001',
                 'code' => 'PC-02',
                 'name' => 'ایستگاه دوم',
                 'device_type' => 'pc',
@@ -363,6 +366,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-active-fixture-0001',
                 'code' => 'PC-01',
                 'name' => 'ایستگاه اول',
                 'device_type' => 'pc',
