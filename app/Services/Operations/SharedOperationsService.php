@@ -492,7 +492,7 @@ class SharedOperationsService
     public function storeProduct(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             $idempotencyKey = (string) $data['idempotency_key'];
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages([
@@ -564,7 +564,25 @@ class SharedOperationsService
                 ->exists()) {
                 throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
-            if (DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sku', trim($data['sku']))->exists()) throw ValidationException::withMessages(['sku' => 'این کد کالا قبلاً ثبت شده است.']);
+            if (DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('sku', $sku)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'sku' => 'این کد کالا قبلاً در همین فضای کاری ثبت شده است.',
+                ]);
+            }
+
+            if ($barcode !== '' && DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('barcode', $barcode)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'barcode' => 'این بارکد قبلاً در همین فضای کاری ثبت شده است.',
+                ]);
+            }
             $id = (int) DB::table('operations_products')->insertGetId([
                 'tenant_id' => $tenant->id,
                 'workspace_id' => $workspace->id,
