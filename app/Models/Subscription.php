@@ -17,6 +17,17 @@ class Subscription extends Model
     public const STATUS_PAST_DUE = 'past_due';
     public const STATUS_SUSPENDED = 'suspended';
 
+    protected static function booted(): void
+    {
+        static::updating(function (Subscription $subscription): void {
+            if ($subscription->isDirty('tenant_id')) {
+                throw ValidationException::withMessages([
+                    'tenant_id' => 'مالکیت Tenant اشتراک پس از ایجاد قابل تغییر نیست.',
+                ]);
+            }
+        });
+    }
+
     protected $fillable = [
         'tenant_id',
         'plan_id',
