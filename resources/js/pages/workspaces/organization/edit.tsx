@@ -33,18 +33,18 @@ type OrganizationForm = Omit<Organization, 'id'>;
 
 const fields: { name: keyof OrganizationForm; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale'; required?: boolean; maxLength?: number }[] = [
     { name: 'name', label: 'نام سازمان', group: 'identity', required: true, maxLength: 150 },
-    { name: 'legal_name', label: 'نام حقوقی', group: 'identity' },
+    { name: 'legal_name', label: 'نام حقوقی', group: 'identity', maxLength: 200 },
     { name: 'business_type', label: 'نوع فعالیت', group: 'identity', required: true, maxLength: 50 },
-    { name: 'registration_number', label: 'شماره ثبت', group: 'identity' },
-    { name: 'tax_id', label: 'شناسه مالیاتی', group: 'identity' },
-    { name: 'phone', label: 'تلفن', group: 'contact' },
-    { name: 'email', label: 'ایمیل', type: 'email', group: 'contact' },
-    { name: 'website', label: 'وب‌سایت', type: 'url', group: 'contact' },
+    { name: 'registration_number', label: 'شماره ثبت', group: 'identity', maxLength: 100 },
+    { name: 'tax_id', label: 'شناسه مالیاتی', group: 'identity', maxLength: 100 },
+    { name: 'phone', label: 'تلفن', group: 'contact', maxLength: 30 },
+    { name: 'email', label: 'ایمیل', type: 'email', group: 'contact', maxLength: 150 },
+    { name: 'website', label: 'وب‌سایت', type: 'url', group: 'contact', maxLength: 255 },
     { name: 'country_code', label: 'کد کشور (دو حرفی)', group: 'address', maxLength: 2 },
-    { name: 'province', label: 'استان / ایالت', group: 'address' },
-    { name: 'city', label: 'شهر', group: 'address' },
+    { name: 'province', label: 'استان / ایالت', group: 'address', maxLength: 100 },
+    { name: 'city', label: 'شهر', group: 'address', maxLength: 100 },
     { name: 'postal_code', label: 'کد پستی', group: 'address', maxLength: 20 },
-    { name: 'timezone', label: 'منطقه زمانی', group: 'locale' },
+    { name: 'timezone', label: 'منطقه زمانی', group: 'locale', maxLength: 64 },
     { name: 'currency', label: 'واحد پول (سه حرفی)', group: 'locale', maxLength: 3 },
 ];
 
@@ -127,7 +127,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         <div className="grid gap-4 sm:grid-cols-2">{renderFields('address')}</div>
                         <div className="space-y-2">
                             <Label htmlFor="address">نشانی کامل</Label>
-                            <textarea id="address" rows={4} value={form.data.address ?? ''}
+                            <textarea id="address" rows={4} maxLength={1000} value={form.data.address ?? ''}
                                 onChange={(event) => form.setData('address', event.target.value)}
                                 aria-invalid={Boolean(form.errors.address)}
                                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
