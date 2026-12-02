@@ -1463,8 +1463,7 @@ class FinancialDocumentService
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
                     ->where('account_currency', $bank->currency)
-                    ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
-                    ->first(['paid_at'])
+                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
                 : null;
             $receivablePayment = Decimal::compare((string) $bank->amount, '0') > 0
                 ? DB::table('financial_receivable_payments')
@@ -1473,14 +1472,33 @@ class FinancialDocumentService
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
                     ->where('account_currency', $bank->currency)
-                    ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
-                    ->first(['received_at'])
+                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
                 : null;
 
-            $paymentTimestamp = $payablePayment?->paid_at ?? $receivablePayment?->received_at;
-            $paymentMatches = $paymentTimestamp !== null
-                && CarbonImmutable::parse($paymentTimestamp, 'UTC')
-                    ->setTimezone((string) $organization->timezone)->toDateString() === $bank->transaction_date;
+            // Compare exact decimal strings in PHP. SQL CASE expressions can lose
+            // decimal affinity on SQLite and reject numerically equal amounts.
+            $paymentMatches = false;
+            foreach ([$payablePayment, $receivablePayment] as $payment) {
+                if (! $payment) {
+                    continue;
+                }
+
+                // Historical payment rows predate account_currency. In that case,
+                // preserve the original invoice-currency interpretation.
+                $paymentCurrency = strtoupper((string) $payment->currency);
+                $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                $accountAmount = $paymentCurrency === $accountCurrency
+                    ? (string) $payment->amount
+                    : (string) $payment->base_amount;
+                $paymentTimestamp = $payment->paid_at ?? $payment->received_at;
+
+                if (Decimal::compare($accountAmount, $absoluteAmount) === 0
+                    && CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                        ->setTimezone((string) $organization->timezone)->toDateString() === $bank->transaction_date) {
+                    $paymentMatches = true;
+                    break;
+                }
+            }
 
             if (! $legacyEntry && ! $paymentMatches) {
                 throw ValidationException::withMessages([
