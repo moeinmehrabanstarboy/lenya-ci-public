@@ -284,6 +284,20 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             'status' => 'active',
         ]);
 
+        $this->actingAs($customManager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('branches.members.index', $branch))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/branches/members/index')
+                ->where('canManage', true)
+                ->where('canAssignElevatedRoles', false)
+                ->where('availableMembers', function ($members) use ($target): bool {
+                    return collect($members)->contains(
+                        static fn (array $member): bool => (int) $member['id'] === (int) $target->getKey(),
+                    );
+                }));
+
         try {
             app(ManageBranchMembers::class)->add(
                 $branch,

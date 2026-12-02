@@ -43,7 +43,8 @@ class ShowWorkspaceBranchesController extends Controller
         $actorRole = (string) $actorMembership->pivot->role;
         $canManageBranches = ! $isReadOnly
             && $permissions->allows($actorRole, 'branches.manage');
-        $canViewAllBranchStaff = $permissions->allows($actorRole, 'members.view');
+        $canViewAllBranchStaff = $permissions->allows($actorRole, 'members.view')
+            || $permissions->allows($actorRole, 'branches.manage');
         $organizationManager = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())

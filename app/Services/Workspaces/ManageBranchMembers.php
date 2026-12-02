@@ -699,7 +699,10 @@ class ManageBranchMembers
             );
         }
 
-        if ($this->workspacePermissions->allows($workspaceMembership->role, 'members.view')) {
+        if (
+            $this->workspacePermissions->allows($workspaceMembership->role, 'members.view')
+            || $this->workspacePermissions->allows($workspaceMembership->role, 'branches.manage')
+        ) {
             return;
         }
 

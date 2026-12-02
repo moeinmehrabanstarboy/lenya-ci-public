@@ -127,6 +127,7 @@ class BuildOrganizationBranchReport
             ->contains((int) $workspace->getKey());
         $canManageStaff = $isWorkspaceWritable && (
             $this->permissions->allows($workspaceMembership->role, 'members.manage')
+            || $this->permissions->allows($workspaceMembership->role, 'branches.manage')
             || $isOrganizationManager
             || $managedBranchIds->isNotEmpty()
         );
