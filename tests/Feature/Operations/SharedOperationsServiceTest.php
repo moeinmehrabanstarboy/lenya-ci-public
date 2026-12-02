@@ -1252,6 +1252,11 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->where('stocktake_id', $stocktakeId)
             ->value('id');
+        $catalogEventId = (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->value('id');
 
         foreach ([
             static fn () => \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
@@ -1262,6 +1267,10 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $stocktakeId)->update(['reason' => 'دستکاری‌شده']),
             static fn () => \Illuminate\Support\Facades\DB::table('operations_stocktake_items')
                 ->where('id', $stocktakeItemId)->delete(),
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+                ->where('id', $catalogEventId)->update(['event_key' => 'tampered']),
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+                ->where('id', $catalogEventId)->delete(),
         ] as $mutation) {
             try {
                 $mutation();
@@ -1286,6 +1295,10 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseHas('operations_stocktake_items', [
             'id' => $stocktakeItemId,
             'stocktake_id' => $stocktakeId,
+        ]);
+        $this->assertDatabaseHas('operations_product_catalog_events', [
+            'id' => $catalogEventId,
+            'event_key' => 'product_created',
         ]);
     }
 
