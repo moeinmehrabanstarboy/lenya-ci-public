@@ -8,6 +8,7 @@ use App\Models\FinancialCategory;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
@@ -181,6 +182,64 @@ class LedgerTransactionTest extends TestCase
             ]);
             $this->assertDatabaseCount('ledger_lines', 2);
         }
+    }
+
+    public function test_chart_of_accounts_backfills_legacy_financial_lines_idempotently(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد قدیمی',
+        );
+
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        $this->assertDatabaseHas('ledger_lines', [
+            'ledger_entry_id' => $entry->getKey(),
+            'chart_account_id' => null,
+        ]);
+
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+
+        $accountLine = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $entry->getKey())
+            ->where('financial_account_id', $cash->getKey())
+            ->first();
+
+        $categoryLine = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $entry->getKey())
+            ->where('category_id', $category->getKey())
+            ->first();
+
+        $this->assertNotNull($accountLine?->chart_account_id);
+        $this->assertNotNull($categoryLine?->chart_account_id);
+        $this->assertDatabaseHas('financial_chart_accounts', [
+            'id' => $categoryLine->chart_account_id,
+            'financial_category_id' => $category->getKey(),
+            'account_type' => 'income',
+        ]);
+
+        $chartCount = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+
+        $this->assertSame($chartCount, DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
     }
 
     public function test_income_creates_balanced_debit_and_credit_lines(): void
