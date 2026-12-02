@@ -54,7 +54,11 @@ return new class extends Migration
                 BEFORE UPDATE ON workspace_user
                 FOR EACH ROW
                 BEGIN
-                    IF NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
+                    IF (
+                        NEW.role <> OLD.role
+                        OR NEW.tenant_id <> OLD.tenant_id
+                        OR NEW.workspace_id <> OLD.workspace_id
+                    ) AND NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
                        AND NOT EXISTS (
                             SELECT 1 FROM workspace_roles
                             WHERE tenant_id = NEW.tenant_id
@@ -90,7 +94,11 @@ return new class extends Migration
                 BEFORE UPDATE ON workspace_invitations
                 FOR EACH ROW
                 BEGIN
-                    IF NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
+                    IF (
+                        NEW.role <> OLD.role
+                        OR NEW.tenant_id <> OLD.tenant_id
+                        OR NEW.workspace_id <> OLD.workspace_id
+                    ) AND NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
                        AND NOT EXISTS (
                             SELECT 1 FROM workspace_roles
                             WHERE tenant_id = NEW.tenant_id
@@ -167,7 +175,11 @@ return new class extends Migration
                 CREATE TRIGGER workspace_user_validate_role_update
                 BEFORE UPDATE ON workspace_user
                 FOR EACH ROW
-                WHEN NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
+                WHEN (
+                    NEW.role <> OLD.role
+                    OR NEW.tenant_id <> OLD.tenant_id
+                    OR NEW.workspace_id <> OLD.workspace_id
+                ) AND NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
                   AND NOT EXISTS (
                         SELECT 1 FROM workspace_roles
                         WHERE tenant_id = NEW.tenant_id
@@ -199,7 +211,11 @@ return new class extends Migration
                 CREATE TRIGGER workspace_invitation_validate_role_update
                 BEFORE UPDATE ON workspace_invitations
                 FOR EACH ROW
-                WHEN NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
+                WHEN (
+                    NEW.role <> OLD.role
+                    OR NEW.tenant_id <> OLD.tenant_id
+                    OR NEW.workspace_id <> OLD.workspace_id
+                ) AND NEW.role NOT IN ('owner', 'admin', 'manager', 'member')
                   AND NOT EXISTS (
                         SELECT 1 FROM workspace_roles
                         WHERE tenant_id = NEW.tenant_id
