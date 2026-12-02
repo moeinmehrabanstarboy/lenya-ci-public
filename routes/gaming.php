@@ -4,6 +4,10 @@ use App\Http\Controllers\Workspaces\GamingCenterController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
+    ->get('/workspaces/{workspace}/gaming', [GamingCenterController::class, 'workspaceEntry'])
+    ->name('workspaces.gaming.entry');
+
+Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}/branches/{branch}/gaming')
     ->group(function (): void {
         Route::get('/', [GamingCenterController::class, 'show'])
