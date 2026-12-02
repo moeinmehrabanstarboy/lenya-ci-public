@@ -313,6 +313,209 @@ class PersonalFinanceRecurringService
         });
     }
 
+    public function update(
+        User $actor,
+        int $ruleId,
+        int $expectedRevision,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($actor, $ruleId, $expectedRevision, $data): void {
+            [$tenant, $workspace] = $this->context($actor, true);
+
+            $key = (string) $data['idempotency_key'];
+            $this->idempotencyKey($key);
+
+            $rule = DB::table('personal_finance_recurring_rules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($rule, 404);
+            if ((int) $rule->revision !== $expectedRevision) {
+                abort(409, 'قاعده تکرارشونده توسط کاربر دیگری تغییر کرده است.');
+            }
+            if (! in_array($rule->status, ['active', 'paused'], true)) {
+                throw ValidationException::withMessages([
+                    'rule' => 'قاعده لغوشده یا تکمیل‌شده قابل ویرایش نیست.',
+                ]);
+            }
+
+            $title = trim((string) $data['title']);
+            $type = (string) $data['type'];
+            $amount = trim((string) $data['amount']);
+            $currency = strtoupper(trim((string) $data['currency']));
+            $cadence = (string) $data['cadence'];
+            $startDate = CarbonImmutable::parse((string) $data['start_date'])->toDateString();
+            $endDate = isset($data['end_date']) && $data['end_date'] !== ''
+                ? CarbonImmutable::parse((string) $data['end_date'])->toDateString()
+                : null;
+            $timezone = trim((string) $data['timezone']);
+            $sourceId = isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null;
+            $destinationId = isset($data['destination_account_id']) ? (int) $data['destination_account_id'] : null;
+            $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
+            $description = trim((string) ($data['description'] ?? ''));
+
+            if ($title === ''
+                || ! in_array($type, self::TYPES, true)
+                || ! in_array($cadence, self::CADENCES, true)
+                || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
+                || ! preg_match('/[1-9]/', $amount)
+                || ! preg_match('/^[A-Z]{3}$/', $currency)
+                || ! in_array($timezone, DateTimeZone::listIdentifiers(), true)
+                || ($endDate !== null && $endDate < $startDate)) {
+                throw ValidationException::withMessages([
+                    'rule' => 'مشخصات قاعده تکرارشونده معتبر نیست.',
+                ]);
+            }
+
+            $startDateChanged = $startDate !== $rule->start_date;
+            if ($startDateChanged) {
+                $hasHistory = DB::table('personal_finance_recurring_occurrences')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('rule_id', $ruleId)
+                    ->exists();
+
+                if ($hasHistory) {
+                    throw ValidationException::withMessages([
+                        'start_date' => 'پس از ثبت سابقه اجرا، تاریخ شروع قاعده قابل تغییر نیست.',
+                    ]);
+                }
+            }
+
+            $nextDueDate = $startDateChanged ? $startDate : (string) $rule->next_due_date;
+            if ($endDate !== null && $endDate < $nextDueDate) {
+                throw ValidationException::withMessages([
+                    'end_date' => 'تاریخ پایان نمی‌تواند قبل از موعد بعدی قاعده باشد.',
+                ]);
+            }
+
+            $accountIds = array_values(array_unique(array_filter([$sourceId, $destinationId])));
+            $accounts = FinancialAccount::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->whereIn('id', $accountIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if (count($accountIds) !== $accounts->count()) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب انتخاب‌شده فعال یا متعلق به فضای شخصی نیست.',
+                ]);
+            }
+            foreach ($accounts as $account) {
+                if ($account->currency !== $currency || $account->branch_id !== null) {
+                    throw ValidationException::withMessages([
+                        'currency' => 'ارز حساب باید با قاعده یکسان باشد و حساب شخصی باشد.',
+                    ]);
+                }
+            }
+
+            if ($type === 'transfer') {
+                if ($sourceId === null || $destinationId === null || $sourceId === $destinationId || $categoryId !== null) {
+                    throw ValidationException::withMessages([
+                        'type' => 'برای پیش‌نویس انتقال، دو حساب متفاوت و بدون دسته‌بندی لازم است.',
+                    ]);
+                }
+            } else {
+                $category = FinancialCategory::query()
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('is_active', true)
+                    ->where('type', $type)
+                    ->whereKey($categoryId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($sourceId === null || $destinationId !== null || ! $category) {
+                    throw ValidationException::withMessages([
+                        'category_id' => 'حساب و دسته‌بندی هم‌نوع فعال لازم است.',
+                    ]);
+                }
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'rule_id' => $ruleId,
+                'title' => $title,
+                'type' => $type,
+                'amount' => $amount,
+                'currency' => $currency,
+                'cadence' => $cadence,
+                'start_date' => $startDate,
+                'next_due_date' => $nextDueDate,
+                'end_date' => $endDate,
+                'timezone' => $timezone,
+                'financial_account_id' => $sourceId,
+                'destination_account_id' => $destinationId,
+                'category_id' => $categoryId,
+                'description' => $description,
+                'expected_revision' => $expectedRevision,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('personal_finance_recurring_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای ویرایش دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            DB::table('personal_finance_recurring_rules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleId)
+                ->update([
+                    'title' => $title,
+                    'type' => $type,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'cadence' => $cadence,
+                    'start_date' => $startDate,
+                    'next_due_date' => $nextDueDate,
+                    'end_date' => $endDate,
+                    'timezone' => $timezone,
+                    'financial_account_id' => $sourceId,
+                    'destination_account_id' => $destinationId,
+                    'category_id' => $categoryId,
+                    'description' => $description !== '' ? $description : null,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $ruleId,
+                $actor,
+                'updated',
+                $rule->status,
+                $rule->status,
+                $nextDueDate,
+                $key,
+                $payloadHash,
+                null,
+            );
+
+            $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.updated', $ruleId, [
+                'revision' => $expectedRevision + 1,
+                'cadence' => $cadence,
+                'next_due_date' => $nextDueDate,
+            ]);
+        });
+    }
+
     private function recordEvent(
         int $tenantId, int $workspaceId, int $ruleId, User $actor, string $eventKey,
         ?string $fromStatus, ?string $toStatus, ?string $dueDate, string $idempotencyKey, string $hash,
