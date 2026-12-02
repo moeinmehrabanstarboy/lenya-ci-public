@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class EntitlementService
@@ -103,7 +104,7 @@ class EntitlementService
             ? $value['limit']
             : null;
 
-        $used = \Illuminate\Support\Facades\DB::table('workspace_user')
+        $used = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
@@ -163,7 +164,7 @@ class EntitlementService
             ]);
         }
 
-        $activeMembers = \Illuminate\Support\Facades\DB::table('workspace_user')
+        $activeMembers = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
