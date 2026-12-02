@@ -327,6 +327,11 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                         اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')} از {memberQuota.limit.toLocaleString('fa-IR')}
                         {memberQuota.remaining === 0 && ' · ظرفیت تکمیل شده است'}
                     </p>
+                    {isReadOnly && (
+                        <p className="mt-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground" role="status">
+                            این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛ می‌توانید دسترسی اعضای فعلی را کاهش دهید یا دعوت‌ها را لغو کنید، اما افزودن عضو و افزایش دسترسی ممکن نیست.
+                        </p>
+                    )}
                 </div>
                 {feedback && (
                     <p role={feedback.type} aria-live={feedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
