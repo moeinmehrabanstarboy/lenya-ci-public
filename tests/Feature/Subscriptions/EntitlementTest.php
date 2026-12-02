@@ -739,6 +739,34 @@ class EntitlementTest extends TestCase
             'status' => 'active',
         ]);
 
+        $deactivatingPromotionMember = User::factory()->create();
+        $tenant->users()->attach($deactivatingPromotionMember->getKey(), ['role' => 'member']);
+        $readOnlyWorkspace->users()->attach($deactivatingPromotionMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $deactivatingPromotionMember,
+                'manager',
+                'inactive',
+            );
+            $this->fail('A read-only workspace must not persist a higher role while deactivating a member.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $deactivatingPromotionMember->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
+
         $newMember = User::factory()->create();
         $tenant->users()->attach($newMember->getKey(), ['role' => 'member']);
 

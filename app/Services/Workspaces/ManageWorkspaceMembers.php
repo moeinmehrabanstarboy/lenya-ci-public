@@ -159,11 +159,8 @@ class ManageWorkspaceMembers
 
             // Downgrades and deactivations stay available in read-only workspaces.
             // Activations or permission grants require an eligible writable workspace.
-            $requiresWriteEntitlement = $status === 'active'
-                && (
-                    $membership->status !== 'active'
-                    || $grantsAdditionalPermissions
-                );
+            $requiresWriteEntitlement = $grantsAdditionalPermissions
+                || ($status === 'active' && $membership->status !== 'active');
 
             if ($requiresWriteEntitlement) {
                 $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
