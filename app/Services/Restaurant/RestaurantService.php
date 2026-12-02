@@ -1051,6 +1051,7 @@ class RestaurantService
                 $actor,
                 true,
             );
+            $nowUtc = now()->utc();
 
             $normalized = [
                 'channel' => $data['channel'],
@@ -1109,9 +1110,10 @@ class RestaurantService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $table || $table->status !== 'available') {
+                $expectedTableStatus = $normalized['reservation_id'] !== null ? 'reserved' : 'available';
+                if (! $table || $table->status !== $expectedTableStatus) {
                     throw ValidationException::withMessages([
-                        'table_id' => 'میز انتخاب‌شده در این شعبه در دسترس نیست.',
+                        'table_id' => 'وضعیت میز با سفارش یا رزرو انتخاب‌شده سازگار نیست.',
                     ]);
                 }
 
@@ -1123,8 +1125,8 @@ class RestaurantService
                         ->where('id', (int) $normalized['reservation_id'])
                         ->where('table_id', $table->id)
                         ->where('status', 'arrived')
-                        ->where('starts_at', '<=', now())
-                        ->where('ends_at', '>', now())
+                        ->where('starts_at', '<=', $nowUtc)
+                        ->where('ends_at', '>', $nowUtc)
                         ->lockForUpdate()
                         ->first();
 
@@ -1140,8 +1142,8 @@ class RestaurantService
                         ->where('branch_id', $branch->id)
                         ->where('table_id', $table->id)
                         ->whereIn('status', ['confirmed', 'arrived', 'seated'])
-                        ->where('starts_at', '<=', now())
-                        ->where('ends_at', '>', now())
+                        ->where('starts_at', '<=', $nowUtc)
+                        ->where('ends_at', '>', $nowUtc)
                         ->exists();
 
                     if ($reservedNow) {
@@ -1166,6 +1168,14 @@ class RestaurantService
                 ->where('workspace_id', $workspace->getKey())
                 ->whereIn('id', $itemIds)
                 ->where('is_available', true)
+                ->whereExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('restaurant_menu_categories as categories')
+                        ->whereColumn('categories.id', 'restaurant_menu_items.category_id')
+                        ->whereColumn('categories.tenant_id', 'restaurant_menu_items.tenant_id')
+                        ->whereColumn('categories.workspace_id', 'restaurant_menu_items.workspace_id')
+                        ->where('categories.status', 'active');
+                })
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -1845,7 +1855,7 @@ class RestaurantService
             $activeOrder = DB::table('restaurant_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)->where('table_id', $tableId)
-                ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed'])->exists();
+                ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready'])->exists();
             if ($overlap || $activeOrder) {
                 throw ValidationException::withMessages(['table_id' => 'این میز در بازه انتخاب‌شده رزرو یا سفارش فعال دارد.']);
             }
@@ -1854,6 +1864,17 @@ class RestaurantService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)->where('id', $reservationId)
                 ->update(['table_id' => $tableId, 'status' => 'confirmed', 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+
+            DB::table('restaurant_dining_tables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $tableId)
+                ->update([
+                    'status' => 'reserved',
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
 
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 'pending', 'confirmed', $tableId, null, $idempotencyKey, $payloadHash);
@@ -1875,6 +1896,9 @@ class RestaurantService
                 ->where('branch_id', $branch->id)->where('id', $reservationId)->lockForUpdate()->first();
             abort_unless($reservation, 404);
             $reason = trim((string) $reason);
+            $nowUtc = now()->utc();
+            $reservationStartsAt = \Carbon\CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
+            $reservationEndsAt = \Carbon\CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
 
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'reservation_id' => $reservationId,
@@ -1904,11 +1928,14 @@ class RestaurantService
             if (in_array($nextStatus, ['cancelled', 'no_show'], true) && $reason === '') {
                 throw ValidationException::withMessages(['reason' => 'برای لغو یا عدم حضور، ثبت دلیل الزامی است.']);
             }
-            if ($nextStatus === 'arrived' && ($reservation->starts_at > now() || $reservation->ends_at <= now())) {
+            if ($nextStatus === 'arrived' && (
+                $reservationStartsAt->greaterThan($nowUtc)
+                || $reservationEndsAt->lessThanOrEqualTo($nowUtc)
+            )) {
                 throw ValidationException::withMessages(['reservation' => 'ثبت حضور فقط در بازه رزرو ممکن است.']);
             }
 
-            if ($nextStatus === 'no_show' && $reservation->ends_at > now()) {
+            if ($nextStatus === 'no_show' && $reservationEndsAt->greaterThan($nowUtc)) {
                 throw ValidationException::withMessages(['reservation' => 'ثبت عدم حضور فقط پس از پایان بازه رزرو مجاز است.']);
             }
 
@@ -1930,6 +1957,20 @@ class RestaurantService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)->where('id', $reservationId)
                 ->update(['status' => $nextStatus, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+            if (in_array($nextStatus, ['cancelled', 'no_show'], true) && $reservation->table_id !== null) {
+                DB::table('restaurant_dining_tables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservation->table_id)
+                    ->where('status', 'reserved')
+                    ->update([
+                        'status' => 'available',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => now(),
+                    ]);
+            }
+
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 $reservation->status, $nextStatus, $reservation->table_id, $reason ?: null, $idempotencyKey, $payloadHash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.status_changed', $reservationId, [
