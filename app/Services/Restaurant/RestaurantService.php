@@ -806,6 +806,389 @@ class RestaurantService
         ];
     }
 
+    public function updateMenuEntity(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $subjectType,
+        int $subjectId,
+        int $expectedRevision,
+        array $data,
+    ): void {
+        DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $actor,
+            $subjectType,
+            $subjectId,
+            $expectedRevision,
+            $data,
+        ): void {
+            [$tenant, $workspace, , $currency] = $this->context($workspaceId, $branchId, $actor, true);
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $this->assertRestaurantIdempotencyKey($idempotencyKey);
+
+            $definitions = [
+                'menu_category' => 'restaurant_menu_categories',
+                'menu_item' => 'restaurant_menu_items',
+                'modifier_group' => 'restaurant_modifier_groups',
+                'modifier' => 'restaurant_modifiers',
+            ];
+            $tableName = $definitions[$subjectType] ?? null;
+            if ($tableName === null) {
+                throw ValidationException::withMessages([
+                    'subject_type' => 'نوع داده منو برای ویرایش معتبر نیست.',
+                ]);
+            }
+
+            $record = DB::table($tableName)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $subjectId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($record, 404);
+            $payload = ['actor_id' => $actor->getKey(), 'subject_type' => $subjectType, 'subject_id' => $subjectId, 'expected_revision' => $expectedRevision];
+
+            switch ($subjectType) {
+                case 'menu_category':
+                    $name = trim((string) $data['name']);
+                    $sortOrder = (int) $data['sort_order'];
+                    if ($name === '' || $sortOrder < 0 || $sortOrder > 65535) {
+                        throw ValidationException::withMessages([
+                            'category' => 'نام یا ترتیب دسته‌بندی معتبر نیست.',
+                        ]);
+                    }
+                    $duplicate = DB::table($tableName)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('name', $name)
+                        ->where('id', '!=', $subjectId)
+                        ->exists();
+                    if ($duplicate) {
+                        throw ValidationException::withMessages(['name' => 'نام این دسته‌بندی قبلاً استفاده شده است.']);
+                    }
+                    $updates = ['name' => $name, 'sort_order' => $sortOrder];
+                    $payload += $updates;
+                    $auditMetadata = $updates;
+                    break;
+
+                case 'menu_item':
+                    $categoryId = (int) $data['category_id'];
+                    $category = DB::table('restaurant_menu_categories')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $categoryId)
+                        ->where('status', 'active')
+                        ->lockForUpdate()
+                        ->first();
+                    if (! $category) {
+                        throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و معتبر انتخاب کنید.']);
+                    }
+                    $name = trim((string) $data['name']);
+                    $description = trim((string) ($data['description'] ?? ''));
+                    $price = trim((string) $data['price']);
+                    if ($name === '' || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $price)) {
+                        throw ValidationException::withMessages(['price' => 'نام یا قیمت قلم منو معتبر نیست.']);
+                    }
+                    $duplicate = DB::table($tableName)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('name', $name)
+                        ->where('id', '!=', $subjectId)
+                        ->exists();
+                    if ($duplicate) {
+                        throw ValidationException::withMessages(['name' => 'نام این قلم منو قبلاً استفاده شده است.']);
+                    }
+                    $updates = [
+                        'category_id' => $categoryId,
+                        'name' => $name,
+                        'description' => $description !== '' ? $description : null,
+                        'price' => $price,
+                        'currency' => $currency,
+                    ];
+                    $payload += $updates;
+                    $auditMetadata = $updates;
+                    break;
+
+                case 'modifier_group':
+                    $name = trim((string) $data['name']);
+                    $minimum = (int) $data['min_selections'];
+                    $maximum = (int) $data['max_selections'];
+                    if ($name === '' || $minimum < 0 || $maximum < 1 || $minimum > $maximum || $maximum > 20) {
+                        throw ValidationException::withMessages([
+                            'selections' => 'نام یا محدوده انتخاب گروه افزودنی معتبر نیست.',
+                        ]);
+                    }
+                    $duplicate = DB::table($tableName)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('name', $name)
+                        ->where('id', '!=', $subjectId)
+                        ->exists();
+                    if ($duplicate) {
+                        throw ValidationException::withMessages(['name' => 'نام این گروه افزودنی قبلاً استفاده شده است.']);
+                    }
+                    $updates = [
+                        'name' => $name,
+                        'min_selections' => $minimum,
+                        'max_selections' => $maximum,
+                    ];
+                    $payload += $updates;
+                    $auditMetadata = $updates;
+                    break;
+
+                case 'modifier':
+                    $groupId = (int) $data['group_id'];
+                    $group = DB::table('restaurant_modifier_groups')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $groupId)
+                        ->where('status', 'active')
+                        ->lockForUpdate()
+                        ->first();
+                    if (! $group) {
+                        throw ValidationException::withMessages(['group_id' => 'گروه فعال و معتبر برای افزودنی انتخاب کنید.']);
+                    }
+                    $name = trim((string) $data['name']);
+                    $priceDelta = trim((string) $data['price_delta']);
+                    if ($name === '' || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $priceDelta)) {
+                        throw ValidationException::withMessages(['price_delta' => 'نام یا مبلغ افزودنی معتبر نیست.']);
+                    }
+                    $duplicate = DB::table($tableName)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('group_id', $groupId)
+                        ->where('name', $name)
+                        ->where('id', '!=', $subjectId)
+                        ->exists();
+                    if ($duplicate) {
+                        throw ValidationException::withMessages(['name' => 'نام این افزودنی در گروه انتخاب‌شده تکراری است.']);
+                    }
+                    $updates = [
+                        'group_id' => $groupId,
+                        'name' => $name,
+                        'price_delta' => $priceDelta,
+                        'currency' => $currency,
+                    ];
+                    $payload += $updates;
+                    $auditMetadata = $updates;
+                    break;
+
+                default:
+                    throw ValidationException::withMessages(['subject_type' => 'نوع داده منو معتبر نیست.']);
+            }
+
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existing = DB::table('restaurant_configuration_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای ویرایش دیگری در پیکربندی رستوران استفاده شده است.',
+                    ]);
+                }
+                return;
+            }
+
+            if ((int) $record->revision !== $expectedRevision) {
+                abort(409, 'داده منو توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            DB::table($tableName)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $subjectId)
+                ->update($updates + [
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('restaurant_configuration_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => null,
+                'subject_type' => $subjectType.'_updated',
+                'subject_id' => $subjectId,
+                'from_state' => 'revision:'.(int) $record->revision,
+                'to_state' => 'revision:'.($expectedRevision + 1),
+                'reason' => null,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'actor_user_id' => $actor->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'restaurant.menu.entity_updated',
+                $subjectId,
+                ['subject_type' => $subjectType, 'revision' => $expectedRevision + 1] + $auditMetadata,
+            );
+        });
+    }
+
+    public function updateDiningTable(
+        int $workspaceId,
+        int $branchId,
+        int $tableId,
+        User $actor,
+        int $expectedRevision,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $tableId, $actor, $expectedRevision, $data): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $this->assertRestaurantIdempotencyKey($idempotencyKey);
+
+            $table = DB::table('restaurant_dining_tables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $tableId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($table, 404);
+            if (! in_array($table->status, ['available', 'out_of_service'], true)) {
+                throw ValidationException::withMessages([
+                    'table' => 'فقط میز آزاد یا خارج از سرویس قابل ویرایش است.',
+                ]);
+            }
+
+            $tableNumber = trim((string) $data['table_number']);
+            $capacity = (int) $data['capacity'];
+            $areaId = (int) $data['area_id'];
+            if ($tableNumber === '' || $capacity < 1 || $capacity > 100) {
+                throw ValidationException::withMessages([
+                    'table' => 'شماره یا ظرفیت میز معتبر نیست.',
+                ]);
+            }
+
+            $area = DB::table('restaurant_dining_areas')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $areaId)
+                ->where('status', 'active')
+                ->first();
+            if (! $area) {
+                throw ValidationException::withMessages(['area_id' => 'سالن فعال و معتبر انتخاب کنید.']);
+            }
+
+            $duplicate = DB::table('restaurant_dining_tables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('table_number', $tableNumber)
+                ->where('id', '!=', $tableId)
+                ->exists();
+            if ($duplicate) {
+                throw ValidationException::withMessages(['table_number' => 'شماره میز در این شعبه تکراری است.']);
+            }
+
+            $payload = [
+                'actor_id' => $actor->getKey(),
+                'table_id' => $tableId,
+                'expected_revision' => $expectedRevision,
+                'table_number' => $tableNumber,
+                'capacity' => $capacity,
+                'area_id' => $areaId,
+            ];
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existing = DB::table('restaurant_configuration_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای ویرایش میز دیگری استفاده شده است.']);
+                }
+                return;
+            }
+
+            if ((int) $table->revision !== $expectedRevision) {
+                abort(409, 'مشخصات میز توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            $hasActiveReservations = DB::table('restaurant_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('table_id', $tableId)
+                ->whereIn('status', ['confirmed', 'arrived', 'seated'])
+                ->exists();
+            $hasOpenOrders = DB::table('restaurant_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('table_id', $tableId)
+                ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready', 'completed'])
+                ->exists();
+
+            if ($hasActiveReservations || $hasOpenOrders) {
+                throw ValidationException::withMessages([
+                    'table' => 'میز دارای رزرو یا سفارش باز قابل جابه‌جایی یا تغییر ظرفیت نیست.',
+                ]);
+            }
+
+            DB::table('restaurant_dining_tables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $tableId)
+                ->update([
+                    'area_id' => $areaId,
+                    'table_number' => $tableNumber,
+                    'capacity' => $capacity,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('restaurant_configuration_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'subject_type' => 'dining_table_updated',
+                'subject_id' => $tableId,
+                'from_state' => 'revision:'.(int) $table->revision,
+                'to_state' => 'revision:'.($expectedRevision + 1),
+                'reason' => null,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'actor_user_id' => $actor->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'restaurant.dining_table.updated',
+                $tableId,
+                [
+                    'area_id' => $areaId,
+                    'table_number' => $tableNumber,
+                    'capacity' => $capacity,
+                    'previous_revision' => $expectedRevision,
+                ],
+            );
+        });
+    }
+
     public function transitionMenuState(
         int $workspaceId,
         int $branchId,
