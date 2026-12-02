@@ -156,6 +156,16 @@ await test('workspace budget dates default to the browser local calendar day', (
     assert.match(source, /ends_on: today/);
 });
 
+await test('workspace members page displays and enforces the active plan member quota', () => {
+    const source = compact('resources/js/pages/workspaces/members/index.tsx');
+    assert.match(source, /memberQuota: \{ limit: number \| null; used: number; remaining: number \| null \}/);
+    assert.match(source, /اعضای فعال:/);
+    assert.match(source, /memberQuota\.remaining === 0/);
+    assert.match(source, /memberQuota\.limit === null/);
+    assert.match(source, /disabled=\{form\.processing \|\| memberQuota\.remaining === 0 \|\| memberQuota\.limit === null\}/);
+    assert.match(source, /form\.errors\.plan/);
+});
+
 await test('workspace member access changes require confirmation and expose mutation states', () => {
     const source = compact('resources/js/pages/workspaces/members/index.tsx');
     assert.match(source, /مدیر به عملیات مدیریتی مجاز این فضای کاری دسترسی خواهد داشت/);
