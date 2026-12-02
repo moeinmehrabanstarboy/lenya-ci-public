@@ -71,6 +71,66 @@ class EntitlementService
     }
 
     /**
+     * Enforce the active plan's per-workspace member limit.
+     *
+     * Call inside the caller's transaction after locking the workspace.
+     * The owner is included in the active membership count. Pending invitations
+     * are not counted; acceptance rechecks the limit under the same lock order.
+     */
+    public function assertCanAddWorkspaceMember(Tenant $tenant, Workspace $workspace): void
+    {
+        if (
+            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || ! $workspace->isBusiness()
+        ) {
+            throw new AuthorizationException(
+                'Workspace membership is only available in a business workspace of the active tenant.'
+            );
+        }
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->lockForUpdate()
+            ->first();
+
+        $value = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'workspace_members')?->value;
+
+        if (! is_array($value)) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه اعضای فضای کاری برای پلن فعلی تعریف نشده است.',
+            ]);
+        }
+
+        $limit = $value['limit'] ?? null;
+
+        if (! is_int($limit) || $limit < 1) {
+            throw ValidationException::withMessages([
+                'plan' => 'تنظیم سهمیه اعضای پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
+            ]);
+        }
+
+        $activeMembers = \\Illuminate\\Support\\Facades\\DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->count();
+
+        if ($activeMembers >= $limit) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه اعضای این فضای کاری در پلن فعلی تکمیل شده است.',
+            ]);
+        }
+    }
+
+    /**
      * Return business workspaces that retain write access under the active
      * plan. Older workspaces are retained first, with ID as a stable tie-break.
      *
