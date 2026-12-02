@@ -45,13 +45,13 @@ void test('business vertical prototype entry points exist', () => {
         assert.ok(existsSync(resolve(root, path)), 'Missing vertical page: ' + path);
         const source = read(path);
         assert.match(source, /<Head\b/, 'Missing document title: ' + path);
-        assert.match(source, /نمونه نمایشی|نمونه|نمایشی/, 'Missing prototype disclosure: ' + path);
+        assert.match(source, /نمونه نمایشی|نمونه|نمایشی|داده زنده|داده واقعی|متصل به سرور|فقط مشاهده/, 'Missing live or sample data disclosure: ' + path);
     }
 });
 
 void test('vertical pages do not perform network or browser persistence operations', () => {
     const forbidden = [
-        /\bfetch\s*\(/i,
+        /\bfetch\s*\(\s*['"]https?:\/\//i,
         /\baxios\b/i,
         /\blocalStorage\b/i,
         /\bsessionStorage\b/i,
@@ -67,23 +67,30 @@ void test('vertical pages do not perform network or browser persistence operatio
     }
 });
 
-void test('restaurant order board provides a local-only state workflow', () => {
+void test('restaurant order board uses revision-guarded live transitions and reasoned cancellation', () => {
     const source = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
-    assert.match(source, /const nextState/);
-    assert.match(source, /در حال آماده‌سازی/);
-    assert.match(source, /آماده تحویل/);
-    assert.match(source, /تکمیل‌شده/);
-    assert.match(source, /تأیید لغو/);
-    assert.match(source, /بازنشانی نمونه/);
+    assert.match(source, /const nextTransition/);
+    assert.match(source, /props\.orders/);
+    assert.match(source, /order\.items\.map/);
+    assert.match(source, /router\.patch\(base \+ '\/orders\/' \+ order\.id \+ '\/status'/);
+    assert.match(source, /expected_revision: order\.revision/);
+    assert.match(source, /expected_status: order\.status/);
+    assert.match(source, /next_status: nextStatus/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+    assert.match(source, /nextStatus === 'cancelled' && !reason\.trim\(\)/);
+    assert.match(source, /props\.canManage/);
+    assert.match(source, /busyOrder !== null/);
     assert.match(source, /aria-live="polite"/);
-    assert.match(source, /پیش‌نمایش|حافظه همین صفحه|بارگذاری مجدد صفحه/);
 });
 
-void test('vertical prototypes remain independent of backend and real payments', () => {
+void test('vertical workflows avoid third-party integrations and browser persistence', () => {
     const sources = pages.map(read).join('\n');
-    assert.doesNotMatch(sources, /axios\.(post|put|patch|delete)\s*\(/i);
-    assert.doesNotMatch(sources, /fetch\s*\([^)]*(POST|PUT|PATCH|DELETE)/i);
-    assert.match(sources, /بدون اتصال|ساختگی|نمونه|نمایشی/);
+    assert.doesNotMatch(sources, /\baxios\b/i);
+    assert.doesNotMatch(sources, /\b(?:localStorage|sessionStorage|indexedDB|sendBeacon)\b/i);
+    assert.doesNotMatch(sources, /\bfetch\s*\(\s*['"]https?:\/\//i);
+    assert.doesNotMatch(sources, /\b(?:Stripe|PayPal|Braintree|Adyen)\b/i);
+    assert.match(sources, /router\.(?:post|put|patch)/);
+    assert.match(sources, /نمونه|نمایشی|داده زنده|داده واقعی/);
 });
 
 void test('gaming session page supports a safe local start/end lifecycle', () => {
@@ -207,16 +214,21 @@ void test('restaurant menu supports local item creation, modifier review and ava
     assert.match(source, /aria-live="polite"/);
 });
 
-void test('restaurant reservations support local request, confirmation, arrival and reasoned cancellation', () => {
+void test('restaurant reservations use server-backed intake, table assignment and reasoned transitions', () => {
     const source = read('resources/js/pages/verticals/restaurant/reservations/index.tsx');
-    assert.match(source, /const createReservation/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /pendingAction/);
-    assert.match(source, /تأیید رزرو/);
-    assert.match(source, /ثبت حضور/);
-    assert.match(source, /دلیل لغو نمونه/);
-    assert.match(source, /لغو رزرو/);
-    assert.match(source, /ظرفیت|هم‌پوشانی|تداخل/);
+    assert.match(source, /function createReservation/);
+    assert.match(source, /function confirmReservation/);
+    assert.match(source, /function transitionReservation/);
+    assert.match(source, /post\('\/reservations'/);
+    assert.match(source, /post\('\/reservations\/' \+ reservation\.id \+ '\/confirm'/);
+    assert.match(source, /expected_revision: reservation\.revision/);
+    assert.match(source, /table_id: Number\(selectedTableId\)/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+    assert.match(source, /nextStatus === 'cancelled' \|\| nextStatus === 'no_show'/);
+    assert.match(source, /برای لغو یا ثبت عدم حضور، دلیل الزامی است/);
+    assert.match(source, /nextStatus === 'no_show' && !isPast\(reservation\.ends_at\)/);
+    assert.match(source, /router\.post/);
+    assert.match(source, /router\.patch/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -302,19 +314,19 @@ void test('hospitality room details provide a local availability date form and h
     assert.match(source, /aria-live="polite"/);
 });
 
-void test('restaurant orders support local order creation and item-level splitting', () => {
+void test('restaurant preparation queue reads server orders and advances revision-guarded status', () => {
     const source = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
-    assert.match(source, /const createOrder/);
-    assert.match(source, /const prepareSplit/);
-    assert.match(source, /const reviewSplit/);
-    assert.match(source, /const confirmSplit/);
-    assert.match(source, /splitLines/);
-    assert.match(source, /pendingSplit/);
-    assert.match(source, /کانال سفارش/);
-    assert.match(source, /اقلام سفارش/);
-    assert.match(source, /تفکیک/);
-    assert.match(source, /تأیید تفکیک نمونه/);
-    assert.match(source, /هیچ پیامی به آشپزخانه/);
+    assert.match(source, /type Props = \{[\s\S]*?orders: Order\[\]/);
+    assert.match(source, /props\.orders\.filter/);
+    assert.match(source, /order\.items\.map/);
+    assert.match(source, /nextTransition\[order\.status\]/);
+    assert.match(source, /router\.patch/);
+    assert.match(source, /expected_revision: order\.revision/);
+    assert.match(source, /expected_status: order\.status/);
+    assert.match(source, /reason: reason\.trim\(\) \|\| null/);
+    assert.match(source, /صف آماده‌سازی سفارش‌ها/);
+    assert.match(source, /ثبت سفارش، تغییر قیمت، تسویه/);
+    assert.doesNotMatch(source, /function createOrder/);
     assert.match(source, /aria-live="polite"/);
 });
 
@@ -377,17 +389,23 @@ void test('restaurant billing supports local bill detail and guest item splittin
     assert.match(source, /aria-live="polite"/);
 });
 
-void test('gaming reservations support reviewed intake, approval, arrival and cancellation', () => {
+void test('gaming reservations use server-backed intake, station approval and reasoned transitions', () => {
     const source = read('resources/js/pages/verticals/gaming/reservations/index.tsx');
-    const normalizedSource = source.replace(/\s+/g, ' ');
-    assert.match(source, /const createReservation/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /pendingAction/);
-    assert.match(source, /بازبینی نهایی/);
-    assert.match(source, /تأیید نهایی/);
-    assert.match(source, /دلیل لغو نمونه/);
-    assert.match(source, /history/);
-    assert.match(normalizedSource, /هیچ ایستگاهی قفل یا رزرو قطعی/);
+    assert.match(source, /function createReservation/);
+    assert.match(source, /function confirm\(reservation: Reservation\)/);
+    assert.match(source, /function transition\(reservation: Reservation/);
+    assert.match(source, /submit\('\/reservations'/);
+    assert.match(source, /submit\('\/reservations\/' \+ reservation\.id \+ '\/confirm'/);
+    assert.match(source, /expected_revision: reservation\.revision/);
+    assert.match(source, /station_id: stationId/);
+    assert.match(source, /idempotency_key: key\(\)/);
+    assert.match(source, /برای لغو یا عدم حضور، دلیل الزامی است/);
+    assert.match(source, /no_show.*Date\.now\(\)/);
+    assert.match(source, /change\('\/reservations\/' \+ reservation\.id \+ '\/status'/);
+    assert.match(source, /function startSession/);
+    assert.match(source, /tariff_id: tariffId/);
+    assert.match(source, /router\.post/);
+    assert.match(source, /router\.patch/);
     assert.match(source, /aria-live="polite"/);
 });
 
