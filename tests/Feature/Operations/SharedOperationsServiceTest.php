@@ -2075,4 +2075,80 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_units', 1);
     }
 
+
+    public function test_store_catalog_base_and_variant_identity_cannot_change_after_variant_inventory_history(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ثبات شناسه تنوع');
+        $operations = app(SharedOperationsService::class);
+        $catalog = app(StoreCatalogExtensionService::class);
+        $baseProductId = $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'variant-history-base-product',
+            'sku' => 'VARIANT-HISTORY-BASE',
+            'name' => 'کالای پایه تاریخی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $variantId = $catalog->createVariant($workspace->id, $baseProductId, $owner, [
+            'name' => 'قرمز',
+            'sku' => 'VARIANT-HISTORY-RED',
+            'barcode' => null,
+            'attributes' => ['color' => 'red'],
+            'idempotency_key' => 'variant-history-create-red',
+        ]);
+        $warehouseId = $this->warehouse($owner, $workspace, 'VARIANT-HISTORY-WH');
+        $operations->adjustInventory($workspace->id, $owner, [
+            'product_id' => $variantId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '3.0000',
+            'idempotency_key' => 'variant-history-opening-stock',
+        ]);
+
+        try {
+            $catalog->updateBaseProduct($workspace->id, $baseProductId, $owner, 1, [
+                'idempotency_key' => 'variant-history-rename-base',
+                'name' => 'نام پایه جدید',
+                'sku' => 'VARIANT-HISTORY-BASE-NEW',
+                'barcode' => null,
+                'unit' => 'عدد',
+                'category_id' => null,
+                'attributes' => [],
+            ]);
+            $this->fail('A base product with a variant that has stock history cannot be renamed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('name', $exception->errors());
+        }
+
+        try {
+            $catalog->updateVariant($workspace->id, $variantId, $owner, 1, [
+                'idempotency_key' => 'variant-history-rename-variant',
+                'name' => 'آبی',
+                'sku' => 'VARIANT-HISTORY-BLUE',
+                'barcode' => null,
+                'attributes' => ['color' => 'blue'],
+            ]);
+            $this->fail('A variant with stock history cannot have its name or SKU rewritten.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sku', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $baseProductId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'name' => 'کالای پایه تاریخی',
+            'sku' => 'VARIANT-HISTORY-BASE',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $variantId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'name' => 'کالای پایه تاریخی — قرمز',
+            'sku' => 'VARIANT-HISTORY-RED',
+            'revision' => 1,
+        ]);
+    }
+
 }
