@@ -891,6 +891,19 @@ class StoreCatalogExtensionService
                 ]);
             }
 
+            $duplicateBarcode = $barcode !== '' && DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('barcode', $barcode)
+                ->where('id', '!=', $productId)
+                ->exists();
+
+            if ($duplicateBarcode) {
+                throw ValidationException::withMessages([
+                    'barcode' => 'این بارکد قبلاً در همین فضای کاری استفاده شده است.',
+                ]);
+            }
+
             $children = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1097,6 +1110,19 @@ class StoreCatalogExtensionService
             if ($duplicateSku) {
                 throw ValidationException::withMessages([
                     'sku' => 'این کد کالا قبلاً در همین فضای کاری استفاده شده است.',
+                ]);
+            }
+
+            $duplicateBarcode = $barcode !== '' && DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('barcode', $barcode)
+                ->where('id', '!=', $variantId)
+                ->exists();
+
+            if ($duplicateBarcode) {
+                throw ValidationException::withMessages([
+                    'barcode' => 'این بارکد قبلاً در همین فضای کاری استفاده شده است.',
                 ]);
             }
 
