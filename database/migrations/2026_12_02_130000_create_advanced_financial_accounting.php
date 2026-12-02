@@ -135,6 +135,8 @@ return new class extends Migration
             $table->decimal('amount', 20, 4);
             $table->decimal('base_amount', 20, 4);
             $table->char('currency', 3);
+            $table->decimal('exchange_rate', 20, 4)->nullable();
+            $table->char('account_currency', 3);
             $table->string('idempotency_key', 100);
             $table->char('payload_hash', 64);
             $table->string('note', 255)->nullable();
@@ -203,6 +205,8 @@ return new class extends Migration
             $table->decimal('amount', 20, 4);
             $table->decimal('base_amount', 20, 4);
             $table->char('currency', 3);
+            $table->decimal('exchange_rate', 20, 4)->nullable();
+            $table->char('account_currency', 3);
             $table->string('idempotency_key', 100);
             $table->char('payload_hash', 64);
             $table->string('note', 255)->nullable();
