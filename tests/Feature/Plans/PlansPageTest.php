@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Plans;
 
+use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,7 +46,7 @@ class PlansPageTest extends TestCase
     {
         $user = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($user);
-        $businessPlan = \App\Models\Plan::query()
+        $businessPlan = Plan::query()
             ->where('code', 'business')
             ->firstOrFail();
 
@@ -90,6 +91,4 @@ class PlansPageTest extends TestCase
             'description' => '???????? ????????????',
         ]);
     }
-
-
 }
