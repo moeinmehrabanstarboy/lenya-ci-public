@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 type Product = {
     id: number;
     parent_product_id: number | null;
+    category_id: number | null;
     sku: string;
     barcode: string | null;
     name: string;
@@ -57,6 +58,12 @@ export default function StoreVariants() {
     const [variantSku, setVariantSku] = useState('');
     const [variantBarcode, setVariantBarcode] = useState('');
     const [attributeRows, setAttributeRows] = useState([{ key: '', value: '' }]);
+    const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+    const [editName, setEditName] = useState('');
+    const [editSku, setEditSku] = useState('');
+    const [editBarcode, setEditBarcode] = useState('');
+    const [editUnit, setEditUnit] = useState('');
+    const [editAttributeRows, setEditAttributeRows] = useState([{ key: '', value: '' }]);
     const [priceListCode, setPriceListCode] = useState('');
     const [priceListName, setPriceListName] = useState('');
     const [priceCurrency, setPriceCurrency] = useState('');
@@ -76,11 +83,111 @@ export default function StoreVariants() {
     ), [props.products, query]);
     const parents = props.products.filter((product) => product.parent_product_id === null && product.status === 'active');
     const variants = visibleProducts.filter((product) => product.parent_product_id !== null);
+    const visibleBaseProducts = visibleProducts.filter((product) => product.parent_product_id === null);
     const editablePriceLists = props.priceLists.filter((list) =>
         props.canManageCatalog || (list.branchId !== null && props.branches.some((branch) => branch.id === list.branchId)),
     );
     const stockByProduct = new Map<number, Balance[]>();
     props.balances.forEach((balance) => stockByProduct.set(balance.productId, [...(stockByProduct.get(balance.productId) ?? []), balance]));
+
+    function beginEditProduct(product: Product) {
+        if (!props.canManageCatalog || busy) return;
+        const decoded = (() => {
+            try {
+                const value = typeof product.attributes === 'string'
+                    ? JSON.parse(product.attributes)
+                    : product.attributes;
+                return value && typeof value === 'object' && !Array.isArray(value)
+                    ? value as Record<string, unknown>
+                    : {};
+            } catch {
+                return {};
+            }
+        })();
+
+        const parent = product.parent_product_id === null
+            ? null
+            : props.products.find((item) => item.id === product.parent_product_id);
+        const variantLabel = parent && product.name.startsWith(parent.name + ' — ')
+            ? product.name.slice(parent.name.length + 3)
+            : product.name;
+
+        setEditingProduct(product);
+        setEditName(product.parent_product_id === null ? product.name : variantLabel);
+        setEditSku(product.sku);
+        setEditBarcode(product.barcode ?? '');
+        setEditUnit(product.unit);
+        const rows = Object.entries(decoded).map(([key, value]) => ({
+            key,
+            value: String(value),
+        }));
+        setEditAttributeRows(rows.length ? rows : [{ key: '', value: '' }]);
+    }
+
+    function cancelEditProduct() {
+        setEditingProduct(null);
+        setEditName('');
+        setEditSku('');
+        setEditBarcode('');
+        setEditUnit('');
+        setEditAttributeRows([{ key: '', value: '' }]);
+    }
+
+    function saveProductEdit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!props.canManageCatalog || !editingProduct || busy) return;
+
+        const attributes: Record<string, string> = {};
+        for (const row of editAttributeRows) {
+            const key = row.key.trim();
+            const value = row.value.trim();
+            if (!key && !value) continue;
+            if (!key || !value || key.length > 60 || value.length > 100) {
+                setNotice('هر ویژگی باید نام و مقدار معتبر داشته باشد.');
+                return;
+            }
+            attributes[key] = value;
+        }
+        if (Object.keys(attributes).length > 20) {
+            setNotice('حداکثر ۲۰ ویژگی برای هر کالا قابل ثبت است.');
+            return;
+        }
+        if (!editName.trim() || !editSku.trim()
+            || (editingProduct.parent_product_id === null && !editUnit.trim())) {
+            setNotice('نام، SKU و واحد اندازه‌گیری کالای پایه الزامی است.');
+            return;
+        }
+
+        const isBaseProduct = editingProduct.parent_product_id === null;
+        const payload: Record<string, unknown> = {
+            expected_revision: editingProduct.revision,
+            name: editName.trim(),
+            sku: editSku.trim(),
+            barcode: editBarcode.trim() || null,
+            attributes,
+            idempotency_key: requestKey(),
+            ...(isBaseProduct
+                ? { unit: editUnit.trim(), category_id: editingProduct.category_id ?? null }
+                : {}),
+        };
+
+        setBusy(true);
+        router.put(
+            base + (isBaseProduct ? '/products/' : '/variants/') + editingProduct.id,
+            payload,
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice(isBaseProduct
+                        ? 'کالای پایه و نام‌گذاری تنوع‌های وابسته به‌روزرسانی شد.'
+                        : 'تنوع کالا به‌روزرسانی شد.');
+                    cancelEditProduct();
+                },
+                onError: () => setNotice('ویرایش انجام نشد؛ احتمال تکرار SKU/بارکد یا تغییر هم‌زمان نسخه کالا وجود دارد.'),
+                onFinish: () => setBusy(false),
+            },
+        );
+    }
 
     function submitVariant(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -218,6 +325,39 @@ export default function StoreVariants() {
                     <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">فهرست‌های قیمت</p><p className="mt-1 text-2xl font-bold tabular-nums">{props.priceLists.length.toLocaleString('fa-IR')}</p></CardContent></Card>
                 </section>
 
+                {props.canManageCatalog && <Card>
+                    <CardHeader><CardTitle>کالاهای پایه و ویرایش کاتالوگ</CardTitle><CardDescription>تغییر واحد پس از ثبت موجودی یا سند خرید/فروش توسط سرور رد می‌شود؛ تغییر نام کالای پایه روی نام نمایشی تنوع‌های وابسته نیز اعمال می‌شود.</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                        {visibleBaseProducts.length === 0 ? <p className="text-sm text-muted-foreground">کالای پایه‌ای در فیلتر فعلی وجود ندارد.</p> : visibleBaseProducts.map((product) => <div key={product.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                            <div><p className="font-medium">{product.name}</p><p className="text-xs text-muted-foreground">SKU: {product.sku} · بارکد: {product.barcode ?? 'ثبت‌نشده'} · واحد: {product.unit} · نسخه {product.revision}</p></div>
+                            <div className="flex items-center gap-2"><Badge variant={product.status === 'active' ? 'secondary' : 'outline'}>{product.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => beginEditProduct(product)}>ویرایش کالای پایه</Button></div>
+                        </div>)}
+                    </CardContent>
+                </Card>}
+
+                {editingProduct && props.canManageCatalog && <Card>
+                    <CardHeader><CardTitle>ویرایش {editingProduct.parent_product_id === null ? 'کالای پایه' : 'تنوع کالا'}</CardTitle><CardDescription>ذخیره تغییرات با کنترل نسخه و idempotency انجام می‌شود. بارکد در Workspace یکتا است.</CardDescription></CardHeader>
+                    <CardContent>
+                        <form onSubmit={saveProductEdit} className="space-y-3">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="grid gap-1 text-sm">نام<input required maxLength={editingProduct.parent_product_id === null ? 180 : 120} value={editName} onChange={(event) => setEditName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">SKU<input required maxLength={80} dir="ltr" value={editSku} onChange={(event) => setEditSku(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-left" /></label>
+                                <label className="grid gap-1 text-sm">بارکد<input maxLength={100} dir="ltr" value={editBarcode} onChange={(event) => setEditBarcode(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-left" /></label>
+                                {editingProduct.parent_product_id === null && <label className="grid gap-1 text-sm">واحد اندازه‌گیری<input required maxLength={32} value={editUnit} onChange={(event) => setEditUnit(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>}
+                            </div>
+                            <div className="space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">ویژگی‌ها</span><Button type="button" size="sm" variant="outline" disabled={editAttributeRows.length >= 20} onClick={() => setEditAttributeRows((rows) => [...rows, { key: '', value: '' }])}>افزودن ویژگی</Button></div>
+                                {editAttributeRows.map((row, index) => <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                                    <input maxLength={60} aria-label="نام ویژگی" placeholder="نام ویژگی" value={row.key} onChange={(event) => setEditAttributeRows((rows) => rows.map((item, i) => i === index ? { ...item, key: event.target.value } : item))} className="h-9 min-w-0 rounded-md border bg-background px-3 text-sm" />
+                                    <input maxLength={100} aria-label="مقدار ویژگی" placeholder="مقدار" value={row.value} onChange={(event) => setEditAttributeRows((rows) => rows.map((item, i) => i === index ? { ...item, value: event.target.value } : item))} className="h-9 min-w-0 rounded-md border bg-background px-3 text-sm" />
+                                    <Button type="button" size="sm" variant="outline" disabled={editAttributeRows.length === 1} onClick={() => setEditAttributeRows((rows) => rows.filter((_, i) => i !== index))}>حذف</Button>
+                                </div>)}
+                            </div>
+                            <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy || !editName.trim() || !editSku.trim()}>ذخیره تغییرات</Button><Button type="button" variant="outline" disabled={busy} onClick={cancelEditProduct}>انصراف</Button></div>
+                        </form>
+                    </CardContent>
+                </Card>}
+
                 <Card>
                     <CardHeader><CardTitle><Layers3 className="ml-2 inline size-5" />تنوع‌های ثبت‌شده</CardTitle><CardDescription>SKU و ویژگی‌ها از کاتالوگ مرکزی خوانده می‌شوند؛ موجودی از گردش انبار مشترک می‌آید.</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
@@ -228,7 +368,7 @@ export default function StoreVariants() {
                             return <article key={product.id} className="space-y-2 rounded-xl border p-4">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div><h3 className="font-semibold">{product.name}</h3><p className="text-xs text-muted-foreground">SKU: {product.sku} · بارکد: {product.barcode || 'ثبت‌نشده'}</p><p className="mt-1 text-xs text-muted-foreground">ویژگی‌ها: {attributes}</p></div>
-                                    <div className="flex items-center gap-2"><Badge variant={product.status === 'active' ? 'default' : 'outline'}>{product.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManageCatalog && <Button size="sm" variant="outline" disabled={busy} onClick={() => toggleVariant(product)}>{product.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div>
+                                    <div className="flex items-center gap-2"><Badge variant={product.status === 'active' ? 'default' : 'outline'}>{product.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManageCatalog && <><Button size="sm" variant="outline" disabled={busy} onClick={() => beginEditProduct(product)}>ویرایش</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => toggleVariant(product)}>{product.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button></>}</div>
                                 </div>
                                 <div className="grid gap-2 sm:grid-cols-2">{balances.length ? balances.map((balance) => <div key={balance.id} className="rounded-lg bg-muted/30 p-3 text-sm"><p className="font-medium"><Warehouse className="ml-1 inline size-4" />{balance.warehouseName}</p><p className="mt-1 text-xs text-muted-foreground">موجود: {balance.quantity} · رزروشده: {balance.reservedQuantity} · قابل فروش: {balance.availableQuantity}</p></div>) : <p className="text-xs text-muted-foreground">برای این تنوع موجودی ثبت نشده است.</p>}</div>
                             </article>;
