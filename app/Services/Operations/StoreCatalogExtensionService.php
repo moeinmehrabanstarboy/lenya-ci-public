@@ -188,9 +188,23 @@ class StoreCatalogExtensionService
         ]);
     }
 
-    public function catalogData(int $workspaceId, User $actor): array
+    public function catalogData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+        $search = mb_substr(trim((string) ($filters['q'] ?? '')), 0, 100);
+        $statusFilter = (string) ($filters['status'] ?? '');
+        $typeFilter = (string) ($filters['type'] ?? '');
+        $categoryFilter = isset($filters['category_id']) ? (int) $filters['category_id'] : null;
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $perPage = min(100, max(10, (int) ($filters['per_page'] ?? 50)));
+        $sort = (string) ($filters['sort'] ?? 'name');
+        if (! in_array($statusFilter, ['', 'active', 'inactive'], true)
+            || ! in_array($typeFilter, ['', 'product', 'service'], true)
+            || ! in_array($sort, ['name', 'sku', 'newest'], true)) {
+            throw ValidationException::withMessages([
+                'filters' => 'فیلتر یا مرتب‌سازی کاتالوگ معتبر نیست.',
+            ]);
+        }
         $warehouses = DB::table('operations_warehouses')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -399,22 +413,56 @@ class StoreCatalogExtensionService
             ];
         })->values();
 
+        $productsQuery = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($search !== '', fn ($query) => $query->where(function ($nested) use ($search): void {
+                $nested->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('sku', 'like', '%'.$search.'%')
+                    ->orWhere('barcode', 'like', '%'.$search.'%');
+            }))
+            ->when($categoryFilter !== null, fn ($query) => $query->where('category_id', $categoryFilter))
+            ->when($statusFilter !== '', fn ($query) => $query->where('status', $statusFilter))
+            ->when($typeFilter !== '', fn ($query) => $query->where('type', $typeFilter));
+
+        match ($sort) {
+            'sku' => $productsQuery->orderBy('sku')->orderBy('id'),
+            'newest' => $productsQuery->orderByDesc('id'),
+            default => $productsQuery->orderBy('parent_product_id')->orderBy('name')->orderBy('id'),
+        };
+
+        $productPage = $productsQuery
+            ->paginate($perPage, [
+                'id', 'parent_product_id', 'category_id', 'sku', 'barcode', 'name',
+                'type', 'unit', 'attributes', 'track_inventory', 'status', 'revision',
+            ], 'page', $page)
+            ->withQueryString();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManageCatalog' => $canManageWorkspaceCatalog,
             'canManagePriceLists' => $canManageWorkspaceCatalog || $manageableBranchIds !== [],
             'branches' => $branches->values(),
             'salesOrders' => $salesOrders,
-            'products' => DB::table('operations_products')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->orderBy('parent_product_id')
-                ->orderBy('name')
-                ->limit(500)
-                ->get([
-                    'id', 'parent_product_id', 'category_id', 'sku', 'barcode', 'name',
-                    'type', 'unit', 'attributes', 'track_inventory', 'status', 'revision',
-                ]),
+            'products' => $productPage->items(),
+            'productsPagination' => [
+                'currentPage' => $productPage->currentPage(),
+                'perPage' => $productPage->perPage(),
+                'lastPage' => $productPage->lastPage(),
+                'total' => $productPage->total(),
+                'from' => $productPage->firstItem(),
+                'to' => $productPage->lastItem(),
+                'hasMorePages' => $productPage->hasMorePages(),
+            ],
+            'filters' => [
+                'q' => $search,
+                'status' => $statusFilter,
+                'type' => $typeFilter,
+                'category_id' => $categoryFilter,
+                'sort' => $sort,
+                'page' => $page,
+                'per_page' => $perPage,
+            ],
             'warehouses' => $warehouses,
             'balances' => $balances,
             'priceLists' => $priceLists->map(function (object $list) use ($priceItems): array {
