@@ -168,6 +168,15 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'انبار ثبت شد.');
     }
 
+    private function warehouseRules(): array
+    {
+        return [
+            'code' => ['required', 'string', 'max:50'],
+            'name' => ['required', 'string', 'max:150'],
+            'branch_id' => ['nullable', 'integer'],
+        ];
+    }
+
     public function updateWarehouse(Request $request, int $workspace, int $warehouse): RedirectResponse
     {
         $this->operations->updateWarehouse($workspace, $warehouse, $request->user(), $request->validate($this->warehouseRules()));
@@ -188,7 +197,8 @@ class SharedOperationsController extends Controller
             'warehouse_id' => ['required', 'integer'],
             'direction' => ['required', Rule::in(['in', 'out'])],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
-            'idempotency_key' => ['required', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'min:3', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->adjustInventory($workspace, $request->user(), $data);
         return back()->with('success', 'گردش موجودی ثبت شد.');
@@ -201,7 +211,8 @@ class SharedOperationsController extends Controller
             'from_warehouse_id' => ['required', 'integer'],
             'to_warehouse_id' => ['required', 'integer', 'different:from_warehouse_id'],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
-            'idempotency_key' => ['required', 'string', 'max:100'],
+            'reason' => ['nullable', 'string', 'min:3', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->transferInventory($workspace, $request->user(), $data);
         return back()->with('success', 'انتقال موجودی ثبت شد.');
@@ -211,7 +222,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'warehouse_id' => ['required', 'integer'],
-            'reason' => ['nullable', 'string', 'min:3', 'max:255'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer', 'distinct'],
