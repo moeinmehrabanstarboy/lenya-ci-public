@@ -44,6 +44,7 @@ type AuditActivity = {
 
 type Props = {
     workspace: { id: number; name: string };
+    memberQuota: { limit: number | null; used: number; remaining: number | null };
     members: Member[];
     invitations: Invitation[];
     ownershipTransfers: OwnershipTransfer[];
@@ -54,7 +55,7 @@ type Props = {
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
+export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
     const form = useForm({ email: '', role: 'member' });
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
@@ -274,6 +275,13 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
                     </Link>
                     <h1 className="text-2xl font-bold">مدیریت اعضا</h1>
                     <p className="text-sm text-muted-foreground">{workspace.name}</p>
+                    <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
+                        اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}
+                        {memberQuota.limit === null
+                            ? ' · سهمیه در دسترس نیست'
+                            : ' از ' + memberQuota.limit.toLocaleString('fa-IR')}
+                        {memberQuota.remaining === 0 && ' · ظرفیت تکمیل شده است'}
+                    </p>
                 </div>
                 {feedback && (
                     <p role={feedback.type} aria-live={feedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
@@ -286,6 +294,11 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
                     <p className="text-sm text-muted-foreground">
                         با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود. ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است؛ تا پیش از تکمیل آن، دریافت ایمیل را قطعی فرض نکنید.
                         دعوت‌نامه تا ۷۲ ساعت برای پذیرش معتبر است و پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
+                        {memberQuota.remaining === 0
+                            ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
+                            : memberQuota.remaining !== null
+                                ? ' ظرفیت باقی‌مانده: ' + memberQuota.remaining.toLocaleString('fa-IR') + ' عضو.'
+                                : ' سهمیه اعضا در حال حاضر قابل نمایش نیست.'}
                     </p>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
                         <div className="space-y-2">
@@ -313,7 +326,7 @@ export default function WorkspaceMembers({ workspace, members, invitations, owne
                             </select>
                             <InputError message={form.errors.role} />
                         </div>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button type="submit" disabled={form.processing || memberQuota.remaining === 0 || memberQuota.limit === null}>
                             <UserPlus className="ml-2 size-4" />
                             {form.processing ? 'در حال ارسال...' : 'ارسال دعوت‌نامه'}
                         </Button>
