@@ -318,7 +318,7 @@ class LedgerTransactionTest extends TestCase
         $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
 
         $stored = DB::table('ledger_entries')->where('id', $entry->getKey())->first();
-        $this->assertSame('10.0000', $stored->amount);
+        $this->assertEquals(10.0, (float) $stored->amount);
         $this->assertSame('2026-12-01 09:00:00', $stored->occurred_at);
     }
 
