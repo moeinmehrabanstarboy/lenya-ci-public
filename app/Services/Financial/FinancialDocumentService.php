@@ -1456,22 +1456,26 @@ class FinancialDocumentService
                 ? $legacyCandidates
                 : null;
 
-            $payablePayment = DB::table('financial_payable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('journal_entry_id', $journalEntryId)
-                ->where('financial_account_id', $bank->financial_account_id)
-                ->where('account_currency', $bank->currency)
-                ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
-                ->first(['paid_at']);
-            $receivablePayment = DB::table('financial_receivable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('journal_entry_id', $journalEntryId)
-                ->where('financial_account_id', $bank->financial_account_id)
-                ->where('account_currency', $bank->currency)
-                ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
-                ->first(['received_at']);
+            $payablePayment = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->where('account_currency', $bank->currency)
+                    ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
+                    ->first(['paid_at'])
+                : null;
+            $receivablePayment = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->where('account_currency', $bank->currency)
+                    ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
+                    ->first(['received_at'])
+                : null;
 
             $paymentTimestamp = $payablePayment?->paid_at ?? $receivablePayment?->received_at;
             $paymentMatches = $paymentTimestamp !== null
