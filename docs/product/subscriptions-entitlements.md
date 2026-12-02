@@ -48,7 +48,7 @@ The Workspace quota counts all business Workspaces, including archived Workspace
 
 - Plans with active subscribers cannot have their semantic definition changed.
 - Plan entitlements cannot be inserted, changed or deleted while their plan has active subscribers.
-- A Subscription cannot be reassigned to another Tenant through Eloquent or direct SQL; Tenant ownership is immutable after creation.
+- A Subscription cannot be reassigned to another Tenant through Eloquent or direct SQL; Tenant ownership is immutable after creation. Feature keys are centralized as constants in `EntitlementService` and reused by plan display, plan changes and shared props.
 - Plans referenced by subscription or subscription-event history cannot be deleted.
 - A plan may be deactivated to stop new selection without invalidating existing active subscriptions.
 - Eloquent guards provide application-level feedback; migration `2026_12_01_234000_protect_active_subscription_plan_definitions.php` adds MySQL and SQLite triggers for direct database writes.
