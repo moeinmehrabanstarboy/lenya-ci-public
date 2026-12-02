@@ -770,6 +770,25 @@ class SharedOperationsService
                     ->first()
                 : null;
             $existingUnitId = $existingProduct ? (int) ($existingProduct->unit_id ?? 0) : null;
+            $existingUnit = $existingProduct && $existingUnitId
+                ? DB::table('operations_units')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $existingUnitId)
+                    ->first()
+                : null;
+
+            if ($existingEvent && ! $existingUnit) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'واحد ثبت‌شده برای درخواست قبلی پیدا نشد؛ از کلید جدید استفاده کنید.',
+                ]);
+            }
+            if ($existingEvent && ! array_key_exists('unit_id', $data)
+                && trim((string) ($data['unit'] ?? '')) !== (string) $existingUnit->name) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید برای کالایی با واحد دیگری ثبت شده است.',
+                ]);
+            }
 
             $attributes = $data['attributes'] ?? [];
             if (! is_array($attributes) || count($attributes) > 20) {
