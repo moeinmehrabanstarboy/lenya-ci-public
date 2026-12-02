@@ -36,6 +36,62 @@ class RestaurantController extends Controller
         );
     }
 
+    public function transitionMenuState(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'subject_type' => ['required', Rule::in(['menu_category', 'menu_item', 'modifier_group', 'modifier'])],
+            'subject_id' => ['required', 'integer', 'min:1'],
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'next_state' => ['required', Rule::in(['active', 'inactive', 'available', 'unavailable'])],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->transitionMenuState(
+            $workspace,
+            $branch,
+            $request->user(),
+            $data['subject_type'],
+            (int) $data['subject_id'],
+            (int) $data['expected_revision'],
+            $data['next_state'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'restaurant-menu-state-updated');
+    }
+
+    public function transitionDiningTableStatus(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $table,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'next_status' => ['required', Rule::in(['available', 'out_of_service'])],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->transitionDiningTableStatus(
+            $workspace,
+            $branch,
+            $table,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data['next_status'],
+            $data['idempotency_key'],
+            $data['reason'] ?? null,
+        );
+
+        return back()->with('status', 'restaurant-dining-table-status-updated');
+    }
+
     public function storeMenuCategory(
         Request $request,
         int $workspace,
