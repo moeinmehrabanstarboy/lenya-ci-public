@@ -193,7 +193,9 @@ export default function OperationsLivePage({ section }: { section: Section }) {
         clearDrafts = false,
         afterSuccess?: () => void,
     ) => {
-        if (!canManage || processingRef.current) return;
+        const inventoryWrite = path.startsWith('/inventory/');
+        const allowed = canManage || (inventoryWrite && canManageInventory);
+        if (!allowed || processingRef.current) return;
 
         processingRef.current = true;
         setProcessing(true);
