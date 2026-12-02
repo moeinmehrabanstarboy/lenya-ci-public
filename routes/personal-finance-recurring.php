@@ -10,6 +10,9 @@ Route::middleware($dashboardMiddleware)
             ->name('personal-finance.recurring.index');
         Route::post('/', [PersonalFinanceRecurringController::class, 'store'])
             ->middleware('throttle:20,1')->name('personal-finance.recurring.store');
+
+        Route::put('/{rule}', [PersonalFinanceRecurringController::class, 'update'])
+            ->middleware('throttle:20,1')->name('personal-finance.recurring.update');
         Route::get('/{rule}/preview', [PersonalFinanceRecurringController::class, 'preview'])
             ->name('personal-finance.recurring.preview');
         Route::patch('/{rule}/status', [PersonalFinanceRecurringController::class, 'updateStatus'])
