@@ -286,6 +286,17 @@ class SharedOperationsService
         }
 
         $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view');
+        $canManageWorkspaceOperations = $this->permissions->allows($workspaceRole, 'operations.manage');
+        $canManageInventory = $canManageWorkspaceOperations
+            || $isOrganizationManager
+            || ($allowedBranchIds !== null
+                && $allowedBranchIds->isNotEmpty()
+                && $this->canManageRequiredBranches(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    $allowedBranchIds->all(),
+                ));
         $search = trim((string) ($filters['search'] ?? ''));
         $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
         $partiesQuery = $scope(DB::table('operations_parties'))
@@ -510,15 +521,9 @@ class SharedOperationsService
 
         return [
             'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
-            'section' => $section, 'canManage' => $this->permissions->allows(
-                DB::table('workspace_user')
-                    ->where('tenant_id', $tenant->id)
-                    ->where('workspace_id', $workspace->id)
-                    ->where('user_id', $actor->id)
-                    ->where('status', 'active')
-                    ->value('role'),
-                'operations.manage',
-            ),
+            'section' => $section,
+            'canManage' => $canManageWorkspaceOperations,
+            'canManageInventory' => $canManageInventory,
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
