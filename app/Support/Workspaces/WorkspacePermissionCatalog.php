@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Support\Workspaces;
+
+use Illuminate\Validation\ValidationException;
+
+final class WorkspacePermissionCatalog
+{
+    /**
+     * Permissions that may be granted to a custom role.
+     * Workspace ownership, member administration and subscription control
+     * remain reserved to built-in owner/admin roles.
+     *
+     * @var array<string, array{label: string, permissions: array<string, string>}>
+     */
+    private const GROUPS = [
+        'workspace' => [
+            'label' => 'فضای کاری',
+            'permissions' => [
+                'workspace.view' => 'مشاهده فضای کاری',
+            ],
+        ],
+        'members' => [
+            'label' => 'اعضا',
+            'permissions' => [
+                'members.view' => 'مشاهده اعضا و دعوت‌ها',
+            ],
+        ],
+        'branches' => [
+            'label' => 'شعب',
+            'permissions' => [
+                'branches.view' => 'مشاهده شعب',
+                'branches.manage' => 'مدیریت شعب',
+            ],
+        ],
+        'finance' => [
+            'label' => 'مالی',
+            'permissions' => [
+                'finance.view' => 'مشاهده اطلاعات مالی',
+                'finance.manage' => 'ثبت و مدیریت عملیات مالی',
+            ],
+        ],
+        'operations' => [
+            'label' => 'عملیات و انبار',
+            'permissions' => [
+                'operations.view' => 'مشاهده عملیات و موجودی',
+                'operations.manage' => 'مدیریت عملیات و موجودی',
+            ],
+        ],
+        'restaurant' => [
+            'label' => 'رستوران',
+            'permissions' => [
+                'restaurant.view' => 'مشاهده اطلاعات رستوران',
+                'restaurant.manage' => 'مدیریت عملیات رستوران',
+            ],
+        ],
+        'gaming' => [
+            'label' => 'گیمینگ',
+            'permissions' => [
+                'gaming.view' => 'مشاهده مرکز بازی',
+                'gaming.manage' => 'مدیریت ایستگاه‌ها و نشست‌ها',
+            ],
+        ],
+        'reports' => [
+            'label' => 'گزارش‌ها',
+            'permissions' => [
+                'reports.view' => 'مشاهده گزارش‌ها',
+            ],
+        ],
+    ];
+
+    /** @return array<string, array{label: string, permissions: array<string, string>}> */
+    public function groups(): array
+    {
+        return self::GROUPS;
+    }
+
+    /** @return list<string> */
+    public function assignableKeys(): array
+    {
+        $keys = [];
+
+        foreach (self::GROUPS as $group) {
+            array_push($keys, ...array_keys($group['permissions']));
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @param array<mixed> $permissions
+     * @return list<string>
+     */
+    public function normalize(array $permissions): array
+    {
+        $allowed = $this->assignableKeys();
+        $normalized = [];
+
+        foreach ($permissions as $permission) {
+            if (! is_string($permission) || ! in_array($permission, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'permissions' => 'یکی از مجوزهای انتخاب‌شده معتبر یا قابل واگذاری نیست.',
+                ]);
+            }
+
+            $normalized[] = $permission;
+        }
+
+        $normalized = array_values(array_unique($normalized));
+
+        if ($normalized === []) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای نقش سفارشی دست‌کم یک مجوز انتخاب کنید.',
+            ]);
+        }
+
+        return $normalized;
+    }
+}
