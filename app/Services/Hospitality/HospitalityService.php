@@ -149,6 +149,95 @@ class HospitalityService
         ];
     }
 
+    private function accessibleBranches(int $workspaceId, User $actor)
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('business_type', self::BUSINESS_TYPES)
+            ->where('status', 'active')
+            ->first();
+
+        abort_unless($organization, 404);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first();
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای مشاهده شعب اقامتگاه لازم است.');
+        }
+
+        $branchMemberships = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->get(['branch_id', 'role']);
+
+        $role = (string) $membership->role;
+        $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
+            || ($branchMemberships->isEmpty()
+                && $this->permissions->allows($role, 'operations.view'));
+
+        $organizationManager = DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
+
+        $query = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->id)
+            ->where('status', 'active');
+
+        if (! $workspaceWideRole && ! $organizationManager) {
+            $allowedIds = $branchMemberships->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            if ($allowedIds === []) {
+                throw new AuthorizationException('عضویت فعال شعبه برای مشاهده عملیات اقامتگاه لازم است.');
+            }
+
+            $query->whereIn('id', $allowedIds);
+        }
+
+        return $query
+            ->orderByDesc('is_main')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'code', 'is_main']);
+    }
+
+    public function workspaceEntryBranchId(int $workspaceId, User $actor): int
+    {
+        $branch = $this->accessibleBranches($workspaceId, $actor)->first();
+        abort_unless($branch, 404);
+
+        return (int) $branch->id;
+    }
+
     private function assertIdempotencyKey(string $key): void
     {
         if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $key) !== 1) {
@@ -411,6 +500,16 @@ class HospitalityService
         [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance] =
             $this->context($workspaceId, $branchId, $actor);
 
+        $availableBranches = $this->accessibleBranches($workspaceId, $actor)
+            ->map(fn (object $item): array => [
+                'id' => (int) $item->id,
+                'name' => $item->name,
+                'code' => $item->code,
+                'isMain' => (bool) $item->is_main,
+                'isActive' => (int) $item->id === (int) $branch->id,
+            ])
+            ->values();
+
         $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
         $scope = fn ($query) => $query
             ->where('tenant_id', $tenant->getKey())
@@ -640,6 +739,7 @@ class HospitalityService
                 'currency' => $currency,
                 'timezone' => $organization->timezone,
             ],
+            'branches' => $availableBranches,
             'branch' => ['id' => $branch->id, 'name' => $branch->name],
             'canManage' => $canManage,
             'canSettle' => $canManageFinance,
