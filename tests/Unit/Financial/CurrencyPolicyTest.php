@@ -42,6 +42,8 @@ class CurrencyPolicyTest extends TestCase
         $this->assertSame(0, $policy->precision('IRR'));
         $this->assertSame(0, $policy->precision('JPY'));
         $this->assertSame(3, $policy->precision('KWD'));
+        $this->assertSame(4, $policy->precision('CLF'));
+        $this->assertSame(4, $policy->precision('UYW'));
         $this->assertSame(2, $policy->precision('EUR'));
         $this->assertSame(4, $policy->precision('EUR', 4));
     }
