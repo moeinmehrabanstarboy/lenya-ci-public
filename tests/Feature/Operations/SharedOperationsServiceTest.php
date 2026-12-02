@@ -237,6 +237,8 @@ class SharedOperationsServiceTest extends TestCase
             'inventory',
         );
 
+        $this->assertFalse($page['canManage']);
+        $this->assertTrue($page['canManageInventory']);
         $this->assertSame(
             [$warehouseA],
             $page['records']['warehouses']->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
