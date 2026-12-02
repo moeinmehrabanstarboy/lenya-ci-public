@@ -477,6 +477,33 @@ class GamingCenterService
             ->orderBy('name')
             ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active']);
 
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canManageWorkspaceTariffs = $this->permissions->allows((string) $workspaceRole, 'gaming.manage');
+        $managedTariffs = $canManage
+            ? DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->orderBy('device_type')
+                ->orderBy('name')
+                ->get([
+                    'id', 'code', 'name', 'device_type', 'rate_amount', 'currency',
+                    'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
+                ])
+                ->map(fn (object $tariff): array => [
+                    ...(array) $tariff,
+                    'canEdit' => $tariff->branch_id !== null || $canManageWorkspaceTariffs,
+                ])
+                ->values()
+            : collect();
+
         $sessionPayments = DB::table('gaming_session_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -517,6 +544,7 @@ class GamingCenterService
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $currency],
             'canManage' => $canManage,
             'tariffs' => $tariffs->values(),
+            'managedTariffs' => $managedTariffs,
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
