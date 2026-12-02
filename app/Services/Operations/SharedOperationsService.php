@@ -258,7 +258,7 @@ class SharedOperationsService
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->first(['id']);
+            ->first(['id', 'currency', 'timezone']);
 
         $isOrganizationManager = $organization && DB::table('branch_memberships as membership')
             ->join('branches', function ($join): void {
@@ -546,7 +546,12 @@ class SharedOperationsService
             ->get();
 
         return [
-            'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
+            'workspace' => [
+                'id' => $workspace->id,
+                'name' => $workspace->name,
+                'currency' => strtoupper((string) ($organization->currency ?? 'IRR')),
+                'timezone' => (string) ($organization->timezone ?? 'Asia/Tehran'),
+            ],
             'section' => $section,
             'canManage' => $canManageWorkspaceOperations,
             'canManageInventory' => $canManageInventory,
