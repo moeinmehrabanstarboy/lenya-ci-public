@@ -181,7 +181,8 @@ void test('catalog and inventory workflows are wired through immutable backend r
     assert.match(service, /payload_hash/);
     assert.match(service, /reserved_quantity/);
     assert.match(service, /operations_stocktake_items/);
-    assert.match(service, /'canManageInventory' => \\$canManageInventory/);
+    assert.match(service, /'canManageInventory'\s*=>\s*\$canManageInventory/);
+    assert.match(service, /'inventoryManageBranchIds'\s*=>\s*\$inventoryManageBranchIds->all\(\)/);
     assert.match(component, /canManageInventory/);
     assert.match(component, /disabled=\{stocktakeLines\.length >= 100\}/);
     assert.match(component, /path\.startsWith\('\/inventory\/'\)/);
