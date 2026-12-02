@@ -15,9 +15,16 @@ class DeleteBranchController extends Controller
         Branch $branch,
         DeleteBranch $deleteBranch
     ): RedirectResponse {
+        $validated = $request->validate([
+            'replacement_branch_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
         $deleteBranch->execute(
             $branch,
-            $request->user()
+            $request->user(),
+            isset($validated['replacement_branch_id'])
+                ? (int) $validated['replacement_branch_id']
+                : null,
         );
 
         return back()->with('status', 'branch-deleted');

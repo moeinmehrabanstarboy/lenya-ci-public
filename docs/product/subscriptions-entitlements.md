@@ -1,0 +1,107 @@
+# Subscription & Entitlements — Backend Contract
+
+## Scope and ownership
+
+This document describes the existing subscription foundation and the shared entitlement contract. Tenant is the subscription owner. Workspace and module access must be resolved from the active server-side Tenant context; a client-supplied tenant/workspace ID is never authorization.
+
+This workstream does not implement a payment gateway, payment collection, pricing, or automatic charging. The Plans page intentionally keeps plan switching disabled until those product decisions are approved.
+
+## Existing foundation retained
+
+- `Plan` and `PlanEntitlement` define the plan catalogue and JSON feature/quota values.
+- `Subscription` belongs to one Tenant and references one Plan.
+- `SubscriptionEvent` records immutable lifecycle history.
+- `ManageSubscriptionCancellation` schedules cancellation at period end and resumes a scheduled cancellation.
+- `ChangeSubscriptionPlan` is an internal transactional service. It requires the active Tenant owner, an active subscription and an active target plan; it records an event and audit record. It does not collect payment.
+- `ExpireSubscriptions` changes ended active subscriptions to `expired` or `canceled`, appends history and audit events. It is scheduled hourly with overlap prevention.
+- `CreateBusinessWorkspace` checks the business-workspace quota inside its transaction while holding the Tenant membership and Subscription locks.
+- `HandleInertiaRequests` publishes the subscription lifecycle status, effective flag, start/end dates, scheduled-cancellation flag, plan, effective features, quotas and Workspace read/write capability summary to the frontend.
+- `ShowPlansController` uses the same canonical snapshot to mark a plan as current only while its subscription is effective; expired subscriptions are not presented as active plans.
+
+## Canonical entitlement service
+
+Use `App\\Services\\Subscriptions\\EntitlementService`; do not parse `plan_entitlements` independently in module controllers.
+
+### `snapshotForTenant(Tenant $tenant)`
+
+Returns the latest subscription record (including expired/canceled status), an `is_effective` flag, resolved feature values, business Workspace quota usage and the IDs of business Workspaces that retain write access.
+
+The service fails closed unless the supplied Tenant matches `CurrentTenant`. A missing, not-yet-started or expired subscription resolves to no features and no writable business Workspaces; the latest subscription status remains available for account UI.
+
+### `allows(Tenant $tenant, string $featureKey, ?Workspace $workspace = null, bool $forWrite = false)`
+
+Returns false when the active subscription or feature is missing, malformed or disabled. A value with `enabled: true` grants the feature. A quota value grants availability only when its mode is `multi` or its numeric limit is greater than zero. When `forWrite` is true, the active Subscription row is locked; call it inside the same transaction as the protected mutation.
+
+### `assertFeature(...)`
+
+Same resolution as `allows`, but throws an authorization exception when the feature is not included. Pass `forWrite: true` for mutations and call from inside the transaction.
+
+### Business Workspace quota methods
+
+- `assertCanCreateBusinessWorkspace`: must run inside the Workspace-creation transaction. It locks the active Subscription row and checks the authoritative quota.
+- `writableBusinessWorkspaceIds`: returns the oldest eligible business Workspaces first (creation timestamp, then ID). This gives deterministic behavior after a downgrade.
+- `assertCanWriteBusinessWorkspace`: rejects a Workspace outside the active Tenant or outside the current plan's writable set. Use it inside the transaction for every business Workspace mutation.
+- `assertCanUsePersonalFinance`: restricts Personal Finance to the Tenant's personal Workspace and supports a Subscription lock for writes.
+
+The Workspace quota counts all business Workspaces, including archived Workspaces. Downgrades never delete or transfer data. Workspaces beyond the quota remain visible but become read-only; a later upgrade can restore write access according to the deterministic ordering.
+
+## Plan definition integrity
+
+- Plans with active subscribers cannot have their semantic definition changed.
+- Plan entitlements cannot be inserted, changed or deleted while their plan has active subscribers.
+- A Subscription cannot be reassigned to another Tenant through Eloquent or direct SQL; Tenant ownership is immutable after creation. Feature keys are centralized as constants in `EntitlementService` and reused by plan display, plan changes and shared props.
+- Plans referenced by subscription or subscription-event history cannot be deleted.
+- A plan may be deactivated to stop new selection without invalidating existing active subscriptions.
+- Eloquent guards provide application-level feedback; migration `2026_12_01_234000_protect_active_subscription_plan_definitions.php` adds MySQL and SQLite triggers for direct database writes.
+
+## Lifecycle and API status
+
+| Capability | Current backend state |
+|---|---|
+| Read active plan and quota summary | Shared Inertia tenancy props |
+| Read current subscription, effective features and quotas as JSON | `GET /api/subscription/current` (`subscription.current`) |
+| Plan catalogue read | `GET /plans` |
+| Schedule cancellation at period end | `POST /subscription/cancellation` |
+| Resume scheduled cancellation | `POST /subscription/cancellation/resume` |
+| Expire ended subscriptions | Hourly `subscriptions:expire` scheduler |
+| Upgrade/downgrade domain operation | Existing `ChangeSubscriptionPlan` service; no public plan-switch route while pricing/payment remains disabled |
+| Renewal / payment collection | Not enabled; requires a separate approved product/payment decision |
+| Admin plan editor | Not present; do not expose plan mutation endpoints without an authorization/administration design |
+
+## Personal Finance route enforcement
+
+All Personal Finance web routes are grouped behind `entitlement.personal-finance`. The middleware resolves the active Tenant and its personal Workspace server-side and calls `assertCanUsePersonalFinance`; a missing, expired or disabled entitlement denies access even when a caller bypasses the frontend.
+
+For mutating HTTP methods, the middleware holds a row lock on the active Subscription for the duration of the request transaction. This serializes Personal Finance writes against the transactional plan-change service. Existing Personal Finance domain services may use nested transactions on the same connection. Read-only requests perform the entitlement check without holding a write lock.
+
+## Module integration contract
+
+1. Resolve Tenant from `CurrentTenant`; resolve Workspace from the server-side route/context and verify `workspace.tenant_id === tenant.id`.
+2. Keep role/permission checks separate from subscription entitlements. Both must pass.
+3. For business mutations, call `assertCanWriteBusinessWorkspace` in the same transaction as the mutation.
+4. For feature-specific gates, call `assertFeature` with a stable feature key. Missing entitlements deny access.
+5. For Personal Finance mutations, call `assertCanUsePersonalFinance(..., forWrite: true)`.
+6. Never trust frontend flags, quotas, Tenant IDs or Workspace IDs as proof of entitlement.
+7. Do not duplicate quota arithmetic in vertical controllers. Reuse this service.
+8. Keep the existing Shared Operations and Financial Ledger services as the only sources for operational/financial side effects.
+
+Assistant 1's business vertical implementation already consumes `assertCanWriteBusinessWorkspace` in Restaurant, Gaming, Hospitality, Store catalog and business financial integration services. This workstream only changes the shared subscription service and does not edit those vertical implementations.
+
+## Owner validation handoff — not executed by this workstream
+
+- Run the new migration on MySQL 8.4 and supported SQLite test configuration; verify trigger creation and rollback.
+- Verify direct SQL and Eloquent attempts to mutate active Plan/PlanEntitlement definitions are rejected; verify deactivation of a plan remains possible.
+- Verify Eloquent and direct SQL attempts to change an existing Subscription's tenant_id are rejected.
+- Verify active, future-start, expired, past-due, canceled and missing subscription cases fail closed as intended.
+- Race two business Workspace creations against the same Tenant and verify the configured quota cannot be exceeded.
+- Change a Tenant from a multi-business plan to a one-business plan; confirm only the oldest eligible Workspace remains writable and all other data stays intact/read-only.
+- Upgrade again and verify eligible Workspaces regain write access.
+- Verify cross-Tenant Tenant/Workspace objects are rejected by every public entitlement method.
+- Verify cancellation schedule/resume, expiry command idempotency, immutable event history and audit records.
+- Verify Inertia props retain the existing frontend contract for current plan, businessWorkspace mode/limit/used/canCreate, and per-Workspace read/write flags.
+- Verify every Personal Finance route (dashboard, accounts, transactions, categories, reversals, budgets, goals, reports/export and calendar) rejects missing/expired/disabled personal-finance entitlement, including direct POST/PATCH requests.
+- Race a Personal Finance write against a plan downgrade and verify the subscription row lock serializes both operations.
+
+Existing repository test cases currently mutate `plan_entitlements` for plans that already have active subscribers (including Personal Finance entitlement and Workspace downgrade scenarios). Those fixtures conflict with the new plan-integrity rule and must be revised by the owner to prepare a test plan before attaching an active subscription, or to use a deliberately isolated test fixture that does not weaken production guards.
+
+No tests, builds, static analysis, migrations or audits were run by the assistant. The owner is responsible for all validation and acceptance.

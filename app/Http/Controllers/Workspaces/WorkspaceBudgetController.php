@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\FinancialAccount;
+use App\Models\FinancialCategory;
+use App\Models\FinancialBudget;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Financial\SetFinancialBudgetStatus;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class WorkspaceBudgetController extends Controller
+{
+    public function index(
+        Request $request,
+        Workspace $workspace,
+        ListWorkspaceBudgets $listBudgets,
+    ): Response {
+        return Inertia::render('workspaces/budgets/index', [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+            ],
+            'budgets' => $listBudgets->execute($workspace, $request->user()),
+            'categories' => FinancialCategory::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('type', 'expense')
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'branches' => Branch::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'currencies' => FinancialAccount::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->distinct()
+                ->orderBy('currency')
+                ->pluck('currency')
+                ->values(),
+        ]);
+    }
+
+    public function updateStatus(
+        Request $request,
+        Workspace $workspace,
+        FinancialBudget $budget,
+        SetFinancialBudgetStatus $setStatus,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $setStatus->execute(
+            $workspace,
+            $budget,
+            $request->user(),
+            (bool) $validated['is_active'],
+        );
+
+        return back()->with('status', 'financial-budget-status-updated');
+    }
+
+    public function store(
+        Request $request,
+        Workspace $workspace,
+        CreateFinancialBudget $createBudget,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'target_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $createBudget->execute(
+            $workspace,
+            $request->user(),
+            $validated,
+        );
+
+        return back()->with('status', 'financial-budget-created');
+    }
+}

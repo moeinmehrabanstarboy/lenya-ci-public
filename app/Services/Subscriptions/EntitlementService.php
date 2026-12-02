@@ -1,0 +1,490 @@
+<?php
+
+namespace App\Services\Subscriptions;
+
+use App\Models\Subscription;
+use App\Models\Tenant;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class EntitlementService
+{
+    public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
+    public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
+
+    /**
+     * Resolve the authoritative subscription snapshot for the active Tenant.
+     * Consumers should use this service instead of interpreting plan rows
+     * independently in controllers or frontend-facing middleware.
+     *
+     * @return array<string, mixed>
+     */
+    public function snapshotForTenant(Tenant $tenant): array
+    {
+        $this->assertActiveTenant($tenant);
+
+        $effectiveSubscription = $this->activeSubscription($tenant);
+        $subscription = $effectiveSubscription
+            ?? Subscription::withoutGlobalScopes()
+                ->with('plan')
+                ->where('tenant_id', $tenant->getKey())
+                ->orderByDesc('id')
+                ->first();
+        $features = [];
+
+        foreach ($effectiveSubscription?->plan?->entitlements ?? collect() as $entitlement) {
+            $features[$entitlement->feature_key] = is_array($entitlement->value)
+                ? $entitlement->value
+                : [];
+        }
+
+        $businessWorkspaceEntitlement = $features[self::QUOTA_BUSINESS_WORKSPACES] ?? [];
+        $mode = ($businessWorkspaceEntitlement['mode'] ?? null) === 'multi'
+            ? 'multi'
+            : (((int) ($businessWorkspaceEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
+        $limit = $mode === 'multi'
+            ? null
+            : (isset($businessWorkspaceEntitlement['limit'])
+                ? max(0, (int) $businessWorkspaceEntitlement['limit'])
+                : 0);
+        $businessWorkspaceIds = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'business')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id);
+        $used = $businessWorkspaceIds->count();
+        $writableIds = $mode === 'multi'
+            ? $businessWorkspaceIds
+            : $businessWorkspaceIds->take($limit ?? 0)->values();
+
+        return [
+            'tenant_id' => (int) $tenant->getKey(),
+            'subscription' => $subscription ? [
+                'is_effective' => $effectiveSubscription !== null,
+                'id' => (int) $subscription->getKey(),
+                'status' => $subscription->status,
+                'plan' => $subscription->plan ? [
+                    'id' => (int) $subscription->plan->getKey(),
+                    'code' => $subscription->plan->code,
+                    'name' => $subscription->plan->name,
+                    'tagline' => $subscription->plan->tagline,
+                    'level' => (int) $subscription->plan->level,
+                ] : null,
+                'starts_at' => $subscription->starts_at?->toIso8601String(),
+                'ends_at' => $subscription->ends_at?->toIso8601String(),
+                'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
+            ] : null,
+            'features' => $features,
+            'writable_business_workspace_ids' => $writableIds->all(),
+            'quotas' => [
+                'business_workspaces' => [
+                    'mode' => $mode,
+                    'limit' => $limit,
+                    'used' => $used,
+                    'remaining' => $limit === null ? null : max(0, $limit - $used),
+                    'exceeded' => $limit !== null && $used > $limit,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Resolve one feature using the canonical server-side entitlement rules.
+     */
+    public function allows(
+        Tenant $tenant,
+        string $featureKey,
+        ?Workspace $workspace = null,
+        bool $forWrite = false,
+    ): bool
+    {
+        $this->assertActiveTenant($tenant);
+
+        if ($workspace && (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('Workspace does not belong to the active tenant.');
+        }
+
+        $subscription = $this->activeSubscription($tenant, $forWrite);
+        $value = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', $featureKey)?->value;
+
+        if (! is_array($value)) {
+            return false;
+        }
+
+        if (array_key_exists('enabled', $value)) {
+            return $value['enabled'] === true;
+        }
+
+        if (($value['mode'] ?? null) === 'multi') {
+            return true;
+        }
+
+        return isset($value['limit']) && is_numeric($value['limit'])
+            && (int) $value['limit'] > 0;
+    }
+
+    /**
+     * Fail closed when a feature is not included in the active subscription.
+     */
+    public function assertFeature(
+        Tenant $tenant,
+        string $featureKey,
+        ?Workspace $workspace = null,
+        bool $forWrite = false,
+    ): void {
+        if (! $this->allows($tenant, $featureKey, $workspace, $forWrite)) {
+            throw new AuthorizationException(
+                'The requested feature is not included in the active subscription.'
+            );
+        }
+    }
+
+    private function activeSubscription(Tenant $tenant, bool $lock = false): ?Subscription
+    {
+        $query = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            });
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
+    }
+
+    private function assertActiveTenant(Tenant $tenant): void
+    {
+        if (app(CurrentTenant::class)->id() !== (int) $tenant->getKey()) {
+            throw new AuthorizationException(
+                'The active tenant does not match the entitlement owner.'
+            );
+        }
+    }
+
+    /**
+     * Enforce a business-workspace quota inside the caller's transaction.
+     * The tenant's subscription row is locked to serialize quota checks.
+     */
+    public function assertCanCreateBusinessWorkspace(Tenant $tenant): void
+    {
+        $this->assertActiveTenant($tenant);
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->lockForUpdate()
+            ->first();
+
+        if (! $subscription || ! $subscription->plan) {
+            throw ValidationException::withMessages([
+                'plan' => 'برای این فضای حساب اشتراک فعال پیدا نشد.',
+            ]);
+        }
+
+        $entitlement = $subscription->plan->entitlements
+            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES);
+
+        $value = $entitlement?->value;
+
+        if (! is_array($value)) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه فضای کسب‌وکار برای پلن فعلی تعریف نشده است.',
+            ]);
+        }
+
+        if (($value['mode'] ?? null) === 'multi') {
+            return;
+        }
+
+        $limit = $value['limit'] ?? null;
+
+        if (! is_int($limit) || $limit < 0) {
+            throw ValidationException::withMessages([
+                'plan' => 'تنظیم سهمیه پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
+            ]);
+        }
+
+        $currentCount = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'business')
+            ->count();
+
+        if ($currentCount >= $limit) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه ایجاد فضای کسب‌وکار در پلن فعلی تکمیل شده است.',
+            ]);
+        }
+    }
+
+    /**
+     * Return the current workspace member quota for the management screen.
+     *
+     * @return array{limit: int|null, used: int, remaining: int|null}
+     */
+    public function workspaceMemberQuota(Tenant $tenant, Workspace $workspace): array
+    {
+        if (
+            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || ! $workspace->isBusiness()
+        ) {
+            throw new AuthorizationException(
+                'Workspace membership is only available in a business workspace of the active tenant.'
+            );
+        }
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->first();
+
+        $value = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', 'workspace_members')?->value;
+        $limit = is_array($value) && is_int($value['limit'] ?? null) && $value['limit'] > 0
+            ? $value['limit']
+            : null;
+
+        $used = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->count();
+
+        return [
+            'limit' => $limit,
+            'used' => $used,
+            'remaining' => $limit === null ? null : max(0, $limit - $used),
+        ];
+    }
+
+    /**
+     * Enforce the active plan's per-workspace member limit.
+     *
+     * Call inside the caller's transaction after locking the workspace.
+     * The owner is included in the active membership count. Pending invitations
+     * are not counted; acceptance rechecks the limit under the same lock order.
+     */
+    /**
+     * Enforce a workspace member limit only when the plan explicitly defines one.
+     * Plans without the workspace_members entitlement have unmetered membership.
+     */
+    public function assertCanAddWorkspaceMember(Tenant $tenant, Workspace $workspace): void
+    {
+        if (
+            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || ! $workspace->isBusiness()
+        ) {
+            throw new AuthorizationException(
+                'Workspace membership is only available in a business workspace of the active tenant.'
+            );
+        }
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->lockForUpdate()
+            ->first();
+
+        if (! $subscription || ! $subscription->plan) {
+            throw ValidationException::withMessages([
+                'plan' => 'برای افزودن عضو، اشتراک فعال و معتبر لازم است.',
+            ]);
+        }
+
+        $value = $subscription->plan->entitlements
+            ->firstWhere('feature_key', 'workspace_members')?->value;
+
+        // The workspace_members entitlement was intentionally removed from
+        // all plans. Absence therefore means no per-workspace member cap.
+        if ($value === null) {
+            return;
+        }
+
+        if (
+            ! is_array($value)
+            || ! array_key_exists('limit', $value)
+            || ! is_int($value['limit'])
+            || $value['limit'] < 1
+        ) {
+            throw ValidationException::withMessages([
+                'plan' => 'تنظیم سهمیه اعضای پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
+            ]);
+        }
+
+        $limit = $value['limit'];
+
+        $activeMembers = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->count();
+
+        if ($activeMembers >= $limit) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه اعضای این فضای کاری در پلن فعلی تکمیل شده است.',
+            ]);
+        }
+    }
+
+    /**
+     * Return business workspaces that retain write access under the active
+     * plan. Older workspaces are retained first, with ID as a stable tie-break.
+     *
+     * @return Collection<int, int>
+     */
+    public function writableBusinessWorkspaceIds(
+        Tenant $tenant,
+        bool $lockSubscription = false,
+    ): Collection {
+        $this->assertActiveTenant($tenant);
+
+        $subscriptionQuery = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            });
+
+        if ($lockSubscription) {
+            $subscriptionQuery->lockForUpdate();
+        }
+
+        $subscription = $subscriptionQuery->first();
+        $entitlement = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES)?->value;
+
+        if (! is_array($entitlement)) {
+            return collect();
+        }
+
+        $workspaces = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'business')
+            ->orderBy('created_at')
+            ->orderBy('id');
+
+        if (($entitlement['mode'] ?? null) === 'multi') {
+            return $workspaces
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id);
+        }
+
+        $limit = $entitlement['limit'] ?? null;
+
+        if (! is_int($limit) || $limit < 0) {
+            return collect();
+        }
+
+        return $workspaces
+            ->limit($limit)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id);
+    }
+
+    /**
+     * Enforce the personal-finance feature entitlement for the Tenant's
+     * personal Workspace. Missing or malformed entitlements fail closed.
+     * When called for a mutation, lock the subscription row inside the
+     * caller's transaction so a concurrent plan change cannot race the write.
+     */
+    public function assertCanUsePersonalFinance(
+        Tenant $tenant,
+        Workspace $workspace,
+        bool $forWrite = false,
+    ): void {
+        $this->assertActiveTenant($tenant);
+
+        if (
+            (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || ! $workspace->isPersonal()
+        ) {
+            throw new AuthorizationException(
+                'Personal finance is only available in the active tenant personal workspace.'
+            );
+        }
+
+        $subscriptionQuery = Subscription::withoutGlobalScopes()
+            ->with(['plan.entitlements'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            });
+
+        if ($forWrite) {
+            $subscriptionQuery->lockForUpdate();
+        }
+
+        $subscription = $subscriptionQuery->first();
+        $value = $subscription?->plan?->entitlements
+            ->firstWhere('feature_key', self::FEATURE_PERSONAL_FINANCE)?->value;
+
+        if (! is_array($value) || ($value['enabled'] ?? false) !== true) {
+            throw new AuthorizationException(
+                'Personal finance is not included in the active subscription.'
+            );
+        }
+    }
+
+    /**
+     * Enforce read-only behavior for business workspaces outside the current
+     * plan quota. Call inside the caller's transaction after locking the target.
+     */
+    public function assertCanWriteBusinessWorkspace(Tenant $tenant, Workspace $workspace): void
+    {
+        $this->assertActiveTenant($tenant);
+
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException(
+                'Workspace does not belong to the active tenant.'
+            );
+        }
+
+        if (! $workspace->isBusiness()) {
+            return;
+        }
+
+        $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, true);
+
+        if (! $writableWorkspaceIds->contains((int) $workspace->getKey())) {
+            throw new AuthorizationException(
+                'This business workspace is read-only because the active plan quota has been exceeded.'
+            );
+        }
+    }
+}

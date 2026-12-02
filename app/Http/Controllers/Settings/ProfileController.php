@@ -3,60 +3,90 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    /**
-     * Show the user's profile settings page.
-     */
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => config('auth.email_verification_required', true)
+                && $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'canDeleteAccount' => $this->canDeleteAccount($request->user()),
         ]);
     }
 
-    /**
-     * Update the user's profile information.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $user->fill($request->safe()->except(['current_password']));
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $emailChanged = $user->isDirty('email');
+
+        if ($emailChanged) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
+
+        if ($emailChanged) {
+            Log::notice('security.identity.email_changed', [
+                'user_id' => (string) $user->getKey(),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
+            ]);
+        }
+
+        if ($emailChanged && config('auth.email_verification_required', true)) {
+            $user->sendEmailVerificationNotification();
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
         return to_route('profile.edit');
     }
 
-    /**
-     * Delete the user's profile.
-     */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
 
+        // Tenant memberships and tenant ownership are retained through
+        // restrictive foreign keys. Do not log out or attempt a doomed delete.
+        if (! $this->canDeleteAccount($user)) {
+            throw ValidationException::withMessages([
+                'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
+            ]);
+        }
+
+        Log::notice('security.identity.account_deleted', [
+            'user_id' => (string) $user->getKey(),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
+        ]);
+
         Auth::logout();
-
         $user->delete();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function canDeleteAccount(User $user): bool
+    {
+        return ! $user->tenants()->exists()
+            && ! $user->createdTenants()->exists();
     }
 }

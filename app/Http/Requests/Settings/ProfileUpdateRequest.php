@@ -2,13 +2,15 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
-    use ProfileValidationRules;
+    use PasswordValidationRules, ProfileValidationRules;
 
     /**
      * Get the validation rules that apply to the request.
@@ -17,6 +19,14 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        return [
+            ...$this->profileRules($this->user()->id),
+            'current_password' => [
+                Rule::requiredIf(fn (): bool => $this->input('email') !== $this->user()->email),
+                'nullable',
+                'string',
+                'current_password',
+            ],
+        ];
     }
 }

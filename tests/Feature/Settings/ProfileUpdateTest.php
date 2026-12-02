@@ -3,7 +3,9 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase
@@ -18,11 +20,28 @@ class ProfileUpdateTest extends TestCase
             ->actingAs($user)
             ->get(route('profile.edit'));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('canDeleteAccount', true),
+            );
+    }
+
+    public function test_profile_page_discloses_when_tenant_membership_blocks_account_deletion(): void
+    {
+        $user = User::factory()->create();
+        app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('canDeleteAccount', false),
+            );
     }
 
     public function test_profile_information_can_be_updated()
     {
+        Notification::fake();
         $user = User::factory()->create();
 
         $response = $this
@@ -30,6 +49,7 @@ class ProfileUpdateTest extends TestCase
             ->patch(route('profile.update'), [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'current_password' => 'password',
             ]);
 
         $response
@@ -41,6 +61,44 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_email_change_requires_the_current_password(): void
+    {
+        $user = User::factory()->create();
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => 'changed@example.com',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_email_change_rejects_an_incorrect_current_password(): void
+    {
+        $user = User::factory()->create();
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => 'changed@example.com',
+                'current_password' => 'incorrect-password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
@@ -67,6 +125,45 @@ class ProfileUpdateTest extends TestCase
 
         $response = $this
             ->actingAs($user)
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('home'));
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+    }
+
+    public function test_account_with_tenant_data_is_not_physically_deleted_or_logged_out(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('account');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
+        $this->assertDatabaseHas('tenants', ['id' => $tenant->getKey()]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $user->getKey(),
+        ]);
+    }
+
+    public function test_unverified_user_can_delete_their_account(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $response = $this->actingAs($user)
             ->delete(route('profile.destroy'), [
                 'password' => 'password',
             ]);

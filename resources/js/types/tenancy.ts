@@ -14,13 +14,63 @@ export type WorkspaceSummary = {
     name: string;
     slug: string;
     branches_count: number;
+    isReadOnly: boolean;
+    isArchived: boolean;
+    canRestore: boolean;
+    canViewWorkspaceSettings: boolean;
+    canViewBranches: boolean;
+    canViewMembers: boolean;
+    canViewFinancialAccounts: boolean;
+    canReadOperations: boolean;
+    canWriteOperations: boolean;
+    canReadRestaurant: boolean;
+    canWriteRestaurant: boolean;
+    canReadStore: boolean;
+    canAccessStore: boolean;
+    canWriteStore: boolean;
+    canViewReports: boolean;
+    canManageWorkspaceSettings: boolean;
+    canManageBranches: boolean;
+    canManageMembers: boolean;
+    canInviteMembers: boolean;
+    canManageFinancialAccounts: boolean;
     organization: WorkspaceOrganization | null;
+};
+
+export type SubscriptionSummary = {
+    status: string;
+    plan: {
+        code: string;
+        name: string;
+        tagline: string;
+        level: number;
+    };
+    businessWorkspace: {
+        mode: 'none' | 'limited' | 'multi';
+        limit: number | null;
+        used: number;
+        canCreate: boolean;
+    };
+};
+
+export type WorkspaceOwnershipTransferSummary = {
+    id: number;
+    tenantId: number;
+    tenantName: string | null;
+    workspaceId: number;
+    workspaceName: string | null;
+    senderName: string | null;
+    expiresAt: string;
 };
 
 export type Tenancy = {
     currentTenant: TenantSummary | null;
     tenants: TenantSummary[];
     workspaces: WorkspaceSummary[];
+    currentWorkspaceId: number | null;
+    currentWorkspace: { id: number; name: string; type: 'personal' | 'business'; isArchived: boolean } | null;
+    pendingOwnershipTransfers: WorkspaceOwnershipTransferSummary[];
+    subscription: SubscriptionSummary | null;
 };
 
 export type BranchSummary = {

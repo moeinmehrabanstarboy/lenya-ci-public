@@ -1,0 +1,681 @@
+<?php
+
+namespace Tests\Feature\Financial;
+
+use App\Models\AuditEvent;
+use App\Models\FinancialAccount;
+use App\Models\FinancialCategory;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateCostCenter;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class LedgerTransactionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_ledger_page_filters_entries_and_keeps_filter_values_in_the_response(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $expense = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه',
+        );
+
+        $matching = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $cash, $income, $branch),
+                'description' => 'فروش حضوری',
+                'occurred_at' => now()->subDays(2)->toDateTimeString(),
+            ],
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('expense', $cash, $expense, $branch),
+                'description' => 'هزینه نگهداری',
+                'occurred_at' => now()->subDay()->toDateTimeString(),
+            ],
+        );
+
+        $filters = [
+            'from' => now()->subDays(3)->toDateString(),
+            'to' => now()->toDateString(),
+            'type' => 'income',
+            'branch_id' => (string) $branch->id,
+            'account_id' => (string) $cash->id,
+            'search' => 'حضوری',
+        ];
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.ledger.index', $workspace).'?'.http_build_query($filters))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('entries.total', 1)
+                ->where('entries.data.0.id', $matching->getKey())
+                ->where('filters.search', 'حضوری')
+                ->where('filters.type', 'income'));
+    }
+
+    public function test_ledger_filters_cannot_reference_another_workspaces_branch_or_account(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        [, , , $foreignBranch, $foreignAccount] = $this->createFinancialWorkspace();
+
+        $this->actingAs($owner)
+            ->withHeaders(['Accept' => 'application/json'])
+            ->get(route('workspaces.ledger.index', $workspace).'?'.http_build_query([
+                'branch_id' => $foreignBranch->id,
+            ]))
+            ->assertUnprocessable();
+
+        $this->withHeaders(['Accept' => 'application/json'])
+            ->get(route('workspaces.ledger.index', $workspace).'?'.http_build_query([
+                'account_id' => $foreignAccount->id,
+            ]))
+            ->assertUnprocessable();
+    }
+
+    public function test_workspace_ledger_endpoint_requires_an_idempotency_key(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        $payload = $this->transactionData('income', $cash, $category, $branch);
+        unset($payload['idempotency_key']);
+
+        $this->actingAs($owner)
+            ->withHeaders(['Accept' => 'application/json'])
+            ->post(
+                route('workspaces.ledger.store', $workspace),
+                $payload,
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('idempotency_key');
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+    }
+
+    public function test_financial_transaction_service_rejects_missing_idempotency_key(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $payload = $this->transactionData('income', $cash, $category, $branch);
+        unset($payload['idempotency_key']);
+
+        try {
+            app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+            $this->fail('Financial writes must require an idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+    }
+
+    public function test_database_restricts_bulk_deletion_of_posted_ledger_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        try {
+            // Bypass Eloquent model events deliberately: the database must
+            // still prevent a posted parent entry from cascading away its lines.
+            DB::table('ledger_entries')->where('id', $entry->getKey())->delete();
+            $this->fail('The database must restrict deletion of a posted ledger entry.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('ledger_entries', [
+                'id' => $entry->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+            ]);
+            $this->assertDatabaseCount('ledger_lines', 2);
+        }
+    }
+
+    public function test_income_creates_balanced_debit_and_credit_lines(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'فروش خدمات',
+        );
+
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        $lines = $entry->lines->keyBy('side');
+
+        $this->assertSame('income', $entry->type);
+        $this->assertSame('USD', $entry->currency);
+        $this->assertSame('125.5000', $entry->amount);
+        $this->assertCount(2, $lines);
+        $this->assertSame($cash->id, $lines['debit']->financial_account_id);
+        $this->assertSame($category->id, $lines['credit']->category_id);
+        $this->assertSame('125.5000', $lines['debit']->amount);
+        $this->assertSame($lines['debit']->amount, $lines['credit']->amount);
+        $this->assertSame($tenant->id, $entry->tenant_id);
+        $this->assertSame($workspace->id, $entry->workspace_id);
+        $this->assertSame($branch->id, $entry->branch_id);
+        $this->assertDatabaseCount('ledger_lines', 2);
+
+        $auditEvent = AuditEvent::query()
+            ->where('event_key', 'financial.transaction.recorded')
+            ->where('subject_id', $entry->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('ledger_entry', $auditEvent->subject_type);
+        $this->assertSame(
+            ['type' => 'income', 'currency' => 'USD'],
+            $auditEvent->metadata,
+        );
+        $this->assertStringNotContainsString(
+            '125.5000',
+            json_encode($auditEvent->metadata, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function test_expense_records_cost_center_on_the_debit_category_line(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه نگهداری',
+        );
+        $center = app(CreateCostCenter::class)->execute(
+            $workspace,
+            $owner,
+            'OPS-01',
+            'عملیات شعبه',
+            $branch->id,
+        );
+
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('expense', $cash, $category, $branch),
+                'cost_center_id' => $center->id,
+            ],
+        );
+
+        $lines = $entry->lines->keyBy('side');
+
+        $this->assertSame($category->id, $lines['debit']->category_id);
+        $this->assertSame($center->id, $lines['debit']->cost_center_id);
+        $this->assertSame($cash->id, $lines['credit']->financial_account_id);
+        $this->assertNull($lines['credit']->cost_center_id);
+        $this->assertSame($lines['debit']->amount, $lines['credit']->amount);
+    }
+
+    public function test_transfer_debits_destination_and_credits_source(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $bank = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'حساب بانکی',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $branch->id,
+            ],
+        );
+
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('transfer', $cash, null, $branch),
+                'destination_account_id' => $bank->id,
+            ],
+        );
+
+        $lines = $entry->lines->keyBy('side');
+
+        $this->assertSame($bank->id, $lines['debit']->financial_account_id);
+        $this->assertSame($cash->id, $lines['credit']->financial_account_id);
+        $this->assertSame($lines['debit']->amount, $lines['credit']->amount);
+        $this->assertNull($lines['debit']->category_id);
+        $this->assertNull($lines['credit']->category_id);
+    }
+
+    public function test_replayed_transaction_with_same_idempotency_key_returns_the_original_entry(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $payload = [
+            ...$this->transactionData('income', $cash, $category, $branch),
+            'idempotency_key' => 'ledger-request-2026-0001',
+        ];
+
+        $first = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+        $second = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        $this->assertSame($first->getKey(), $second->getKey());
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertDatabaseCount('ledger_lines', 2);
+        $this->assertSame(
+            1,
+            AuditEvent::query()
+                ->where('event_key', 'financial.transaction.recorded')
+                ->where('subject_id', $first->getKey())
+                ->count(),
+        );
+        $this->assertSame('ledger-request-2026-0001', $first->idempotency_key);
+        $this->assertNotNull($first->idempotency_hash);
+    }
+
+    public function test_idempotency_key_cannot_be_reused_for_a_different_financial_request(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $payload = [
+            ...$this->transactionData('income', $cash, $category, $branch),
+            'idempotency_key' => 'ledger-request-2026-0002',
+        ];
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        try {
+            app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+                ...$payload,
+                'amount' => '999.0000',
+            ]);
+
+            $this->fail('An idempotency key must not be reused with a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertDatabaseCount('ledger_lines', 2);
+    }
+
+    public function test_income_cannot_use_an_expense_category(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه اشتباه',
+        );
+
+        $this->expectException(ValidationException::class);
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+    }
+
+    public function test_financial_account_from_another_tenant_cannot_be_used(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+        [, , , , $foreignAccount] = $this->createFinancialWorkspace();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        try {
+            app(RecordFinancialTransaction::class)->execute(
+                $workspace,
+                $owner,
+                $this->transactionData('income', $foreignAccount, $category, $branch),
+            );
+
+            $this->fail('An account from another tenant must not be posted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+    }
+
+    public function test_regular_workspace_member_cannot_record_financial_transactions(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $member = User::factory()->create();
+
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+        $workspace->users()->attach($member->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        $this->expectException(AuthorizationException::class);
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $member,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+    }
+
+    public function test_posted_ledger_entry_and_lines_cannot_be_changed_or_deleted(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        try {
+            $entry->forceFill(['description' => 'تغییر غیرمجاز'])->save();
+            $this->fail('Posted entries must be immutable.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('ledger_entries', [
+                'id' => $entry->id,
+                'description' => 'آزمون دفترکل',
+            ]);
+        }
+
+        $line = $entry->lines->first();
+
+        $this->expectException(AuthorizationException::class);
+        $line->delete();
+    }
+
+    public function test_transaction_reversal_creates_opposite_lines_and_preserves_original(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $original = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        $reversal = app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+            'اصلاح مبلغ اشتباه',
+        );
+
+        $originalLines = $original->lines->keyBy('side');
+        $reversalLines = $reversal->lines->keyBy('side');
+
+        $this->assertSame('reversal', $reversal->type);
+        $this->assertSame($original->id, $reversal->reversal_of_id);
+        $this->assertStringContainsString('اصلاح مبلغ اشتباه', $reversal->description);
+        $this->assertSame('آزمون دفترکل', $original->fresh()->description);
+        $this->assertSame($originalLines['debit']->financial_account_id, $reversalLines['credit']->financial_account_id);
+        $this->assertSame($originalLines['credit']->category_id, $reversalLines['debit']->category_id);
+        $this->assertSame($originalLines['debit']->amount, $reversalLines['credit']->amount);
+        $this->assertSame($originalLines['credit']->amount, $reversalLines['debit']->amount);
+        $this->assertDatabaseCount('ledger_entries', 2);
+        $this->assertDatabaseCount('ledger_lines', 4);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'financial.transaction.reversed',
+            'subject_type' => 'ledger_entry',
+            'subject_id' => $reversal->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
+        $reversalAudit = AuditEvent::query()
+            ->where('event_key', 'financial.transaction.reversed')
+            ->where('subject_id', $reversal->getKey())
+            ->firstOrFail();
+        $this->assertSame(
+            ['currency' => 'USD', 'reversal_of_id' => $original->getKey()],
+            $reversalAudit->metadata,
+        );
+    }
+
+    public function test_transaction_can_only_be_reversed_once(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $original = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+        );
+
+        $this->expectException(ValidationException::class);
+
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+        );
+    }
+
+    public function test_zero_amount_is_rejected_before_any_ledger_write(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+
+        try {
+            app(RecordFinancialTransaction::class)->execute(
+                $workspace,
+                $owner,
+                [
+                    ...$this->transactionData('income', $cash, $category, $branch),
+                    'amount' => '0.0000',
+                ],
+            );
+
+            $this->fail('A zero-value transaction must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     */
+    public function test_database_restricts_deleting_posted_ledger_entries_even_through_query_builder(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $entry = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+
+        try {
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $entry->getKey())
+                ->delete();
+
+            $this->fail('The database must reject deletion of a posted ledger entry with lines.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('ledger_entries', [
+                'id' => $entry->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+            ]);
+        }
+
+        $this->assertDatabaseCount('ledger_lines', 2);
+    }
+
+    private function createFinancialWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->id,
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'کسب‌وکار آزمایشی'],
+            [
+                'name' => 'سازمان آزمایشی',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $branch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه مرکزی',
+                'code' => 'MAIN',
+                'is_main' => true,
+            ],
+        );
+
+        $cash = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق اصلی',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->id,
+            ],
+        );
+
+        return [$owner, $tenant, $workspace, $branch, $cash];
+    }
+
+    private function transactionData(
+        string $type,
+        FinancialAccount $account,
+        ?FinancialCategory $category,
+        \App\Models\Branch $branch,
+    ): array {
+        return [
+            'type' => $type,
+            'amount' => '125.5000',
+            'currency' => $account->currency,
+            'financial_account_id' => $account->id,
+            'destination_account_id' => null,
+            'category_id' => $category?->id,
+            'cost_center_id' => null,
+            'branch_id' => $branch->id,
+            'description' => 'آزمون دفترکل',
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => now()->toDateTimeString(),
+        ];
+    }
+}

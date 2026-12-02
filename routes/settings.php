@@ -9,14 +9,22 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
-
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('settings/profile', [ProfileController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('profile.update');
+    Route::delete('settings/profile', [ProfileController::class, 'destroy'])
+        ->middleware('throttle:6,1')
+        ->name('profile.destroy');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+$verifiedSettingsMiddleware = ['auth'];
 
+if (config('auth.email_verification_required', true)) {
+    $verifiedSettingsMiddleware[] = 'verified';
+}
+
+Route::middleware($verifiedSettingsMiddleware)->group(function () {
     Route::get('settings/security', [SecurityController::class, 'edit'])
         /* @chisel-password-confirmation */
         ->middleware(RequirePassword::class)
@@ -26,6 +34,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+
+    Route::delete('settings/sessions', [SecurityController::class, 'destroyAllSessions'])
+        ->middleware('throttle:3,1')
+        ->name('sessions.destroy-all');
+
+    Route::delete('settings/sessions/{reference}', [SecurityController::class, 'destroySession'])
+        ->where('reference', '[a-f0-9]{64}')
+        ->middleware('throttle:10,1')
+        ->name('sessions.destroy');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 });

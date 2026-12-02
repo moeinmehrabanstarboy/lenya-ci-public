@@ -1,0 +1,107 @@
+name: guarded-dependency-refresh
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - .github/workflows/dependency-refresh.yml
+      - package.json
+      - package-lock.json
+      - composer.json
+      - composer.lock
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lenya-dependency-refresh-development
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-verify:
+    if: contains(github.event.head_commit.message, '[security-deps-refresh]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Regenerate npm lockfile from the reviewed manifest
+        run: |
+          rm package-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Apply non-breaking npm security fixes
+        run: npm audit fix --audit-level=high
+
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
+
+      - name: Verify patched Vite+ version in lockfile
+        run: |
+          node -e "const version = require('./package-lock.json').packages['node_modules/vite-plus']?.version; if (version !== '1.5.1') { console.error('Expected patched vite-plus 1.5.1, found:', version); process.exit(1); }"
+
+      - name: Audit Composer dependencies
+        run: composer audit --locked --no-interaction --abandoned=report
+
+      # Commit only after npm and Composer audits pass. Application build/test failures
+      # remain visible in their own CI steps and cannot silently block this security fix.
+      - name: Verify lockfile patch formatting
+        run: git diff --check -- package-lock.json
+
+      - name: Commit verified npm lockfile update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No npm lockfile updates were needed."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: update npm lockfile after security audit"
+
+          # Expose the write token only inside this fixed push step, after package
+          # install and audits. Checkout deliberately does not persist credentials.
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" fetch origin development
+          git rebase origin/development
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:development
+
+      - name: Install PHP dependencies without changing the lockfile
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare test environment
+        run: |
+          cp .env.example .env
+          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
+
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Run PHP, frontend, and feature checks
+        run: composer ci:check

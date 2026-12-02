@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Services\Financial;
+
+use App\Models\FinancialAccount;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+
+class SetFinancialAccountStatus
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
+    ) {
+    }
+
+    public function execute(
+        Workspace $workspace,
+        FinancialAccount $account,
+        User $actor,
+        bool $isActive,
+    ): FinancialAccount {
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $account,
+            $actor,
+            $isActive,
+        ): FinancialAccount {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+             true);
+
+            $lockedAccount = FinancialAccount::query()
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($account->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedAccount->is_active !== $isActive) {
+                $before = $lockedAccount->is_active;
+                $lockedAccount->update(['is_active' => $isActive]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'financial.account.status_changed',
+                    (int) $lockedAccount->getKey(),
+                    [
+                        'before' => $before,
+                        'after' => $isActive,
+                    ],
+                );
+            }
+
+            return $lockedAccount->refresh();
+        });
+    }
+}

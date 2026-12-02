@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 class CreateBusinessWorkspace
 {
     public function __construct(
-        private readonly CurrentTenant $currentTenant
+        private readonly CurrentTenant $currentTenant,
+        private readonly EntitlementService $entitlements,
     ) {
     }
 
@@ -24,20 +26,29 @@ class CreateBusinessWorkspace
     ): Workspace {
         $tenant = $this->currentTenant->require();
 
-        abort_unless(
-            $tenant->users()->whereKey($owner->id)->exists(),
-            403,
-            'The user is not a member of this tenant.'
-        );
-
         return DB::transaction(function () use (
             $tenant,
             $owner,
             $workspaceData,
             $organizationData
         ): Workspace {
-            $name = trim($workspaceData['name']);
+            // Match the subscription-change lock order: membership, then subscription.
+            // This prevents a concurrent role change from racing workspace creation.
+            $membership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $owner->getKey())
+                ->lockForUpdate()
+                ->first();
 
+            abort_unless(
+                $membership && $membership->role === 'owner',
+                403,
+                'Only a tenant owner can create a business workspace.'
+            );
+
+            $this->entitlements->assertCanCreateBusinessWorkspace($tenant);
+
+            $name = trim($workspaceData['name']);
             $slug = Str::slug($name);
 
             if ($slug === '') {
@@ -46,7 +57,6 @@ class CreateBusinessWorkspace
                     '-',
                     $name
                 );
-
                 $slug = trim($slug ?? '', '-');
             }
 
@@ -57,6 +67,7 @@ class CreateBusinessWorkspace
             }
 
             $slugExists = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('slug', $slug)
                 ->exists();
 
@@ -74,8 +85,14 @@ class CreateBusinessWorkspace
                 'personal_tenant_id' => null,
             ]);
 
+            // Keep database defaults when optional organization fields are explicitly null.
+            $organizationAttributes = array_filter(
+                $organizationData,
+                static fn (mixed $value): bool => $value !== null,
+            );
+
             Organization::create([
-                ...$organizationData,
+                ...$organizationAttributes,
                 'tenant_id' => $tenant->id,
                 'workspace_id' => $workspace->id,
             ]);

@@ -18,7 +18,7 @@ class StoreBusinessWorkspaceController extends Controller
 
             'organization.name' => ['required', 'string', 'max:150'],
             'organization.legal_name' => ['nullable', 'string', 'max:200'],
-            'organization.business_type' => ['nullable', 'string', 'max:100'],
+            'organization.business_type' => ['required', 'string', 'max:50'],
             'organization.registration_number' => ['nullable', 'string', 'max:100'],
             'organization.tax_id' => ['nullable', 'string', 'max:100'],
             'organization.email' => ['nullable', 'email', 'max:150'],
@@ -28,7 +28,7 @@ class StoreBusinessWorkspaceController extends Controller
             'organization.province' => ['nullable', 'string', 'max:100'],
             'organization.city' => ['nullable', 'string', 'max:100'],
             'organization.address' => ['nullable', 'string', 'max:1000'],
-            'organization.postal_code' => ['nullable', 'string', 'max:30'],
+            'organization.postal_code' => ['nullable', 'string', 'max:20'],
             'organization.timezone' => ['nullable', 'timezone'],
             'organization.currency' => ['nullable', 'string', 'size:3'],
         ]);

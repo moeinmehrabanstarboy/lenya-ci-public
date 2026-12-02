@@ -1,0 +1,508 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditEvent;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
+use App\Models\WorkspaceOwnershipTransfer;
+use App\Services\Audit\ListWorkspaceAuditEvents;
+use App\Services\Subscriptions\EntitlementService;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use App\Services\Invitations\RevokeWorkspaceInvitation;
+use App\Services\Workspaces\LeaveWorkspace;
+use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class WorkspaceMembersController extends Controller
+{
+    public function index(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        WorkspaceAuthorization $authorization,
+        ListWorkspaceAuditEvents $auditEvents,
+        EntitlementService $entitlements,
+    ): Response {
+        $tenant = $currentTenant->require();
+        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $actorMembership = $workspace->users()
+            ->whereKey($request->user()->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $actorRole = $actorMembership->pivot->role;
+
+        return Inertia::render('workspaces/members/index', [
+            'workspace' => $workspace->only(['id', 'name']),
+            'memberQuota' => $entitlements->workspaceMemberQuota($tenant, $workspace),
+            'canGrantAdmin' => $actorRole === 'owner',
+            'canTransferOwnership' => $actorRole === 'owner',
+            'members' => $workspace->users()
+                ->orderBy('users.name')
+                ->get(['users.id', 'users.name', 'users.email'])
+                ->map(fn (User $user) => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->pivot->role,
+                    'status' => $user->pivot->status,
+                    'isCurrentUser' => (int) $user->getKey() === (int) $request->user()->getKey(),
+                    'canReceiveOwnership' => $user->pivot->role !== 'owner' && $user->pivot->status === 'active',
+                    'canManage' => $actorRole === 'owner'
+                        || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
+                ]),
+            'ownershipTransfers' => $actorRole === 'owner'
+                ? WorkspaceOwnershipTransfer::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('status', 'pending')
+                    ->where('expires_at', '>', now())
+                    ->with('recipient:id,name,email')
+                    ->orderBy('expires_at')
+                    ->get()
+                    ->map(fn (WorkspaceOwnershipTransfer $transfer) => [
+                        'id' => $transfer->id,
+                        'recipientName' => $transfer->recipient?->name,
+                        'recipientEmail' => $transfer->recipient?->email,
+                        'expiresAt' => $transfer->expires_at->toIso8601String(),
+                    ])
+                : collect(),
+            'invitations' => WorkspaceInvitation::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNull('accepted_at')
+                ->whereNull('revoked_at')
+                ->whereNull('declined_at')
+                ->where('expires_at', '>', now())
+                ->orderBy('expires_at')
+                ->get(['id', 'email', 'role', 'expires_at'])
+                ->map(fn (WorkspaceInvitation $invitation) => [
+                    'id' => $invitation->id,
+                    'email' => $invitation->email,
+                    'role' => $invitation->role,
+                    'expiresAt' => $invitation->expires_at->toIso8601String(),
+                ]),
+            'auditEvents' => $auditEvents->execute($workspace, $tenant, $request->user())
+                ->map(fn (AuditEvent $event) => [
+                    'id' => $event->id,
+                    'title' => $this->auditTitle($event->event_key),
+                    'details' => $this->auditDetails($event),
+                    'actorName' => $event->actor?->name,
+                    'occurredAt' => $event->occurred_at->toIso8601String(),
+                ]),
+        ]);
+    }
+
+    public function store(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        CreateWorkspaceInvitation $invitations
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
+        ]);
+
+        $invitations->execute(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $validated['email'],
+            $validated['role']
+        );
+
+        return back()->with('status', 'workspace-invitation-sent');
+    }
+
+    public function revokeInvitation(
+        Request $request,
+        Workspace $workspace,
+        WorkspaceInvitation $invitation,
+        CurrentTenant $currentTenant,
+        RevokeWorkspaceInvitation $revokeInvitation
+    ): RedirectResponse {
+        $revokeInvitation->execute(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $invitation
+        );
+
+        return back()->with('status', 'workspace-invitation-revoked');
+    }
+
+    public function resendInvitation(
+        Request $request,
+        Workspace $workspace,
+        WorkspaceInvitation $invitation,
+        CurrentTenant $currentTenant,
+        RevokeWorkspaceInvitation $revokeInvitation,
+        CreateWorkspaceInvitation $createInvitation,
+    ): RedirectResponse {
+        $tenant = $currentTenant->require();
+        $email = $invitation->email;
+        $role = $invitation->role;
+
+        if ($role === 'admin') {
+            $actorMembership = $workspace->users()
+                ->whereKey($request->user()->getKey())
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->firstOrFail();
+
+            abort_unless($actorMembership->pivot->role === 'owner', 403);
+        }
+
+        $revokeInvitation->execute(
+            $workspace,
+            $tenant,
+            $request->user(),
+            $invitation,
+        );
+
+        $createInvitation->execute(
+            $workspace,
+            $tenant,
+            $request->user(),
+            $email,
+            $role,
+        );
+
+        return back()->with('status', 'workspace-invitation-resent');
+    }
+
+    public function leave(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        LeaveWorkspace $leaveWorkspace,
+    ): RedirectResponse {
+        $leaveWorkspace->execute(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+        );
+
+        return to_route('dashboard')->with('status', 'workspace-left');
+    }
+
+    public function update(
+        Request $request,
+        Workspace $workspace,
+        User $user,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceMembers $members
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $members->update(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $user,
+            $validated['role'],
+            $validated['status']
+        );
+
+        return back()->with('status', 'workspace-member-updated');
+    }
+
+    public function transferOwnership(
+        Request $request,
+        Workspace $workspace,
+        User $user,
+        CurrentTenant $currentTenant,
+        TransferWorkspaceOwnership $transferOwnership,
+    ): RedirectResponse {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ]);
+
+        $transferOwnership->execute(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $user,
+        );
+
+        return back()->with('status', 'workspace-ownership-transfer-requested');
+    }
+
+    public function destroy(
+        Request $request,
+        Workspace $workspace,
+        User $user,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceMembers $members
+    ): RedirectResponse {
+        $members->remove(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $user
+        );
+
+        return back()->with('status', 'workspace-member-removed');
+    }
+
+    private function auditTitle(string $eventKey): string
+    {
+        return match ($eventKey) {
+            'workspace.archived' => 'فضای کاری بایگانی شد',
+            'workspace.restored' => 'فضای کاری بازیابی شد',
+            'workspace.member.added' => 'عضو جدید اضافه شد',
+            'workspace.member.updated' => 'دسترسی یک عضو تغییر کرد',
+            'workspace.member.removed' => 'عضویت یک عضو حذف شد',
+            'workspace.ownership_transfer.requested' => 'درخواست انتقال مالکیت ارسال شد',
+            'workspace.ownership_transfer.accepted' => 'انتقال مالکیت پذیرفته شد',
+            'workspace.ownership_transfer.declined' => 'درخواست انتقال مالکیت رد شد',
+            'workspace.ownership_transfer.cancelled' => 'درخواست انتقال مالکیت لغو شد',
+            'workspace.ownership_transfer.expired' => 'درخواست انتقال مالکیت منقضی شد',
+            'workspace.invitation.created' => 'دعوت‌نامه ایجاد شد',
+            'workspace.invitation.accepted' => 'دعوت‌نامه پذیرفته شد',
+            'workspace.invitation.revoked' => 'دعوت‌نامه لغو شد',
+            'workspace.invitation.declined' => 'دعوت‌نامه توسط دعوت‌شونده رد شد',
+            'workspace.invitation.delivery_failed' => 'ارسال دعوت‌نامه ناموفق بود',
+            'workspace.branch.created' => 'شعبه جدید ایجاد شد',
+            'workspace.branch.updated' => 'مشخصات شعبه تغییر کرد',
+            'workspace.branch.deleted' => 'شعبه حذف شد',
+            'financial.transaction.recorded' => 'تراکنش مالی ثبت شد',
+            'financial.transaction.reversed' => 'تراکنش مالی برگشت داده شد',
+            'financial.account.created' => 'حساب مالی ایجاد شد',
+            'financial.account.updated' => 'اطلاعات حساب مالی تغییر کرد',
+            'financial.account.status_changed' => 'وضعیت حساب مالی تغییر کرد',
+            'financial.budget.created' => 'بودجه مالی ایجاد شد',
+            'financial.budget.status_changed' => 'وضعیت بودجه تغییر کرد',
+            'financial.saving_goal.created' => 'هدف پس‌انداز ایجاد شد',
+            'financial.saving_goal.status_changed' => 'وضعیت هدف پس‌انداز تغییر کرد',
+            'subscription.plan_changed' => 'پلن اشتراک تغییر کرد',
+            default => 'فعالیت فضای کاری ثبت شد',
+        };
+    }
+
+    private function auditDetails(AuditEvent $event): ?string
+    {
+        $metadata = $event->metadata ?? [];
+
+        if ($event->event_key === 'workspace.member.updated') {
+            $before = $metadata['before'] ?? [];
+            $after = $metadata['after'] ?? [];
+
+            return 'نقش: '.$this->roleLabel($before['role'] ?? null)
+                .' ← '.$this->roleLabel($after['role'] ?? null)
+                .' · وضعیت: '.$this->statusLabel($before['status'] ?? null)
+                .' ← '.$this->statusLabel($after['status'] ?? null);
+        }
+
+        if ($event->event_key === 'workspace.branch.updated') {
+            $before = $metadata['before'] ?? [];
+            $after = $metadata['after'] ?? [];
+            $changedFields = $metadata['changed_fields'] ?? [];
+            $parts = [
+                'وضعیت: '.$this->statusLabel($before['status'] ?? null)
+                    .' ← '.$this->statusLabel($after['status'] ?? null),
+                'شعبه اصلی: '.$this->booleanLabel($before['is_main'] ?? null)
+                    .' ← '.$this->booleanLabel($after['is_main'] ?? null),
+            ];
+
+            if ($changedFields !== []) {
+                $parts[] = 'فیلدهای تغییرکرده: '.implode('، ', array_map(
+                    fn (string $field): string => $this->branchFieldLabel($field),
+                    $changedFields,
+                ));
+            }
+
+            return implode(' · ', $parts);
+        }
+
+        if (in_array($event->event_key, [
+            'workspace.branch.created',
+            'workspace.branch.deleted',
+        ], true)) {
+            return 'وضعیت: '.$this->statusLabel($metadata['status'] ?? null)
+                .' · شعبه اصلی: '.$this->booleanLabel($metadata['is_main'] ?? null);
+        }
+
+        if ($event->event_key === 'financial.account.created') {
+            return 'نوع: '.$this->financialAccountTypeLabel($metadata['type'] ?? null)
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص')
+                .' · شعبه‌محور: '.$this->booleanLabel($metadata['branch_scoped'] ?? null);
+        }
+
+        if ($event->event_key === 'financial.account.updated') {
+            $before = $metadata['before'] ?? [];
+            $after = $metadata['after'] ?? [];
+            $changedFields = $metadata['changed_fields'] ?? [];
+            return 'نوع: '.$this->financialAccountTypeLabel($before['type'] ?? null)
+                .' ← '.$this->financialAccountTypeLabel($after['type'] ?? null)
+                .' · ارز: '.($before['currency'] ?? 'نامشخص')
+                .' ← '.($after['currency'] ?? 'نامشخص')
+                .' · فیلدهای تغییرکرده: '.implode('، ', array_map(
+                    fn (string $field): string => $this->financialAccountFieldLabel($field),
+                    $changedFields,
+                ));
+        }
+
+        if ($event->event_key === 'financial.account.status_changed'
+            || $event->event_key === 'financial.budget.status_changed'
+            || $event->event_key === 'financial.saving_goal.status_changed') {
+            return 'وضعیت: '.$this->booleanLabel($metadata['before'] ?? null)
+                .' ← '.$this->booleanLabel($metadata['after'] ?? null);
+        }
+
+        if ($event->event_key === 'financial.saving_goal.created') {
+            return 'ارز: '.($metadata['currency'] ?? 'نامشخص')
+                .' · موعد تعیین‌شده: '.$this->booleanLabel($metadata['has_target_date'] ?? null);
+        }
+
+        if ($event->event_key === 'financial.budget.created') {
+            return 'دوره: '.($metadata['starts_on'] ?? 'نامشخص')
+                .' تا '.($metadata['ends_on'] ?? 'نامشخص')
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص')
+                .' · شعبه‌محور: '.$this->booleanLabel($metadata['branch_scoped'] ?? null);
+        }
+
+        if ($event->event_key === 'subscription.plan_changed') {
+            $changeType = ($metadata['change_type'] ?? null) === 'upgrade' ? 'ارتقا' : 'کاهش';
+            return $changeType.' پلن: '.($metadata['from_plan'] ?? 'نامشخص')
+                .' ← '.($metadata['to_plan'] ?? 'نامشخص')
+                .' · فضای کسب‌وکار موجود: '.($metadata['existing_business_workspaces'] ?? 0)
+                .' · بیش‌ازسهمیه: '.($metadata['over_quota_business_workspaces'] ?? 0);
+        }
+
+        if ($event->event_key === 'financial.transaction.recorded') {
+            return 'نوع: '.$this->transactionTypeLabel($metadata['type'] ?? null)
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص');
+        }
+
+        if ($event->event_key === 'financial.transaction.reversed') {
+            return 'ثبت اصلی: #'.($metadata['reversal_of_id'] ?? 'نامشخص')
+                .' · ارز: '.($metadata['currency'] ?? 'نامشخص');
+        }
+
+        if ($event->event_key === 'workspace.ownership_transfer.requested') {
+            return 'انتقال از کاربر #'.($metadata['from_user_id'] ?? 'نامشخص')
+                .' به کاربر #'.($metadata['to_user_id'] ?? 'نامشخص').' در انتظار پذیرش است.';
+        }
+
+        if (in_array($event->event_key, [
+            'workspace.member.added',
+            'workspace.member.removed',
+            'workspace.invitation.created',
+            'workspace.invitation.accepted',
+            'workspace.invitation.revoked',
+            'workspace.invitation.delivery_failed',
+        ], true)) {
+            $parts = [];
+
+            if (isset($metadata['email'])) {
+                $parts[] = $metadata['email'];
+            }
+
+            if (isset($metadata['role'])) {
+                $parts[] = 'نقش: '.$this->roleLabel($metadata['role']);
+            }
+
+            if (isset($metadata['status'])) {
+                $parts[] = 'وضعیت: '.$this->statusLabel($metadata['status']);
+            }
+
+            return $parts === [] ? null : implode(' · ', $parts);
+        }
+
+        return null;
+    }
+
+    private function financialAccountTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            'cash' => 'نقدی',
+            'bank' => 'بانکی',
+            'wallet' => 'کیف پول',
+            'other' => 'سایر',
+            default => 'نامشخص',
+        };
+    }
+
+    private function financialAccountFieldLabel(string $field): string
+    {
+        return match ($field) {
+            'name' => 'نام',
+            'type' => 'نوع',
+            'currency' => 'ارز',
+            'branch_id' => 'شعبه',
+            'institution_name' => 'نام مؤسسه',
+            'reference_hint' => 'شناسه نمایشی',
+            default => 'سایر',
+        };
+    }
+
+    private function transactionTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            'income' => 'درآمد',
+            'expense' => 'هزینه',
+            'transfer' => 'انتقال',
+            default => 'نامشخص',
+        };
+    }
+
+    private function roleLabel(?string $role): string
+    {
+        return match ($role) {
+            'owner' => 'مالک',
+            'admin' => 'مدیر ارشد',
+            'manager' => 'مدیر',
+            'member' => 'عضو',
+            default => 'نامشخص',
+        };
+    }
+
+    private function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            'active' => 'فعال',
+            'inactive' => 'غیرفعال',
+            default => 'نامشخص',
+        };
+    }
+
+    private function booleanLabel(?bool $value): string
+    {
+        return match ($value) {
+            true => 'بله',
+            false => 'خیر',
+            default => 'نامشخص',
+        };
+    }
+
+    private function branchFieldLabel(string $field): string
+    {
+        return match ($field) {
+            'name' => 'نام',
+            'code' => 'کد',
+            'phone' => 'تلفن',
+            'email' => 'ایمیل',
+            'country_code' => 'کشور',
+            'province' => 'استان',
+            'city' => 'شهر',
+            'address' => 'نشانی',
+            'postal_code' => 'کد پستی',
+            'status' => 'وضعیت',
+            'is_main' => 'شعبه اصلی',
+            default => 'سایر',
+        };
+    }
+}

@@ -1,239 +1,130 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import {
-    Building2,
-    ChevronLeft,
-    CircleUserRound,
-    Plus,
-    Store,
-} from 'lucide-react';
+import { ArrowLeft, Building2, CircleUserRound, Plus, Store } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-
+import { Card, CardContent } from '@/components/ui/card';
+import WorkspaceCard from '@/components/workspaces/core/WorkspaceCard';
+import WorkspaceEmptyState from '@/components/workspaces/core/WorkspaceEmptyState';
+import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
+import WorkspaceOwnershipRequests from '@/components/workspaces/core/WorkspaceOwnershipRequests';
+import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenantSwitcher';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
-type DashboardProps = {
-    tenancy: Tenancy;
-};
+type DashboardProps = { tenancy: Tenancy };
 
-function WorkspaceCard({ workspace }: { workspace: WorkspaceSummary }) {
-    const isPersonal = workspace.type === 'personal';
-
+function StatCard({ title, value, icon }: { title: string; value: number; icon: ReactNode }) {
     return (
-        <Card className="transition-shadow hover:shadow-md">
-            <CardHeader>
-                <div className="flex items-start justify-between gap-3">
-                    <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        {isPersonal ? (
-                            <CircleUserRound className="size-5" />
-                        ) : (
-                            <Store className="size-5" />
-                        )}
-                    </div>
-
-                    <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
-                        {isPersonal ? 'شخصی' : 'کسب‌وکار'}
-                    </span>
+        <Card>
+            <CardContent className="flex items-center gap-4 p-5">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</div>
+                <div>
+                    <p className="text-sm text-muted-foreground">{title}</p>
+                    <p className="mt-1 text-2xl font-bold tabular-nums">{value.toLocaleString('fa-IR')}</p>
                 </div>
-
-                <CardTitle className="mt-3">{workspace.name}</CardTitle>
-
-                <CardDescription>
-                    {isPersonal
-                        ? 'مدیریت امور مالی و حسابداری شخصی'
-                        : (workspace.organization?.name ??
-                          'فضای مدیریت کسب‌وکار')}
-                </CardDescription>
-            </CardHeader>
-
-            <CardContent className="space-y-4">
-                {!isPersonal && (
-                    <div className="text-sm text-muted-foreground">
-                        تعداد شعب: {workspace.branches_count}
-                    </div>
-                )}
-
-                {isPersonal ? (
-                    <Button variant="outline" className="w-full" disabled>
-                        ورود به فضای کاری
-                        <ChevronLeft className="mr-2 size-4" />
-                    </Button>
-                ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                        <Button asChild variant="outline" className="w-full">
-                            <Link href={`/workspaces/${workspace.id}/branches`}>
-                                مدیریت شعب
-                                <ChevronLeft className="mr-2 size-4" />
-                            </Link>
-                        </Button>
-                        <Button asChild variant="outline" className="w-full">
-                            <Link href={`/workspaces/${workspace.id}/organization`}>
-                                مدیریت سازمان
-                                <ChevronLeft className="mr-2 size-4" />
-                            </Link>
-                        </Button>
-                    </div>
-                )}
             </CardContent>
         </Card>
     );
 }
 
-function StatCard({
-    title,
-    value,
-    icon,
-}: {
-    title: string;
-    value: number;
-    icon: ReactNode;
-}) {
+function WorkspaceGroup({ title, description, workspaces }: { title: string; description: string; workspaces: WorkspaceSummary[] }) {
     return (
-        <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-                <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    {icon}
+        <section className="space-y-4">
+            <div>
+                <h2 className="text-lg font-semibold">{title}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+            </div>
+            {workspaces.length === 0 ? (
+                <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
+                    هنوز {title.toLocaleLowerCase('fa-IR')} ثبت نشده است.
                 </div>
-
-                <div>
-                    <p className="text-sm text-muted-foreground">{title}</p>
-                    <p className="mt-1 text-2xl font-bold">{value}</p>
+            ) : (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {workspaces.map((workspace) => <WorkspaceCard key={workspace.id} workspace={workspace} />)}
                 </div>
-            </CardContent>
-        </Card>
+            )}
+        </section>
     );
 }
 
 export default function Dashboard() {
     const { tenancy } = usePage<DashboardProps>().props;
-
     const workspaces = tenancy.workspaces ?? [];
-
-    const personalWorkspaces = workspaces.filter(
-        (workspace) => workspace.type === 'personal',
-    );
-
-    const businessWorkspaces = workspaces.filter(
-        (workspace) => workspace.type === 'business',
-    );
-
-    const totalBranches = businessWorkspaces.reduce(
-        (total, workspace) => total + workspace.branches_count,
-        0,
-    );
+    const subscription = tenancy.subscription;
+    const quota = subscription?.businessWorkspace;
+    const personal = workspaces.filter((workspace) => workspace.type === 'personal');
+    const business = workspaces.filter((workspace) => workspace.type === 'business');
+    const totalBranches = business.reduce((total, workspace) => total + workspace.branches_count, 0);
+    const canCreate = quota?.canCreate ?? false;
 
     return (
         <>
             <Head title="داشبورد" />
-
-            <div dir="rtl" className="space-y-8">
-                <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <main dir="rtl" className="space-y-8 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            خوش آمدید
-                        </h1>
-
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            نمای کلی فضاهای کاری و کسب‌وکارهای شما در لنیا
-                        </p>
+                        <p className="text-sm font-medium text-primary">فضای مدیریت لنیا</p>
+                        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">داشبورد شما</h1>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">نمای کلی فضاهای شخصی و کسب‌وکارها، همراه با دسترسی سریع به تنظیمات.</p>
                     </div>
-
-                    <div className="rounded-lg border bg-card px-4 py-3">
-                        <p className="text-xs text-muted-foreground">
-                            فضای حساب فعال
-                        </p>
-                        <p className="mt-1 font-medium">
-                            {tenancy.currentTenant?.name ?? 'بدون فضای حساب'}
-                        </p>
-                    </div>
-                </section>
-
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard
-                        title="کل فضاهای کاری"
-                        value={workspaces.length}
-                        icon={<Building2 className="size-5" />}
-                    />
-
-                    <StatCard
-                        title="فضاهای شخصی"
-                        value={personalWorkspaces.length}
-                        icon={<CircleUserRound className="size-5" />}
-                    />
-
-                    <StatCard
-                        title="کسب‌وکارها"
-                        value={businessWorkspaces.length}
-                        icon={<Store className="size-5" />}
-                    />
-
-                    <StatCard
-                        title="مجموع شعب"
-                        value={totalBranches}
-                        icon={<Building2 className="size-5" />}
-                    />
-                </section>
-
-                <section className="space-y-5">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                        <div>
-                            <h2 className="text-xl font-bold">
-                                فضاهای کاری شما
-                            </h2>
-
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                فضاهای شخصی و کسب‌وکارهای ایجادشده
-                            </p>
-                        </div>
-
-                        <Button asChild>
-                            <Link href="/workspaces/business">
-                                <Plus className="ml-2 size-4" />
-                                ایجاد کسب‌وکار
+                    <div className="w-full rounded-xl border bg-card p-4 sm:w-auto sm:min-w-64">
+                        <WorkspaceTenantSwitcher currentTenant={tenancy.currentTenant} tenants={tenancy.tenants ?? []} />
+                        <div className="mt-4 border-t pt-3">
+                            <p className="text-xs text-muted-foreground">وضعیت اشتراک فعال</p>
+                            <p className="mt-1 text-sm font-semibold">{subscription ? 'پلن ' + subscription.plan.name + ' · وضعیت ' + subscription.status : 'اطلاعات اشتراک در دسترس نیست'}</p>
+                            <Link href="/plans" className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                مشاهده پلن‌ها<ArrowLeft aria-hidden="true" className="size-4" />
                             </Link>
-                        </Button>
-                    </div>
-
-                    {workspaces.length === 0 ? (
-                        <Card>
-                            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-                                <Building2 className="mb-4 size-12 text-muted-foreground" />
-
-                                <h3 className="font-semibold">
-                                    هنوز فضای کاری ندارید
-                                </h3>
-
-                                <p className="mt-2 text-sm text-muted-foreground">
-                                    برای شروع، اولین کسب‌وکار خود را ایجاد کنید.
-                                </p>
-
-                                <Button asChild className="mt-5">
-                                    <Link href="/workspaces/business">
-                                        <Plus className="ml-2 size-4" />
-                                        ایجاد کسب‌وکار
-                                    </Link>
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    ) : (
-                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                            {workspaces.map((workspace) => (
-                                <WorkspaceCard
-                                    key={workspace.id}
-                                    workspace={workspace}
-                                />
-                            ))}
                         </div>
-                    )}
+                    </div>
+                </header>
+
+                <section aria-label="خلاصه فضاهای کاری" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatCard title="کل فضاهای کاری" value={workspaces.length} icon={<Building2 aria-hidden="true" className="size-5" />} />
+                    <StatCard title="فضاهای شخصی" value={personal.length} icon={<CircleUserRound aria-hidden="true" className="size-5" />} />
+                    <StatCard title="کسب‌وکارها" value={business.length} icon={<Store aria-hidden="true" className="size-5" />} />
+                    <StatCard title="مجموع شعب" value={totalBranches} icon={<Building2 aria-hidden="true" className="size-5" />} />
                 </section>
-            </div>
+
+                <WorkspaceQuotaNotice
+                    planName={subscription?.plan.name}
+                    used={quota?.used ?? business.length}
+                    limit={quota?.limit ?? null}
+                    canCreate={canCreate}
+                    mode={quota?.mode ?? 'none'}
+                />
+
+                <WorkspaceOwnershipRequests
+                    transfers={tenancy.pendingOwnershipTransfers ?? []}
+                    currentTenantId={tenancy.currentTenant?.id ?? null}
+                />
+
+                {workspaces.length === 0 ? (
+                    <WorkspaceEmptyState
+                        title="هنوز فضای کاری ندارید"
+                        description={canCreate ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.' : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'}
+                        actionHref={canCreate ? '/workspaces/business' : '/plans'}
+                        actionLabel={canCreate ? 'ایجاد اولین کسب‌وکار' : 'مشاهده پلن‌ها'}
+                    />
+                ) : (
+                    <div className="space-y-8">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h2 className="text-xl font-bold">فضاهای کاری شما</h2>
+                                <p className="mt-1 text-sm text-muted-foreground">برای مدیریت هر فضا، کارت مربوط به آن را انتخاب کنید.</p>
+                            </div>
+                            <Button asChild>
+                                <Link href={canCreate ? '/workspaces/business' : '/plans'}>
+                                    <Plus aria-hidden="true" className="ml-2 size-4" />
+                                    {canCreate ? 'ایجاد کسب‌وکار' : 'بررسی پلن‌ها'}
+                                </Link>
+                            </Button>
+                        </div>
+                        <WorkspaceGroup title="فضاهای شخصی" description="فضاهای اختصاصی مدیریت امور شخصی." workspaces={personal} />
+                        <WorkspaceGroup title="فضاهای کسب‌وکار" description="سازمان‌ها و شعبی که در حساب شما ثبت شده‌اند." workspaces={business} />
+                    </div>
+                )}
+            </main>
         </>
     );
 }

@@ -3,20 +3,15 @@
 namespace App\Support\Tenancy;
 
 use App\Models\Tenant;
-use Illuminate\Support\Facades\App;
-use RuntimeException;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class CurrentTenant
 {
+    private ?int $tenantId = null;
+
     public function id(): ?int
     {
-        if (! App::bound('currentTenantId')) {
-            return null;
-        }
-
-        $id = App::make('currentTenantId');
-
-        return $id ? (int) $id : null;
+        return $this->tenantId;
     }
 
     public function get(): ?Tenant
@@ -28,14 +23,16 @@ class CurrentTenant
 
     public function set(?Tenant $tenant): void
     {
-        App::instance('currentTenantId', $tenant?->id);
+        $this->tenantId = $tenant === null
+            ? null
+            : (int) $tenant->getKey();
     }
 
     public function require(): Tenant
     {
         return $this->get()
-            ?? throw new RuntimeException(
-                'No active tenant is available.'
+            ?? throw new AuthorizationException(
+                'An active tenant is required to access this resource.'
             );
     }
 }

@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Services\Invitations;
+
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
+use App\Services\Audit\RecordAuditEvent;
+use App\Services\Subscriptions\EntitlementService;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class AcceptWorkspaceInvitation
+{
+    public function __construct(
+        private readonly RecordAuditEvent $auditEvents,
+        private readonly EntitlementService $entitlements,
+        private readonly CurrentTenant $currentTenant,
+    ) {
+    }
+
+    public function execute(string $token, User $user): WorkspaceInvitation
+    {
+        return DB::transaction(function () use ($token, $user): WorkspaceInvitation {
+            $tokenHash = hash('sha256', $token);
+            $candidate = WorkspaceInvitation::withoutGlobalScopes()
+                ->where('token_hash', $tokenHash)
+                ->first();
+
+            if (! $candidate || ! $candidate->isPending()) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این دعوت معتبر نیست یا مهلت آن به پایان رسیده است.',
+                ]);
+            }
+
+            // Lock in the same order used by create, revoke, and archive:
+            // Workspace first, then its invitation row.
+            $workspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $candidate->tenant_id)
+                ->whereKey($candidate->workspace_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($workspace->isArchived()) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این فضای کاری بایگانی شده و پذیرش دعوت در آن امکان‌پذیر نیست.',
+                ]);
+            }
+
+            $invitation = WorkspaceInvitation::withoutGlobalScopes()
+                ->whereKey($candidate->getKey())
+                ->where('token_hash', $tokenHash)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                ! $invitation
+                || ! $invitation->isPending()
+                || (int) $invitation->tenant_id !== (int) $workspace->tenant_id
+                || (int) $invitation->workspace_id !== (int) $workspace->getKey()
+            ) {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این دعوت معتبر نیست یا مهلت آن به پایان رسیده است.',
+                ]);
+            }
+
+            if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
+                throw new AuthorizationException(
+                    'This invitation belongs to a different email address.'
+                );
+            }
+
+            $existingMembership = DB::table('workspace_user')
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('workspace_id', $invitation->workspace_id)
+                ->where('user_id', $user->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingMembership?->status === 'active') {
+                throw ValidationException::withMessages([
+                    'invitation' => 'این حساب از قبل عضو فعال فضای کاری است.',
+                ]);
+            }
+
+            $tenant = Tenant::query()->findOrFail($invitation->tenant_id);
+            $previousTenant = $this->currentTenant->get();
+
+            // Invitation acceptance is the deliberate cross-Tenant entry point.
+            // Resolve entitlements and audit data in the invitation owner's context,
+            // then restore the caller's context when the operation completes.
+            $this->currentTenant->set($tenant);
+
+            try {
+                // A pending invitation cannot increase membership in a read-only workspace.
+                // The invitation remains pending until the workspace becomes writable again.
+                $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+                $this->entitlements->assertCanAddWorkspaceMember($tenant, $workspace);
+
+                $timestamp = now();
+
+                DB::table('tenant_user')->insertOrIgnore([
+                    'tenant_id' => $invitation->tenant_id,
+                    'user_id' => $user->getKey(),
+                    'role' => 'member',
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ]);
+
+                if ($existingMembership) {
+                    DB::table('workspace_user')
+                        ->where('id', $existingMembership->id)
+                        ->update([
+                            'role' => $invitation->role,
+                            'status' => 'active',
+                            'updated_at' => $timestamp,
+                        ]);
+
+                    $this->auditEvents->execute(
+                        Tenant::query()->findOrFail($invitation->tenant_id),
+                        $workspace,
+                        $user,
+                        'workspace.member.reactivated',
+                        (int) $user->getKey(),
+                        [
+                            'before' => [
+                                'role' => $existingMembership->role,
+                                'status' => $existingMembership->status,
+                            ],
+                            'after' => [
+                                'role' => $invitation->role,
+                                'status' => 'active',
+                            ],
+                        ],
+                    );
+                } else {
+                    DB::table('workspace_user')->insert([
+                        'tenant_id' => $invitation->tenant_id,
+                        'workspace_id' => $invitation->workspace_id,
+                        'user_id' => $user->getKey(),
+                        'role' => $invitation->role,
+                        'status' => 'active',
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ]);
+                }
+
+                $invitation->forceFill([
+                    'accepted_at' => $timestamp,
+                    'accepted_by' => $user->getKey(),
+                ])->saveQuietly();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $user,
+                    'workspace.invitation.accepted',
+                    (int) $invitation->getKey(),
+                    ['role' => $invitation->role],
+                );
+
+                return $invitation;
+            } finally {
+                $this->currentTenant->set($previousTenant);
+            }
+        });
+    }
+}

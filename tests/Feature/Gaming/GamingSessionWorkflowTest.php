@@ -1,0 +1,460 @@
+<?php
+
+namespace Tests\Feature\Gaming;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class GamingSessionWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_create_station_and_run_an_idempotent_server_timed_session(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk()
+            ->assertJsonPath('workspace.id', $workspace->getKey())
+            ->assertJsonPath('branch.id', $branch->id)
+            ->assertJsonCount(0, 'stations');
+
+        $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-station-create-0001',
+            'code' => 'PC-01',
+            'name' => 'ایستگاه اول',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->firstOrFail();
+
+        $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+
+        $startPayload = [
+            'tariff_id' => $tariffId,
+            'idempotency_key' => 'gaming-start-request-0001',
+        ];
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), $startPayload)->assertRedirect()->assertSessionHasNoErrors();
+
+        $session = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('station_id', $station->id)
+            ->firstOrFail();
+
+        $this->assertSame('active', $session->status);
+        $this->assertNotNull($session->started_at);
+        $this->assertNull($session->ended_at);
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'busy',
+            'revision' => 2,
+        ]);
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), $startPayload)->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('gaming_sessions', 1);
+        $this->assertDatabaseCount('gaming_session_events', 1);
+
+        $this->patch(route('workspaces.gaming.sessions.end', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]), [
+            'expected_revision' => 1,
+            'idempotency_key' => 'gaming-end-request-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $completed = DB::table('gaming_sessions')->where('id', $session->id)->firstOrFail();
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame(2, (int) $completed->revision);
+        $this->assertNotNull($completed->ended_at);
+        $this->assertNotNull($completed->duration_seconds);
+        $this->assertNull($completed->active_station_key);
+        $this->assertGreaterThanOrEqual(0, (int) $completed->duration_seconds);
+
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'available',
+            'revision' => 3,
+        ]);
+
+        $this->patch(route('workspaces.gaming.sessions.end', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]), [
+            'expected_revision' => 1,
+            'idempotency_key' => 'gaming-end-request-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('gaming_sessions', 1);
+        $this->assertDatabaseCount('gaming_session_events', 2);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.session.started',
+            'subject_id' => $session->id,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.session.ended',
+            'subject_id' => $session->id,
+        ]);
+    }
+
+    public function test_active_station_cannot_start_a_second_session_and_stale_end_is_rejected(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.gaming.sessions.start', [
+                $workspace->getKey(),
+                $branch->id,
+                $station->id,
+            ]), [
+                'tariff_id' => $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id),
+                'idempotency_key' => 'gaming-start-request-0002',
+            ])->assertSessionHasErrors('station_id');
+
+        $this->patch(route('workspaces.gaming.sessions.end', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]), [
+            'expected_revision' => 9,
+            'idempotency_key' => 'gaming-end-request-0002',
+        ])->assertStatus(409);
+
+        $this->assertDatabaseHas('gaming_sessions', [
+            'id' => $session->id,
+            'status' => 'active',
+            'revision' => 1,
+        ]);
+    }
+
+    public function test_members_can_read_but_cannot_write_gaming_operations(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk();
+
+        $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-station-member-denied-0001',
+            'code' => 'PC-02',
+            'name' => 'ایستگاه غیرمجاز',
+            'device_type' => 'pc',
+            'capacity' => 1,
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('gaming_stations', 0);
+    }
+
+    public function test_foreign_branch_ids_are_not_visible_through_a_workspace_gaming_route(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'مرکز بازی دوم'],
+            ['name' => 'مرکز بازی دوم', 'business_type' => 'gaming_center'],
+        );
+        $otherBranch = app(CreateBranch::class)->execute($otherWorkspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'OTHER',
+            'is_main' => true,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $otherBranch->id]))
+            ->assertNotFound();
+    }
+
+    public function test_station_status_transitions_are_reasoned_versioned_and_idempotent(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-status-flow-0001',
+                'code' => 'PC-02',
+                'name' => 'ایستگاه دوم',
+                'device_type' => 'pc',
+                'capacity' => 1,
+            ])->assertRedirect();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->firstOrFail();
+
+        $payload = [
+            'expected_revision' => 1,
+            'next_status' => 'needs_review',
+            'reason' => 'بررسی فنی تجهیزات',
+            'idempotency_key' => 'gaming-station-review-0001',
+        ];
+
+        $this->patch(route('workspaces.gaming.stations.status', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), $payload)->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'needs_review',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseHas('gaming_station_events', [
+            'station_id' => $station->id,
+            'from_status' => 'available',
+            'to_status' => 'needs_review',
+            'idempotency_key' => $payload['idempotency_key'],
+            'reason' => $payload['reason'],
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.station.status_changed',
+            'subject_id' => $station->id,
+        ]);
+
+        $this->patch(route('workspaces.gaming.stations.status', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), $payload)->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('gaming_station_events', 1);
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'needs_review',
+            'revision' => 2,
+        ]);
+
+        $this->patch(route('workspaces.gaming.stations.status', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), [
+            ...$payload,
+            'next_status' => 'out_of_service',
+            'expected_revision' => 1,
+            'idempotency_key' => 'gaming-station-stale-0001',
+        ])->assertStatus(409);
+
+        $this->patch(route('workspaces.gaming.stations.status', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), [
+            'expected_revision' => 2,
+            'next_status' => 'out_of_service',
+            'reason' => 'نیازمند تعمیر',
+            'idempotency_key' => 'gaming-station-repair-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'out_of_service',
+            'revision' => 3,
+        ]);
+
+        $this->patch(route('workspaces.gaming.stations.status', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), [
+            'expected_revision' => 3,
+            'next_status' => 'available',
+            'reason' => 'تعمیر انجام شد',
+            'idempotency_key' => 'gaming-station-ready-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'available',
+            'revision' => 4,
+        ]);
+    }
+
+    public function test_station_status_cannot_change_while_a_session_is_active(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station] = $this->activeSessionFixture();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.gaming.stations.status', [
+                $workspace->getKey(),
+                $branch->id,
+                $station->id,
+            ]), [
+                'expected_revision' => 2,
+                'next_status' => 'needs_review',
+                'reason' => 'تغییر وضعیت در زمان نشست',
+                'idempotency_key' => 'gaming-station-active-0001',
+            ])->assertSessionHasErrors('station_id');
+
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'busy',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseCount('gaming_station_events', 0);
+    }
+
+    public function test_database_rejects_a_second_active_session_for_the_same_station(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
+
+        $this->expectException(\Illuminate\Database\QueryException::class);
+
+        DB::table('gaming_sessions')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'station_id' => $station->id,
+            'active_station_key' => $station->id,
+            'created_by' => $owner->getKey(),
+            'status' => 'active',
+            'revision' => 1,
+            'start_idempotency_key' => 'gaming-start-duplicate-0001',
+            'start_payload_hash' => hash('sha256', 'duplicate'),
+            'started_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function activeSessionFixture(): array
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-active-fixture-0001',
+                'code' => 'PC-01',
+                'name' => 'ایستگاه اول',
+                'device_type' => 'pc',
+                'capacity' => 1,
+            ])->assertRedirect();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+
+        app(\App\Services\Gaming\GamingCenterService::class)->startSession(
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+            $tariffId,
+            $owner,
+            'gaming-start-request-0001',
+        );
+
+        $session = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->firstOrFail();
+
+        return [$owner, $tenant, $workspace, $branch, $station, $session];
+    }
+
+    private function createTariff(\App\Models\User $owner, \App\Models\Tenant $tenant, int $workspaceId, int $branchId): int
+    {
+        app(CurrentTenant::class)->set($tenant);
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->value('currency');
+
+        return app(\App\Services\Gaming\GamingCenterService::class)->createTariff(
+            $workspaceId,
+            $branchId,
+            $owner,
+            [
+                'code' => 'PC-HOURLY',
+                'name' => 'تعرفه ساعتی رایانه',
+                'device_type' => 'pc',
+                'rate_amount' => '10.0000',
+                'currency' => $currency,
+                'billing_unit_minutes' => 60,
+                'minimum_units' => 1,
+                'idempotency_key' => 'gaming-test-tariff-0001',
+            ],
+        );
+    }
+
+    private function gamingWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'مرکز بازی آزمایشی'],
+            ['name' => 'مرکز بازی آزمایشی', 'business_type' => 'gaming_center'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی',
+            'code' => 'MAIN',
+            'is_main' => true,
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+}

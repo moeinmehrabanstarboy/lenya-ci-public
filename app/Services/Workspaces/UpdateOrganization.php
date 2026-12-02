@@ -4,38 +4,28 @@ namespace App\Services\Workspaces;
 
 use App\Models\Organization;
 use App\Models\User;
-use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UpdateOrganization
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
-        private readonly WorkspaceAuthorization $authorization
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
     public function execute(
         Organization $organization,
+        User $user,
         array $data
     ): Organization {
         $tenant = $this->currentTenant->require();
-
-        $workspace = $organization->workspace;
-        abort_unless($workspace, 404);
-
-        $this->authorization->assertCanManage(
-            $workspace,
-            $tenant,
-            $user
-        );
-
-        abort_unless(
-            (int) $organization->tenant_id === (int) $tenant->id,
-            403,
-            'You cannot modify an organization outside the active tenant.'
-        );
 
         $allowedFields = [
             'name',
@@ -61,14 +51,86 @@ class UpdateOrganization
             array_flip($allowedFields)
         );
 
+        // These columns are NOT NULL. Blank optional form controls are normalized
+        // to null, so treat null as "leave unchanged" rather than writing SQL NULL.
+        foreach (['business_type', 'country_code', 'timezone', 'currency'] as $requiredField) {
+            if (array_key_exists($requiredField, $updates) && $updates[$requiredField] === null) {
+                unset($updates[$requiredField]);
+            }
+        }
+
+        if (array_key_exists('currency', $updates)) {
+            $updates['currency'] = strtoupper(trim((string) $updates['currency']));
+        }
+
         return DB::transaction(function () use (
             $organization,
-            $updates
+            $tenant,
+            $user,
+            $updates,
         ): Organization {
-            $organization->fill($updates);
-            $organization->save();
+            $workspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($organization->workspace_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            return $organization->refresh();
+            $this->authorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $user,
+                true,
+            );
+
+            if (array_key_exists('currency', $updates)
+                && preg_match('/^[A-Z]{3}$/', $updates['currency']) !== 1) {
+                throw ValidationException::withMessages([
+                    'currency' => 'واحد پول باید یک کد سه‌حرفی معتبر باشد.',
+                ]);
+            }
+
+            $lockedOrganization = Organization::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($organization->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedOrganization->fill($updates);
+            $dirtyAttributes = $lockedOrganization->getDirty();
+
+            // Restaurant menu items snapshot their currency and are linked to
+            // historical order lines. Never silently change the organization's
+            // currency while those records exist; conversion requires an
+            // explicit, audited product workflow and a defined exchange policy.
+            if (array_key_exists('currency', $dirtyAttributes)
+                && DB::table('restaurant_menu_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw ValidationException::withMessages([
+                    'currency' => 'ارز سازمان با وجود آیتم‌های منوی رستوران قابل تغییر نیست؛ ابتدا فرایند رسمی تبدیل ارز و قیمت‌ها باید تعریف شود.',
+                ]);
+            }
+
+            $changedFields = array_keys($dirtyAttributes);
+
+            if ($changedFields === []) {
+                return $lockedOrganization;
+            }
+
+            $lockedOrganization->save();
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $user,
+                'workspace.organization.updated',
+                (int) $lockedOrganization->getKey(),
+                ['changed_fields' => $changedFields],
+            );
+
+            return $lockedOrganization->refresh();
         });
     }
 }

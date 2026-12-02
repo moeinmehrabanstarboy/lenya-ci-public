@@ -5,37 +5,68 @@ namespace App\Support\Workspaces;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 
 class WorkspaceAuthorization
 {
+    public function __construct(
+        private readonly EntitlementService $entitlements,
+        private readonly WorkspacePermission $permissions,
+    ) {
+    }
+
+    public function assertCanAddMember(Workspace $workspace, Tenant $tenant): void
+    {
+        $this->entitlements->assertCanAddWorkspaceMember($tenant, $workspace);
+    }
+
     public function assertCanManage(
         Workspace $workspace,
         Tenant $tenant,
-        User $user
+        User $user,
+        bool $forWrite = false,
     ): void {
-        abort_unless(
-            (int) $workspace->tenant_id === (int) $tenant->id,
-            403,
-            'Workspace does not belong to the active tenant.'
-        );
+        if ((int) $workspace->tenant_id !== (int) $tenant->id) {
+            throw new AuthorizationException(
+                'Workspace does not belong to the active tenant.'
+            );
+        }
 
-        $isOwner = $workspace->users()
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->exists();
+
+        if (! $tenantMembershipExists) {
+            throw new AuthorizationException(
+                'An active Tenant membership is required to manage this workspace.'
+            );
+        }
+
+        $membership = $workspace->users()
             ->whereKey($user->id)
             ->wherePivot('tenant_id', $tenant->id)
             ->wherePivot('status', 'active')
-            ->wherePivot('role', 'owner')
-            ->exists();
+            ->first();
 
-        abort_unless(
-            $isOwner,
-            403,
-            'You are not authorized to manage this workspace.'
-        );
+        if (! $membership || ! $this->permissions->allows($membership->pivot->role, 'workspace.manage')) {
+            throw new AuthorizationException(
+                'You are not authorized to manage this workspace.'
+            );
+        }
 
         abort_unless(
             $workspace->isBusiness(),
             422,
             'This operation is only available for business workspaces.'
         );
+
+        abort_unless(! $workspace->isArchived(), 404);
+
+        if ($forWrite) {
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+        }
     }
 }

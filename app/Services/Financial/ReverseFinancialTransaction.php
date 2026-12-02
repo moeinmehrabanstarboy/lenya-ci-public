@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Services\Financial;
+
+use App\Models\LedgerEntry;
+use App\Models\LedgerLine;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ReverseFinancialTransaction
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
+    ) {
+    }
+
+    public function execute(
+        Workspace $workspace,
+        LedgerEntry $entry,
+        User $actor,
+        ?string $reason = null,
+    ): LedgerEntry {
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $entry,
+            $actor,
+            $reason,
+        ): LedgerEntry {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+
+            $original = LedgerEntry::query()
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($entry->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($original->type === 'reversal') {
+                throw ValidationException::withMessages([
+                    'entry' => 'یک ثبت معکوس را نمی‌توان دوباره معکوس کرد.',
+                ]);
+            }
+
+            $existingReversal = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('reversal_of_id', $original->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal) {
+                throw ValidationException::withMessages([
+                    'entry' => 'این ثبت قبلاً برگشت داده شده است.',
+                ]);
+            }
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            $lines = $original->lines()
+                ->orderBy('line_number')
+                ->lockForUpdate()
+                ->get();
+            $debit = $lines->firstWhere('side', 'debit');
+            $credit = $lines->firstWhere('side', 'credit');
+
+            if (
+                $lines->count() !== 2
+                || ! $debit
+                || ! $credit
+                || $debit->amount !== $credit->amount
+            ) {
+                throw ValidationException::withMessages([
+                    'entry' => 'ساختار ثبت اصلی متوازن نیست و امکان برگشت امن آن وجود ندارد.',
+                ]);
+            }
+
+            $description = 'برگشت ثبت #' . $original->getKey();
+            $reason = trim((string) $reason);
+
+            if ($reason !== '') {
+                $description .= ' — ' . $reason;
+            }
+
+            $timestamp = now();
+            $reversalId = (int) DB::table('ledger_entries')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $original->branch_id,
+                'type' => 'reversal',
+                'amount' => $original->amount,
+                'currency' => $original->currency,
+                'description' => $description,
+                'occurred_at' => $timestamp,
+                'created_by' => $actor->getKey(),
+                'reversal_of_id' => $original->getKey(),
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+
+            $reversal = LedgerEntry::query()
+                ->whereKey($reversalId)
+                ->firstOrFail();
+
+            $reversalLines = [];
+
+            foreach ($lines as $index => $line) {
+                $reversalLines[] = [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'ledger_entry_id' => $reversal->getKey(),
+                    'financial_account_id' => $line->financial_account_id,
+                    'category_id' => $line->category_id,
+                    'cost_center_id' => $line->cost_center_id,
+                    'line_number' => $index + 1,
+                    'side' => $line->side === 'debit' ? 'credit' : 'debit',
+                    'amount' => $line->amount,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
+            }
+
+            DB::table('ledger_lines')->insert($reversalLines);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'financial.transaction.reversed',
+                (int) $reversal->getKey(),
+                [
+                    'currency' => $reversal->currency,
+                    'reversal_of_id' => (int) $original->getKey(),
+                ],
+            );
+
+            return $reversal->load([
+                'lines.financialAccount',
+                'lines.category',
+                'lines.costCenter',
+            ]);
+        });
+    }
+}

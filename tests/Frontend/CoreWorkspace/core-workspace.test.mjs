@@ -1,0 +1,293 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const root = process.cwd();
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+const compact = (path) => read(path).replace(/\s+/g, ' ').trim();
+const pages = {
+    dashboard: 'resources/js/pages/dashboard.tsx',
+    onboarding: 'resources/js/pages/workspaces/create.tsx',
+    organization: 'resources/js/pages/workspaces/organization/edit.tsx',
+    branches: 'resources/js/pages/workspaces/branches/index.tsx',
+};
+
+await test('all Core Workspace target pages exist', () => {
+    for (const path of Object.values(pages)) {
+        assert.equal(existsSync(resolve(root, path)), true, path + ' must exist');
+    }
+});
+
+await test('business onboarding retains the existing nested payload keys', () => {
+    const source = read(pages.onboarding);
+    for (const key of [
+        'name',
+        'organization.name',
+        'organization.legal_name',
+        'organization.business_type',
+        'organization.registration_number',
+        'organization.tax_id',
+        'organization.email',
+        'organization.phone',
+        'organization.website',
+        'organization.country_code',
+        'organization.province',
+        'organization.city',
+        'organization.address',
+        'organization.postal_code',
+        'organization.timezone',
+        'organization.currency',
+    ]) {
+        assert.ok(source.includes(key), 'missing onboarding key: ' + key);
+    }
+});
+
+await test('Inertia endpoints match the existing web routes', () => {
+    const onboarding = read(pages.onboarding);
+    const organization = read(pages.organization);
+    const branches = read(pages.branches);
+    assert.match(onboarding, /post\('\/workspaces\/business'/);
+    assert.match(organization, /put\('\/organizations\/'\s*\+\s*organization\.id/);
+    assert.match(branches, /post\('\/workspaces\/'\s*\+\s*workspace\.id\s*\+\s*'\/branches'/);
+    assert.match(branches, /put\('\/branches\/'\s*\+\s*editing\.id/);
+    assert.match(branches, /router\.delete\('\/branches\/'\s*\+\s*pendingDelete\.id/);
+});
+
+await test('pages expose empty and validation-error states', () => {
+    const dashboard = read(pages.dashboard);
+    const onboarding = read(pages.onboarding);
+    const organization = read(pages.organization);
+    const branches = read(pages.branches);
+    assert.match(dashboard, /WorkspaceEmptyState/);
+    assert.match(onboarding, /role="alert"/);
+    assert.match(onboarding, /InputError/);
+    assert.match(organization, /InputError/);
+    assert.match(organization, /Object\.keys\(form\.errors\)/);
+    assert.match(branches, /WorkspaceEmptyState/);
+    assert.match(branches, /InputError/);
+    assert.match(branches, /pendingDelete/);
+});
+
+await test('UI does not introduce mock API calls or browser persistence', () => {
+    for (const path of Object.values(pages)) {
+        const source = read(path);
+        assert.doesNotMatch(source, /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/);
+    }
+});
+
+await test('protected membership audit and shared operations surfaces remain intact', () => {
+    const members = read('resources/js/pages/workspaces/members/index.tsx');
+    const operations = read('resources/js/pages/workspaces/operations/index.tsx');
+    assert.match(members, /تاریخچه فعالیت‌ها/);
+    assert.match(members, /auditEvents\.map/);
+    assert.match(operations, /OperationsShell/);
+    assert.match(operations, /نمای کلی عملیات/);
+});
+
+await test('dashboard uses the existing tenant-switch endpoint rather than inventing workspace switching', () => {
+    const dashboard = read(pages.dashboard);
+    const switcher = read('resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx');
+    assert.match(dashboard, /WorkspaceTenantSwitcher/);
+    assert.match(switcher, /router\.post\(\s*'\/tenant\/switch'/);
+    assert.match(switcher, /tenant_id:\s*Number\(nextId\)/);
+    assert.match(switcher, /tenants\.length < 2/);
+});
+
+await test('onboarding prevents skipping required identity steps', () => {
+    const source = read(pages.onboarding);
+    assert.match(source, /function goToStep\(targetStep: number\)/);
+    assert.match(source, /firstMissingStep/);
+    assert.match(source, /localErrors\['organization\.name'\]/);
+    assert.match(source, /onStepChange=\{goToStep\}/);
+});
+
+await test('branch deletion is single-flight and filtered empty states are recoverable', () => {
+    const source = compact(pages.branches);
+    for (const token of [
+        'const [deleting, setDeleting] = useState(false)',
+        'function requestDelete(branch: Branch)',
+        "setDeleteError('');",
+        'onDelete={requestDelete}',
+        'setPendingDelete(null)',
+        'onStart: () => setDeleting(true)',
+        'onFinish: () => setDeleting(false)',
+        'شعبه با موفقیت حذف شد.',
+        'شعبه جدید با موفقیت ثبت شد.',
+        'تغییرات شعبه با موفقیت ذخیره شد.',
+        'disabled={deleting}',
+        'حذف شعبه انجام نشد',
+        'role="group"',
+        'aria-labelledby="delete-branch-title"',
+        'aria-live={deleteError ? \'assertive\' : \'polite\'}',
+        'aria-atomic="true"',
+        'پاک‌کردن جست‌وجو و فیلترها',
+    ]) {
+        assert.ok(typeof token === 'string' ? source.includes(token) : token.test(source), 'Missing branch UX contract: ' + token);
+    }
+    assert.ok(source.includes('aria-live={') && source.includes("feedback.type === 'alert'") && source.includes("'assertive'") && source.includes("'polite'"));
+});
+
+await test('business workspace cards expose only implemented shared operations and retail entry points', () => {
+    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    assert.match(source, /operations\/parties/);
+    assert.match(source, /عملیات مشترک کسب‌وکار/);
+    assert.match(source, /workspace\.canAccessStore/);
+    assert.match(source, /\/store/);
+    assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);
+});
+
+await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
+    const source = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    assert.ok(source.includes('isPersonal ? ('));
+    assert.ok(source.includes('personal-finance'));
+    assert.ok(source.includes('ورود به امور مالی شخصی'));
+    assert.ok(source.includes('financial-accounts'));
+});
+
+await test('workspace budget dates default to the browser local calendar day', () => {
+    const source = compact('resources/js/pages/workspaces/budgets/index.tsx');
+    assert.match(source, /function localDateString\(\): string/);
+    assert.match(source, /getFullYear\(\)/);
+    assert.match(source, /getMonth\(\)/);
+    assert.match(source, /getDate\(\)/);
+    assert.doesNotMatch(source, /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
+    assert.match(source, /starts_on: today/);
+    assert.match(source, /ends_on: today/);
+});
+
+await test('workspace members page displays and enforces the active plan member quota', () => {
+    const source = compact('resources/js/pages/workspaces/members/index.tsx');
+    assert.match(source, /memberQuota: \{ limit: number \| null; used: number; remaining: number \| null \}/);
+    assert.match(source, /اعضای فعال:/);
+    assert.match(source, /memberQuota\.remaining === 0/);
+    assert.match(source, /memberQuota\.limit === null/);
+    assert.match(source, /disabled=\{form\.processing \|\| memberQuota\.remaining === 0 \|\| memberQuota\.limit === null\}/);
+    assert.match(source, /form\.errors\.plan/);
+});
+
+await test('workspace member access changes require confirmation and expose mutation states', () => {
+    const source = compact('resources/js/pages/workspaces/members/index.tsx');
+    assert.match(source, /مدیر به عملیات مدیریتی مجاز این فضای کاری دسترسی خواهد داشت/);
+    assert.match(source, /دسترسی او به این فضای کاری قطع می‌شود/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /mutationRef\.current/);
+    assert.match(source, /onFinish: \(\) =>/);
+    assert.match(source, /role=\{feedback\.type\}/);
+    assert.match(source, /aria-live=\{\s*feedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(source, /aria-atomic="true"/);
+    assert.match(source, /pendingMutation !== null/);
+});
+
+await test('plans page distinguishes enabled entitlements and handles an empty plan catalog', () => {
+    const source = compact('resources/js/pages/plans/index.tsx');
+    assert.match(source, /plan\.personalFinanceEnabled \?/);
+    assert.match(source, /plan\.businessWorkspaceMode === 'none' \?/);
+    assert.match(source, /CircleX/);
+    assert.match(source, /plans\.length > 0/);
+    assert.match(source, /فعلاً پلنی برای نمایش در دسترس نیست/);
+    assert.match(source, /تغییر پلن به‌زودی/);
+    assert.match(source, /disabled/);
+    assert.match(source, /قیمت‌گذاری و پرداخت هنوز فعال نشده است/);
+    assert.match(source, /plans\.length > 0 && \([\s\S]*?چطور پلن مناسب را انتخاب کنیم/);
+});
+
+await test('organization status changes require explicit confirmation before save', () => {
+    const source = read(pages.organization);
+    assert.match(source, /form\.data\.status !== organization\.status/);
+    assert.match(source, /const confirmation = form\.data\.status === 'inactive'/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /if \(form\.processing\) return/);
+    assert.match(source, /form\.put\('\/organizations\/' \+ organization\.id/);
+});
+
+await test('workspace invitation copy does not promise email delivery before mail configuration', () => {
+    const source = compact('resources/js/pages/workspaces/members/index.tsx');
+    assert.match(source, /دعوت‌نامه در سامانه ایجاد می‌شود/);
+    assert.match(source, /ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است/);
+    assert.match(source, /دریافت ایمیل را قطعی فرض نکنید/);
+    assert.doesNotMatch(source, /دعوت‌نامه به ایمیل ارسال می‌شود و تا ۷۲ ساعت/);
+});
+
+await test('financial account deactivation requires confirmation and guarded feedback', () => {
+    const source = compact('resources/js/pages/workspaces/financial-accounts/index.tsx');
+    assert.match(source, /function toggleAccountStatus\(account: Account\)/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /disabled=\{pendingAccountId !== null\}/);
+    assert.match(source, /role=\{statusFeedback\.type\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+});
+
+await test('budget archive and reactivation require confirmation and guarded feedback', () => {
+    const source = compact('resources/js/pages/workspaces/budgets/index.tsx');
+    assert.match(source, /function toggleBudgetStatus\(budget: Budget\)/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /disabled=\{pendingBudgetId !== null\}/);
+    assert.match(source, /role=\{statusFeedback\.type\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+});
+
+await test('ledger category and cost center status changes require confirmation and guarded feedback', () => {
+    const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
+    assert.match(source, /function toggleFinancialSetting\(\s*kind: 'category' \| 'cost-center'/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /statusMutationRef\.current/);
+    assert.match(source, /disabled=\{pendingStatusKey !== null\}/);
+    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(source, /toggleFinancialSetting\(\s*'category'/);
+    assert.match(source, /toggleFinancialSetting\(\s*'cost-center'/);
+});
+
+await test('organization deactivation or reactivation requires explicit confirmation', () => {
+    const source = compact('resources/js/pages/workspaces/organization/edit.tsx');
+    assert.match(source, /form\.data\.status !== organization\.status/);
+    assert.match(source, /const confirmation = form\.data\.status === 'inactive'/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /if \(form\.processing\) return/);
+});
+
+await test('workspace cards gate navigation with server-resolved capabilities', () => {
+    const types = compact('resources/js/types/tenancy.ts');
+    const card = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    for (const capability of [
+        'canViewWorkspaceSettings',
+        'canViewBranches',
+        'canViewMembers',
+        'canViewFinancialAccounts',
+        'canReadOperations',
+        'canAccessStore',
+        'canViewReports',
+    ]) {
+        assert.match(types, new RegExp(capability + ': boolean'));
+        assert.ok(card.includes('workspace.' + capability), 'WorkspaceCard must use ' + capability);
+    }
+    assert.match(card, /workspace\.canAccessStore/);
+    assert.match(types, /canReadRestaurant: boolean/);
+    assert.doesNotMatch(card, /workspace\.role|permissions\.includes/);
+});
+
+await test('read-only workspaces explain preserved data and disabled writes', () => {
+    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    assert.match(source, /isViewOnly &&/);
+    assert.match(source, /فقط مشاهده/);
+    assert.match(source, /اطلاعات قبلی حفظ شده‌اند/);
+    assert.match(source, /دسترسی شما به این فضا فقط برای مشاهده است/);
+    assert.match(source, /role="note"/);
+});
+
+await test('financial reports and ledger provide mobile record cards', () => {
+    const ledger = compact('resources/js/pages/workspaces/ledger/index.tsx');
+    assert.match(ledger, /className="space-y-3 md:hidden"/);
+    assert.match(ledger, /<article key=\{entry\.id\}/);
+    assert.match(ledger, /function reverseEntry\(entry: Entry\)/);
+    assert.match(ledger, /pendingReverseId !== null/);
+    assert.match(ledger, /aria-live=\{\s*reverseFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(ledger, /<th scope="col"/);
+
+    const reports = compact('resources/js/pages/workspaces/financial-reports/index.tsx');
+    assert.match(reports, /className="grid gap-4 md:grid-cols-2/);
+    assert.match(reports, /<article key=\{item\.currency\}/);
+    assert.match(reports, /<th scope="col"/);
+});

@@ -1,0 +1,1383 @@
+<?php
+
+namespace App\Services\Audit;
+
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+
+class RecordAuditEvent
+{
+    private const SUBJECT_TYPES = [
+        'tenant.switched' => 'tenant',
+        'workspace.updated' => 'workspace',
+        'workspace.archived' => 'workspace',
+        'workspace.restored' => 'workspace',
+        'workspace.organization.updated' => 'organization',
+        'workspace.member.added' => 'user',
+        'workspace.member.updated' => 'user',
+        'workspace.member.reactivated' => 'user',
+        'workspace.member.removed' => 'user',
+        'workspace.ownership_transfer.requested' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.accepted' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.declined' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.cancelled' => 'workspace_ownership_transfer',
+        'workspace.ownership_transfer.expired' => 'workspace_ownership_transfer',
+        'workspace.invitation.created' => 'workspace_invitation',
+        'workspace.invitation.accepted' => 'workspace_invitation',
+        'workspace.invitation.revoked' => 'workspace_invitation',
+        'workspace.invitation.declined' => 'workspace_invitation',
+        'workspace.invitation.delivery_failed' => 'workspace_invitation',
+        'workspace.branch.created' => 'branch',
+        'workspace.branch.updated' => 'branch',
+        'workspace.branch.deleted' => 'branch',
+        'workspace.branch.member.added' => 'user',
+        'workspace.branch.member.updated' => 'user',
+        'workspace.branch.member.transferred_out' => 'user',
+        'workspace.branch.member.transferred_in' => 'user',
+        'workspace.branch.member.default_changed' => 'user',
+        'workspace.branch.member.workspace_access_revoked' => 'user',
+        'branch.operation_transfer.draft_created' => 'branch_operation_transfer',
+        'branch.operation_transfer.requested' => 'branch_operation_transfer',
+        'branch.operation_transfer.approved' => 'branch_operation_transfer',
+        'branch.operation_transfer.rejected' => 'branch_operation_transfer',
+        'branch.operation_transfer.in_transit' => 'branch_operation_transfer',
+        'branch.operation_transfer.received' => 'branch_operation_transfer',
+        'branch.operation_transfer.completed' => 'branch_operation_transfer',
+        'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
+        'financial.transaction.recorded' => 'ledger_entry',
+        'financial.transaction.reversed' => 'ledger_entry',
+        'financial.account.created' => 'financial_account',
+        'financial.account.updated' => 'financial_account',
+        'financial.account.status_changed' => 'financial_account',
+        'financial.category.created' => 'financial_category',
+        'financial.category.status_changed' => 'financial_category',
+        'financial.cost_center.created' => 'cost_center',
+        'financial.cost_center.status_changed' => 'cost_center',
+        'financial.budget.created' => 'financial_budget',
+        'financial.budget.status_changed' => 'financial_budget',
+        'financial.saving_goal.created' => 'personal_saving_goal',
+        'financial.saving_goal.status_changed' => 'personal_saving_goal',
+        'subscription.plan_changed' => 'subscription',
+        'subscription.cancellation_scheduled' => 'subscription',
+        'subscription.cancellation_resumed' => 'subscription',
+        'subscription.expired' => 'subscription',
+        'subscription.canceled' => 'subscription',
+        'restaurant.menu_category.created' => 'restaurant_menu_category',
+        'restaurant.menu_item.created' => 'restaurant_menu_item',
+        'restaurant.dining_area.created' => 'restaurant_dining_area',
+        'restaurant.dining_table.created' => 'restaurant_dining_table',
+        'restaurant.order.created' => 'restaurant_order',
+        'restaurant.order.status_changed' => 'restaurant_order',
+        'restaurant.modifier_group.created' => 'restaurant_modifier_group',
+        'restaurant.modifier.created' => 'restaurant_modifier',
+        'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
+        'gaming.tariff.created' => 'gaming_tariff',
+        'gaming.tariff.updated' => 'gaming_tariff',
+        'gaming.tariff.status_changed' => 'gaming_tariff',
+        'gaming.station.created' => 'gaming_station',
+        'gaming.station.updated' => 'gaming_station',
+        'gaming.station.status_changed' => 'gaming_station',
+        'gaming.session.started' => 'gaming_session',
+        'gaming.session.ended' => 'gaming_session',
+        'gaming.reservation.created' => 'gaming_reservation',
+        'gaming.reservation.confirmed' => 'gaming_reservation',
+        'gaming.reservation.status_changed' => 'gaming_reservation',
+        'gaming.waitlist.created' => 'gaming_waitlist_entry',
+        'gaming.waitlist.status_changed' => 'gaming_waitlist_entry',
+    ];
+
+    private const METADATA_KEYS = [
+        'tenant.switched' => [],
+        'workspace.updated' => ['changed_fields'],
+        'workspace.archived' => [],
+        'workspace.restored' => [],
+        'workspace.organization.updated' => ['changed_fields'],
+        'workspace.member.added' => ['role', 'status'],
+        'workspace.member.updated' => ['before', 'after'],
+        'workspace.member.reactivated' => ['before', 'after'],
+        'workspace.member.removed' => ['role', 'status'],
+        'workspace.ownership_transfer.requested' => ['from_user_id', 'to_user_id'],
+        'workspace.ownership_transfer.accepted' => [],
+        'workspace.ownership_transfer.declined' => [],
+        'workspace.ownership_transfer.cancelled' => [],
+        'workspace.ownership_transfer.expired' => [],
+        'workspace.invitation.created' => ['email', 'role', 'expires_at'],
+        'workspace.invitation.accepted' => ['role'],
+        'workspace.invitation.revoked' => ['email', 'role'],
+        'workspace.invitation.declined' => ['email', 'role'],
+        'workspace.invitation.delivery_failed' => ['email', 'role'],
+        'workspace.branch.created' => ['status', 'is_main'],
+        'workspace.branch.updated' => ['before', 'after', 'changed_fields'],
+        'workspace.branch.deleted' => ['status', 'is_main'],
+        'workspace.branch.member.added' => ['branch_id', 'role', 'status', 'is_default'],
+        'workspace.branch.member.updated' => ['branch_id', 'before', 'after'],
+        'workspace.branch.member.transferred_out' => ['source_branch_id', 'destination_branch_id', 'role'],
+        'workspace.branch.member.transferred_in' => ['source_branch_id', 'destination_branch_id', 'role', 'is_default'],
+        'workspace.branch.member.default_changed' => ['branch_id', 'is_default'],
+        'workspace.branch.member.workspace_access_revoked' => ['branch_id', 'role', 'was_default'],
+        'branch.operation_transfer.draft_created' => ['source_branch_id', 'destination_branch_id', 'item_count'],
+        'branch.operation_transfer.requested' => [],
+        'branch.operation_transfer.approved' => [],
+        'branch.operation_transfer.rejected' => [],
+        'branch.operation_transfer.in_transit' => ['transit_warehouse_id', 'item_count'],
+        'branch.operation_transfer.received' => ['item_count'],
+        'branch.operation_transfer.completed' => [],
+        'branch.operation_transfer.cancelled' => ['has_reason'],
+        'financial.transaction.recorded' => ['type', 'currency'],
+        'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
+        'financial.account.updated' => ['before', 'after', 'changed_fields'],
+        'financial.account.status_changed' => ['before', 'after'],
+        'financial.category.created' => ['type'],
+        'financial.category.status_changed' => ['before', 'after'],
+        'financial.cost_center.created' => ['branch_scoped'],
+        'financial.cost_center.status_changed' => ['before', 'after'],
+        'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
+        'financial.budget.status_changed' => ['before', 'after'],
+        'financial.saving_goal.created' => ['currency', 'has_target_date'],
+        'financial.saving_goal.status_changed' => ['before', 'after'],
+        'subscription.plan_changed' => ['from_plan', 'to_plan', 'change_type', 'existing_business_workspaces', 'over_quota_business_workspaces'],
+        'subscription.cancellation_scheduled' => ['effective_at'],
+        'subscription.cancellation_resumed' => ['effective_at'],
+        'subscription.expired' => ['from_status', 'to_status', 'effective_at'],
+        'subscription.canceled' => ['from_status', 'to_status', 'effective_at'],
+        'restaurant.menu_category.created' => ['sort_order'],
+        'restaurant.menu_item.created' => ['currency', 'is_available'],
+        'restaurant.dining_area.created' => [],
+        'restaurant.dining_table.created' => ['capacity'],
+        'restaurant.order.created' => ['channel', 'currency', 'line_count'],
+        'restaurant.order.status_changed' => ['before', 'after', 'revision', 'has_reason'],
+        'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
+        'restaurant.modifier.created' => ['currency'],
+        'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
+        'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
+        'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
+        'gaming.tariff.status_changed' => ['is_active', 'revision'],
+        'gaming.station.created' => ['device_type', 'capacity'],
+        'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
+        'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
+        'gaming.session.started' => ['station_id', 'device_type'],
+        'gaming.session.ended' => ['duration_seconds'],
+        'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
+        'gaming.reservation.confirmed' => ['station_id'],
+        'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
+        'gaming.waitlist.created' => ['device_type', 'party_size'],
+        'gaming.waitlist.status_changed' => ['from', 'to', 'station_id'],
+    ];
+
+    /**
+     * @param array<string, mixed> $metadata
+     *
+     * @throws JsonException
+     */
+    public function execute(
+        Tenant $tenant,
+        Workspace $workspace,
+        ?User $actor,
+        string $eventKey,
+        int $subjectId,
+        array $metadata = [],
+    ): void {
+        $subjectType = self::SUBJECT_TYPES[$eventKey]
+            ?? throw new InvalidArgumentException('Unsupported audit event.');
+
+        if ($subjectId < 1) {
+            throw new InvalidArgumentException('An audit subject is required.');
+        }
+
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || ! DB::table('workspaces')
+                ->where('id', $workspace->getKey())
+                ->where('tenant_id', $tenant->getKey())
+                ->exists()) {
+            throw new AuthorizationException('The workspace does not belong to this tenant.');
+        }
+
+        if ($actor !== null) {
+            $isTenantMember = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->exists();
+
+            // A recipient may decline an invitation before joining the Tenant.
+            // Permit this single audited action only when the invitation itself
+            // belongs to the same Workspace and the recipient's email matches.
+            $isDecliningOwnInvitation = $eventKey === 'workspace.invitation.declined'
+                && DB::table('workspace_invitations')
+                    ->where('id', $subjectId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($actor->email))])
+                    ->whereNotNull('declined_at')
+                    ->exists();
+
+            if (! $isTenantMember && ! $isDecliningOwnInvitation) {
+                throw new AuthorizationException('The audit actor is not a member of this tenant.');
+            }
+        }
+
+        $subjectExists = match ($subjectType) {
+            'tenant' => DB::table('tenants')
+                ->where('id', $subjectId)
+                ->where('id', $tenant->getKey())
+                ->exists(),
+            'workspace' => DB::table('workspaces')
+                ->where('id', $subjectId)
+                ->where('id', $workspace->getKey())
+                ->where('tenant_id', $tenant->getKey())
+                ->exists(),
+            'organization' => DB::table('organizations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'user' => DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $subjectId)
+                ->exists(),
+            'workspace_invitation' => DB::table('workspace_invitations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_ownership_transfer' => DB::table('workspace_ownership_transfers')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'branch' => DB::table('branches')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_account' => DB::table('financial_accounts')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_category' => DB::table('financial_categories')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'cost_center' => DB::table('cost_centers')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_budget' => DB::table('financial_budgets')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'personal_saving_goal' => DB::table('personal_saving_goals')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'subscription' => DB::table('subscriptions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->exists()
+                && DB::table('workspaces')
+                    ->where('id', $workspace->getKey())
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('type', 'personal')
+                    ->exists(),
+            'restaurant_menu_category' => DB::table('restaurant_menu_categories')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_menu_item' => DB::table('restaurant_menu_items')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_dining_area' => DB::table('restaurant_dining_areas')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_dining_table' => DB::table('restaurant_dining_tables')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_order' => DB::table('restaurant_orders')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_modifier_group' => DB::table('restaurant_modifier_groups')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_modifier' => DB::table('restaurant_modifiers')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_tariff' => DB::table('gaming_tariffs')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_station' => DB::table('gaming_stations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_session' => DB::table('gaming_sessions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_reservation' => DB::table('gaming_reservations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_waitlist_entry' => DB::table('gaming_waitlist_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'branch_operation_transfer' => DB::table('branch_operation_transfers')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            default => false,
+        };
+
+        if (! $subjectExists) {
+            throw new AuthorizationException('The audit subject does not belong to this workspace context.');
+        }
+
+        $unknownKeys = array_diff(
+            array_keys($metadata),
+            self::METADATA_KEYS[$eventKey],
+        );
+
+        if ($unknownKeys !== []) {
+            throw new InvalidArgumentException('Audit metadata contains unsupported fields.');
+        }
+
+        if ($eventKey === 'financial.transaction.reversed') {
+            $reversalOfId = $metadata['reversal_of_id'] ?? null;
+
+            if (! is_int($reversalOfId) || $reversalOfId < 1
+                || ! DB::table('ledger_entries')
+                    ->where('id', $reversalOfId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw new AuthorizationException('The reversed ledger entry does not belong to this workspace.');
+            }
+        }
+
+        if (str_starts_with($eventKey, 'workspace.branch.member.')) {
+            $this->assertBranchMembershipAuditReferences(
+                $eventKey,
+                $metadata,
+                $tenant,
+                $workspace,
+            );
+        }
+
+        if ($eventKey === 'gaming.tariff.created') {
+            $branchId = $metadata['branch_id'] ?? null;
+
+            if (! is_int($branchId)
+                || ! DB::table('branches')
+                    ->where('id', $branchId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw new AuthorizationException('The gaming tariff branch does not belong to this workspace.');
+            }
+        }
+
+        if ($eventKey === 'branch.operation_transfer.draft_created') {
+            $source = DB::table('branches')
+                ->where('id', $metadata['source_branch_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+            $destination = DB::table('branches')
+                ->where('id', $metadata['destination_branch_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+
+            if (! $source || ! $destination
+                || (int) $source->organization_id !== (int) $destination->organization_id) {
+                throw new AuthorizationException('Transfer audit branches must belong to the same organization.');
+            }
+        }
+
+        if ($eventKey === 'branch.operation_transfer.in_transit'
+            && ! DB::table('operations_warehouses')
+                ->where('id', $metadata['transit_warehouse_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereNull('branch_id')
+                ->exists()) {
+            throw new AuthorizationException('The transit warehouse does not belong to this workspace.');
+        }
+
+        $safeMetadata = $this->normalizeMetadata($eventKey, $metadata);
+        $encodedMetadata = json_encode(
+            $safeMetadata,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+
+        if (strlen($encodedMetadata) > 2048) {
+            throw new InvalidArgumentException('Audit metadata is too large.');
+        }
+
+        $timestamp = now();
+
+        DB::table('audit_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $actor?->getKey(),
+            'event_key' => $eventKey,
+            'subject_type' => $subjectType,
+            'subject_id' => $subjectId,
+            'metadata' => $encodedMetadata,
+            'occurred_at' => $timestamp,
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $metadata
+     * @return array<string, mixed>
+     */
+    private function normalizeMetadata(string $eventKey, array $metadata): array
+    {
+        if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
+            return [];
+        }
+
+        if ($eventKey === 'workspace.updated') {
+            return [
+                'changed_fields' => $this->workspaceChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.organization.updated') {
+            return [
+                'changed_fields' => $this->organizationChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'workspace.member.added',
+            'workspace.member.removed',
+        ], true)) {
+            return [
+                'role' => $this->role($metadata['role'] ?? null),
+                'status' => $this->status($metadata['status'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.ownership_transfer.requested') {
+            return [
+                'from_user_id' => $this->positiveIdentifier($metadata['from_user_id'] ?? null),
+                'to_user_id' => $this->positiveIdentifier($metadata['to_user_id'] ?? null),
+            ];
+        }
+
+        if (str_starts_with($eventKey, 'workspace.ownership_transfer.')) {
+            return [];
+        }
+
+        if (in_array($eventKey, ['workspace.member.updated', 'workspace.member.reactivated'], true)) {
+            return [
+                'before' => $this->accessState($metadata['before'] ?? null),
+                'after' => $this->accessState($metadata['after'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'workspace.branch.created',
+            'workspace.branch.deleted',
+        ], true)) {
+            return [
+                'status' => $this->status($metadata['status'] ?? null),
+                'is_main' => $this->branchFlag($metadata['is_main'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.branch.updated') {
+            return [
+                'before' => $this->branchState($metadata['before'] ?? null),
+                'after' => $this->branchState($metadata['after'] ?? null),
+                'changed_fields' => $this->branchChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.branch.member.added') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'role' => $this->branchMembershipRole($metadata['role'] ?? null),
+                'status' => $this->status($metadata['status'] ?? null),
+                'is_default' => $this->boolean($metadata['is_default'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.branch.member.updated') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'before' => $this->branchMembershipState($metadata['before'] ?? null),
+                'after' => $this->branchMembershipState($metadata['after'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'workspace.branch.member.transferred_out',
+            'workspace.branch.member.transferred_in',
+        ], true)) {
+            $normalized = [
+                'source_branch_id' => $this->positiveIdentifier($metadata['source_branch_id'] ?? null),
+                'destination_branch_id' => $this->positiveIdentifier($metadata['destination_branch_id'] ?? null),
+                'role' => $this->branchMembershipRole($metadata['role'] ?? null),
+            ];
+
+            if ($eventKey === 'workspace.branch.member.transferred_in') {
+                $normalized['is_default'] = $this->boolean($metadata['is_default'] ?? null);
+            }
+
+            return $normalized;
+        }
+
+        if ($eventKey === 'workspace.branch.member.default_changed') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'is_default' => $this->boolean($metadata['is_default'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.branch.member.workspace_access_revoked') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'role' => $this->branchMembershipRole($metadata['role'] ?? null),
+                'was_default' => $this->boolean($metadata['was_default'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.draft_created') {
+            return [
+                'source_branch_id' => $this->positiveIdentifier($metadata['source_branch_id'] ?? null),
+                'destination_branch_id' => $this->positiveIdentifier($metadata['destination_branch_id'] ?? null),
+                'item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 100),
+            ];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.in_transit') {
+            return [
+                'transit_warehouse_id' => $this->positiveIdentifier($metadata['transit_warehouse_id'] ?? null),
+                'item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 100),
+            ];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.received') {
+            return ['item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 100)];
+        }
+
+        if ($eventKey === 'branch.operation_transfer.cancelled') {
+            return ['has_reason' => $this->boolean($metadata['has_reason'] ?? null)];
+        }
+
+        if (str_starts_with($eventKey, 'branch.operation_transfer.')) {
+            return [];
+        }
+
+        if ($eventKey === 'financial.transaction.recorded') {
+            return [
+                'type' => $this->financialTransactionType($metadata['type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.transaction.reversed') {
+            $reversalOfId = $metadata['reversal_of_id'] ?? null;
+
+            if (! is_int($reversalOfId) || $reversalOfId < 1) {
+                throw new InvalidArgumentException('Invalid financial reversal reference.');
+            }
+
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'reversal_of_id' => $reversalOfId,
+            ];
+        }
+
+        if ($eventKey === 'financial.category.created') {
+            $type = $metadata['type'] ?? null;
+
+            if (! is_string($type) || ! in_array($type, ['income', 'expense'], true)) {
+                throw new InvalidArgumentException('Invalid financial category audit type.');
+            }
+
+            return ['type' => $type];
+        }
+
+        if ($eventKey === 'financial.cost_center.created') {
+            return [
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.account.created') {
+            return [
+                'type' => $this->financialAccountType($metadata['type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'is_active' => $this->boolean($metadata['is_active'] ?? null),
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.account.updated') {
+            return [
+                'before' => $this->financialAccountState($metadata['before'] ?? null),
+                'after' => $this->financialAccountState($metadata['after'] ?? null),
+                'changed_fields' => $this->financialAccountChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'financial.account.status_changed',
+            'financial.category.status_changed',
+            'financial.cost_center.status_changed',
+            'financial.budget.status_changed',
+            'financial.saving_goal.status_changed',
+        ], true)) {
+            return [
+                'before' => $this->boolean($metadata['before'] ?? null),
+                'after' => $this->boolean($metadata['after'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.saving_goal.created') {
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'has_target_date' => $this->boolean($metadata['has_target_date'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.budget.created') {
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'ends_on' => $this->date($metadata['ends_on'] ?? null),
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'subscription.cancellation_scheduled',
+            'subscription.cancellation_resumed',
+        ], true)) {
+            return [
+                'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'subscription.expired',
+            'subscription.canceled',
+        ], true)) {
+            $expectedStatus = $eventKey === 'subscription.canceled' ? 'canceled' : 'expired';
+
+            if (($metadata['from_status'] ?? null) !== 'active'
+                || ($metadata['to_status'] ?? null) !== $expectedStatus) {
+                throw new InvalidArgumentException('Invalid subscription lifecycle audit metadata.');
+            }
+
+            return [
+                'from_status' => 'active',
+                'to_status' => $expectedStatus,
+                'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.tariff.created') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'billing_unit_minutes' => $this->boundedCount($metadata['billing_unit_minutes'] ?? null, 1, 1440),
+                'minimum_units' => $this->boundedCount($metadata['minimum_units'] ?? null, 1, 1000),
+            ];
+        }
+
+        if ($eventKey === 'gaming.tariff.updated') {
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.tariff.status_changed') {
+            return [
+                'is_active' => $this->boolean($metadata['is_active'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
+            ];
+        }
+
+        if ($eventKey === 'gaming.station.updated') {
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
+            ];
+        }
+
+        if ($eventKey === 'gaming.station.status_changed') {
+            $allowedStatuses = ['available', 'needs_review', 'out_of_service'];
+            $before = $metadata['before'] ?? null;
+            $after = $metadata['after'] ?? null;
+
+            if (! is_string($before)
+                || ! in_array($before, $allowedStatuses, true)
+                || ! is_string($after)
+                || ! in_array($after, $allowedStatuses, true)
+                || $before === $after
+                || ($metadata['has_reason'] ?? null) !== true) {
+                throw new InvalidArgumentException('Invalid gaming station status audit metadata.');
+            }
+
+            return [
+                'before' => $before,
+                'after' => $after,
+                'has_reason' => true,
+            ];
+        }
+
+        if ($eventKey === 'gaming.station.created') {
+            return [
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
+            ];
+        }
+
+        if ($eventKey === 'gaming.reservation.created') {
+            return [
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
+                'starts_at' => $this->isoTimestamp($metadata['starts_at'] ?? null),
+                'duration_minutes' => $this->boundedCount($metadata['duration_minutes'] ?? null, 1, 1440),
+            ];
+        }
+
+        if ($eventKey === 'gaming.reservation.confirmed') {
+            return ['station_id' => $this->positiveIdentifier($metadata['station_id'] ?? null)];
+        }
+
+        if ($eventKey === 'gaming.reservation.status_changed') {
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+            $allowedTransitions = [
+                'pending' => ['cancelled'],
+                'confirmed' => ['arrived', 'cancelled', 'no_show'],
+                'arrived' => ['cancelled'],
+            ];
+
+            if (! is_string($from)
+                || ! isset($allowedTransitions[$from])
+                || ! is_string($to)
+                || ! in_array($to, $allowedTransitions[$from], true)) {
+                throw new InvalidArgumentException('Invalid gaming reservation status audit metadata.');
+            }
+
+            $stationId = $metadata['station_id'] ?? null;
+
+            return [
+                'from' => $from,
+                'to' => $to,
+                'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
+            ];
+        }
+
+        if ($eventKey === 'gaming.waitlist.created') {
+            return [
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
+            ];
+        }
+
+        if ($eventKey === 'gaming.waitlist.status_changed') {
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+            $allowedTransitions = [
+                'waiting' => ['ready', 'cancelled'],
+                'ready' => ['assigned', 'cancelled'],
+            ];
+
+            if (! is_string($from)
+                || ! isset($allowedTransitions[$from])
+                || ! is_string($to)
+                || ! in_array($to, $allowedTransitions[$from], true)) {
+                throw new InvalidArgumentException('Invalid gaming waitlist status audit metadata.');
+            }
+
+            $stationId = $metadata['station_id'] ?? null;
+
+            return [
+                'from' => $from,
+                'to' => $to,
+                'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
+            ];
+        }
+
+        if ($eventKey === 'gaming.session.started') {
+            $stationId = $metadata['station_id'] ?? null;
+            $deviceType = $metadata['device_type'] ?? null;
+
+            if (! is_int($stationId)
+                || $stationId < 1
+                || ! is_string($deviceType)
+                || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1) {
+                throw new InvalidArgumentException('Invalid gaming session start audit metadata.');
+            }
+
+            return ['station_id' => $stationId, 'device_type' => $deviceType];
+        }
+
+        if ($eventKey === 'gaming.session.ended') {
+            $duration = $metadata['duration_seconds'] ?? null;
+
+            if (! is_int($duration) || $duration < 0 || $duration > 31536000) {
+                throw new InvalidArgumentException('Invalid gaming session duration audit metadata.');
+            }
+
+            return ['duration_seconds' => $duration];
+        }
+
+        if ($eventKey === 'restaurant.menu_category.created') {
+            $sortOrder = $metadata['sort_order'] ?? null;
+
+            if (! is_int($sortOrder) || $sortOrder < 0 || $sortOrder > 65535) {
+                throw new InvalidArgumentException('Invalid restaurant category sort order.');
+            }
+
+            return ['sort_order' => $sortOrder];
+        }
+
+        if ($eventKey === 'restaurant.menu_item.created') {
+            return [
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'is_available' => $this->boolean($metadata['is_available'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.dining_area.created') {
+            return [];
+        }
+
+        if ($eventKey === 'restaurant.dining_table.created') {
+            $capacity = $metadata['capacity'] ?? null;
+
+            if (! is_int($capacity) || $capacity < 1 || $capacity > 100) {
+                throw new InvalidArgumentException('Invalid restaurant table capacity.');
+            }
+
+            return ['capacity' => $capacity];
+        }
+
+        if ($eventKey === 'restaurant.modifier_group.created') {
+            $minimum = $metadata['min_selections'] ?? null;
+            $maximum = $metadata['max_selections'] ?? null;
+
+            if (! is_int($minimum) || ! is_int($maximum)
+                || $minimum < 0 || $maximum < 1 || $minimum > $maximum || $maximum > 20) {
+                throw new InvalidArgumentException('Invalid restaurant modifier group audit metadata.');
+            }
+
+            return [
+                'min_selections' => $minimum,
+                'max_selections' => $maximum,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.modifier.created') {
+            return ['currency' => $this->currency($metadata['currency'] ?? null)];
+        }
+
+        if ($eventKey === 'restaurant.menu_item.modifier_group_attached') {
+            $groupId = $metadata['modifier_group_id'] ?? null;
+
+            if (! is_int($groupId) || $groupId < 1) {
+                throw new InvalidArgumentException('Invalid restaurant modifier group reference.');
+            }
+
+            return ['modifier_group_id' => $groupId];
+        }
+
+        if ($eventKey === 'restaurant.order.created') {
+            $channel = $metadata['channel'] ?? null;
+            $lineCount = $metadata['line_count'] ?? null;
+
+            if (! is_string($channel) || ! in_array($channel, ['dine_in', 'takeaway', 'delivery'], true)
+                || ! is_int($lineCount) || $lineCount < 1 || $lineCount > 100) {
+                throw new InvalidArgumentException('Invalid restaurant order audit metadata.');
+            }
+
+            return [
+                'channel' => $channel,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'line_count' => $lineCount,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.order.status_changed') {
+            $before = $metadata['before'] ?? null;
+            $after = $metadata['after'] ?? null;
+            $revision = $metadata['revision'] ?? null;
+
+            if (! is_string($before) || ! in_array($before, ['submitted', 'confirmed', 'preparing', 'ready'], true)
+                || ! is_string($after) || ! in_array($after, ['confirmed', 'preparing', 'ready', 'completed', 'cancelled'], true)
+                || ! is_int($revision) || $revision < 2) {
+                throw new InvalidArgumentException('Invalid restaurant order status audit metadata.');
+            }
+
+            return [
+                'before' => $before,
+                'after' => $after,
+                'revision' => $revision,
+                'has_reason' => $this->boolean($metadata['has_reason'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'subscription.plan_changed') {
+            $changeType = $metadata['change_type'] ?? null;
+            $existingCount = $metadata['existing_business_workspaces'] ?? null;
+            $overQuotaCount = $metadata['over_quota_business_workspaces'] ?? null;
+
+            if (! is_string($changeType) || ! in_array($changeType, ['upgrade', 'downgrade'], true)
+                || ! is_int($existingCount) || $existingCount < 0
+                || ! is_int($overQuotaCount) || $overQuotaCount < 0 || $overQuotaCount > $existingCount) {
+                throw new InvalidArgumentException('Invalid subscription audit metadata.');
+            }
+
+            return [
+                'from_plan' => $this->planCode($metadata['from_plan'] ?? null),
+                'to_plan' => $this->planCode($metadata['to_plan'] ?? null),
+                'change_type' => $changeType,
+                'existing_business_workspaces' => $existingCount,
+                'over_quota_business_workspaces' => $overQuotaCount,
+            ];
+        }
+
+        $normalized = [
+            'role' => $this->role($metadata['role'] ?? null),
+        ];
+
+        if (array_key_exists('email', $metadata)) {
+            $normalized['email'] = $this->maskEmail($metadata['email']);
+        }
+
+        if ($eventKey === 'workspace.invitation.created') {
+            $expiresAt = $metadata['expires_at'] ?? null;
+
+            if (! is_string($expiresAt) || strlen($expiresAt) > 40) {
+                throw new InvalidArgumentException('Invalid invitation expiry metadata.');
+            }
+
+            $normalized['expires_at'] = $expiresAt;
+        }
+
+        return $normalized;
+    }
+
+    private function assertBranchMembershipAuditReferences(
+        string $eventKey,
+        array $metadata,
+        Tenant $tenant,
+        Workspace $workspace,
+    ): void {
+        if (in_array($eventKey, [
+            'workspace.branch.member.transferred_out',
+            'workspace.branch.member.transferred_in',
+        ], true)) {
+            $sourceId = $this->positiveIdentifier($metadata['source_branch_id'] ?? null);
+            $destinationId = $this->positiveIdentifier($metadata['destination_branch_id'] ?? null);
+
+            $source = DB::table('branches')
+                ->where('id', $sourceId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+
+            $destination = DB::table('branches')
+                ->where('id', $destinationId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['organization_id']);
+
+            if (! $source || ! $destination
+                || (int) $source->organization_id !== (int) $destination->organization_id) {
+                throw new AuthorizationException(
+                    'Branch membership audit references must belong to the same organization.'
+                );
+            }
+
+            return;
+        }
+
+        $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+
+        if (! DB::table('branches')
+            ->where('id', $branchId)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->exists()) {
+            throw new AuthorizationException(
+                'The branch membership audit reference does not belong to this workspace.'
+            );
+        }
+    }
+
+    private function boundedCount(mixed $value, int $minimum, int $maximum): int
+    {
+        if (! is_int($value) || $value < $minimum || $value > $maximum) {
+            throw new InvalidArgumentException('Invalid audit count metadata.');
+        }
+
+        return $value;
+    }
+
+    private function positiveIdentifier(mixed $value): int
+    {
+        if (! is_int($value) || $value < 1) {
+            throw new InvalidArgumentException('Invalid audit identifier.');
+        }
+
+        return $value;
+    }
+
+    private function branchMembershipRole(mixed $role): string
+    {
+        if (! is_string($role)
+            || ! in_array($role, [
+                'organization_manager',
+                'branch_manager',
+                'supervisor',
+                'employee',
+                'viewer',
+            ], true)) {
+            throw new InvalidArgumentException('Invalid branch membership audit role.');
+        }
+
+        return $role;
+    }
+
+    /**
+     * @return array{role: string, status: string, is_default: bool}
+     */
+    private function branchMembershipState(mixed $state): array
+    {
+        if (! is_array($state)) {
+            throw new InvalidArgumentException('Invalid branch membership audit state.');
+        }
+
+        return [
+            'role' => $this->branchMembershipRole($state['role'] ?? null),
+            'status' => $this->status($state['status'] ?? null),
+            'is_default' => $this->boolean($state['is_default'] ?? null),
+        ];
+    }
+
+    /**
+     * @return array{role: string, status: string}
+     */
+    private function accessState(mixed $state): array
+    {
+        if (! is_array($state)) {
+            throw new InvalidArgumentException('Invalid access state metadata.');
+        }
+
+        return [
+            'role' => $this->role($state['role'] ?? null),
+            'status' => $this->status($state['status'] ?? null),
+        ];
+    }
+
+    /**
+     * @return array{status: string, is_main: bool}
+     */
+    private function branchState(mixed $state): array
+    {
+        if (! is_array($state)) {
+            throw new InvalidArgumentException('Invalid branch state metadata.');
+        }
+
+        return [
+            'status' => $this->status($state['status'] ?? null),
+            'is_main' => $this->branchFlag($state['is_main'] ?? null),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function branchChangedFields(mixed $fields): array
+    {
+        $allowed = [
+            'name',
+            'code',
+            'phone',
+            'email',
+            'country_code',
+            'province',
+            'city',
+            'address',
+            'postal_code',
+            'status',
+            'is_main',
+        ];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid branch changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid branch changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    /**
+     * @return list<string>
+     */
+    /**
+     * @return list<string>
+     */
+    private function workspaceChangedFields(mixed $fields): array
+    {
+        $allowed = ['name', 'slug'];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid workspace changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid workspace changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    private function organizationChangedFields(mixed $fields): array
+    {
+        $allowed = [
+            'name',
+            'legal_name',
+            'business_type',
+            'registration_number',
+            'tax_id',
+            'email',
+            'phone',
+            'website',
+            'country_code',
+            'province',
+            'city',
+            'address',
+            'postal_code',
+            'timezone',
+            'currency',
+            'status',
+        ];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid organization changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid organization changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    private function branchFlag(mixed $value): bool
+    {
+        if (! is_bool($value)) {
+            throw new InvalidArgumentException('Invalid branch main-state metadata.');
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array{type: string, currency: string, is_active: bool, branch_scoped: bool}
+     */
+    private function financialAccountState(mixed $state): array
+    {
+        if (! is_array($state)) {
+            throw new InvalidArgumentException('Invalid financial account audit state.');
+        }
+
+        return [
+            'type' => $this->financialAccountType($state['type'] ?? null),
+            'currency' => $this->currency($state['currency'] ?? null),
+            'is_active' => $this->boolean($state['is_active'] ?? null),
+            'branch_scoped' => $this->boolean($state['branch_scoped'] ?? null),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function financialAccountChangedFields(mixed $fields): array
+    {
+        $allowed = [
+            'name',
+            'type',
+            'currency',
+            'branch_id',
+            'institution_name',
+            'reference_hint',
+        ];
+
+        if (! is_array($fields) || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid financial account changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid financial account changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    private function financialAccountType(mixed $type): string
+    {
+        if (! is_string($type) || ! in_array($type, ['cash', 'bank', 'wallet', 'other'], true)) {
+            throw new InvalidArgumentException('Invalid financial account audit type.');
+        }
+
+        return $type;
+    }
+
+    private function boolean(mixed $value): bool
+    {
+        if (! is_bool($value)) {
+            throw new InvalidArgumentException('Invalid boolean audit metadata.');
+        }
+
+        return $value;
+    }
+
+    private function date(mixed $value): string
+    {
+        if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid date audit metadata.');
+        }
+
+        return $value;
+    }
+
+    private function isoTimestamp(mixed $value): string
+    {
+        if (! is_string($value)
+            || strlen($value) > 40
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})$/', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid subscription lifecycle timestamp.');
+        }
+
+        return $value;
+    }
+
+    private function planCode(mixed $code): string
+    {
+        if (! is_string($code) || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $code) !== 1) {
+            throw new InvalidArgumentException('Invalid subscription plan audit code.');
+        }
+
+        return $code;
+    }
+
+    private function gamingDeviceType(mixed $deviceType): string
+    {
+        if (! is_string($deviceType)
+            || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1) {
+            throw new InvalidArgumentException('Invalid gaming device type audit metadata.');
+        }
+
+        return $deviceType;
+    }
+
+    private function financialTransactionType(mixed $type): string
+    {
+        if (! is_string($type) || ! in_array($type, ['income', 'expense', 'transfer'], true)) {
+            throw new InvalidArgumentException('Invalid financial transaction audit type.');
+        }
+
+        return $type;
+    }
+
+    private function currency(mixed $currency): string
+    {
+        if (! is_string($currency) || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+            throw new InvalidArgumentException('Invalid financial transaction audit currency.');
+        }
+
+        return $currency;
+    }
+
+    private function role(mixed $role): string
+    {
+        if (! is_string($role) || ! in_array($role, ['owner', 'admin', 'manager', 'member'], true)) {
+            throw new InvalidArgumentException('Invalid audit role metadata.');
+        }
+
+        return $role;
+    }
+
+    private function status(mixed $status): string
+    {
+        if (! is_string($status) || ! in_array($status, ['active', 'inactive'], true)) {
+            throw new InvalidArgumentException('Invalid audit status metadata.');
+        }
+
+        return $status;
+    }
+
+    private function maskEmail(mixed $email): string
+    {
+        if (! is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Invalid invitation email metadata.');
+        }
+
+        [$localPart, $domain] = explode('@', mb_strtolower(trim($email)), 2);
+
+        return mb_substr($localPart, 0, 1).'***@'.$domain;
+    }
+}

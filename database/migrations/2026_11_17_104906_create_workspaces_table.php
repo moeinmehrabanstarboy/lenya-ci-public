@@ -20,6 +20,7 @@ return new class extends Migration
 
             $table->string('name');
             $table->string('slug');
+            $table->timestamp('archived_at')->nullable();
 
             $table->unsignedBigInteger('personal_tenant_id')->nullable();
 
@@ -38,6 +39,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
 
             $table->index(['tenant_id', 'type']);
+            $table->index(['tenant_id', 'archived_at'], 'workspaces_tenant_archived_index');
         });
 
         $driver = DB::getDriverName();

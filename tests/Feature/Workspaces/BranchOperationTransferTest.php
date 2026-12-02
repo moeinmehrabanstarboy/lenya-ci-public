@@ -1,0 +1,432 @@
+<?php
+
+namespace Tests\Feature\Workspaces;
+
+use App\Models\Branch;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\BranchOperationTransferService;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class BranchOperationTransferTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_inventory_transfer_runs_through_request_approval_dispatch_receipt_and_completion(): void
+    {
+        [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory($owner, $workspace, $source, $destination, '10.0000');
+
+        $service = app(BranchOperationTransferService::class);
+        $data = $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '4.0000');
+        $transferId = $service->createDraft($source, $owner, $data);
+
+        $this->assertDatabaseHas('branch_operation_transfers', [
+            'id' => $transferId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'organization_id' => $source->organization_id,
+            'source_branch_id' => $source->getKey(),
+            'destination_branch_id' => $destination->getKey(),
+            'status' => 'draft',
+        ]);
+
+        $service->request($source, $owner, $transferId);
+        $service->approve($destination, $admin, $transferId);
+        $service->ship($source, $owner, $transferId);
+
+        $transitWarehouseId = (int) DB::table('branch_operation_transfers')
+            ->where('id', $transferId)
+            ->value('transit_warehouse_id');
+
+        $this->assertGreaterThan(0, $transitWarehouseId);
+        $this->assertDatabaseHas('branch_operation_transfers', [
+            'id' => $transferId,
+            'status' => 'in_transit',
+        ]);
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '6.0000');
+        $this->assertStock($tenant, $workspace, $product, $transitWarehouseId, '4.0000');
+
+        $service->receive($destination, $admin, $transferId);
+
+        $this->assertDatabaseHas('branch_operation_transfers', [
+            'id' => $transferId,
+            'status' => 'received',
+        ]);
+        $this->assertStock($tenant, $workspace, $product, $transitWarehouseId, '0.0000');
+        $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '4.0000');
+
+        $service->complete($destination, $admin, $transferId);
+
+        $this->assertDatabaseHas('branch_operation_transfers', [
+            'id' => $transferId,
+            'status' => 'completed',
+        ]);
+        $this->assertDatabaseHas('operations_warehouses', [
+            'id' => $transitWarehouseId,
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseCount('operations_inventory_movements', 5);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'branch.operation_transfer.completed',
+            'subject_id' => $transferId,
+        ]);
+    }
+
+    public function test_workspace_member_without_branch_membership_cannot_view_transfer_history(): void
+    {
+        [$owner, , $tenant, $workspace, $source] = $this->scenario();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(BranchOperationTransferService::class)->pageData(
+            $source,
+            $member,
+        );
+    }
+
+    public function test_new_transfer_cannot_be_created_for_an_inactive_organization(): void
+    {
+        [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory(
+            $owner,
+            $workspace,
+            $source,
+            $destination,
+            '5.0000',
+        );
+
+        $workspace->organization()->update(['status' => 'inactive']);
+
+        try {
+            app(BranchOperationTransferService::class)->createDraft(
+                $source,
+                $owner,
+                $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '1.0000'),
+            );
+
+            $this->fail('A new transfer must not start for an inactive organization.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('organization', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('branch_operation_transfers', 0);
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '5.0000');
+    }
+
+    public function test_transfer_idempotency_rejects_reuse_with_a_different_payload(): void
+    {
+        [$owner, , , , $source, $destination] = $this->scenario();
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory($owner, $source->workspace, $source, $destination, '10.0000');
+
+        $service = app(BranchOperationTransferService::class);
+        $data = $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '2.0000');
+        $transferId = $service->createDraft($source, $owner, $data);
+
+        $sameRequestId = $service->createDraft($source, $owner, $data);
+        $this->assertSame($transferId, $sameRequestId);
+        $this->assertSame(1, DB::table('branch_operation_transfers')->count());
+
+        $data['items'][0]['quantity'] = '3.0000';
+
+        try {
+            $service->createDraft($source, $owner, $data);
+            $this->fail('Reusing the same idempotency key with a different payload must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('branch_operation_transfers')->count());
+    }
+
+    public function test_insufficient_stock_rolls_back_dispatch_and_keeps_transfer_approved(): void
+    {
+        [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory($owner, $workspace, $source, $destination, '1.0000');
+
+        $service = app(BranchOperationTransferService::class);
+        $transferId = $service->createDraft(
+            $source,
+            $owner,
+            $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '5.0000'),
+        );
+
+        $service->request($source, $owner, $transferId);
+        $service->approve($destination, $admin, $transferId);
+
+        try {
+            $service->ship($source, $owner, $transferId);
+            $this->fail('A transfer cannot dispatch more stock than the source contains.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branch_operation_transfers', [
+            'id' => $transferId,
+            'status' => 'approved',
+            'transit_warehouse_id' => null,
+        ]);
+        $this->assertSame(2, DB::table('operations_warehouses')->count());
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '1.0000');
+    }
+
+    public function test_transfer_cannot_cross_organization_boundaries(): void
+    {
+        [$owner, , , $workspace, $source, $destination] = $this->scenario();
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای دوم'],
+            ['name' => 'سازمان دوم', 'business_type' => 'retail'],
+        );
+        $otherBranch = app(CreateBranch::class)->execute(
+            $otherWorkspace,
+            $owner,
+            ['name' => 'شعبه سازمان دوم', 'code' => 'OTHER-ORG', 'status' => 'active'],
+        );
+
+        $this->assertNotSame($source->organization_id, $otherBranch->organization_id);
+
+        try {
+            app(BranchOperationTransferService::class)->createDraft($source, $owner, [
+                'destination_branch_id' => $otherBranch->getKey(),
+                'idempotency_key' => 'cross-organization-transfer',
+                'reason' => 'تست عدم عبور از سازمان',
+                'items' => [],
+            ]);
+
+            $this->fail('Transfers between different organizations must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('destination_branch_id', $exception->errors());
+        }
+    }
+
+    public function test_branch_manager_cannot_create_transfer_to_an_unmanaged_destination(): void
+    {
+        [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $source,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory(
+            $owner,
+            $workspace,
+            $source,
+            $destination,
+            '5.0000',
+        );
+
+        try {
+            app(BranchOperationTransferService::class)->createDraft(
+                $source,
+                $manager,
+                $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '1.0000'),
+            );
+
+            $this->fail('A branch manager must be authorized for both source and destination.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('branch_operation_transfers', 0);
+        }
+    }
+
+    public function test_destination_branch_manager_must_have_access_to_destination_before_approval(): void
+    {
+        [$owner, , $tenant, $workspace, $source, $destination] = $this->scenario();
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $source,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory($owner, $workspace, $source, $destination, '5.0000');
+        $service = app(BranchOperationTransferService::class);
+        $transferId = $service->createDraft(
+            $source,
+            $owner,
+            $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '1.0000'),
+        );
+        $service->request($source, $owner, $transferId);
+
+        $this->expectException(AuthorizationException::class);
+        $service->approve($destination, $manager, $transferId);
+    }
+
+    public function test_creator_cannot_approve_their_own_branch_transfer(): void
+    {
+        [$owner, , , $workspace, $source, $destination] = $this->scenario();
+        [$product, $sourceWarehouse, $destinationWarehouse] = $this->inventory($owner, $workspace, $source, $destination, '5.0000');
+        $service = app(BranchOperationTransferService::class);
+        $transferId = $service->createDraft(
+            $source,
+            $owner,
+            $this->transferData($destination, $product, $sourceWarehouse, $destinationWarehouse, '1.0000'),
+        );
+
+        $service->request($source, $owner, $transferId);
+
+        $this->expectException(AuthorizationException::class);
+        $service->approve($destination, $owner, $transferId);
+    }
+
+    /**
+     * @return array{0: User, 1: User, 2: Tenant, 3: Workspace, 4: Branch, 5: Branch}
+     */
+    private function scenario(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری انتقال شعب'],
+            ['name' => 'سازمان انتقال شعب', 'business_type' => 'retail'],
+        );
+
+        $admin = User::factory()->create();
+        $tenant->users()->attach($admin->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($admin->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        $source = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مبدأ',
+            'code' => 'TRANSFER-SOURCE',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $destination = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مقصد',
+            'code' => 'TRANSFER-DEST',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        return [$owner, $admin, $tenant, $workspace, $source, $destination];
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int}
+     */
+    private function inventory(
+        User $owner,
+        Workspace $workspace,
+        Branch $source,
+        Branch $destination,
+        string $initialQuantity,
+    ): array {
+        $operations = app(SharedOperationsService::class);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-transfer-product-seed',
+            'sku' => 'TRANSFER-SKU',
+            'name' => 'کالای قابل انتقال',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $sourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRANSFER-SOURCE-WH',
+            'name' => 'انبار مبدأ',
+            'branch_id' => $source->getKey(),
+        ]);
+        $destinationWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRANSFER-DEST-WH',
+            'name' => 'انبار مقصد',
+            'branch_id' => $destination->getKey(),
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $sourceWarehouse,
+            'direction' => 'in',
+            'quantity' => $initialQuantity,
+            'idempotency_key' => 'transfer-initial-stock',
+        ]);
+
+        return [$product, $sourceWarehouse, $destinationWarehouse];
+    }
+
+    private function transferData(
+        Branch $destination,
+        int $product,
+        int $sourceWarehouse,
+        int $destinationWarehouse,
+        string $quantity,
+    ): array {
+        return [
+            'destination_branch_id' => (int) $destination->getKey(),
+            'idempotency_key' => 'transfer-idempotency-key',
+            'reason' => 'تأمین موجودی شعبه مقصد',
+            'notes' => null,
+            'items' => [[
+                'product_id' => $product,
+                'source_warehouse_id' => $sourceWarehouse,
+                'destination_warehouse_id' => $destinationWarehouse,
+                'quantity' => $quantity,
+            ]],
+        ];
+    }
+
+    private function assertStock(
+        Tenant $tenant,
+        Workspace $workspace,
+        int $product,
+        int $warehouse,
+        string $expected,
+    ): void {
+        $this->assertSame(
+            $expected,
+            \App\Support\Operations\Decimal::add('0', (string) DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $product)
+                ->where('warehouse_id', $warehouse)
+                ->value('quantity')),
+        );
+    }
+}
