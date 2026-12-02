@@ -334,11 +334,67 @@ class WorkspaceRolesTest extends TestCase
             ]);
         }
 
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
         $this->assertDatabaseHas('workspace_user', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $member->getKey(),
             'role' => $roleKey,
+            'status' => 'inactive',
+        ]);
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای نقش جدا'],
+            ['name' => 'سازمان نقش جدا', 'business_type' => 'retail'],
+        );
+        app(ManageWorkspaceRoles::class)->create(
+            $otherWorkspace,
+            $tenant,
+            $owner,
+            'نقش فضای دوم',
+            ['reports.view'],
+        );
+        $foreignRoleKey = (string) DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $otherWorkspace->getKey())
+            ->value('role_key');
+        $crossWorkspaceUser = User::factory()->create([
+            'email' => 'cross-workspace-role@example.test',
+        ]);
+        $tenant->users()->attach($crossWorkspaceUser->getKey(), ['role' => 'member']);
+
+        try {
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $crossWorkspaceUser->getKey(),
+                'role' => $foreignRoleKey,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->fail('A role belonging to another Workspace must not be assigned.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $crossWorkspaceUser->getKey(),
+            ]);
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $roleKey,
+            'status' => 'inactive',
         ]);
     }
 
