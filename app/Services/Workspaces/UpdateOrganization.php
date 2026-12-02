@@ -112,6 +112,17 @@ class UpdateOrganization
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if (array_key_exists('currency', $updates)
+                && strtoupper((string) $updates['currency']) !== strtoupper((string) $lockedOrganization->currency)
+                && DB::table('ledger_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw ValidationException::withMessages([
+                    'currency' => 'پس از ثبت نخستین سند مالی، تغییر ارز مبنای سازمان بدون فرایند رسمی تبدیل مانده‌ها مجاز نیست.',
+                ]);
+            }
+
             $lockedOrganization->fill($updates);
             $dirtyAttributes = $lockedOrganization->getDirty();
 
