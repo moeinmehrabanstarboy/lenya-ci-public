@@ -100,8 +100,10 @@ class RecordFinancialTransaction
             $description = isset($data['description'])
                 ? trim((string) $data['description'])
                 : null;
-            $occurredAt = (string) ($data['occurred_at'] ?? '');
+            $occurredAtInput = $data['occurred_at'] ?? '';
+            $occurredAt = (string) $occurredAtInput;
             $requestOccurredAt = $occurredAt;
+            $isDateTimeInput = $occurredAtInput instanceof \\DateTimeInterface;
             $idempotencyKey = $data['idempotency_key'] ?? null;
 
             if (! is_string($idempotencyKey)
@@ -121,9 +123,11 @@ class RecordFinancialTransaction
                     : $this->currencyPolicy->precision($currency),
                 $isBaseCurrency ? (string) $organization->rounding_mode : 'half_up',
             );
-            $occurredAt = CarbonImmutable::parse($requestOccurredAt, (string) $organization->timezone)
-                ->utc()
-                ->toDateTimeString();
+            $occurredAt = $isDateTimeInput
+                ? CarbonImmutable::instance($occurredAtInput)->utc()->toDateTimeString()
+                : CarbonImmutable::parse($requestOccurredAt, (string) $organization->timezone)
+                    ->utc()
+                    ->toDateTimeString();
 
             $canonicalHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
