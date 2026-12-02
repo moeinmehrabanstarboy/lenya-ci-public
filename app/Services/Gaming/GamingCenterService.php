@@ -540,6 +540,12 @@ class GamingCenterService
                 ]);
             }
 
+            if ($reservationId !== null && $waitlistEntryId !== null) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'شروع یک نشست از رزرو و صف انتظار به‌صورت هم‌زمان مجاز نیست.',
+                ]);
+            }
+
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -779,6 +785,21 @@ class GamingCenterService
                     || (int) $waitlistEntry->party_size > (int) $station->capacity) {
                     throw ValidationException::withMessages([
                         'waitlist_entry_id' => 'نوبت تخصیص‌یافته با ایستگاه انتخاب‌شده سازگار نیست.',
+                    ]);
+                }
+
+                $stationHasReservation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('station_id', $station->id)
+                    ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
+                    ->where('ends_at', '>', now())
+                    ->exists();
+
+                if ($stationHasReservation) {
+                    throw ValidationException::withMessages([
+                        'waitlist_entry_id' => 'این ایستگاه برای رزرو دیگری نگه داشته شده است و به صف انتظار تخصیص نمی‌یابد.',
                     ]);
                 }
             }
@@ -1861,6 +1882,28 @@ class GamingCenterService
                 if (! $station || $station->status !== 'available'
                     || $station->device_type !== $entry->device_type || (int) $station->capacity < (int) $entry->party_size) {
                     throw ValidationException::withMessages(['station_id' => 'ایستگاه آزاد و سازگار با نوبت انتخاب نشده است.']);
+                }
+
+                $activeSession = DB::table('gaming_sessions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('station_id', $station->id)
+                    ->where('status', 'active')
+                    ->exists();
+                $reservedStation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('station_id', $station->id)
+                    ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
+                    ->where('ends_at', '>', now())
+                    ->exists();
+
+                if ($activeSession || $reservedStation) {
+                    throw ValidationException::withMessages([
+                        'station_id' => 'ایستگاه نشست فعال یا رزرو فعلی/آینده دارد و قابل تخصیص به صف نیست.',
+                    ]);
                 }
             } elseif ($stationId !== null) {
                 throw ValidationException::withMessages(['station_id' => 'ایستگاه فقط هنگام تخصیص قابل ارسال است.']);
