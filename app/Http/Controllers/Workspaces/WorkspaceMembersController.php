@@ -50,20 +50,49 @@ class WorkspaceMembersController extends Controller
             ->contains((int) $workspace->getKey());
         $canManageMembers = $permissions->allows($actorRole, 'members.manage');
         $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
+        $customRoles = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->orderBy('name')
+            ->get(['role_key', 'name', 'permissions'])
+            ->map(function (object $role) use ($permissionCatalog): array {
+                $decodedPermissions = is_string($role->permissions)
+                    ? json_decode($role->permissions, true)
+                    : $role->permissions;
+                $assignablePermissions = $permissionCatalog->assignableKeys();
+
+                return [
+                    'key' => $role->role_key,
+                    'name' => $role->name,
+                    'permissions' => is_array($decodedPermissions)
+                        ? array_values(array_filter(
+                            $decodedPermissions,
+                            static fn (mixed $permission): bool => is_string($permission)
+                                && in_array($permission, $assignablePermissions, true),
+                        ))
+                        : [],
+                ];
+            })
+            ->values()
+            ->all();
+
+        $rolePermissions = [
+            'owner' => $permissions->permissionsFor('owner'),
+            'admin' => $permissions->permissionsFor('admin'),
+            'manager' => $permissions->permissionsFor('manager'),
+            'member' => $permissions->permissionsFor('member'),
+        ];
+
+        foreach ($customRoles as $customRole) {
+            $rolePermissions[$customRole['key']] = $customRole['permissions'];
+        }
+
+        $actorId = (int) $request->user()->getKey();
 
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
             'memberQuota' => $entitlements->workspaceMemberQuota($tenant, $workspace),
-            'customRoles' => DB::table('workspace_roles')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->orderBy('name')
-                ->get(['role_key', 'name', 'permissions'])
-                ->map(fn (object $role) => [
-                    'key' => $role->role_key,
-                    'name' => $role->name,
-                    'permissions' => is_string($role->permissions) ? json_decode($role->permissions, true) : $role->permissions,
-                ]),
+            'customRoles' => $customRoles,
             'permissionGroups' => $permissionCatalog->groups(),
             'canManageMembers' => $canManageMembers,
             'canInviteMembers' => $canManageMembers && ! $isReadOnly,
@@ -75,17 +104,52 @@ class WorkspaceMembersController extends Controller
             'members' => $workspace->users()
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])
-                ->map(fn (User $user) => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'role' => $user->pivot->role,
-                    'status' => $user->pivot->status,
-                    'isCurrentUser' => (int) $user->getKey() === (int) $request->user()->getKey(),
-                    'canReceiveOwnership' => $user->pivot->role !== 'owner' && $user->pivot->status === 'active',
-                    'canManage' => $actorRole === 'owner'
-                        || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
-                ]),
+                ->map(function (User $user) use ($actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
+                    $currentRole = (string) $user->pivot->role;
+                    $currentPermissions = $rolePermissions[$currentRole]
+                        ?? $permissions->permissionsFor($currentRole);
+                    $currentPermissions = is_array($currentPermissions) ? $currentPermissions : [];
+                    $rolePermissionMap = $rolePermissions;
+                    $rolePermissionMap[$currentRole] = $currentPermissions;
+
+                    $manageableRoles = array_values(array_filter(
+                        array_keys($rolePermissionMap),
+                        static function (string $candidateRole) use (
+                            $actorRole,
+                            $currentRole,
+                            $currentPermissions,
+                            $isReadOnly,
+                            $rolePermissionMap,
+                        ): bool {
+                            if ($candidateRole === 'owner') {
+                                return $candidateRole === $currentRole;
+                            }
+
+                            if ($candidateRole === 'admin' && $actorRole !== 'owner') {
+                                return $candidateRole === $currentRole;
+                            }
+
+                            if (! $isReadOnly || $candidateRole === $currentRole) {
+                                return true;
+                            }
+
+                            return array_diff($rolePermissionMap[$candidateRole], $currentPermissions) === [];
+                        },
+                    ));
+
+                    return [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'role' => $currentRole,
+                        'manageableRoles' => $manageableRoles,
+                        'status' => $user->pivot->status,
+                        'isCurrentUser' => (int) $user->getKey() === $actorId,
+                        'canReceiveOwnership' => $currentRole !== 'owner' && $user->pivot->status === 'active',
+                        'canManage' => $actorRole === 'owner'
+                            || ($actorRole === 'admin' && ! in_array($currentRole, ['owner', 'admin'], true)),
+                    ];
+                }),
             'ownershipTransfers' => $actorRole === 'owner'
                 ? WorkspaceOwnershipTransfer::query()
                     ->where('tenant_id', $tenant->getKey())

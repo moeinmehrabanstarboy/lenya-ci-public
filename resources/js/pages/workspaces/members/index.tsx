@@ -14,6 +14,7 @@ type Member = {
     name: string;
     email: string;
     role: string;
+    manageableRoles: string[];
     status: string;
     canReceiveOwnership: boolean;
     canManage: boolean;
@@ -541,14 +542,22 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                     aria-label={'نقش ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     value={member.role}
-                                    disabled={isReadOnly || member.role === 'owner' || !member.canManage || pendingMutation !== null}
+                                    disabled={(isReadOnly && member.manageableRoles.length <= 1) || member.role === 'owner' || !member.canManage || pendingMutation !== null}
                                     onChange={(event) => update(member, 'role', event.target.value)}
                                 >
-                                    <option value="member">عضو</option>
-                                    <option value="manager">مدیر</option>
-                                    {(canGrantAdmin || member.role === 'admin') && <option value="admin">مدیر ارشد</option>}
-                                    {customRoles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}
-                                    {member.role === 'owner' && <option value="owner">مالک</option>}
+                                    {isReadOnly
+                                        ? member.manageableRoles.map((role) => (
+                                            <option key={role} value={role}>{roleLabel(role)}</option>
+                                        ))
+                                        : (
+                                            <>
+                                                <option value="member">عضو</option>
+                                                <option value="manager">مدیر</option>
+                                                {(canGrantAdmin || member.role === 'admin') && <option value="admin">مدیر ارشد</option>}
+                                                {customRoles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}
+                                                {member.role === 'owner' && <option value="owner">مالک</option>}
+                                            </>
+                                        )}
                                 </select>
                                 <select
                                     aria-label={'وضعیت ' + member.name}

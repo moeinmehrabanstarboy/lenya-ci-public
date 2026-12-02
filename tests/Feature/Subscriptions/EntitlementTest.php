@@ -849,6 +849,26 @@ class EntitlementTest extends TestCase
             ]);
         }
 
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.members.index', $readOnlyWorkspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('isReadOnly', true)
+                ->where('members', function ($members) use ($existingMember, $promotableMember): bool {
+                    $manager = collect($members)->firstWhere('id', $existingMember->getKey());
+                    $member = collect($members)->firstWhere('id', $promotableMember->getKey());
+
+                    return $manager !== null
+                        && in_array('member', $manager['manageableRoles'], true)
+                        && in_array('manager', $manager['manageableRoles'], true)
+                        && ! in_array('admin', $manager['manageableRoles'], true)
+                        && $member !== null
+                        && ! in_array('manager', $member['manageableRoles'], true);
+                }));
+
+        app(CurrentTenant::class)->set($tenant);
+
         $newMember = User::factory()->create();
         $tenant->users()->attach($newMember->getKey(), ['role' => 'member']);
 
