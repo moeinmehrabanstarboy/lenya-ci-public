@@ -1328,9 +1328,13 @@ class FinancialDocumentService
                     }
 
                     try {
-                        $date = CarbonImmutable::parse($rawDate, (string) $organization->timezone)->toDateString();
+                        $parsedDate = CarbonImmutable::createFromFormat('!Y-m-d', $rawDate, (string) $organization->timezone);
+                        if (! $parsedDate || $parsedDate->format('Y-m-d') !== $rawDate) {
+                            throw new \\InvalidArgumentException('Invalid calendar date.');
+                        }
+                        $date = $parsedDate->toDateString();
                     } catch (\Throwable) {
-                        throw ValidationException::withMessages(['file' => 'تاریخ یکی از ردیف‌های CSV قابل تشخیص نیست.']);
+                        throw ValidationException::withMessages(['file' => 'تاریخ یکی از ردیف‌های CSV معتبر نیست؛ قالب و روز تقویمی YYYY-MM-DD را بررسی کنید.']);
                     }
 
                     $amount = $this->currencyPolicy->normalize(
