@@ -12,6 +12,7 @@ type Props = {
     workspace: { id: number; name: string };
     section: Section;
     canManage: boolean;
+    canManageInventory?: boolean;
     records: Record<string, unknown>;
     errors?: Record<string, string>;
     flash?: { success?: string };
@@ -162,6 +163,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const workspaceId = props.workspace?.id;
     const base = `/workspaces/${workspaceId}/operations`;
     const canManage = props.canManage === true;
+    const canManageInventory = props.canManageInventory === true;
     const parties = rows(records.parties), products = rows(records.products), warehouses = rows(records.warehouses);
     const balances = rows(records.balances), movements = rows(records.movements), orders = rows(records.orders), orderItems = rows(records.orderItems);
     const shifts = rows(records.shifts), branches = rows(records.branches), accounts = rows(records.accounts);
@@ -432,18 +434,18 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <Field label="کد انبار" value={val('warehouse_code')} onChange={(v) => set('warehouse_code', v)} required />
                 <Field label="نام انبار" value={val('warehouse_name')} onChange={(v) => set('warehouse_name', v)} required />
                 <SelectField label="شعبه" value={val('warehouse_branch_id')} onChange={(v) => set('warehouse_branch_id', v)} options={optionRows(branches)} />
-                <div className="flex items-end gap-2"><Button disabled={!canManage || processing}>{editingWarehouseId ? 'ذخیره انبار' : 'ثبت انبار'}</Button>{editingWarehouseId ? <Button type="button" variant="outline" onClick={() => { setEditingWarehouseId(null); setValues({}); }}>انصراف</Button> : null}</div>
+                <div className="flex items-end gap-2"><Button disabled={!canManageInventory || processing}>{editingWarehouseId ? 'ذخیره انبار' : 'ثبت انبار'}</Button>{editingWarehouseId ? <Button type="button" variant="outline" onClick={() => { setEditingWarehouseId(null); setValues({}); }}>انصراف</Button> : null}</div>
             </form>)}
             {panel('فهرست انبارها', 'وضعیت و شعبه متصل به هر انبار.', <DataTable data={warehouses} empty="انباری ثبت نشده است." columns={[
                 { key: 'code', label: 'کد' }, { key: 'name', label: 'نام انبار' }, { key: 'branch_name', label: 'شعبه' }, { key: 'status', label: 'وضعیت' },
                 { key: 'actions', label: 'عملیات', render: (row) => <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => {
+                    <Button size="sm" variant="outline" disabled={!canManageInventory || processing} onClick={() => {
                         setEditingWarehouseId(Number(row.id));
                         set('warehouse_code', display(row.code));
                         set('warehouse_name', display(row.name));
                         set('warehouse_branch_id', row.branch_id ? String(row.branch_id) : '');
                     }}>ویرایش</Button>
-                    <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend('وضعیت انبار تغییر کند؟', '/inventory/warehouses/' + row.id + '/status', { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                    <Button size="sm" variant="outline" disabled={!canManageInventory || processing} onClick={() => confirmAndSend('وضعیت انبار تغییر کند؟', '/inventory/warehouses/' + row.id + '/status', { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
                 </div> },
             ]} />)}
             {panel('ثبت گردش موجودی', 'هر تعدیل به همراه دلیل در دفتر گردش ثبت می‌شود؛ موجودی منفی مجاز نیست.', <form onSubmit={submitConfirmed('/inventory/adjustments', () => ({ product_id: Number(val('product_id')), warehouse_id: Number(val('warehouse_id')), direction: val('direction', 'in'), quantity: val('quantity'), reason: val('adjustment_reason'), idempotency_key: key() }), 'گردش موجودی ثبت شود؟ مقدار موجودی همان کالا و انبار تغییر خواهد کرد.')} className="grid gap-3 md:grid-cols-3">
@@ -452,7 +454,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <SelectField label="نوع گردش" value={val('direction', 'in')} onChange={(v) => set('direction', v)} options={[{ value: 'in', label: 'ورود' }, { value: 'out', label: 'خروج' }]} />
                 <Field label="مقدار" type="number" min={0.0001} step="any" value={val('quantity')} onChange={(v) => set('quantity', v)} required />
                 <Field label="دلیل تعدیل" value={val('adjustment_reason')} onChange={(v) => set('adjustment_reason', v)} required />
-                <Button disabled={!canManage || processing}>ثبت گردش</Button>
+                <Button disabled={!canManageInventory || processing}>ثبت گردش</Button>
             </form>)}
             {panel('انتقال بین انبارها', 'انتقال دارای سند مستقل است و هر دو سمت در یک تراکنش اتمیک ثبت می‌شوند.', <form onSubmit={submitConfirmed('/inventory/transfers', () => ({ product_id: Number(val('transfer_product_id')), from_warehouse_id: Number(val('from_warehouse_id')), to_warehouse_id: Number(val('to_warehouse_id')), quantity: val('transfer_quantity'), reason: val('transfer_reason'), idempotency_key: key() }), 'انتقال موجودی ثبت شود؟ خروج از انبار مبدأ و ورود به انبار مقصد در یک تراکنش انجام می‌شود.')} className="grid gap-3 md:grid-cols-3">
                 <SelectField label="کالا" value={val('transfer_product_id')} onChange={(v) => set('transfer_product_id', v)} options={optionRows(products.filter((p) => p.track_inventory && p.status === 'active'))} required />
@@ -460,7 +462,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <SelectField label="به انبار" value={val('to_warehouse_id')} onChange={(v) => set('to_warehouse_id', v)} options={transferDestinationOptions} required />
                 <Field label="مقدار" type="number" min={0.0001} step="any" value={val('transfer_quantity')} onChange={(v) => set('transfer_quantity', v)} required />
                 <Field label="دلیل انتقال" value={val('transfer_reason')} onChange={(v) => set('transfer_reason', v)} required />
-                <Button disabled={!canManage || processing}>انتقال موجودی</Button>
+                <Button disabled={!canManageInventory || processing}>انتقال موجودی</Button>
             </form>)}
             {panel('موجودی‌گیری', 'مقدار شمارش‌شده با مانده سیستمی مقایسه می‌شود؛ اختلاف‌ها به‌صورت گردش مستقل ثبت می‌شوند.', <>
                 <form onSubmit={(event) => {
@@ -492,7 +494,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                     })}
                     <div className="flex flex-wrap gap-2">
                         <Button type="button" variant="outline" onClick={() => setStocktakeLines((old) => [...old, { product_id: '', counted_quantity: '', note: '' }])}>افزودن قلم</Button>
-                        <Button disabled={!canManage || processing}>ثبت موجودی‌گیری</Button>
+                        <Button disabled={!canManageInventory || processing}>ثبت موجودی‌گیری</Button>
                     </div>
                 </form>
                 <DataTable data={rows(records.stocktakes)} empty="موجودی‌گیری ثبت نشده است." columns={[
