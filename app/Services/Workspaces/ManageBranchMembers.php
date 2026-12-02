@@ -656,6 +656,7 @@ class ManageBranchMembers
                 $tenant,
                 $actor,
                 true,
+                'branches.manage',
             );
 
             return 'workspace_admin';

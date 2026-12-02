@@ -9,7 +9,6 @@ use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 
 [$scenario, $tenantId, $userId, $workspaceId, $payloadJson, $barrierPath, $diagnosticsPath] = array_slice($argv, 1);
@@ -90,7 +89,7 @@ try {
     };
 
     $diagnose('SUCCESS');
-} catch (ValidationException|QueryException $exception) {
+} catch (ValidationException $exception) {
     $diagnose('EXPECTED_CONFLICT: '.get_class($exception).' '.$exception->getMessage());
 } catch (Throwable $exception) {
     $diagnose(
