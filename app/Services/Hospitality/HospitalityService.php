@@ -593,10 +593,16 @@ class HospitalityService
 
         $assignees = DB::table('branch_memberships as memberships')
             ->join('users', 'users.id', '=', 'memberships.user_id')
+            ->join('workspace_user as workspace_memberships', function ($join): void {
+                $join->on('workspace_memberships.user_id', '=', 'memberships.user_id')
+                    ->on('workspace_memberships.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('workspace_memberships.workspace_id', '=', 'memberships.workspace_id');
+            })
             ->where('memberships.tenant_id', $tenant->getKey())
             ->where('memberships.workspace_id', $workspace->getKey())
             ->where('memberships.branch_id', $branch->id)
             ->where('memberships.status', 'active')
+            ->where('workspace_memberships.status', 'active')
             ->orderBy('users.name')
             ->get(['users.id', 'users.name'])
             ->map(fn (object $user): array => [
