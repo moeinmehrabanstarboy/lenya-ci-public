@@ -210,6 +210,20 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
                 ->where('branchQuota.limit', 10)
                 ->has('branches.data', 1));
 
+        $this->get(route('branches.members.index', $branch))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/branches/members/index')
+                ->where('canManage', false)
+                ->where('canAssignElevatedRoles', false)
+                ->where('availableMembers', [])
+                ->where('availableBranches', []));
+
+        $this->post(route('branches.members.store', $branch), [
+            'user_id' => $owner->getKey(),
+            'role' => 'employee',
+        ])->assertForbidden();
+
         app(CurrentTenant::class)->set($tenant);
 
         try {
@@ -314,6 +328,26 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        try {
+            app(ManageBranchMembers::class)->makeDefault(
+                $sourceBranch,
+                $customManager,
+                $target,
+            );
+
+            $this->fail('A custom branches.manage role must not change a branch manager default.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('branch_memberships', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $sourceBranch->getKey(),
+                'user_id' => $target->getKey(),
+                'role' => 'branch_manager',
+                'status' => 'active',
+                'is_default' => false,
+            ]);
+        }
 
         try {
             app(ManageBranchMembers::class)->transfer(
