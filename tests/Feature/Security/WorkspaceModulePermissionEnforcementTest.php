@@ -281,6 +281,67 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
         ]);
     }
 
+    public function test_custom_branch_manager_cannot_transfer_elevated_branch_staff_roles(): void
+    {
+        [$owner, $tenant, $workspace, $sourceBranch] = $this->workspace('retail');
+        app(CurrentTenant::class)->set($tenant);
+
+        $destinationBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مقصد',
+            'code' => 'MODULE-DEST',
+            'status' => 'active',
+        ]);
+        $role = $this->createRole($owner, $tenant, $workspace, 'مدیر محدود انتقال', ['branches.manage']);
+        $customManager = $this->assignRole($owner, $tenant, $workspace, 'custom-transfer-manager', $role);
+        $target = User::factory()->create([
+            'email' => 'elevated-transfer-target@example.test',
+        ]);
+        $tenant->users()->attach($target->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($target->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $sourceBranch->getKey(),
+            'user_id' => $target->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(ManageBranchMembers::class)->transfer(
+                $sourceBranch,
+                $customManager,
+                $target,
+                $destinationBranch->getKey(),
+            );
+
+            $this->fail('A custom branches.manage role must not transfer elevated branch staff.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('branch_memberships', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $sourceBranch->getKey(),
+                'user_id' => $target->getKey(),
+                'role' => 'branch_manager',
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseMissing('branch_memberships', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $destinationBranch->getKey(),
+                'user_id' => $target->getKey(),
+            ]);
+        }
+    }
+
     public function test_custom_members_view_role_can_open_directory_but_cannot_manage_members(): void
     {
         [$owner, $tenant, $workspace] = $this->workspace('retail');
