@@ -72,14 +72,12 @@ class StoreCatalogExtensionService
         $canManageWorkspace = $this->permissions->allows($workspaceRole, 'operations.manage');
 
         $branchCanManage = $write && $requiredBranchId !== null
-            && DB::table('branch_memberships')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $requiredBranchId)
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->whereIn('role', ['branch_manager', 'organization_manager'])
-                ->exists();
+            && $this->canManageBranch(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $requiredBranchId,
+                (int) $actor->getKey(),
+            );
 
         if ($write && ! $canManageWorkspace && ! $branchCanManage) {
             throw new AuthorizationException('برای مدیریت کاتالوگ و موجودی مجوز عملیات لازم است.');
@@ -140,17 +138,64 @@ class StoreCatalogExtensionService
         return [$tenant, $workspace, $allowedBranchIds];
     }
 
-    private function assertBranchManage(int $tenantId, int $workspaceId, int $branchId, User $actor): void
-    {
-        $membership = DB::table('branch_memberships')
+    private function isOrganizationManagerForOrganization(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        int $organizationId,
+    ): bool {
+        return DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenantId)
+            ->where('membership.workspace_id', $workspaceId)
+            ->where('membership.user_id', $actorId)
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $organizationId)
+            ->where('branches.status', 'active')
+            ->exists();
+    }
+
+    private function canManageBranch(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        int $actorId,
+    ): bool {
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            return false;
+        }
+
+        $isBranchManager = DB::table('branch_memberships')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('branch_id', $branchId)
-            ->where('user_id', $actor->getKey())
+            ->where('user_id', $actorId)
+            ->where('role', 'branch_manager')
             ->where('status', 'active')
-            ->whereIn('role', ['branch_manager', 'organization_manager'])
             ->exists();
 
+        return $isBranchManager || $this->isOrganizationManagerForOrganization(
+            $tenantId,
+            $workspaceId,
+            $actorId,
+            (int) $branch->organization_id,
+        );
+    }
+
+    private function assertBranchManage(int $tenantId, int $workspaceId, int $branchId, User $actor): void
+    {
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -158,18 +203,20 @@ class StoreCatalogExtensionService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $membership && ! $this->permissions->allows((string) $workspaceRole, 'operations.manage')) {
+        if (! $this->permissions->allows((string) $workspaceRole, 'operations.manage')
+            && ! $this->canManageBranch($tenantId, $workspaceId, $branchId, (int) $actor->getKey())) {
             throw new AuthorizationException('مجوز مدیریت موجودی این شعبه را ندارید.');
         }
 
-        $branch = DB::table('branches')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first();
-
-        abort_unless($branch, 404);
+        abort_unless(
+            DB::table('branches')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->exists(),
+            404,
+        );
     }
 
     private function key(string $key): void
