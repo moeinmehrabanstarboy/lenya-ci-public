@@ -4,6 +4,10 @@ use App\Http\Controllers\Workspaces\RestaurantController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
+    ->get('/workspaces/{workspace}/restaurant', [RestaurantController::class, 'workspaceEntry'])
+    ->name('workspaces.restaurant.entry');
+
+Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}/branches/{branch}/restaurant')
     ->group(function (): void {
         Route::get('/', [RestaurantController::class, 'show'])
