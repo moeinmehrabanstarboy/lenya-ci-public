@@ -249,8 +249,130 @@ class StoreCatalogExtensionService
             ->get()
             ->groupBy('price_list_id');
 
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage');
+
+        $branchMemberships = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->get(['branch_id', 'role']);
+        $manageableBranchIds = $branchMemberships
+            ->whereIn('role', ['branch_manager', 'organization_manager'])
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $branches = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when(! $canManageWorkspace, fn ($query) => $query->whereIn('id', $manageableBranchIds))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $salesOrders = DB::table('operations_sales_orders as orders')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->leftJoin('operations_parties as parties', function ($join): void {
+                $join->on('parties.id', '=', 'orders.party_id')
+                    ->on('parties.tenant_id', '=', 'orders.tenant_id')
+                    ->on('parties.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->where('orders.tenant_id', $tenant->getKey())
+            ->where('orders.workspace_id', $workspace->getKey())
+            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $allowedBranchIds))
+            ->orderByDesc('orders.id')
+            ->limit(100)
+            ->get([
+                'orders.id',
+                'orders.number',
+                'orders.status',
+                'orders.total_amount',
+                'orders.currency',
+                'orders.created_at',
+                'orders.warehouse_id',
+                'warehouses.branch_id',
+                'warehouses.name as warehouse_name',
+                'parties.name as customer_name',
+            ]);
+
+        $orderIds = $salesOrders->pluck('id');
+        $stockReservations = DB::table('operations_stock_reservations as reservations')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'reservations.product_id')
+                    ->on('products.tenant_id', '=', 'reservations.tenant_id')
+                    ->on('products.workspace_id', '=', 'reservations.workspace_id');
+            })
+            ->where('reservations.tenant_id', $tenant->getKey())
+            ->where('reservations.workspace_id', $workspace->getKey())
+            ->whereIn('reservations.sale_order_id', $orderIds)
+            ->orderBy('reservations.id')
+            ->get([
+                'reservations.id',
+                'reservations.sale_order_id',
+                'reservations.product_id',
+                'reservations.warehouse_id',
+                'reservations.quantity',
+                'reservations.status',
+                'reservations.created_at',
+                'reservations.released_at',
+                'reservations.consumed_at',
+                'products.name as product_name',
+                'products.sku',
+            ])
+            ->groupBy('sale_order_id');
+
+        $salesOrders = $salesOrders->map(function (object $order) use (
+            $stockReservations,
+            $manageableBranchIds,
+            $canManageWorkspaceCatalog,
+        ): array {
+            $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
+            return [
+                'id' => (int) $order->id,
+                'number' => $order->number,
+                'status' => $order->status,
+                'totalAmount' => (string) $order->total_amount,
+                'currency' => $order->currency,
+                'createdAt' => $order->created_at,
+                'warehouseId' => (int) $order->warehouse_id,
+                'warehouseName' => $order->warehouse_name,
+                'branchId' => $branchId,
+                'customerName' => $order->customer_name,
+                'canManageStock' => $canManageWorkspaceCatalog
+                    || ($branchId !== null && in_array($branchId, $manageableBranchIds, true)),
+                'reservations' => $stockReservations->get($order->id, collect())->map(fn (object $reservation): array => [
+                    'id' => (int) $reservation->id,
+                    'productId' => (int) $reservation->product_id,
+                    'productName' => $reservation->product_name,
+                    'sku' => $reservation->sku,
+                    'warehouseId' => (int) $reservation->warehouse_id,
+                    'quantity' => (string) $reservation->quantity,
+                    'status' => $reservation->status,
+                    'createdAt' => $reservation->created_at,
+                    'releasedAt' => $reservation->released_at,
+                    'consumedAt' => $reservation->consumed_at,
+                ])->values(),
+            ];
+        })->values();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canManageCatalog' => $canManageWorkspaceCatalog,
+            'branches' => $branches->values(),
+            'salesOrders' => $salesOrders,
             'products' => DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -396,13 +518,13 @@ class StoreCatalogExtensionService
     public function createPriceList(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchId);
             $key = (string) $data['idempotency_key'];
             $this->key($key);
             $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
             $currency = strtoupper(trim((string) $data['currency']));
-            $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
             $validFrom = isset($data['valid_from']) ? (string) $data['valid_from'] : null;
             $validUntil = isset($data['valid_until']) ? (string) $data['valid_until'] : null;
 
@@ -447,7 +569,21 @@ class StoreCatalogExtensionService
         int $workspaceId, int $priceListId, int $productId, User $actor, string $unitPrice,
     ): void {
         DB::transaction(function () use ($workspaceId, $priceListId, $productId, $actor, $unitPrice): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+            $listScope = DB::table('operations_price_lists')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $priceListId)
+                ->where('status', 'active')
+                ->first(['id', 'branch_id']);
+
+            abort_unless($listScope, 404);
+            [$tenant, $workspace] = $this->context(
+                $workspaceId,
+                $actor,
+                true,
+                $listScope->branch_id === null ? null : (int) $listScope->branch_id,
+            );
             $price = trim($unitPrice);
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $price)
                 || ! preg_match('/[1-9]/', $price)) {
