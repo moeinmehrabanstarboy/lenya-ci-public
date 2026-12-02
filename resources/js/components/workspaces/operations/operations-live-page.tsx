@@ -493,7 +493,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                         </div>;
                     })}
                     <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" onClick={() => setStocktakeLines((old) => [...old, { product_id: '', counted_quantity: '', note: '' }])}>افزودن قلم</Button>
+                        <Button type="button" variant="outline" disabled={stocktakeLines.length >= 100} onClick={() => setStocktakeLines((old) => [...old, { product_id: '', counted_quantity: '', note: '' }])}>افزودن قلم</Button>
                         <Button disabled={!canManageInventory || processing}>ثبت موجودی‌گیری</Button>
                     </div>
                 </form>
