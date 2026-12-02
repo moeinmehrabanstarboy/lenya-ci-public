@@ -244,3 +244,77 @@
 - Migrationهای جدید فقط به‌صورت فایل در شاخه ثبت شده‌اند و اجرا نشده‌اند.
 - این workstream تست، Build، TypeScript check، تحلیل ایستا یا ممیزی امنیتی اجرا نکرده است.
 - شاخه development تغییر نکرده و Merge انجام نشده است. اجرای Migration، تست، ممیزی و ادغام به مالک پروژه تعلق دارد.
+
+
+## آخرین قرارداد تحویل Backend — شاخه ai-business-modules
+
+این بخش بر وضعیت فعلی شاخه اولویت دارد؛ بخش‌های قبل‌تر در سند، snapshotهای تاریخی هستند.
+
+### ورودی Workspace و شعبه مجاز
+
+- Restaurant: ‏GET /workspaces/{workspace}/restaurant ورودی Workspace است و کاربر را به شعبه اصلیِ مجاز هدایت می‌کند. صفحه شعبه در /workspaces/{workspace}/branches/{branch}/restaurant قرار دارد. props صفحه شامل branches مجاز، branch فعال، workspace و capabilityهای مؤثر است.
+- Gaming: ‏GET /workspaces/{workspace}/gaming ورودی Workspace است و به شعبه اصلیِ مجاز هدایت می‌کند. صفحه شعبه در /workspaces/{workspace}/branches/{branch}/gaming قرار دارد.
+- Hospitality: ‏GET /workspaces/{workspace}/hospitality ورودی Workspace است و به شعبه اصلیِ مجاز هدایت می‌کند. صفحه شعبه در /workspaces/{workspace}/branches/{branch}/hospitality قرار دارد.
+- انتخاب شعبه در هر سه ورودی از سمت سرور و بر اساس عضویت فعال Workspace، عضویت شعبه و نقش organization_manager انجام می‌شود. دسترسی مستقیم به شناسه شعبه نامجاز همچنان در context سرویس رد می‌شود.
+- Store catalog در /workspaces/{workspace}/store-catalog قرار دارد و فیلتر branch_id فقط برای شعب فعال و قابل مشاهده پذیرفته می‌شود.
+
+### Restaurant / Cafe — وضعیت فعلی Backend
+
+- صفحه Inertia زنده، endpoint داده، فهرست میزها، منو، گروه افزودنی، سفارش‌های چندقلمی و صف KDS به سرویس شاخه‌ای متصل هستند.
+- تغییر وضعیت دسته/قلم منو/گروه افزودنی/افزودنی با revision، idempotency، تاریخچه پیکربندی و Audit انجام می‌شود. قلم و افزودنی فقط در صورت فعال بودن دسته یا گروه مربوط قابل فعال‌سازی هستند.
+- وضعیت عملیاتی میز فقط از مسیر مجاز available و out_of_service تغییر می‌کند؛ میز رزروشده، اشغال یا منتظر تسویه از کنترل دستی آزاد نمی‌شود.
+- رزرو ابتدا pending است؛ تأیید آن ظرفیت، زون، وضعیت میز، رزرو هم‌پوشان و سفارش فعال را بررسی می‌کند و میز را reserved می‌سازد. لغو و عدم حضور، میز reserved را آزاد می‌کند.
+- ثبت سفارش می‌تواند چند قلم/افزودنی داشته باشد. رزرو حاضر فقط روی میز همان رزرو قابل تبدیل به سفارش سالن است؛ سفارش عادی میز رزروشده را تصاحب نمی‌کند.
+- KDS از GET /workspaces/{workspace}/branches/{branch}/restaurant/kitchen/queue تغذیه می‌شود و وضعیت سفارش از همان state machine سفارش تغییر می‌کند.
+- تسویه سفارش تکمیل‌شده از RecordFinancialTransaction مشترک عبور می‌کند؛ مبلغ نهایی در Backend محاسبه می‌شود.
+- مسیرهای مهم: GET /reservations، POST /reservations، POST /reservations/{reservation}/confirm، PATCH /reservations/{reservation}/status، GET/POST /waitlist و PATCH /waitlist/{entry}/status؛ همچنین PATCH /menu/state و PATCH /dining/tables/{table}/status.
+- مالیات، تخفیف، پرداخت جزئی، split bill و فاکتور مستقل در قرارداد مالی فعلی تعریف نشده‌اند و اضافه نشده‌اند.
+
+### Gaming Center — وضعیت فعلی Backend
+
+- ورودی Workspace، صفحه عملیاتی شعبه، tariff، station، وضعیت تعمیر/خارج از سرویس، نشست، رزرو و صف انتظار به Backend متصل هستند.
+- نرخ تعرفه و ارز هنگام شروع نشست Snapshot می‌شود؛ نوع دستگاه و ارز سازمان در سمت سرور اعتبارسنجی می‌شوند. مبلغ با زمان سرور و واحد تعرفه در پایان نشست محاسبه می‌شود.
+- رزرو ایستگاه و صف انتظار دارای وضعیت، کنترل تداخل، تخصیص سازگار و تاریخچه هستند. شروع نشست می‌تواند به رزرو حاضر یا نوبت تخصیص‌یافته صف متصل شود؛ پایان نشست رکورد مرتبط را تکمیل می‌کند.
+- تسویه نشست از حساب و دسته درآمد مجاز از مسیر دفترکل مشترک انجام می‌شود؛ محاسبه مبلغ توسط مرورگر مرجع نیست.
+- مسیرهای رزرو/صف زیر /workspaces/{workspace}/branches/{branch}/gaming هستند: GET/POST /reservations، POST /reservations/{reservation}/confirm، PATCH /reservations/{reservation}/status، GET/POST /waitlist و PATCH /waitlist/{entry}/status.
+- بسته زمانی، خدمات جانبی، مالیات، تخفیف و فاکتور تفصیلی تا زمان تعریف قرارداد قیمت و اثر مالی اضافه نشده‌اند.
+
+### Hospitality — وضعیت فعلی Backend
+
+- ورودی Workspace و صفحه شعبه شامل فهرست شعب مجاز، نوع اتاق، اتاق، نرخ، availability، رزرو، اقامت، Folio و خانه‌داری است.
+- تاریخ ورود/خروج، اعتبار نرخ و check-in با timezone سازمان/اقامتگاه ارزیابی می‌شوند. تداخل رزرو با قفل اتاق و overlap check در تراکنش بررسی می‌شود.
+- Folio هزینه اقامت و خدمات را با Decimal نگهداری می‌کند و تسویه کامل از RecordFinancialTransaction مشترک انجام می‌شود. مبلغ‌ها و جزئیات Folio برای کاربر فاقد مجوز مالی در props پنهان هستند.
+- خروج مهمان، اقامت را می‌بندد، اتاق را به وضعیت نظافت می‌برد و وظیفه housekeeping می‌سازد. تکمیل نظافت فقط پس از inspection موفق اتاق را ready می‌کند.
+- تخصیص یا لغو تخصیص مسئول خانه‌داری فقط به عضو فعال همان شعبه مجاز است و با revision، idempotency، تاریخچه و Audit انجام می‌شود.
+- مسیر اصلی شعبه: /workspaces/{workspace}/branches/{branch}/hospitality؛ مسیرهای رزرو، check-in/out، Folio و housekeeping زیر همین prefix هستند.
+- مالیات، تخفیف، بیعانه، جریمه لغو، پرداخت جزئی و سیاست استرداد تا زمان تعریف قرارداد مشترک فعال نشده‌اند.
+
+### Store — وضعیت فعلی Backend
+
+- کاتالوگ با جست‌وجوی نام/SKU/بارکد، فیلتر نوع/وضعیت/دسته/شعبه، مرتب‌سازی و صفحه‌بندی عرضه می‌شود. فیلتر شعبه قبل از query بررسی می‌شود و فقط شعب قابل مشاهده مجاز هستند.
+- جزئیات کالا شامل parent/variants، ویژگی‌ها، موجودی کل/رزروشده/آزاد، گردش انبار و قیمت‌نامه‌های قابل مشاهده است.
+- ویرایش کالای پایه و تنوع، SKU، barcode، ویژگی‌ها و وضعیت با revision، idempotency و رویداد کاتالوگ انجام می‌شود. تغییر واحد اندازه‌گیری پس از ایجاد تنوع یا ثبت مانده/گردش/سند خرید یا فروش مسدود است.
+- سیاست جاری شاخه برای بارکد، یکتایی در محدوده Workspace است. اعتبارسنجی در write pathهای پشتیبانی‌شده با قفل Workspace انجام می‌شود؛ مالک باید دامنه این سیاست را در بازبینی محصول تأیید کند.
+- قیمت‌نامه می‌تواند Workspace-wide یا Branch-specific باشد. در ایجاد سفارش فروش با price_list_id، Backend قیمت فعال و معتبرِ همان ارز و شعبه را می‌خواند و قیمت Snapshot می‌شود؛ قیمت مرورگر مرجع نیست.
+- رزرو موجودی سفارش پیش‌نویس به انبار و Branch همان سفارش محدود است. available_quantity برابر quantity منهای reserved_quantity است؛ تعدیل/انتقال خروجی نمی‌تواند رزرو را مصرف کند و post sale رزرو همان سفارش را مصرف می‌کند.
+- مسیرهای اصلی: GET /workspaces/{workspace}/store-catalog، GET /data، GET /products/{product}، PUT /products/{product}، POST/PUT /products/{product}/variants، PATCH /variants/{variant}/status، POST /price-lists، PUT /price-lists/{priceList}/products/{product} و POST/POST-release /sales/{order}/stock-reservations.
+- ایجاد بدهی تأمین‌کننده، حساب پرداختنی و سند بهای خرید کالای انبارشونده همچنان به قابلیت مشترک در هسته مالی نیاز دارد. ثبت پرداخت خرید موجودی به‌عنوان expense یا ساخت دفترکل مستقل ممنوع است.
+
+### Personal Finance recurring — وضعیت فعلی Backend
+
+- Ruleها در Workspace شخصی ایجاد و ویرایش می‌شوند؛ preview موعد بعدی، مکث، ادامه، لغو و ثبت reviewed/skipped با revision، idempotency و تاریخچه پشتیبانی می‌شود.
+- تناوب‌های weekly، biweekly، monthly و yearly به‌صورت موعد تقویمی و timezone-aware محاسبه می‌شوند. این نسخه زمان/ساعت اجرای روزانه یا Job زمان‌بندی‌شده ندارد؛ بنابراین DST برای اجرای ساعت‌محور هنوز پیاده‌سازی نشده است.
+- این قابلیت فعلاً یادآور/پیش‌نویس دستی است. هیچ Scheduler، پرداخت، انتقال وجه یا ثبت خودکار Ledger ایجاد نمی‌شود؛ پیشروی موعد فقط پس از اقدام دستی بازبینی انجام می‌شود.
+- Route پایه: /personal-finance/recurring؛ شامل POST/PUT rule، GET preview، PATCH status و POST occurrence review است.
+
+### باقی‌مانده‌های واقعی و تحویل مالک
+
+1. **Supplier payable / debt:** خرید اعتباری و پرداخت بدهی تأمین‌کننده، حساب پرداختنی و سند مالی بهای موجودی در هسته مشترک موجود نیست؛ این وابستگی مانع تکمیل کامل بخش مالی خرید فروشگاه است و باید در محدوده هسته مالی تعریف شود.
+2. **Policyهای مالی مشترک:** مالیات، تخفیف، پرداخت جزئی، فاکتور مستقل، بیعانه و جریمه لغو نیازمند قواعد تأییدشده مشترک هستند.
+3. **Recurring automated execution:** اجرای خودکار/پرداخت خودکار در نسخه فعلی عمداً خاموش است؛ نیازمند تصمیم مستقل مالک محصول است.
+4. **Frontend entry integration:** routeها و props ورودی/شعبه در Backend موجودند؛ مصرف branch selector و flags در تمام صفحات باید توسط workstream Frontend و مالک نهایی بررسی شود.
+
+### وضعیت مسئولیت مالک
+- Migrationهای افزوده‌شده فقط به‌صورت فایل در شاخه ثبت شده‌اند و اجرا نشده‌اند.
+- این workstream تست، Build، TypeScript check، تحلیل ایستا یا ممیزی امنیتی اجرا نکرده است.
+- شاخه development تغییر نکرده و Merge انجام نشده است. اجرای Migration، تست، ممیزی، پذیرش و ادغام فقط با مالک پروژه است.
