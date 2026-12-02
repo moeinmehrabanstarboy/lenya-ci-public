@@ -272,6 +272,18 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-order-status-updated');
     }
 
+    public function ordersPage(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/orders/index',
+            $restaurant->kitchenQueueData($workspace, $branch, $request->user()),
+        );
+    }
+
     public function kitchenQueue(
         Request $request,
         int $workspace,
