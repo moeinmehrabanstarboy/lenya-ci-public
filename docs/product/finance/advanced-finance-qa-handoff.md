@@ -11,6 +11,7 @@ Branch: \`feature/finance-system-completion\`
 - Non-cash assets and liabilities create opening journal entries.
 - Financial analytics include cumulative trial balance and balance sheet, period profit/loss, receivable/payable aging and cash/bank balances.
 - Organization settings include timezone, currency precision and rounding mode. Existing ledger timestamps remain stored in UTC and payment history is presented in the organization timezone.
+- Trial balance and profit/loss preserve separate currency totals. The balance sheet is shown in the organization's base currency; foreign-currency legacy entries are not silently summed without conversion. The base currency is locked after the first ledger entry to protect historical balances.
 - Legacy ledger lines are mapped to chart accounts when the chart is initialized, preserving historical reporting for existing income, expense, transfer and reversal records.
 
 ## Important implementation notes
