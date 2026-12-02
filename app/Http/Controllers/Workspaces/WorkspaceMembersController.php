@@ -46,6 +46,10 @@ class WorkspaceMembersController extends Controller
             ->wherePivot('tenant_id', $tenant->getKey())
             ->firstOrFail();
         $actorRole = $actorMembership->pivot->role;
+        $isReadOnly = ! $entitlements->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManageMembers = $permissions->allows($actorRole, 'members.manage');
+        $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
 
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
@@ -61,8 +65,11 @@ class WorkspaceMembersController extends Controller
                     'permissions' => is_string($role->permissions) ? json_decode($role->permissions, true) : $role->permissions,
                 ]),
             'permissionGroups' => $permissionCatalog->groups(),
-            'canManageMembers' => $permissions->allows($actorRole, 'members.manage'),
-            'canManageRoles' => in_array($actorRole, ['owner', 'admin'], true),
+            'canManageMembers' => $canManageMembers,
+            'canInviteMembers' => $canManageMembers && ! $isReadOnly,
+            'isReadOnly' => $isReadOnly,
+            'canManageRoles' => $canManageRoles,
+            'canCreateRoles' => $canManageRoles && ! $isReadOnly,
             'canGrantAdmin' => $actorRole === 'owner',
             'canTransferOwnership' => $actorRole === 'owner',
             'members' => $workspace->users()
