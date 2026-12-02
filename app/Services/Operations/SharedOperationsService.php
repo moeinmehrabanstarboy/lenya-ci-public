@@ -968,6 +968,32 @@ class SharedOperationsService
                 ->first();
             abort_unless($product, 404);
 
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent && (int) $existingEvent->product_id !== $productId) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید برای کالای دیگری استفاده شده است.',
+                ]);
+            }
+
+            if ($existingEvent && ! array_key_exists('unit_id', $data)) {
+                $existingUnit = DB::table('operations_units')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $product->unit_id)
+                    ->first();
+
+                if (! $existingUnit || trim((string) ($data['unit'] ?? '')) !== (string) $existingUnit->name) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای ویرایش کالایی با واحد دیگری ثبت شده است.',
+                    ]);
+                }
+            }
+
             $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data, (int) ($product->unit_id ?? 0));
             if (! empty($data['category_id']) && (int) $data['category_id'] !== (int) ($product->category_id ?? 0)
                 && ! DB::table('operations_categories')
@@ -1008,12 +1034,6 @@ class SharedOperationsService
                 $payload['expected_revision'] = $expectedRevision;
             }
             $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-
-            $existingEvent = DB::table('operations_product_catalog_events')
-                ->where('tenant_id', $tenant->id)
-                ->where('workspace_id', $workspace->id)
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
 
             if ($existingEvent) {
                 if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)
