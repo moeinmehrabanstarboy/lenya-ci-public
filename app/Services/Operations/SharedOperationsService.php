@@ -709,6 +709,9 @@ class SharedOperationsService
         if ($legacyName === '') {
             throw ValidationException::withMessages(['unit' => 'واحد اندازه‌گیری الزامی است.']);
         }
+        if (mb_strlen($legacyName) > 32) {
+            throw ValidationException::withMessages(['unit' => 'نام واحد اندازه‌گیری نمی‌تواند بیشتر از ۳۲ نویسه باشد.']);
+        }
 
         if ($existingUnitId !== null) {
             $existingUnit = DB::table('operations_units')
