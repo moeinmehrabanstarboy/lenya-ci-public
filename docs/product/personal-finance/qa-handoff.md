@@ -11,7 +11,7 @@
 | اهداف پس‌انداز | متصل به Backend | اتصال به حساب، نمایش مانده واقعی و آرشیو هدف |
 | تقویم مالی | متصل به Backend | رویدادهای دفترکل، موعد هدف و بازه بودجه |
 | گزارش‌ها | متصل به Backend | بازه زمانی، تفکیک ارز، روند و خروجی CSV |
-| تکرارشونده‌ها | Prototype | فقط داده محلی نمونه؛ بدون ذخیره‌سازی یا اجرای پرداخت |
+| تکرارشونده‌ها | Backend API آماده؛ UI همچنان Prototype | Rule، preview موعد، ویرایش، مکث/ادامه/لغو و ثبت reviewed/skipped؛ بدون اجرای خودکار Ledger |
 
 صفحات متصل باید برچسب «متصل به دفتر مالی» داشته باشند. صفحه تکرارشونده‌ها باید به‌وضوح «نمونه نمایشی» بماند تا هیچ قاعده دوره‌ای یا پرداختی عملیاتی فرض نشود.
 
@@ -50,7 +50,7 @@ npm run build
 
 ## موارد باقی‌مانده
 
-1. بخش تکرارشونده‌ها هنوز Prototype است و تا تعریف قرارداد امن زمان‌بندی، تکرار، idempotency و مجوزها نباید به‌عنوان قابلیت عملیاتی نمایش داده شود.
+1. صفحه تکرارشونده‌ها در Frontend هنوز Prototype است؛ Backend branch ai-business-modules اکنون قرارداد Rule/preview/update/status/review را دارد. تا اتصال و بررسی مستقل UI، صفحه نباید به‌عنوان تجربه کامل عملیاتی معرفی شود. اجرای Scheduler، پرداخت و ثبت خودکار Ledger در این نسخه وجود ندارد.
 2. سیاست timezone، منطقه جغرافیایی و تقویم مورد استفاده باید در سطح محصول نهایی شود.
 3. اتصال بانکی، import، پرداخت قبض، اعلان‌های واقعی، دسته‌بندی هوشمند، بدهی/طلب و دارایی‌های غیرنقدی خارج از این تحویل‌اند.
 
@@ -60,3 +60,18 @@ npm run build
 - CI روی commit `3d2a3bf3d81671a55951e400cebbb1dc42f792b5` موفق است: ۱۵۶ تست Laravel با ۹۶۱ assertion و ۶۹ تست قرارداد Frontend؛ صفر شکست و صفر skip.
 - Build تولید موفق است؛ ممیزی امنیت وابستگی‌ها run شماره ۵۸۳ موفق است.
 - این نتیجه، وضعیت Prototype بودن صفحه تکرارشونده‌ها را تغییر نمی‌دهد؛ اجرای زمان‌بندی‌شده و idempotency همچنان وابستگی Backend است.
+
+
+## قرارداد فعلی Backend تکرارشونده‌ها — ۲۰۲۶/۱۲/۰۱
+
+این بخش فقط وضعیت توسعه Backend در شاخه ai-business-modules را ثبت می‌کند؛ هیچ تست یا ممیزی تازه‌ای در این workstream اجرا نشده است.
+
+- GET /personal-finance/recurring: داده قواعد، موعدها، تاریخچه، حساب‌ها، دسته‌ها و timezone پیش‌فرض Workspace شخصی.
+- POST /personal-finance/recurring: ایجاد Rule.
+- PUT /personal-finance/recurring/{rule}: ویرایش Rule با expected_revision و idempotency_key؛ تاریخ شروع پس از ثبت occurrence قابل تغییر نیست.
+- GET /personal-finance/recurring/{rule}/preview: پیش‌نمایش موعد بعدی و موعد پس از آن.
+- PATCH /personal-finance/recurring/{rule}/status: pause/resume/cancel.
+- POST /personal-finance/recurring/{rule}/occurrences: ثبت دستی reviewed یا skipped و جلو بردن موعد بعدی.
+- تناوب‌های weekly، biweekly، monthly و yearly به‌صورت date-based و timezone-aware محاسبه می‌شوند؛ اجرای ساعت‌محور و DST مربوط به scheduler در این نسخه وجود ندارد.
+- هیچ Scheduler، پرداخت، انتقال وجه یا Ledger posting خودکار در کار نیست؛ این ماژول فقط یادآور/پیش‌نویس دستی است.
+- UI هنوز نیازمند اتصال به routeها و نمایش خطا/تعارض/وضعیت واقعی Backend توسط workstream Frontend است.
