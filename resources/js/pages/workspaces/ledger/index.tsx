@@ -717,8 +717,8 @@ export default function WorkspaceLedger({
                                     </div>
                                     <p className="mt-3 text-sm leading-6">{entry.description || '—'}</p>
                                     <dl className="mt-3 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
-                                        <div><dt className="text-xs text-muted-foreground">بدهکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'debit')?.chartAccount || ?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</dd></div>
-                                        <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || ?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
+                                        <div><dt className="text-xs text-muted-foreground">بدهکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'debit')?.chartAccount || entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</dd></div>
+                                        <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
                                     </dl>
                                     <div className="mt-3">
                                         {entry.type !== 'reversal' && !entry.reversedById ? (
@@ -753,8 +753,8 @@ export default function WorkspaceLedger({
                                             <td className="whitespace-nowrap p-3">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: workspace.timezone }).format(new Date(entry.occurredAt))}</td>
                                             <td className="p-3">{typeLabels[entry.type]}</td>
                                             <td className="p-3">{entry.description || '—'}</td>
-                                            <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.chartAccount || ?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>
-                                            <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || ?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
+                                            <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.chartAccount || entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>
+                                            <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
                                             <td className="whitespace-nowrap p-3 font-medium tabular-nums">{formatCurrencyAmount(entry.amount, entry.currency)}</td>
                                             <td className="whitespace-nowrap p-3">
                                                 {entry.type !== 'reversal' && !entry.reversedById ? (
