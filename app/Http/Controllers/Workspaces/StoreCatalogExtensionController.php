@@ -123,20 +123,19 @@ class StoreCatalogExtensionController extends Controller
         int $workspace,
         int $order,
         StoreCatalogExtensionService $store,
-    ): RedirectResponse {
+    ): JsonResponse {
         $data = $request->validate([
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $reservations = $store->reserveSaleOrder(
-            $workspace,
-            $order,
-            $request->user(),
-            $data['idempotency_key'],
-        );
-
-        return back()->with('status', 'store-stock-reservations-created')
-            ->with('stock_reservation_count', count($reservations));
+        return response()->json([
+            'reservations' => $store->reserveSaleOrder(
+                $workspace,
+                $order,
+                $request->user(),
+                $data['idempotency_key'],
+            ),
+        ], 201);
     }
 
     public function releaseStock(
@@ -144,7 +143,7 @@ class StoreCatalogExtensionController extends Controller
         int $workspace,
         int $order,
         StoreCatalogExtensionService $store,
-    ): RedirectResponse {
+    ): JsonResponse {
         $data = $request->validate([
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
@@ -156,6 +155,7 @@ class StoreCatalogExtensionController extends Controller
             $data['idempotency_key'],
         );
 
-        return back()->with('status', 'store-stock-reservations-released');
+        return response()->json(['released' => true]);
     }
+
 }
