@@ -9,6 +9,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
@@ -226,6 +227,58 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
                 'code' => 'DENIED-BRANCH',
             ]);
         }
+    }
+
+    public function test_custom_branch_manager_cannot_assign_elevated_branch_staff_roles(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->workspace('retail');
+        app(CurrentTenant::class)->set($tenant);
+
+        $role = $this->createRole($owner, $tenant, $workspace, 'مدیر محدود شعبه', ['branches.manage']);
+        $customManager = $this->assignRole($owner, $tenant, $workspace, 'custom-branch-manager', $role);
+        $target = User::factory()->create([
+            'email' => 'branch-staff-target@example.test',
+        ]);
+        $tenant->users()->attach($target->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($target->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        try {
+            app(ManageBranchMembers::class)->add(
+                $branch,
+                $customManager,
+                $target->getKey(),
+                'branch_manager',
+            );
+
+            $this->fail('A custom branches.manage role must not assign elevated branch-manager roles.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('branch_memberships', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $target->getKey(),
+            ]);
+        }
+
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $customManager,
+            $target->getKey(),
+            'employee',
+        );
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $target->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+        ]);
     }
 
     public function test_custom_members_view_role_can_open_directory_but_cannot_manage_members(): void
