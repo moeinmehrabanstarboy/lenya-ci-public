@@ -1040,6 +1040,40 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->get();
 
+            $categoryChanged = (int) ($product->category_id ?? 0) !== (int) ($categoryId ?? 0);
+            if ($categoryChanged) {
+                $relatedProductIds = collect([$productId])
+                    ->merge($children->pluck('id'))
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $historyTables = [
+                    'operations_stock_balances',
+                    'operations_inventory_movements',
+                    'operations_inventory_transfers',
+                    'operations_stocktake_items',
+                    'operations_stock_reservations',
+                    'operations_purchase_order_items',
+                    'operations_sales_order_items',
+                    'operations_price_list_items',
+                    'branch_operation_transfer_items',
+                ];
+
+                foreach ($historyTables as $historyTable) {
+                    if (DB::table($historyTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->whereIn('product_id', $relatedProductIds)
+                        ->exists()) {
+                        throw ValidationException::withMessages([
+                            'category_id' => 'دسته‌بندی کالای دارای سابقه عملیاتی یا فروشگاهی قابل تغییر نیست.',
+                        ]);
+                    }
+                }
+            }
+
             $unitChanged = $unit !== $product->unit || (int) $unitRecord->id !== (int) ($product->unit_id ?? 0);
             if ($unitChanged && $children->isNotEmpty()) {
                 throw ValidationException::withMessages([
