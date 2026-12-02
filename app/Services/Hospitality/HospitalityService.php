@@ -1702,6 +1702,20 @@ class HospitalityService
                 (string) $reservation->arrival_date,
                 (string) $reservation->departure_date,
             );
+            $folioItemIdempotencyKey = hash(
+                'sha256',
+                'hospitality.checkin.accommodation:'.$tenant->getKey().':'.$workspace->getKey().':'.$reservationId,
+            );
+            $folioItemPayloadHash = hash('sha256', json_encode([
+                'reservation_id' => $reservationId,
+                'stay_id' => $stayId,
+                'folio_id' => $folioId,
+                'room_id' => (int) $room->id,
+                'nights' => $nights,
+                'nightly_rate_snapshot' => (string) $reservation->nightly_rate_snapshot,
+                'total_amount' => (string) $reservation->total_amount,
+                'currency' => (string) $reservation->currency,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             DB::table('hospitality_folio_items')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -1713,6 +1727,8 @@ class HospitalityService
                 'unit_amount' => $reservation->nightly_rate_snapshot,
                 'total_amount' => $reservation->total_amount,
                 'currency' => $reservation->currency,
+                'idempotency_key' => $folioItemIdempotencyKey,
+                'payload_hash' => $folioItemPayloadHash,
                 'created_by' => $actor->getKey(),
                 'created_at' => now(),
                 'updated_at' => now(),
