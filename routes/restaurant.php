@@ -42,6 +42,10 @@ Route::middleware($dashboardMiddleware)
         Route::patch('/waitlist/{entry}/status', [RestaurantController::class, 'transitionWaitlistEntry'])
             ->middleware('throttle:20,1')->name('workspaces.restaurant.waitlist.status');
 
+        Route::patch('/menu/state', [RestaurantController::class, 'transitionMenuState'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.menu.state');
+
         Route::post('/menu/categories', [RestaurantController::class, 'storeMenuCategory'])
             ->middleware('throttle:20,1')
             ->name('workspaces.restaurant.menu-categories.store');
@@ -69,6 +73,10 @@ Route::middleware($dashboardMiddleware)
         Route::post('/dining/tables', [RestaurantController::class, 'storeDiningTable'])
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.dining-tables.store');
+
+        Route::patch('/dining/tables/{table}/status', [RestaurantController::class, 'transitionDiningTableStatus'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.restaurant.dining-tables.status');
 
         Route::post('/orders', [RestaurantController::class, 'storeOrder'])
             ->middleware('throttle:30,1')
