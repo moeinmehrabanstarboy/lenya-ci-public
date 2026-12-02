@@ -1071,4 +1071,62 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($stocktakeId, (int) $page['records']['stocktakeItems'][0]->stocktake_id);
     }
 
+
+    public function test_product_can_retain_inactive_unit_and_category_for_historical_catalog_edits(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('حفظ وابستگی تاریخی کالا');
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->id, $owner, ['code' => 'BOX', 'name' => 'بسته']);
+        $categoryId = $service->storeCategory($workspace->id, $owner, 'دسته قدیمی');
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'historical-catalog-create',
+            'sku' => 'HISTORICAL-CATALOG-1',
+            'name' => 'کالای دارای سابقه',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'category_id' => $categoryId,
+            'track_inventory' => true,
+        ]);
+
+        $service->setUnitStatus($workspace->id, $unitId, $owner, 'inactive');
+        $service->setCategoryStatus($workspace->id, $categoryId, $owner, 'inactive');
+
+        $service->updateProduct($workspace->id, $productId, $owner, [
+            'idempotency_key' => 'historical-catalog-update',
+            'sku' => 'HISTORICAL-CATALOG-1',
+            'name' => 'کالای دارای سابقه',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'category_id' => $categoryId,
+            'description' => 'توضیحات تکمیل‌شده پس از غیرفعال‌سازی واحد',
+            'track_inventory' => true,
+        ]);
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'unit_id' => $unitId,
+            'category_id' => $categoryId,
+            'description' => 'توضیحات تکمیل‌شده پس از غیرفعال‌سازی واحد',
+            'revision' => 2,
+        ]);
+
+        $newProduct = [
+            'idempotency_key' => 'historical-catalog-new-product',
+            'sku' => 'HISTORICAL-CATALOG-2',
+            'name' => 'کالای جدید',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ];
+
+        try {
+            $service->storeProduct($workspace->id, $owner, $newProduct);
+            $this->fail('A new product cannot select an inactive unit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('unit_id', $exception->errors());
+        }
+    }
+
 }
