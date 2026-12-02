@@ -691,6 +691,11 @@ class FinancialDocumentService
             $receivableBase = Decimal::subtract($baseTotal, $cashBase);
 
             $this->chart->ensure($workspace, $actor);
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first();
             $lines = [];
             if (Decimal::compare($cashBase, '0') > 0) {
                 if (! $cashAccountId) {
@@ -701,10 +706,18 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $cashAccountId)
                     ->where('is_active', true)
+                    ->lockForUpdate()
                     ->first();
 
-                if (! $cashAccount || strtoupper((string) $cashAccount->currency) !== $currency) {
-                    throw ValidationException::withMessages(['financial_account_id' => 'حساب دریافت وجه باید فعال و هم‌ارز سفارش باشد.']);
+                $baseCurrency = strtoupper((string) $organization->currency);
+                if (! $cashAccount
+                    || ! in_array(strtoupper((string) $cashAccount->currency), [$currency, $baseCurrency], true)) {
+                    throw ValidationException::withMessages(['financial_account_id' => 'حساب دریافت وجه باید فعال و به ارز سفارش یا ارز مبنای سازمان باشد.']);
+                }
+
+                if ($cashAccount->branch_id !== null
+                    && (int) $cashAccount->branch_id !== (int) ($warehouse?->branch_id ?? 0)) {
+                    throw ValidationException::withMessages(['financial_account_id' => 'حساب دریافت وجه به شعبه دیگری تعلق دارد.']);
                 }
 
                 $cashChartId = $this->chart->idForFinancialAccount((int) $tenant->getKey(), (int) $workspace->getKey(), $cashAccountId);
@@ -716,12 +729,6 @@ class FinancialDocumentService
             }
 
             $lines[] = ['chart_account_id' => $this->accountId((int) $tenant->getKey(), (int) $workspace->getKey(), '4000'), 'side' => 'credit', 'amount' => $baseTotal];
-
-            $warehouse = DB::table('operations_warehouses')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $order->warehouse_id)
-                ->first();
 
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
