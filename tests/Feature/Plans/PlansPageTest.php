@@ -45,7 +45,7 @@ class PlansPageTest extends TestCase
     {
         $user = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($user);
-        $businessPlan = \\App\\Models\\Plan::query()
+        $businessPlan = \App\Models\Plan::query()
             ->where('code', 'business')
             ->firstOrFail();
 
