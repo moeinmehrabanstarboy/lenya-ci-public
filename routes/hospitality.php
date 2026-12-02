@@ -10,6 +10,12 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [HospitalityController::class, 'data'])->name('workspaces.hospitality.data');
         Route::get('/availability', [HospitalityController::class, 'availability'])->name('workspaces.hospitality.availability');
 
+        // Legacy vertical entry points resolve to the same branch-scoped live operations contract.
+        foreach (['reservations', 'rooms', 'room-types', 'rates', 'check-in', 'housekeeping', 'folio', 'reports'] as $section) {
+            Route::get('/'.$section, [HospitalityController::class, 'show'])
+                ->name('workspaces.hospitality.'.$section);
+        }
+
         Route::post('/room-types', [HospitalityController::class, 'storeRoomType'])
             ->middleware('throttle:20,1')->name('workspaces.hospitality.room-types.store');
         Route::post('/rooms', [HospitalityController::class, 'storeRoom'])
