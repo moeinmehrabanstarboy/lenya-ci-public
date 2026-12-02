@@ -9,6 +9,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\ListWorkspaceAuditEvents;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
 use App\Services\Workspaces\LeaveWorkspace;
@@ -30,6 +31,7 @@ class WorkspaceMembersController extends Controller
         CurrentTenant $currentTenant,
         WorkspaceAuthorization $authorization,
         ListWorkspaceAuditEvents $auditEvents,
+        EntitlementService $entitlements,
     ): Response {
         $tenant = $currentTenant->require();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
@@ -41,6 +43,7 @@ class WorkspaceMembersController extends Controller
 
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
+            'memberQuota' => $entitlements->workspaceMemberQuota($tenant, $workspace),
             'canGrantAdmin' => $actorRole === 'owner',
             'canTransferOwnership' => $actorRole === 'owner',
             'members' => $workspace->users()
