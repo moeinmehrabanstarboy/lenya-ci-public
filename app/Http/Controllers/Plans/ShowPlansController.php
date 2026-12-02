@@ -11,12 +11,15 @@ use Inertia\Response;
 
 class ShowPlansController extends Controller
 {
-    public function __invoke(CurrentTenant $currentTenant): Response
-    {
+    public function __invoke(
+        CurrentTenant $currentTenant,
+        EntitlementService $entitlements,
+    ): Response {
         $tenant = $currentTenant->require();
-        $subscription = $tenant->subscription()
-            ->with('plan')
-            ->first();
+        $snapshot = $entitlements->snapshotForTenant($tenant);
+        $currentPlanCode = ($snapshot['subscription']['is_effective'] ?? false)
+            ? ($snapshot['subscription']['plan']['code'] ?? null)
+            : null;
 
         $plans = Plan::query()
             ->where('is_active', true)
@@ -51,7 +54,7 @@ class ShowPlansController extends Controller
 
         return Inertia::render('plans/index', [
             'plans' => $plans,
-            'currentPlanCode' => $subscription?->plan?->code,
+            'currentPlanCode' => $currentPlanCode,
         ]);
     }
 }
