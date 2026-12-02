@@ -1471,8 +1471,8 @@ class FinancialDocumentService
             ? CarbonImmutable::parse($filters['to'], $organization->timezone)->addDay()->startOfDay()->utc()->toDateTimeString()
             : null;
 
-        $query = DB::table('financial_journal_lines as lines')
-            ->join('financial_journal_entries as entries', function ($join): void {
+        $query = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.id', '=', 'lines.journal_entry_id')
                     ->on('entries.tenant_id', '=', 'lines.tenant_id')
                     ->on('entries.workspace_id', '=', 'lines.workspace_id');
@@ -1484,6 +1484,7 @@ class FinancialDocumentService
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
+            ->whereNotNull('lines.chart_account_id')
             ->when($fromUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '>=', $fromUtc))
             ->when($toExclusiveUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '<', $toExclusiveUtc));
 
