@@ -765,6 +765,18 @@ class SharedOperationsService
             }
         }
 
+        $activeUnit = DB::table('operations_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('name', $legacyName)
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->first();
+
+        if ($activeUnit) {
+            return $activeUnit;
+        }
+
         $code = 'legacy-'.substr(hash('sha256', $legacyName), 0, 24);
         DB::table('operations_units')->insertOrIgnore([
             'tenant_id' => $tenantId,
