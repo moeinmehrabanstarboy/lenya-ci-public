@@ -432,13 +432,36 @@ class StoreCatalogExtensionService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->get(['branch_id', 'role']);
-        $manageableBranchIds = $branchMemberships
-            ->whereIn('role', ['branch_manager', 'organization_manager'])
-            ->pluck('branch_id')
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        $organizationId = (int) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->value('id');
+        $isOrganizationManager = $organizationId > 0
+            && $this->isOrganizationManagerForOrganization(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                $organizationId,
+            );
+
+        $manageableBranchIds = $isOrganizationManager
+            ? DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organizationId)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all()
+            : $branchMemberships
+                ->where('role', 'branch_manager')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
 
         $branches = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
@@ -598,6 +621,7 @@ class StoreCatalogExtensionService
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManageCatalog' => $canManageWorkspaceCatalog,
             'canManagePriceLists' => $canManageWorkspaceCatalog || $manageableBranchIds !== [],
+            'manageableBranchIds' => $manageableBranchIds,
             'branches' => $branches->values(),
             'salesOrders' => $salesOrders,
             'products' => $productPage->items(),
