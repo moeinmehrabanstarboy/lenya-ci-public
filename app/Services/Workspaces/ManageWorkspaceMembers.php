@@ -163,6 +163,10 @@ class ManageWorkspaceMembers
                 $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
             }
 
+            if ($status === 'active' && $membership->status !== 'active') {
+                $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
+            }
+
             DB::table('workspace_user')
                 ->where('id', $membership->id)
                 ->where('tenant_id', $tenant->getKey())
