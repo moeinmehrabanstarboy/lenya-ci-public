@@ -41,6 +41,7 @@ type PageProps = {
     stationEvents: GamingEvent[];
     sessionEvents: GamingEvent[];
     tariffs: GamingTariff[];
+    canManage: boolean;
     canSettle: boolean;
     financialAccounts: FinancialAccount[];
     incomeCategories: { id: number; name: string }[];
@@ -93,6 +94,7 @@ export default function GamingLiveOperations() {
 
     function createTariff(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!props.canManage) return;
         setSubmitting(true);
         router.post(base + '/tariffs', {
             code: tariffCode,
@@ -117,6 +119,7 @@ export default function GamingLiveOperations() {
 
     function createStation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!props.canManage) return;
         setSubmitting(true);
         router.post(base + '/stations', {
             code,
@@ -137,6 +140,7 @@ export default function GamingLiveOperations() {
     }
 
     function startSession(station: GamingStation, tariffId: number) {
+        if (!props.canManage) return;
         setSubmitting(true);
         router.post(base + '/stations/' + station.id + '/sessions', {
             tariff_id: tariffId,
@@ -150,6 +154,7 @@ export default function GamingLiveOperations() {
     }
 
     function endSession(session: GamingSession) {
+        if (!props.canManage) return;
         setSubmitting(true);
         router.patch(base + '/sessions/' + session.id + '/end', {
             expected_revision: session.revision,
@@ -209,7 +214,7 @@ export default function GamingLiveOperations() {
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">عملیات گیم‌نت</h1><Badge variant="outline">متصل به سرور</Badge></div>
+                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">عملیات گیم‌نت</h1><Badge variant="outline">{props.canManage ? 'متصل به سرور · دسترسی مدیریت' : 'متصل به سرور · فقط مشاهده'}</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · زمان نشست از ساعت سرور</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -243,7 +248,7 @@ export default function GamingLiveOperations() {
                                             <option value="">انتخاب تعرفه</option>
                                             {tariffs.filter((tariff) => tariff.device_type === station.deviceType).map((tariff) => <option key={tariff.id} value={tariff.id}>{tariff.name} · {tariff.rate_amount} {tariff.currency} / {tariff.billing_unit_minutes} دقیقه</option>)}
                                         </select>
-                                        <Button className="w-full" size="sm" disabled={submitting || station.status !== 'available' || !stationTariff[station.id]} onClick={() => startSession(station, Number(stationTariff[station.id]))}>شروع نشست</Button>
+                                        <Button className="w-full" size="sm" disabled={submitting || !props.canManage || station.status !== 'available' || !stationTariff[station.id]} onClick={() => startSession(station, Number(stationTariff[station.id]))}>شروع نشست</Button>
                                     </div>
                                 </article>)}
                             </div>}
@@ -258,7 +263,7 @@ export default function GamingLiveOperations() {
                                 <label className="grid gap-1 text-sm">نام ایستگاه<input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">نوع دستگاه<select value={deviceType} onChange={(event) => setDeviceType(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="pc">کامپیوتر</option><option value="console">کنسول</option><option value="simulator">شبیه‌ساز</option></select></label>
                                 <label className="grid gap-1 text-sm">ظرفیت<input required type="number" min={1} max={50} value={capacity} onChange={(event) => setCapacity(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                                <Button type="submit" className="w-full" disabled={submitting}><Plus className="size-4" /> ثبت ایستگاه</Button>
+                                <Button type="submit" className="w-full" disabled={submitting || !props.canManage}><Plus className="size-4" /> ثبت ایستگاه</Button>
                             </form>
                         </CardContent>
                     </Card>
@@ -277,7 +282,7 @@ export default function GamingLiveOperations() {
                                 <label className="grid gap-1 text-sm">دقیقه در هر واحد<input required type="number" min={1} max={1440} value={billingUnitMinutes} onChange={(event) => setBillingUnitMinutes(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">حداقل واحد<input required type="number" min={1} max={1000} value={minimumUnits} onChange={(event) => setMinimumUnits(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                             </div>
-                            <Button type="submit" className="w-full" disabled={submitting}><Plus className="size-4" /> ثبت تعرفه</Button>
+                            <Button type="submit" className="w-full" disabled={submitting || !props.canManage}><Plus className="size-4" /> ثبت تعرفه</Button>
                         </form>
                         <div className="space-y-2">
                             {tariffs.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">برای این شعبه تعرفه‌ای ثبت نشده است.</p> : tariffs.map((tariff) => <div key={tariff.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{tariff.name}</p><p className="text-xs text-muted-foreground">{tariff.code} · {tariff.device_type}</p></div><div className="text-left"><p className="font-medium tabular-nums">{tariff.rate_amount} {tariff.currency}</p><p className="text-xs text-muted-foreground">هر {tariff.billing_unit_minutes} دقیقه · حداقل {tariff.minimum_units} واحد</p></div></div>)}
@@ -297,7 +302,7 @@ export default function GamingLiveOperations() {
                             }} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب ایستگاه</option>{stations.filter((station) => station.status !== 'busy').map((station) => <option key={station.id} value={station.id}>{station.name} · {stationStatus[station.status]}</option>)}</select>
                             <select aria-label="وضعیت مقصد" required value={nextStatus} onChange={(event) => setNextStatus(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm">{allowedTargets.map((status) => <option key={status} value={status}>{stationStatus[status]}</option>)}</select>
                             <input required minLength={2} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="دلیل تغییر وضعیت" className="h-10 rounded-md border bg-background px-3 text-sm" />
-                            <Button type="submit" disabled={submitting || !selectedStation || !reason.trim()}>ثبت تغییر وضعیت</Button>
+                            <Button type="submit" disabled={submitting || !props.canManage || !selectedStation || !reason.trim()}>ثبت تغییر وضعیت</Button>
                         </form>
                     </CardContent>
                 </Card>
@@ -326,7 +331,7 @@ export default function GamingLiveOperations() {
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div><p className="font-medium">نشست #{session.id.toLocaleString('fa-IR')} · {station?.name ?? 'ایستگاه'}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span><Clock3 className="inline size-3.5" /> {durationLabel(session.elapsedSeconds)}</span><span>{new Date(session.startedAt).toLocaleString('fa-IR')}</span><Badge variant="outline">{session.status === 'active' ? 'در حال اجرا' : 'پایان‌یافته'}</Badge></p></div>
                                     {session.chargeAmount !== null && <span className="text-sm font-semibold tabular-nums">مبلغ: {session.chargeAmount} {session.currency}</span>}
-                                    {session.status === 'active' ? <Button size="sm" variant="outline" disabled={submitting} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button> : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
+                                    {session.status === 'active' ? <Button size="sm" variant="outline" disabled={submitting || !props.canManage} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button> : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
                                 </div>
                                 {session.payment ? <p className="text-xs text-muted-foreground">تسویه: {session.payment.amount} {session.payment.currency} · سند دفترکل #{session.payment.ledgerEntryId}</p> : null}
                                 {session.status === 'completed' && session.chargeAmount !== null && !session.payment && props.canSettle && <div className="grid gap-2 sm:grid-cols-3">
