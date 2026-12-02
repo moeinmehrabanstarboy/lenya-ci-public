@@ -1294,4 +1294,137 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_catalog_unit_and_product_update_http_routes_use_the_revisioned_contract(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مسیرهای کاتالوگ');
+        $session = ['current_tenant_id' => $tenant->id];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.units.store', ['workspace' => $workspace->id]), [
+                'code' => 'PKG',
+                'name' => 'بسته',
+            ])->assertRedirect();
+
+        $unitId = (int) \Illuminate\Support\Facades\DB::table('operations_units')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('code', 'PKG')
+            ->value('id');
+        $this->assertGreaterThan(0, $unitId);
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.products.store', ['workspace' => $workspace->id]), [
+                'idempotency_key' => 'catalog-http-product-create',
+                'sku' => 'CATALOG-HTTP-1',
+                'barcode' => '900000000001',
+                'name' => 'محصول مسیر HTTP',
+                'description' => 'توضیح اولیه',
+                'type' => 'product',
+                'unit_id' => $unitId,
+                'attributes' => ['color' => 'black'],
+                'track_inventory' => true,
+            ])->assertRedirect();
+
+        $productId = (int) \Illuminate\Support\Facades\DB::table('operations_products')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('sku', 'CATALOG-HTTP-1')
+            ->value('id');
+        $this->assertGreaterThan(0, $productId);
+
+        $this->actingAs($owner)->withSession($session)
+            ->patch(route('workspaces.operations.products.update', [
+                'workspace' => $workspace->id,
+                'product' => $productId,
+            ]), [
+                'idempotency_key' => 'catalog-http-product-update',
+                'sku' => 'CATALOG-HTTP-1',
+                'barcode' => '900000000001',
+                'name' => 'محصول مسیر HTTP',
+                'description' => 'توضیح تکمیل‌شده',
+                'type' => 'product',
+                'unit_id' => $unitId,
+                'attributes' => ['color' => 'blue'],
+                'track_inventory' => true,
+            ])->assertRedirect();
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'unit_id' => $unitId,
+            'description' => 'توضیح تکمیل‌شده',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseCount('operations_product_catalog_events', 2);
+    }
+
+    public function test_inventory_transfer_and_stocktake_http_routes_create_audited_documents(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مسیرهای موجودی');
+        $session = ['current_tenant_id' => $tenant->id];
+        $productId = $this->product($owner, $workspace, 'INVENTORY-HTTP-1');
+        $sourceId = $this->warehouse($owner, $workspace, 'INVENTORY-HTTP-SOURCE');
+        $destinationId = $this->warehouse($owner, $workspace, 'INVENTORY-HTTP-DEST');
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.adjust', ['workspace' => $workspace->id]), [
+                'product_id' => $productId,
+                'warehouse_id' => $sourceId,
+                'direction' => 'in',
+                'quantity' => '5.0000',
+                'reason' => 'موجودی آغازین',
+                'idempotency_key' => 'inventory-http-opening-stock',
+            ])->assertRedirect();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.transfer', ['workspace' => $workspace->id]), [
+                'product_id' => $productId,
+                'from_warehouse_id' => $sourceId,
+                'to_warehouse_id' => $destinationId,
+                'quantity' => '1.0000',
+                'reason' => 'انتقال برای آزمون مسیر',
+                'idempotency_key' => 'inventory-http-transfer-01',
+            ])->assertRedirect();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.stocktakes', ['workspace' => $workspace->id]), [
+                'warehouse_id' => $sourceId,
+                'reason' => 'شمارش پایان شیفت',
+                'idempotency_key' => 'inventory-http-stocktake-01',
+                'items' => [[
+                    'product_id' => $productId,
+                    'counted_quantity' => '4.0000',
+                    'note' => 'تطبیق با مانده پس از انتقال',
+                ]],
+            ])->assertRedirect();
+
+        $this->assertDatabaseCount('operations_inventory_transfers', 1);
+        $this->assertDatabaseCount('operations_stocktakes', 1);
+        $this->assertDatabaseCount('operations_stocktake_items', 1);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $sourceId,
+            'quantity' => '4.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $destinationId,
+            'quantity' => '1.0000',
+        ]);
+        $this->assertSame(1, AuditEvent::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->whereIn('event_key', [
+                'operations.inventory.transferred',
+                'operations.inventory.stocktake_recorded',
+            ])
+            ->count());
+    }
+
 }
