@@ -537,9 +537,7 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب پرداخت باید با ارز سند یا ارز مبنای سازمان یکسان باشد.']);
             }
 
-            $rate = strtoupper((string) $account->currency) === $currency
-                ? (string) $payable->exchange_rate
-                : $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
@@ -920,9 +918,7 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب باید با ارز فاکتور یا ارز مبنای سازمان یکسان باشد.']);
             }
 
-            $rate = strtoupper((string) $account->currency) === $currency
-                ? (string) $invoice->exchange_rate
-                : $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
