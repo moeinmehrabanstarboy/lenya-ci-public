@@ -56,7 +56,7 @@ export default function BankReconciliationPage() {
                         {item.status === 'unmatched' && <div className="flex gap-2"><input aria-label="شناسه ثبت دفترکل" inputMode="numeric" placeholder="شناسه سند دفترکل" className="h-10 w-40 rounded-md border bg-background px-3 text-sm" value={entryIds[item.id] ?? ''} onChange={(e) => setEntryIds((v) => ({ ...v, [item.id]: e.target.value }))} /><button disabled={busy !== null} onClick={() => match(item)} className="rounded-md border px-3 text-sm disabled:opacity-50">{busy === item.id ? '…' : 'تطبیق'}</button></div>}
                     </article>)}
                 </section>
-                <nav aria-label="صفحه‌بندی" className="flex flex-wrap gap-2">{props.transactions.links.map((link, index) => <button key={index} disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })} className={'rounded-md border px-3 py-2 text-sm ' + (link.active ? 'bg-muted font-semibold' : '')} {link.label.replace(/<[^>]*>/g, '').replaceAll('&laquo;', '«').replaceAll('&raquo;', '»')} />)}</nav>
+                <nav aria-label="صفحه‌بندی" className="flex flex-wrap gap-2">{props.transactions.links.map((link, index) => <button key={index} disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })} className={'rounded-md border px-3 py-2 text-sm ' + (link.active ? 'bg-muted font-semibold' : '')}>{link.label.replace(/<[^>]*>/g, '').replaceAll('&laquo;', '«').replaceAll('&raquo;', '»')}</button>)}</nav>
             </main>
         </>
     );
