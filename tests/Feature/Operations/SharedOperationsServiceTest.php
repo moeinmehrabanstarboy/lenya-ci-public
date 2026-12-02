@@ -1505,4 +1505,28 @@ class SharedOperationsServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_measurement_unit_names_cannot_exceed_legacy_product_unit_width(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدودیت طول واحد');
+        $service = app(SharedOperationsService::class);
+
+        try {
+            $service->storeProduct($workspace->id, $owner, [
+                'idempotency_key' => 'unit-width-guard-0001',
+                'sku' => 'UNIT-WIDTH-1',
+                'name' => 'کالای واحد بلند',
+                'type' => 'product',
+                'unit' => str_repeat('ا', 33),
+                'track_inventory' => true,
+            ]);
+            $this->fail('Legacy product unit values must fit the 32-character column.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('unit', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_units', 0);
+        $this->assertDatabaseCount('operations_products', 0);
+    }
+
 }
