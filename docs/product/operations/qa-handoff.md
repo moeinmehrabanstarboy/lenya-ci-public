@@ -44,7 +44,7 @@
 
 ## وضعیت اجرای تست
 
-تغییرات روی شاخهٔ مستقل `integration/inventory-reconciled-2026-12-02` قرار دارند. فایل Feature test اکنون ۳۴ تست و فایل Frontend contract شامل ۱۳ تست دارد؛ ۱۷ تست Feature و ۲ تست Frontend برای این بازتطبیق اضافه شده‌اند. اجرای موفق PHPUnit، migration روی MySQL 8.4، TypeScript، build و frontend contract tests هنوز تأیید نشده است. اجرای PHPUnit، migration روی MySQL 8.4، TypeScript، build و Frontend contract tests طبق تصمیم توسعه‌دهنده به مرحلهٔ نهایی و اجرای محلی منتقل شده است. GitHub Actions تا اینجا پیش از تخصیص runner متوقف شده (`runner_id=0`، بدون Step و بدون log)، بنابراین هیچ نتیجهٔ موفق یا ناموفق واقعی از تست‌های کد ثبت نشده است.
+تغییرات روی شاخهٔ مستقل `integration/inventory-reconciled-2026-12-02` قرار دارند. فایل Feature test اکنون ۳۹ تست و فایل Frontend contract شامل ۱۳ تست دارد؛ ۲۲ تست Feature و ۲ تست Frontend برای این بازتطبیق اضافه شده‌اند. اجرای موفق PHPUnit، migration روی MySQL 8.4، TypeScript، build و frontend contract tests هنوز تأیید نشده است. اجرای PHPUnit، migration روی MySQL 8.4، TypeScript، build و Frontend contract tests طبق تصمیم توسعه‌دهنده به مرحلهٔ نهایی و اجرای محلی منتقل شده است. GitHub Actions تا اینجا پیش از تخصیص runner متوقف شده (`runner_id=0`، بدون Step و بدون log)، بنابراین هیچ نتیجهٔ موفق یا ناموفق واقعی از تست‌های کد ثبت نشده است.
 
 ## فرمان‌های بازاجرایی
 
