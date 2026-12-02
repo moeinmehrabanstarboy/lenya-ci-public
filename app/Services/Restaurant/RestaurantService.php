@@ -236,10 +236,9 @@ class RestaurantService
             ],
             'canManage' => $canManage,
             'menuCategories' => $scope(DB::table('restaurant_menu_categories'))
-                ->where('status', 'active')
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get(['id', 'name', 'sort_order', 'revision']),
+                ->get(['id', 'name', 'sort_order', 'status', 'revision']),
             'menuItems' => DB::table('restaurant_menu_items')
                 ->join('restaurant_menu_categories as categories', function ($join): void {
                     $join->on('categories.id', '=', 'restaurant_menu_items.category_id')
@@ -261,9 +260,8 @@ class RestaurantService
                     'categories.status as category_status',
                 ]),
             'modifierGroups' => $scope(DB::table('restaurant_modifier_groups'))
-                ->where('status', 'active')
                 ->orderBy('name')
-                ->get(['id', 'name', 'min_selections', 'max_selections', 'revision']),
+                ->get(['id', 'name', 'min_selections', 'max_selections', 'status', 'revision']),
             'modifiers' => DB::table('restaurant_modifiers')
                 ->join('restaurant_modifier_groups as groups', function ($join): void {
                     $join->on('groups.id', '=', 'restaurant_modifiers.group_id')
@@ -272,8 +270,6 @@ class RestaurantService
                 })
                 ->where('restaurant_modifiers.tenant_id', $tenant->getKey())
                 ->where('restaurant_modifiers.workspace_id', $workspace->getKey())
-                ->where('restaurant_modifiers.is_available', true)
-                ->where('groups.status', 'active')
                 ->orderBy('restaurant_modifiers.name')
                 ->get([
                     'restaurant_modifiers.id',
@@ -281,7 +277,9 @@ class RestaurantService
                     'restaurant_modifiers.name',
                     'restaurant_modifiers.price_delta',
                     'restaurant_modifiers.currency',
+                    'restaurant_modifiers.is_available',
                     'restaurant_modifiers.revision',
+                    'groups.status as group_status',
                 ]),
             'menuItemModifierGroups' => $scope(DB::table('restaurant_menu_item_modifier_groups'))
                 ->orderBy('menu_item_id')
