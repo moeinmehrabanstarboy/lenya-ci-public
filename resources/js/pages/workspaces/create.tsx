@@ -84,7 +84,7 @@ export default function CreateBusinessWorkspace() {
     function goToStep(targetStep: number) {
         const firstMissingStep = !data.name.trim()
             ? 0
-            : !data.organization.name.trim()
+            : !data.organization.name.trim() || !data.organization.business_type.trim()
                 ? 1
                 : null;
 
@@ -92,7 +92,8 @@ export default function CreateBusinessWorkspace() {
             setLocalErrors((current) => ({
                 ...current,
                 ...(firstMissingStep === 0 ? { name: 'نام فضای کاری را وارد کنید.' } : {}),
-                ...(firstMissingStep === 1 ? { 'organization.name': 'نام سازمان را وارد کنید.' } : {}),
+                ...(firstMissingStep === 1 && !data.organization.name.trim() ? { 'organization.name': 'نام سازمان را وارد کنید.' } : {}),
+                ...(firstMissingStep === 1 && !data.organization.business_type.trim() ? { 'organization.business_type': 'نوع فعالیت سازمان را وارد کنید.' } : {}),
             }));
             setActiveStep(firstMissingStep);
             return;
@@ -158,7 +159,7 @@ export default function CreateBusinessWorkspace() {
 
                         {activeStep === 0 && (
                             <OrganizationSection title="اطلاعات پایه فضای کاری" description="این نام برای شناسایی فضای کسب‌وکار در لنیا استفاده می‌شود.">
-                                <Field id="workspace-name" label="نام فضای کاری" required value={data.name}
+                                <Field id="workspace-name" label="نام فضای کاری" required maxLength={150} value={data.name}
                                     onChange={(value) => { setData('name', value); setLocalErrors((current) => ({ ...current, name: '' })); }} error={errors.name ?? localErrors.name} placeholder="نام قابل نمایش فضای کاری" />
                             </OrganizationSection>
                         )}
@@ -166,15 +167,15 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 1 && (
                             <OrganizationSection title="اطلاعات هویتی سازمان" description="مشخصات عمومی و حقوقی سازمان را ثبت کنید.">
                                 <FieldRow>
-                                    <Field id="organization-name" label="نام سازمان" required value={data.organization.name}
+                                    <Field id="organization-name" label="نام سازمان" required maxLength={150} value={data.organization.name}
                                         onChange={(value) => { updateOrganization('name', value); setLocalErrors((current) => ({ ...current, 'organization.name': '' })); }} error={errors['organization.name'] ?? localErrors['organization.name']} />
-                                    <Field id="legal-name" label="نام حقوقی" value={data.organization.legal_name}
+                                    <Field id="legal-name" label="نام حقوقی" maxLength={200} value={data.organization.legal_name}
                                         onChange={(value) => updateOrganization('legal_name', value)} error={errors['organization.legal_name']} />
                                     <Field id="business-type" label="نوع فعالیت" required maxLength={50} value={data.organization.business_type}
-                                        onChange={(value) => updateOrganization('business_type', value)} error={errors['organization.business_type']} />
-                                    <Field id="registration-number" label="شماره ثبت" value={data.organization.registration_number}
+                                        onChange={(value) => { updateOrganization('business_type', value); setLocalErrors((current) => ({ ...current, 'organization.business_type': '' })); }} error={errors['organization.business_type'] ?? localErrors['organization.business_type']} />
+                                    <Field id="registration-number" label="شماره ثبت" maxLength={100} value={data.organization.registration_number}
                                         onChange={(value) => updateOrganization('registration_number', value)} error={errors['organization.registration_number']} />
-                                    <Field id="tax-id" label="شناسه مالیاتی" value={data.organization.tax_id}
+                                    <Field id="tax-id" label="شناسه مالیاتی" maxLength={100} value={data.organization.tax_id}
                                         onChange={(value) => updateOrganization('tax_id', value)} error={errors['organization.tax_id']} />
                                 </FieldRow>
                             </OrganizationSection>
@@ -183,11 +184,11 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 2 && (
                             <OrganizationSection title="راه‌های تماس" description="اطلاعات تماس برای ارتباطات سازمانی.">
                                 <FieldRow>
-                                    <Field id="organization-phone" label="تلفن" value={data.organization.phone}
+                                    <Field id="organization-phone" label="تلفن" maxLength={30} value={data.organization.phone}
                                         onChange={(value) => updateOrganization('phone', value)} error={errors['organization.phone']} />
-                                    <Field id="organization-email" label="ایمیل" type="email" value={data.organization.email}
+                                    <Field id="organization-email" label="ایمیل" type="email" maxLength={150} value={data.organization.email}
                                         onChange={(value) => updateOrganization('email', value)} error={errors['organization.email']} />
-                                    <Field id="organization-website" label="وب‌سایت" type="url" value={data.organization.website}
+                                    <Field id="organization-website" label="وب‌سایت" type="url" maxLength={255} value={data.organization.website}
                                         onChange={(value) => updateOrganization('website', value)} error={errors['organization.website']} placeholder="https://..." />
                                 </FieldRow>
                             </OrganizationSection>
@@ -198,16 +199,16 @@ export default function CreateBusinessWorkspace() {
                                 <FieldRow>
                                     <Field id="country-code" label="کد کشور (دو حرفی)" maxLength={2} value={data.organization.country_code}
                                         onChange={(value) => updateOrganization('country_code', value.toUpperCase())} error={errors['organization.country_code']} />
-                                    <Field id="province" label="استان / ایالت" value={data.organization.province}
+                                    <Field id="province" label="استان / ایالت" maxLength={100} value={data.organization.province}
                                         onChange={(value) => updateOrganization('province', value)} error={errors['organization.province']} />
-                                    <Field id="city" label="شهر" value={data.organization.city}
+                                    <Field id="city" label="شهر" maxLength={100} value={data.organization.city}
                                         onChange={(value) => updateOrganization('city', value)} error={errors['organization.city']} />
                                     <Field id="postal-code" label="کد پستی" maxLength={20} value={data.organization.postal_code}
                                         onChange={(value) => updateOrganization('postal_code', value)} error={errors['organization.postal_code']} />
                                 </FieldRow>
                                 <div className="space-y-2">
                                     <Label htmlFor="organization-address">نشانی کامل</Label>
-                                    <textarea id="organization-address" rows={4} value={data.organization.address}
+                                    <textarea id="organization-address" rows={4} maxLength={1000} value={data.organization.address}
                                         onChange={(event) => updateOrganization('address', event.target.value)}
                                         aria-invalid={Boolean(errors['organization.address'])}
                                         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
@@ -219,9 +220,9 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 4 && (
                             <OrganizationSection title="تنظیمات محلی" description="این مقادیر را فقط در صورت اطلاع دقیق وارد کنید؛ هیچ مقدار پیش‌فرضی به فرم تحمیل نشده است.">
                                 <FieldRow>
-                                    <Field id="timezone" label="منطقه زمانی" value={data.organization.timezone}
+                                    <Field id="timezone" label="منطقه زمانی" maxLength={64} value={data.organization.timezone}
                                         onChange={(value) => updateOrganization('timezone', value)} error={errors['organization.timezone']} placeholder="مثلاً نام منطقه زمانی IANA" />
-                                    <Field id="currency" label="واحد پول (سه حرفی)" value={data.organization.currency}
+                                    <Field id="currency" label="واحد پول (سه حرفی)" maxLength={3} value={data.organization.currency}
                                         onChange={(value) => updateOrganization('currency', value.toUpperCase())} error={errors['organization.currency']} placeholder="کد ارز مطابق استاندارد" />
                                 </FieldRow>
                             </OrganizationSection>
