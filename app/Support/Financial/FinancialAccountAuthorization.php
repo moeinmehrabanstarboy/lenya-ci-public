@@ -55,7 +55,17 @@ class FinancialAccountAuthorization
     {
         $role = $this->membershipRole($workspace, $tenant, $user);
 
-        return $this->permissions->allows($role, 'finance.manage');
+        if (! $this->permissions->allows($role, 'finance.manage')) {
+            return false;
+        }
+
+        if ($workspace->isPersonal()) {
+            return true;
+        }
+
+        return $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
     }
 
     public function assertCanManage(
