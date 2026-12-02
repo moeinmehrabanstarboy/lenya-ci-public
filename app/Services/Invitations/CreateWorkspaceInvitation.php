@@ -62,6 +62,7 @@ class CreateWorkspaceInvitation
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
             $actorMembership = $lockedWorkspace->users()
                 ->whereKey($actor->getKey())
                 ->wherePivot('tenant_id', $tenant->getKey())
