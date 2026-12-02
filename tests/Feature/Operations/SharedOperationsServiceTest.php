@@ -704,12 +704,14 @@ class SharedOperationsServiceTest extends TestCase
         ];
 
         $productId = $service->storeProduct($workspace->id, $owner, $payload);
-        $replayedId = $service->storeProduct($workspace->id, $owner, $payload);
         $unitId = (int) \Illuminate\Support\Facades\DB::table('operations_products')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('id', $productId)
             ->value('unit_id');
+
+        $service->setUnitStatus($workspace->id, $unitId, $owner, 'inactive');
+        $replayedId = $service->storeProduct($workspace->id, $owner, $payload);
 
         $this->assertSame($productId, $replayedId);
         $this->assertGreaterThan(0, $unitId);
@@ -718,7 +720,7 @@ class SharedOperationsServiceTest extends TestCase
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
             'name' => 'عدد',
-            'status' => 'active',
+            'status' => 'inactive',
         ]);
         $this->assertDatabaseCount('operations_product_catalog_events', 1);
     }
