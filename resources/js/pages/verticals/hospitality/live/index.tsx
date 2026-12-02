@@ -121,6 +121,7 @@ type Props = {
     reservations: Reservation[];
     stays: Stay[];
     tasks: HousekeepingTask[];
+    assignees: { id: number; name: string }[];
     financialAccounts: FinancialAccount[];
     incomeCategories: IncomeCategory[];
     errors?: Record<string, string>;
@@ -207,6 +208,7 @@ export default function HospitalityLiveOperations() {
     const [taskDescription, setTaskDescription] = useState('');
     const [taskPriority, setTaskPriority] = useState('normal');
     const [taskReasons, setTaskReasons] = useState<Record<number, string>>({});
+    const [taskAssignees, setTaskAssignees] = useState<Record<number, string>>({});
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableRooms = availabilityRooms ?? [];
@@ -454,6 +456,29 @@ export default function HospitalityLiveOperations() {
         });
     }
 
+    function assignTask(task: HousekeepingTask) {
+        const rawAssignee = taskAssignees[task.id] ?? (task.assignee_user_id === null ? '' : String(task.assignee_user_id));
+        const assigneeUserId = rawAssignee === '' ? null : Number(rawAssignee);
+
+        if (assigneeUserId !== null && !props.assignees.some((assignee) => assignee.id === assigneeUserId)) {
+            setNotice('مسئول انتخاب‌شده عضو فعال همین شعبه نیست.');
+            return;
+        }
+        if (busy) return;
+
+        setBusy(true);
+        router.patch(base + '/housekeeping/tasks/' + task.id + '/assignee', {
+            expected_revision: task.revision,
+            assignee_user_id: assigneeUserId,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('مسئول وظیفه به‌روزرسانی شد و رویداد آن در تاریخچه ثبت شد.'),
+            onError: () => setNotice('تخصیص انجام نشد؛ عضویت شعبه یا نسخه فعلی وظیفه را بررسی کنید.'),
+            onFinish: () => setBusy(false),
+        });
+    }
+
     function transitionTask(task: HousekeepingTask, nextStatus: string) {
         const reason = taskReasons[task.id] ?? '';
         if (nextStatus === 'completed' && !reason.trim()) {
@@ -660,6 +685,10 @@ export default function HospitalityLiveOperations() {
                                 const next = ({ pending: 'in_progress', in_progress: 'inspection', inspection: 'completed' } as Record<string, string>)[task.status];
                                 return <article key={task.id} className="space-y-2 rounded-lg border p-3">
                                     <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{task.title}</p><p className="text-xs text-muted-foreground">اتاق {task.room_number} · {task.task_type === 'cleaning' ? 'نظافت' : 'تعمیرات'} · اولویت {task.priority}</p>{task.description && <p className="mt-1 text-xs text-muted-foreground">{task.description}</p>}</div><Badge variant="outline">{taskStatus[task.status] ?? task.status}</Badge></div>
+                                    {props.canManage && ['pending', 'in_progress', 'inspection'].includes(task.status) && <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_auto]">
+                                        <label className="grid gap-1 text-xs"><span>مسئول وظیفه</span><select value={taskAssignees[task.id] ?? (task.assignee_user_id === null ? '' : String(task.assignee_user_id))} onChange={(event) => setTaskAssignees((current) => ({ ...current, [task.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">بدون مسئول</option>{props.assignees.map((assignee) => <option key={assignee.id} value={assignee.id}>{assignee.name}</option>)}</select></label>
+                                        <Button type="button" size="sm" variant="outline" className="self-end" disabled={busy || props.assignees.length === 0 && !task.assignee_user_id || (taskAssignees[task.id] ?? (task.assignee_user_id === null ? '' : String(task.assignee_user_id))) === (task.assignee_user_id === null ? '' : String(task.assignee_user_id))} onClick={() => assignTask(task)}>ثبت مسئول</Button>
+                                    </div>}
                                     {next && props.canManage && <div className="flex flex-wrap gap-2">
                                         {next === 'completed' && <input maxLength={500} required value={taskReasons[task.id] ?? ''} onChange={(event) => setTaskReasons((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="نتیجه بازرسی" className="h-9 min-w-[12rem] flex-1 rounded-md border bg-background px-3 text-xs" />}
                                         <Button size="sm" disabled={busy || (next === 'completed' && !(taskReasons[task.id] ?? '').trim())} onClick={() => transitionTask(task, next)}>{next === 'in_progress' ? 'شروع کار' : next === 'inspection' ? 'ارجاع برای بازرسی' : 'تأیید بازرسی و آماده‌سازی'}</Button>
