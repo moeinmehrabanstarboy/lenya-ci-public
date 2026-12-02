@@ -46,6 +46,7 @@ type Entry = {
 };
 
 type Props = {
+    canManage: boolean;
     workspace: { id: number; name: string; defaultCurrency: string | null; timezone: string };
     accounts: Account[];
     categories: Category[];
@@ -91,6 +92,7 @@ function localDateTime(): string {
 }
 
 export default function WorkspaceLedger({
+    canManage,
     workspace,
     accounts,
     categories,
@@ -291,6 +293,8 @@ export default function WorkspaceLedger({
                     </p>
                 )}
 
+                {canManage && (
+                    <>
                 <section className="rounded-xl border p-5">
                     <h2 className="mb-4 font-semibold">ثبت تراکنش جدید</h2>
                     <form onSubmit={submitTransaction} className="grid gap-4 md:grid-cols-2">
@@ -607,6 +611,8 @@ export default function WorkspaceLedger({
                     </div>
                 </section>
 
+                    </>
+                )}
                 <section className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="font-semibold">گردش دفترکل</h2>
@@ -719,7 +725,7 @@ export default function WorkspaceLedger({
                                         <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
                                     </dl>
                                     <div className="mt-3">
-                                        {entry.type !== 'reversal' && !entry.reversedById ? (
+                                        {canManage && entry.type !== 'reversal' && !entry.reversedById ? (
                                             <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
                                                 {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
                                             </Button>
@@ -755,7 +761,7 @@ export default function WorkspaceLedger({
                                             <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
                                             <td className="whitespace-nowrap p-3 font-medium tabular-nums">{formatCurrencyAmount(entry.amount, entry.currency)}</td>
                                             <td className="whitespace-nowrap p-3">
-                                                {entry.type !== 'reversal' && !entry.reversedById ? (
+                                                {canManage && entry.type !== 'reversal' && !entry.reversedById ? (
                                                     <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
                                                         {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
                                                     </Button>
