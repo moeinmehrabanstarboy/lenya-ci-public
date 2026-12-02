@@ -3,7 +3,7 @@
 use App\Http\Controllers\PersonalFinance\PersonalFinanceRecurringController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'entitlement.personal-finance'])
     ->prefix('/personal-finance/recurring')
     ->group(function (): void {
         Route::get('/', [PersonalFinanceRecurringController::class, 'index'])
