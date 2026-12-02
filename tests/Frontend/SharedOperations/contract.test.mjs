@@ -136,3 +136,56 @@ void test('confirmed shared operations preserve unrelated form drafts', () => {
     assert.ok(helper.includes("send(path, build(), 'post')"), 'Confirmed actions should preserve other form drafts.');
     assert.ok(!helper.includes("send(path, build(), 'post', true)"), 'Confirmed actions must not clear every form.');
 });
+
+
+void test('catalog and inventory workflows are wired through immutable backend records', () => {
+    const component = source(componentPath);
+    const service = source(servicePath);
+    const controller = source(controllerPath);
+    const routes = source(routesPath);
+    for (const endpoint of [
+        '/catalog/units',
+        '/catalog/categories/',
+        '/catalog/products/',
+        '/inventory/warehouses/',
+        '/inventory/transfers',
+        '/inventory/stocktakes',
+    ]) {
+        assert.ok(routes.includes(endpoint), 'Missing catalog or inventory route ' + endpoint);
+    }
+    for (const method of [
+        'storeUnit',
+        'updateUnit',
+        'setUnitStatus',
+        'updateProduct',
+        'updateCategory',
+        'setCategoryStatus',
+        'updateWarehouse',
+        'setWarehouseStatus',
+        'recordStocktake',
+    ]) {
+        assert.match(controller, new RegExp(method));
+        assert.match(service, new RegExp('function ' + method));
+    }
+    for (const token of [
+        'مدیریت واحدهای اندازه‌گیری',
+        'موجودی‌گیری',
+        'اسناد انتقال انبار',
+        'تاریخچه گردش موجودی',
+        'idempotency_key',
+    ]) {
+        assert.ok(component.includes(token), 'Missing inventory UI capability: ' + token);
+    }
+    assert.match(service, /payload_hash/);
+    assert.match(service, /reserved_quantity/);
+    assert.match(service, /operations_stocktake_items/);
+});
+
+void test('POS retains branch and currency compatible server price-list selection', () => {
+    const component = source(componentPath);
+    assert.match(component, /store-catalog\/data/);
+    assert.match(component, /selectedPosPriceList/);
+    assert.match(component, /price_list_id/);
+    assert.match(component, /selectedPosPriceMap/);
+    assert.match(component, /readOnly=\\{usesPriceList\\}/);
+});
