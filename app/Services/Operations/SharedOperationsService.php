@@ -1238,8 +1238,17 @@ class SharedOperationsService
         });
     }
 
-    private function hasPendingBranchTransferForWarehouse(int $tenantId, int $workspaceId, int $warehouseId): bool
-    {
+    private function hasPendingBranchTransferForWarehouse(
+        int $tenantId,
+        int $workspaceId,
+        int $warehouseId,
+        bool $includeCompleted = false,
+    ): bool {
+        $statuses = ['draft', 'requested', 'approved', 'in_transit', 'received'];
+        if ($includeCompleted) {
+            $statuses[] = 'completed';
+        }
+
         return DB::table('branch_operation_transfers as transfers')
             ->leftJoin('branch_operation_transfer_items as items', function ($join): void {
                 $join->on('items.transfer_id', '=', 'transfers.id')
@@ -1248,7 +1257,7 @@ class SharedOperationsService
             })
             ->where('transfers.tenant_id', $tenantId)
             ->where('transfers.workspace_id', $workspaceId)
-            ->whereIn('transfers.status', ['draft', 'requested', 'approved', 'in_transit', 'received'])
+            ->whereIn('transfers.status', $statuses)
             ->where(function ($query) use ($warehouseId): void {
                 $query->where('transfers.transit_warehouse_id', $warehouseId)
                     ->orWhere('items.source_warehouse_id', $warehouseId)
@@ -1306,7 +1315,12 @@ class SharedOperationsService
                     ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
                 || DB::table('operations_stocktakes')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
-                || $this->hasPendingBranchTransferForWarehouse($tenant->id, $workspace->id, $warehouseId);
+                || $this->hasPendingBranchTransferForWarehouse(
+                    $tenant->id,
+                    $workspace->id,
+                    $warehouseId,
+                    includeCompleted: true,
+                );
 
             if ($hasHistory && ($code !== $warehouse->code || trim($data['name']) !== $warehouse->name)) {
                 throw ValidationException::withMessages([
