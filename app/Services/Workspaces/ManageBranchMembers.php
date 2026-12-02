@@ -435,8 +435,8 @@ class ManageBranchMembers
                 ]);
             }
 
-            $this->assertCanManage($source, $tenant, $workspace, $organization, $actor);
-            $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
+            $sourceAuthority = $this->assertCanManage($source, $tenant, $workspace, $organization, $actor);
+            $destinationAuthority = $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
 
             $sourceMembership = $this->membership($source, $tenant, $workspace, $member);
 
@@ -470,6 +470,18 @@ class ManageBranchMembers
                 throw ValidationException::withMessages([
                     'destination_branch_id' => 'کاربر از قبل عضو فعال شعبه مقصد است.',
                 ]);
+            }
+
+            if (
+                in_array($sourceMembership->role, ['organization_manager', 'branch_manager'], true)
+                && (
+                    ! in_array($sourceAuthority, ['workspace_admin', 'organization_manager'], true)
+                    || ! in_array($destinationAuthority, ['workspace_admin', 'organization_manager'], true)
+                )
+            ) {
+                throw new AuthorizationException(
+                    'Only a Workspace administrator or organization manager may transfer elevated branch staff.'
+                );
             }
 
             $wasDefault = $sourceMembership->is_default;
