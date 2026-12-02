@@ -12,6 +12,9 @@ use Illuminate\Validation\ValidationException;
 
 class EntitlementService
 {
+    public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
+    public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
+
     /**
      * Resolve the authoritative subscription snapshot for the active Tenant.
      * Consumers should use this service instead of interpreting plan rows
@@ -32,7 +35,7 @@ class EntitlementService
                 : [];
         }
 
-        $businessWorkspaceEntitlement = $features['business_workspaces'] ?? [];
+        $businessWorkspaceEntitlement = $features[self::QUOTA_BUSINESS_WORKSPACES] ?? [];
         $mode = ($businessWorkspaceEntitlement['mode'] ?? null) === 'multi'
             ? 'multi'
             : (((int) ($businessWorkspaceEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
@@ -190,7 +193,7 @@ class EntitlementService
         }
 
         $entitlement = $subscription->plan->entitlements
-            ->firstWhere('feature_key', 'business_workspaces');
+            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES);
 
         $value = $entitlement?->value;
 
@@ -320,7 +323,7 @@ class EntitlementService
 
         $subscription = $subscriptionQuery->first();
         $value = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', 'personal_finance')?->value;
+            ->firstWhere('feature_key', self::FEATURE_PERSONAL_FINANCE)?->value;
 
         if (! is_array($value) || ($value['enabled'] ?? false) !== true) {
             throw new AuthorizationException(
