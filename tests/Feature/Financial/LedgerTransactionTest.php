@@ -185,6 +185,68 @@ class LedgerTransactionTest extends TestCase
         }
     }
 
+    public function test_bank_csv_import_deduplicates_rows_and_persists_fx_payment_columns(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        $bank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی آزمایشی',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $csv = "date,amount,currency,description,reference\\n"
+            ."2026-12-01,-10.00,USD,کارمزد,REF-1\\n"
+            ."2026-12-01,-10.00,USD,کارمزد,REF-1\\n";
+        $file = UploadedFile::fake()->createWithContent('bank.csv', $csv);
+
+        $result = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->getKey(),
+            $owner,
+            $file,
+            $bank->getKey(),
+        );
+
+        $this->assertSame(2, $result['row_count']);
+        $this->assertSame(1, $result['imported_count']);
+        $this->assertSame(1, $result['duplicate_count']);
+        $this->assertSame(1, DB::table('financial_bank_transactions')
+            ->where('workspace_id', $workspace->getKey())->count());
+        $this->assertTrue(Schema::hasColumns('financial_payable_payments', ['exchange_rate', 'account_currency']));
+        $this->assertTrue(Schema::hasColumns('financial_receivable_payments', ['exchange_rate', 'account_currency']));
+    }
+
+    public function test_bank_csv_import_rejects_impossible_calendar_dates_and_rolls_back(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        $bank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی آزمایشی',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $file = UploadedFile::fake()->createWithContent(
+            'invalid-date.csv',
+            "date,amount,currency\\n2026-02-31,-10.00,USD\\n",
+        );
+
+        try {
+            app(FinancialDocumentService::class)->importBankCsv(
+                $workspace->getKey(),
+                $owner,
+                $file,
+                $bank->getKey(),
+            );
+            $this->fail('Impossible calendar dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('file', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('financial_bank_imports', [
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseMissing('financial_bank_transactions', [
+            'workspace_id' => $workspace->getKey(),
+        ]);
+    }
+
     public function test_advanced_analytics_keeps_foreign_currency_totals_separate(): void
     {
         [$owner, $tenant, $workspace, $branch, $usdAccount] = $this->createFinancialWorkspace();
