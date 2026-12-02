@@ -1561,7 +1561,11 @@ class SharedOperationsServiceTest extends TestCase
             'warehouse_id' => $destinationId,
             'quantity' => '1.0000',
         ]);
-        $this->assertSame(2, AuditEvent::query()
+        // HTTP middleware clears CurrentTenant after each request to avoid
+        // leaking tenancy context in long-running workers. Query the audit
+        // table directly here so this assertion verifies persisted events
+        // rather than the model's intentionally fail-closed global scope.
+        $this->assertSame(2, DB::table('audit_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->whereIn('event_key', [
