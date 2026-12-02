@@ -454,7 +454,13 @@ export default function StoreVariants() {
                 <Card>
                     <CardHeader><CardTitle><Layers3 className="ml-2 inline size-5" />تنوع‌های ثبت‌شده</CardTitle><CardDescription>SKU و ویژگی‌ها از کاتالوگ مرکزی خوانده می‌شوند؛ موجودی از گردش انبار مشترک می‌آید.</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
-                        <div className="relative"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی نام، SKU یا بارکد" className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm" /></div>
+                        <div role="group" aria-label="فیلتر تنوع کالا" className="space-y-2">
+                            <div className="relative"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><input aria-label="جست‌وجوی تنوع کالا" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی نام، SKU یا بارکد" className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-muted-foreground">نمایش {variants.length.toLocaleString('fa-IR')} از {props.products.filter((product) => product.parent_product_id !== null).length.toLocaleString('fa-IR')} تنوع</p>
+                                <Button type="button" size="sm" variant="outline" disabled={!query.trim()} onClick={() => setQuery('')}>پاک‌کردن جست‌وجو و فیلترها</Button>
+                            </div>
+                        </div>
                         {variants.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">تنوعی برای نمایش وجود ندارد.</p> : variants.map((product) => {
                             const balances = stockByProduct.get(product.id) ?? [];
                             const attributes = typeof product.attributes === 'string' ? product.attributes : JSON.stringify(product.attributes ?? {});
