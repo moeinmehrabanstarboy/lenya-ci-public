@@ -660,8 +660,23 @@ class GamingCenterService
                 ->where('station_id', $station->id)
                 ->where('status', 'active')
                 ->exists();
+            $hasActiveReservation = DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('station_id', $station->id)
+                ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
+                ->where('ends_at', '>', now()->utc())
+                ->exists();
+            $hasAssignedWaitlist = DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('station_id', $station->id)
+                ->where('status', 'assigned')
+                ->exists();
 
-            if ($hasActiveSession) {
+            if ($hasActiveSession || $hasActiveReservation || $hasAssignedWaitlist) {
                 throw ValidationException::withMessages([
                     'station_id' => 'تا پایان نشست فعال، تغییر وضعیت عملیاتی ایستگاه مجاز نیست.',
                 ]);
@@ -827,6 +842,13 @@ class GamingCenterService
                 ]);
             }
 
+            if ($reservationId !== null && $waitlistEntryId !== null) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'یک نشست نمی‌تواند هم‌زمان از رزرو و صف انتظار استفاده کند.',
+                ]);
+            }
+
+            $nowUtc = now()->utc();
             $reservation = null;
             if ($reservationId !== null) {
                 $reservation = DB::table('gaming_reservations')
@@ -840,7 +862,8 @@ class GamingCenterService
 
                 if (! $reservation || $reservation->status !== 'arrived'
                     || $reservation->device_type !== $station->device_type
-                    || $reservation->starts_at > now() || $reservation->ends_at <= now()) {
+                    || CarbonImmutable::parse((string) $reservation->starts_at, 'UTC')->greaterThan($nowUtc)
+                    || CarbonImmutable::parse((string) $reservation->ends_at, 'UTC')->lessThanOrEqualTo($nowUtc)) {
                     throw ValidationException::withMessages([
                         'reservation_id' => 'رزرو حاضر و معتبر برای این ایستگاه و زمان پیدا نشد.',
                     ]);
@@ -852,7 +875,7 @@ class GamingCenterService
                     ->where('branch_id', $branch->id)
                     ->where('station_id', $station->id)
                     ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
-                    ->where('ends_at', '>', now())
+                    ->where('ends_at', '>', $nowUtc)
                     ->exists();
 
                 if ($reservedStation) {
@@ -887,7 +910,7 @@ class GamingCenterService
                     ->where('branch_id', $branch->id)
                     ->where('station_id', $station->id)
                     ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
-                    ->where('ends_at', '>', now())
+                    ->where('ends_at', '>', $nowUtc)
                     ->exists();
 
                 if ($stationHasReservation) {
@@ -1802,6 +1825,13 @@ class GamingCenterService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)->where('station_id', $station->id)
                 ->where('status', 'active')->exists();
+            $assignedWaitlist = DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('station_id', $station->id)
+                ->where('status', 'assigned')
+                ->exists();
             $overlap = DB::table('gaming_reservations')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)->where('station_id', $station->id)
@@ -1809,7 +1839,7 @@ class GamingCenterService
                 ->where('starts_at', '<', $reservation->ends_at)
                 ->where('ends_at', '>', $reservation->starts_at)
                 ->exists();
-            if ($activeSession || $overlap) {
+            if ($activeSession || $overlap || $assignedWaitlist) {
                 throw ValidationException::withMessages(['station_id' => 'ایستگاه در این بازه نشست فعال یا رزرو هم‌پوشان دارد.']);
             }
             DB::table('gaming_reservations')
@@ -1990,10 +2020,18 @@ class GamingCenterService
                     ->where('branch_id', $branch->id)
                     ->where('station_id', $station->id)
                     ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
-                    ->where('ends_at', '>', now())
+                    ->where('ends_at', '>', now()->utc())
+                    ->exists();
+                $otherAssignedEntry = DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('station_id', $station->id)
+                    ->where('status', 'assigned')
+                    ->where('id', '!=', $entryId)
                     ->exists();
 
-                if ($activeSession || $reservedStation) {
+                if ($activeSession || $reservedStation || $otherAssignedEntry) {
                     throw ValidationException::withMessages([
                         'station_id' => 'ایستگاه نشست فعال یا رزرو فعلی/آینده دارد و قابل تخصیص به صف نیست.',
                     ]);
