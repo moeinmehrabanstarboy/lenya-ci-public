@@ -101,7 +101,7 @@ return new class extends Migration
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('workspace_id');
             $table->string('code', 32);
-            $table->string('name', 80);
+            $table->string('name', 32);
             $table->string('status', 20)->default('active');
             $table->timestamps();
 
@@ -113,8 +113,7 @@ return new class extends Migration
         });
 
         Schema::table('operations_products', function (Blueprint $table): void {
-            // Keep the readable legacy unit label for existing service callers.
-            $table->string('unit', 80)->change();
+            // Keep the legacy product.unit column unchanged; unit_id is canonical.
             $table->text('description')->nullable()->after('name');
             $table->unsignedBigInteger('unit_id')->nullable()->after('unit');
             $table->foreign(['tenant_id', 'workspace_id', 'unit_id'], 'ops_products_unit_fk')
@@ -260,7 +259,7 @@ return new class extends Migration
             $table->dropColumn(['unit_id', 'description']);
         });
 
-        // The wider legacy unit label is intentionally retained to avoid truncation.
+        // The legacy product.unit column was never altered by this migration.
         Schema::dropIfExists('operations_units');
     }
 };
