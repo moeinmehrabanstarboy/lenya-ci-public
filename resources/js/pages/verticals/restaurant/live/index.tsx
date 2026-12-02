@@ -14,6 +14,7 @@ type ArrivedReservation = { id: number; guestName: string; tableId: number; tabl
 type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string; is_available: boolean; revision: number; group_status: string };
 type OrderItem = { id: number; item_name: string; quantity: number; unit_price: string | number; currency: string; notes: string | null; modifiers: { id: number; modifier_name: string; price_delta: string | number; currency: string }[] };
 type OrderEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
+type ConfigurationEvent = { id: number; branchId: number | null; subjectType: string; subjectId: number; fromState: string | null; toState: string; reason: string | null; actorName: string | null; occurredAt: string };
 type OrderSettlement = { amount: string; currency: string; settledAt: string; ledgerEntryId: number };
 type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
 type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; totalAmount: string; settlement: OrderSettlement | null; items: OrderItem[]; events: OrderEvent[] };
@@ -29,6 +30,7 @@ type PageProps = {
     tables: DiningTable[];
     arrivedReservations: ArrivedReservation[];
     orders: RestaurantOrder[];
+    configurationEvents: ConfigurationEvent[];
     canManage: boolean;
     canSettle: boolean;
     financialAccounts: FinancialAccount[];
@@ -101,6 +103,16 @@ export default function RestaurantLiveOperations() {
         .map((link) => link.group_id));
     const selectedModifierGroups = activeModifierGroups.filter((group) => assignedGroupIds.has(group.id));
     const selectedItemModifiers = modifiers.filter((modifier) => modifier.is_available && modifier.group_status === 'active' && assignedGroupIds.has(modifier.group_id));
+    const configurationHistory = (subjectType: string, subjectId: number) => props.configurationEvents
+        .filter((event) => event.subjectType === subjectType && event.subjectId === subjectId)
+        .slice(0, 6);
+    const configurationStateLabel = (state: string | null) => ({
+        active: 'فعال',
+        inactive: 'غیرفعال',
+        available: 'موجود',
+        unavailable: 'ناموجود',
+        out_of_service: 'خارج از سرویس',
+    } as Record<string, string>)[state ?? ''] ?? (state ?? '—');
 
     function post(path: string, data: Record<string, unknown>, successMessage: string, reset?: () => void) {
         if (!props.canManage || submitting) return;
@@ -307,7 +319,13 @@ export default function RestaurantLiveOperations() {
                                 <input aria-label="نام دسته منو" required maxLength={120} value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="نام دسته جدید" className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" />
                                 <Button type="submit" disabled={submitting || !props.canManage}><Plus className="size-4" /> افزودن دسته</Button>
                             </form>
-                            <div className="space-y-2">{menuCategories.map((category) => <div key={category.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span>{category.name}</span><div className="flex items-center gap-2"><Badge variant={category.status === 'active' ? 'secondary' : 'outline'}>{category.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => toggleConfiguration('menu_category', category.id, category.revision, category.status === 'active' ? 'inactive' : 'active', 'وضعیت دسته منو تغییر کرد.')}>{category.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div></div>)}</div>
+                            <div className="space-y-2">{menuCategories.map((category) => {
+                                const history = configurationHistory('menu_category', category.id);
+                                return <div key={category.id} className="space-y-2 rounded-lg border p-3 text-sm">
+                                    <div className="flex items-center justify-between gap-2"><span className="font-medium">{category.name}</span><div className="flex items-center gap-2"><Badge variant={category.status === 'active' ? 'secondary' : 'outline'}>{category.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => toggleConfiguration('menu_category', category.id, category.revision, category.status === 'active' ? 'inactive' : 'active', 'وضعیت دسته منو تغییر کرد.')}>{category.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div></div>
+                                    {history.length > 0 && <details className="text-xs"><summary className="cursor-pointer text-muted-foreground">تاریخچه تغییر وضعیت ({history.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{history.map((event) => <li key={event.id}>{configurationStateLabel(event.fromState)} ← {configurationStateLabel(event.toState)} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</li>)}</ol></details>}
+                                </div>;
+                            })}</div>
                             <form className="grid gap-2 sm:grid-cols-2" onSubmit={(event) => {
                                 event.preventDefault();
                                 if (!itemCategory) return;
@@ -346,7 +364,14 @@ export default function RestaurantLiveOperations() {
                                 <Button type="submit" disabled={submitting || !props.canManage || areas.length === 0} className="sm:col-span-3">ثبت میز</Button>
                             </form>
                             <div className="grid gap-2 sm:grid-cols-2">
-                                {tables.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground sm:col-span-2">برای این شعبه میزی ثبت نشده است.</p> : tables.map((table) => <div key={table.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"><div><p className="font-medium">میز {table.table_number}</p><p className="text-xs text-muted-foreground">{areas.find((area) => area.id === table.area_id)?.name ?? 'سالن'} · ظرفیت {table.capacity}</p><Badge variant="outline">{tableStatus[table.status] ?? table.status}</Badge></div>{props.canManage && ['available', 'out_of_service'].includes(table.status) && <div className="flex min-w-[14rem] flex-1 items-center gap-2"><input maxLength={500} aria-label={'دلیل خارج‌کردن میز ' + table.table_number + ' از سرویس'} value={tableReasons[table.id] ?? ''} onChange={(event) => setTableReasons((current) => ({ ...current, [table.id]: event.target.value }))} placeholder={table.status === 'available' ? 'دلیل خارج‌کردن از سرویس' : 'یادداشت بازگشت (اختیاری)'} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={submitting || (table.status === 'available' && !(tableReasons[table.id] ?? '').trim())} onClick={() => toggleTableStatus(table)}>{table.status === 'available' ? 'خارج از سرویس' : 'بازگردانی میز'}</Button></div>}</div>)}
+                                {tables.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground sm:col-span-2">برای این شعبه میزی ثبت نشده است.</p> : tables.map((table) => {
+                                const history = configurationHistory('dining_table', table.id);
+                                return <div key={table.id} className="space-y-2 rounded-lg border p-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">میز {table.table_number}</p><p className="text-xs text-muted-foreground">{areas.find((area) => area.id === table.area_id)?.name ?? 'سالن'} · ظرفیت {table.capacity}</p></div><div className="flex items-center gap-2"><Badge variant="outline">{tableStatus[table.status] ?? table.status}</Badge></div></div>
+                                    {props.canManage && ['available', 'out_of_service'].includes(table.status) && <div className="flex min-w-[14rem] items-center gap-2"><input maxLength={500} aria-label={'دلیل خارج‌کردن میز ' + table.table_number + ' از سرویس'} value={tableReasons[table.id] ?? ''} onChange={(event) => setTableReasons((current) => ({ ...current, [table.id]: event.target.value }))} placeholder={table.status === 'available' ? 'دلیل خارج‌کردن از سرویس' : 'یادداشت بازگشت (اختیاری)'} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={submitting || (table.status === 'available' && !(tableReasons[table.id] ?? '').trim())} onClick={() => toggleTableStatus(table)}>{table.status === 'available' ? 'خارج از سرویس' : 'بازگردانی میز'}</Button></div>}
+                                    {history.length > 0 && <details className="text-xs"><summary className="cursor-pointer text-muted-foreground">تاریخچه میز ({history.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{history.map((event) => <li key={event.id}>{configurationStateLabel(event.fromState)} ← {configurationStateLabel(event.toState)} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
+                                </div>;
+                            })}
                             </div>
                         </CardContent>
                     </Card>
@@ -381,8 +406,20 @@ export default function RestaurantLiveOperations() {
                             <select aria-label="گروه افزودنی برای اتصال" required value={attachGroupId} onChange={(event) => setAttachGroupId(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">گروه افزودنی</option>{activeModifierGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
                             <Button type="submit" disabled={submitting || !props.canManage || availableItems.length === 0 || activeModifierGroups.length === 0}>اتصال گروه به قلم</Button>
                         </form>
-                        <div className="space-y-2">{modifierGroups.map((group) => <div key={group.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span>{group.name} · {group.min_selections}-{group.max_selections} انتخاب · {modifiers.filter((modifier) => modifier.group_id === group.id).length} گزینه</span><div className="flex items-center gap-2"><Badge variant={group.status === 'active' ? 'secondary' : 'outline'}>{group.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => toggleConfiguration('modifier_group', group.id, group.revision, group.status === 'active' ? 'inactive' : 'active', 'وضعیت گروه افزودنی تغییر کرد.')}>{group.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div></div>)}</div>
-                        <div className="space-y-2">{modifiers.map((modifier) => <div key={modifier.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span>{modifier.name} · {money(modifier.price_delta, modifier.currency)}</span><div className="flex items-center gap-2"><Badge variant={modifier.is_available ? 'secondary' : 'outline'}>{modifier.is_available ? 'موجود' : 'ناموجود'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting || (!modifier.is_available && modifier.group_status !== 'active')} onClick={() => toggleConfiguration('modifier', modifier.id, modifier.revision, modifier.is_available ? 'unavailable' : 'available', 'وضعیت افزودنی تغییر کرد.')}>{modifier.is_available ? 'ناموجود کردن' : 'فعال‌سازی'}</Button>}</div></div>)}</div>
+                        <div className="space-y-2">{modifierGroups.map((group) => {
+                                const history = configurationHistory('modifier_group', group.id);
+                                return <div key={group.id} className="space-y-2 rounded-lg border p-3 text-sm">
+                                    <div className="flex flex-wrap items-center justify-between gap-2"><span>{group.name} · {group.min_selections}-{group.max_selections} انتخاب · {modifiers.filter((modifier) => modifier.group_id === group.id).length} گزینه</span><div className="flex items-center gap-2"><Badge variant={group.status === 'active' ? 'secondary' : 'outline'}>{group.status === 'active' ? 'فعال' : 'غیرفعال'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => toggleConfiguration('modifier_group', group.id, group.revision, group.status === 'active' ? 'inactive' : 'active', 'وضعیت گروه افزودنی تغییر کرد.')}>{group.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>}</div></div>
+                                    {history.length > 0 && <details className="text-xs"><summary className="cursor-pointer text-muted-foreground">تاریخچه گروه ({history.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{history.map((event) => <li key={event.id}>{configurationStateLabel(event.fromState)} ← {configurationStateLabel(event.toState)} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</li>)}</ol></details>}
+                                </div>;
+                            })}</div>
+                        <div className="space-y-2">{modifiers.map((modifier) => {
+                                const history = configurationHistory('modifier', modifier.id);
+                                return <div key={modifier.id} className="space-y-2 rounded-lg border p-3 text-sm">
+                                    <div className="flex items-center justify-between gap-2"><span>{modifier.name} · {money(modifier.price_delta, modifier.currency)}</span><div className="flex items-center gap-2"><Badge variant={modifier.is_available ? 'secondary' : 'outline'}>{modifier.is_available ? 'موجود' : 'ناموجود'}</Badge>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting || (!modifier.is_available && modifier.group_status !== 'active')} onClick={() => toggleConfiguration('modifier', modifier.id, modifier.revision, modifier.is_available ? 'unavailable' : 'available', 'وضعیت افزودنی تغییر کرد.')}>{modifier.is_available ? 'ناموجود کردن' : 'فعال‌سازی'}</Button>}</div></div>
+                                    {history.length > 0 && <details className="text-xs"><summary className="cursor-pointer text-muted-foreground">تاریخچه افزودنی ({history.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{history.map((event) => <li key={event.id}>{configurationStateLabel(event.fromState)} ← {configurationStateLabel(event.toState)} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</li>)}</ol></details>}
+                                </div>;
+                            })}</div>
                     </CardContent>
                 </Card>
 
