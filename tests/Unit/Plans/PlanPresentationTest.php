@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Unit\\Plans;
+namespace Tests\Unit\Plans;
 
-use App\\Models\\Plan;
-use App\\Support\\Plans\\PlanPresentation;
-use PHPUnit\\Framework\\TestCase;
+use App\Models\Plan;
+use App\Support\Plans\PlanPresentation;
+use PHPUnit\Framework\TestCase;
 
 class PlanPresentationTest extends TestCase
 {
