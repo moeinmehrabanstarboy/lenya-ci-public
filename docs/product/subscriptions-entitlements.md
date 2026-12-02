@@ -102,4 +102,6 @@ Assistant 1's business vertical implementation already consumes `assertCanWriteB
 - Verify every Personal Finance route (dashboard, accounts, transactions, categories, reversals, budgets, goals, reports/export and calendar) rejects missing/expired/disabled personal-finance entitlement, including direct POST/PATCH requests.
 - Race a Personal Finance write against a plan downgrade and verify the subscription row lock serializes both operations.
 
+Existing repository test cases currently mutate `plan_entitlements` for plans that already have active subscribers (including Personal Finance entitlement and Workspace downgrade scenarios). Those fixtures conflict with the new plan-integrity rule and must be revised by the owner to prepare a test plan before attaching an active subscription, or to use a deliberately isolated test fixture that does not weaken production guards.
+
 No tests, builds, static analysis, migrations or audits were run by the assistant. The owner is responsible for all validation and acceptance.
