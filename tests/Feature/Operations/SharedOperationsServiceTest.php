@@ -2155,4 +2155,46 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_unauthorized_workspace_member_cannot_infer_sales_order_state_when_releasing_reservations(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدودیت افشای وضعیت رزرو');
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $product = $this->product($owner, $workspace, 'RELEASE-AUTH-SKU');
+        $warehouse = $this->warehouse($owner, $workspace, 'RELEASE-AUTH-WH');
+        $orderId = app(SharedOperationsService::class)->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouse,
+            'currency' => 'EUR',
+            'idempotency_key' => 'release-auth-sale-order',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '1.0000',
+            ]],
+        ]);
+
+        \\Illuminate\\Support\\Facades\\DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderId)
+            ->update(['status' => 'posted']);
+
+        $this->expectException(AuthorizationException::class);
+        app(StoreCatalogExtensionService::class)->releaseSaleOrderReservations(
+            $workspace->getKey(),
+            $orderId,
+            $member,
+            'release-auth-check-0001',
+        );
+    }
+
 }
