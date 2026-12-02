@@ -284,7 +284,7 @@ export default function StoreVariants() {
                         })}
                     </CardContent>
                 </Card>
-                <p className="text-xs leading-5 text-muted-foreground">موجودی فقط از مانده انبار و رزروهای واقعی خوانده می‌شود. بارکد در محدوده همین Workspace یکتا است و Backend هنگام ساخت تنوع، تکرار آن را رد می‌کند؛ ثبت بارکد برای کالای پایه در فرم مشترک هنوز فیلد جداگانه ندارد.</p>
+                <p className="text-xs leading-5 text-muted-foreground">موجودی فقط از مانده انبار و رزروهای واقعی خوانده می‌شود. بارکد در محدوده همین Workspace یکتا است؛ ایجاد و ویرایش کالای پایه و تنوع همگی از کنترل تکرار سمت سرور عبور می‌کنند.</p>
             </main>
         </>
     );
