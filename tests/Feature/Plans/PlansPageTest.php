@@ -70,6 +70,9 @@ class PlansPageTest extends TestCase
                 ->where('plans.1.description', 'برای کسانی که علاوه بر امور شخصی، یک کسب‌وکار را هم مدیریت می‌کنند.')
             );
 
+        // The request lifecycle clears tenant context; restore it before querying tenant-scoped models.
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $businessPlan->getKey(),
         ]);
