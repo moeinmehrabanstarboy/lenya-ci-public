@@ -27,6 +27,8 @@ type Room = {
     room_type_name: string;
     capacity: number;
 };
+type AvailabilityRate = { id: number; name: string; nightlyRate: string; currency: string; minimumNights: number; maxOccupancy: number };
+type AvailabilityRoom = { id: number; roomTypeId: number; roomNumber: string; floor: string | null; roomTypeName: string; capacity: number; rates: AvailabilityRate[] };
 type Rate = {
     id: number;
     room_type_id: number;
@@ -188,6 +190,8 @@ export default function HospitalityLiveOperations() {
     const [guestCount, setGuestCount] = useState('1');
     const [arrivalDate, setArrivalDate] = useState(new Date().toISOString().slice(0, 10));
     const [departureDate, setDepartureDate] = useState('');
+    const [availabilityRooms, setAvailabilityRooms] = useState<AvailabilityRoom[] | null>(null);
+    const [checkingAvailability, setCheckingAvailability] = useState(false);
 
     const [dateChanges, setDateChanges] = useState<Record<number, { arrival: string; departure: string }>>({});
     const [cancelReasons, setCancelReasons] = useState<Record<number, string>>({});
@@ -205,10 +209,10 @@ export default function HospitalityLiveOperations() {
     const [taskReasons, setTaskReasons] = useState<Record<number, string>>({});
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
-    const availableRooms = props.rooms.filter((room) => room.operational_status === 'ready');
-    const selectedReservationRoom = props.rooms.find((room) => String(room.id) === reservationRoom);
-    const applicableRates = props.rates.filter((rate) => rate.room_type_id === selectedReservationRoom?.room_type_id);
-    const selectedRate = props.rates.find((rate) => String(rate.id) === reservationRate);
+    const availableRooms = availabilityRooms ?? [];
+    const selectedReservationRoom = availableRooms.find((room) => String(room.id) === reservationRoom);
+    const applicableRates = selectedReservationRoom?.rates ?? [];
+    const selectedRate = applicableRates.find((rate) => String(rate.id) === reservationRate);
 
     const counts = useMemo(() => ({
         rooms: props.rooms.length,
@@ -294,10 +298,50 @@ export default function HospitalityLiveOperations() {
         });
     }
 
+    async function checkAvailability() {
+        if (!arrivalDate || !departureDate || departureDate <= arrivalDate) {
+            setNotice('تاریخ خروج باید بعد از تاریخ ورود باشد.');
+            return;
+        }
+
+        setCheckingAvailability(true);
+        setAvailabilityRooms(null);
+        setReservationRoom('');
+        setReservationRate('');
+        try {
+            const parameters = new URLSearchParams({
+                arrival_date: arrivalDate,
+                departure_date: departureDate,
+                guest_count: guestCount,
+            });
+            const response = await fetch(base + '/availability?' + parameters.toString(), {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const payload = await response.json() as { rooms?: AvailabilityRoom[]; message?: string };
+            if (!response.ok) {
+                throw new Error(payload.message ?? 'بررسی ظرفیت انجام نشد.');
+            }
+            setAvailabilityRooms(payload.rooms ?? []);
+            setNotice(payload.rooms?.length
+                ? 'ظرفیت و تعرفه‌های معتبر برای بازه انتخابی دریافت شد.'
+                : 'در این بازه، اتاق آماده با ظرفیت و تعرفه معتبر پیدا نشد.');
+        } catch (error) {
+            setAvailabilityRooms(null);
+            setNotice(error instanceof Error ? error.message : 'ارتباط با سرویس بررسی ظرفیت برقرار نشد.');
+        } finally {
+            setCheckingAvailability(false);
+        }
+    }
+
     function createReservation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!selectedRate || !selectedReservationRoom) {
-            setNotice('اتاق و تعرفه سازگار را انتخاب کنید.');
+        if (availabilityRooms === null || !selectedRate || !selectedReservationRoom) {
+            setNotice('ابتدا ظرفیت بازه را بررسی و سپس اتاق و تعرفه معتبر را انتخاب کنید.');
             return;
         }
         post('/reservations', {
@@ -317,6 +361,7 @@ export default function HospitalityLiveOperations() {
             setReservationRoom('');
             setReservationRate('');
             setGuestCount('1');
+            setAvailabilityRooms(null);
         });
     }
 
@@ -520,16 +565,18 @@ export default function HospitalityLiveOperations() {
                         <CardHeader><CardTitle><CalendarDays className="ml-2 inline size-5" />ثبت رزرو</CardTitle><CardDescription>تأیید نهایی و جلوگیری از هم‌پوشانی در تراکنش سمت سرور انجام می‌شود.</CardDescription></CardHeader>
                         <CardContent>
                             <form onSubmit={createReservation} className="grid gap-3 sm:grid-cols-2">
-                                <label className="grid gap-1 text-sm">اتاق آماده<select required value={reservationRoom} onChange={(event) => { setReservationRoom(event.target.value); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب اتاق</option>{availableRooms.map((room) => <option key={room.id} value={room.id}>اتاق {room.room_number} · {room.room_type_name}</option>)}</select></label>
-                                <label className="grid gap-1 text-sm">تعرفه معتبر<select required value={reservationRate} onChange={(event) => setReservationRate(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب تعرفه</option>{applicableRates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} · {rate.nightly_rate} {rate.currency} / شب</option>)}</select></label>
+                                <label className="grid gap-1 text-sm">تاریخ ورود<input required type="date" min={new Date().toISOString().slice(0, 10)} value={arrivalDate} onChange={(event) => { setArrivalDate(event.target.value); setAvailabilityRooms(null); setReservationRoom(''); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">تاریخ خروج<input required type="date" min={arrivalDate} value={departureDate} onChange={(event) => { setDepartureDate(event.target.value); setAvailabilityRooms(null); setReservationRoom(''); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <label className="grid gap-1 text-sm">تعداد مهمان<input required type="number" min={1} max={300} value={guestCount} onChange={(event) => { setGuestCount(event.target.value); setAvailabilityRooms(null); setReservationRoom(''); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <div className="flex items-end"><Button type="button" variant="outline" className="w-full" disabled={checkingAvailability || !props.canManage || !departureDate || departureDate <= arrivalDate} onClick={checkAvailability}><RefreshCw className={'size-4 ' + (checkingAvailability ? 'animate-spin' : '')} /> {checkingAvailability ? 'در حال بررسی ظرفیت' : 'بررسی ظرفیت و تعرفه'}</Button></div>
+                                {availabilityRooms !== null && <label className="grid gap-1 text-sm">اتاق آزاد در این بازه<select required value={reservationRoom} onChange={(event) => { setReservationRoom(event.target.value); setReservationRate(''); }} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب اتاق</option>{availableRooms.map((room) => <option key={room.id} value={room.id}>اتاق {room.roomNumber} · {room.roomTypeName} · ظرفیت {room.capacity}</option>)}</select></label>}
+                                {availabilityRooms !== null && <label className="grid gap-1 text-sm">تعرفه معتبر برای تمام شب‌ها<select required value={reservationRate} onChange={(event) => setReservationRate(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب تعرفه</option>{applicableRates.map((rate) => <option key={rate.id} value={rate.id}>{rate.name} · {rate.nightlyRate} {rate.currency} / شب</option>)}</select></label>}
                                 <label className="grid gap-1 text-sm">نام مهمان<input required maxLength={180} value={guestName} onChange={(event) => setGuestName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                                <label className="grid gap-1 text-sm">تعداد مهمان<input required type="number" min={1} max={300} value={guestCount} onChange={(event) => setGuestCount(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">ایمیل (اختیاری)<input type="email" maxLength={190} value={guestEmail} onChange={(event) => setGuestEmail(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">تلفن (اختیاری)<input maxLength={40} value={guestPhone} onChange={(event) => setGuestPhone(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                                <label className="grid gap-1 text-sm">تاریخ ورود<input required type="date" min={new Date().toISOString().slice(0, 10)} value={arrivalDate} onChange={(event) => setArrivalDate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                                <label className="grid gap-1 text-sm">تاریخ خروج<input required type="date" min={arrivalDate} value={departureDate} onChange={(event) => setDepartureDate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                                {selectedRate && departureDate && <p className="text-sm text-muted-foreground sm:col-span-2">پیش‌نمایش پایه: {selectedRate.nightly_rate} × {nightsBetween(arrivalDate, departureDate)} شب · پیش‌نمایش قطعی نیست و مبلغ نهایی را سرور ثبت می‌کند.</p>}
-                                <Button type="submit" disabled={busy || !props.canManage || !selectedReservationRoom || !selectedRate || !departureDate} className="sm:col-span-2"><Plus className="size-4" /> بررسی و ثبت رزرو</Button>
+                                {availabilityRooms !== null && availabilityRooms.length === 0 && <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">اتاقی با ظرفیت و تعرفه معتبر در بازه انتخابی در دسترس نیست.</p>}
+                                {selectedRate && departureDate && <p className="text-sm text-muted-foreground sm:col-span-2">پیش‌نمایش پایه: {selectedRate.nightlyRate} × {nightsBetween(arrivalDate, departureDate)} شب · مبلغ نهایی و کنترل دوباره ظرفیت در سرور انجام می‌شود.</p>}
+                                <Button type="submit" disabled={busy || !props.canManage || availabilityRooms === null || !selectedReservationRoom || !selectedRate} className="sm:col-span-2"><Plus className="size-4" /> ثبت رزرو</Button>
                             </form>
                         </CardContent>
                     </Card>
