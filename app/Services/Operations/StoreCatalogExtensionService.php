@@ -309,7 +309,7 @@ class StoreCatalogExtensionService
             ]);
 
         $orderIds = $salesOrders->pluck('id');
-        $stockReservations = DB::table('operations_stock_reservations as reservations')
+        $stockReservationRows = DB::table('operations_stock_reservations as reservations')
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'reservations.product_id')
                     ->on('products.tenant_id', '=', 'reservations.tenant_id')
@@ -331,11 +331,32 @@ class StoreCatalogExtensionService
                 'reservations.consumed_at',
                 'products.name as product_name',
                 'products.sku',
+            ]);
+
+        $reservationEvents = DB::table('operations_stock_reservation_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->whereIn('events.reservation_id', $stockReservationRows->pluck('id'))
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.reservation_id',
+                'events.from_status',
+                'events.to_status',
+                'events.event_key',
+                'events.request_key',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
             ])
-            ->groupBy('sale_order_id');
+            ->groupBy('reservation_id');
+
+        $stockReservations = $stockReservationRows->groupBy('sale_order_id');
 
         $salesOrders = $salesOrders->map(function (object $order) use (
             $stockReservations,
+            $reservationEvents,
             $manageableBranchIds,
             $canManageWorkspaceCatalog,
         ): array {
@@ -353,7 +374,8 @@ class StoreCatalogExtensionService
                 'customerName' => $order->customer_name,
                 'canManageStock' => $canManageWorkspaceCatalog
                     || ($branchId !== null && in_array($branchId, $manageableBranchIds, true)),
-                'reservations' => $stockReservations->get($order->id, collect())->map(fn (object $reservation): array => [
+                'reservations' => $stockReservations->get($order->id, collect())->map(function (object $reservation) use ($reservationEvents): array {
+                    return [
                     'id' => (int) $reservation->id,
                     'productId' => (int) $reservation->product_id,
                     'productName' => $reservation->product_name,
@@ -364,7 +386,18 @@ class StoreCatalogExtensionService
                     'createdAt' => $reservation->created_at,
                     'releasedAt' => $reservation->released_at,
                     'consumedAt' => $reservation->consumed_at,
-                ])->values(),
+                    'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
+                        'id' => (int) $event->id,
+                        'fromStatus' => $event->from_status,
+                        'toStatus' => $event->to_status,
+                        'eventKey' => $event->event_key,
+                        'requestKey' => $event->request_key,
+                        'reason' => $event->reason,
+                        'actorName' => $event->actor_name,
+                        'occurredAt' => $event->occurred_at,
+                    ])->values(),
+                    ];
+                })->values(),
             ];
         })->values();
 
@@ -752,6 +785,32 @@ class StoreCatalogExtensionService
                     'created_by' => $actor->getKey(), 'released_at' => null, 'consumed_at' => null,
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
+                $eventKey = hash('sha256', 'stock-reservation-created:'.$id);
+                $eventPayloadHash = hash('sha256', json_encode([
+                    'actor_id' => $actor->getKey(),
+                    'order_id' => $orderId,
+                    'reservation_id' => $id,
+                    'product_id' => (int) $productId,
+                    'quantity' => $quantity,
+                ], JSON_THROW_ON_ERROR));
+
+                DB::table('operations_stock_reservation_events')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'reservation_id' => $id,
+                    'actor_user_id' => $actor->getKey(),
+                    'from_status' => null,
+                    'to_status' => 'reserved',
+                    'event_key' => 'reserved',
+                    'request_key' => $requestKey,
+                    'request_payload_hash' => $payloadHash,
+                    'idempotency_key' => $eventKey,
+                    'payload_hash' => $eventPayloadHash,
+                    'occurred_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
                 $records[] = ['id' => $id, 'productId' => (int) $productId, 'quantity' => $quantity, 'status' => 'reserved'];
             }
 
@@ -780,6 +839,11 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->first(['orders.id', 'orders.status', 'orders.tenant_id', 'orders.workspace_id', 'warehouses.branch_id']);
             abort_unless($order, 404);
+            if ($order->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'order' => 'آزادسازی رزرو موجودی فقط برای پیش‌نویس فروش مجاز است.',
+                ]);
+            }
             [$tenant, $workspace] = $this->context(
                 $workspaceId,
                 $actor,
