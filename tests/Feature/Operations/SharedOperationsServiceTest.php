@@ -639,7 +639,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('sale_order_id', $order)
             ->first();
         $this->assertSame('EUR', $receivable->currency);
-        $this->assertEquals(4.4, (float) $receivable->base_total);
+        $this->assertSame('4.4000', \App\Support\Operations\Decimal::add('0', (string) $receivable->base_total));
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $receivable->journal_entry_id,
             'currency' => 'USD',
