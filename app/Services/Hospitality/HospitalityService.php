@@ -411,6 +411,7 @@ class HospitalityService
         [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance] =
             $this->context($workspaceId, $branchId, $actor);
 
+        $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
         $scope = fn ($query) => $query
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
@@ -590,6 +591,20 @@ class HospitalityService
             ->get()
             ->groupBy('task_id');
 
+        $assignees = DB::table('branch_memberships as memberships')
+            ->join('users', 'users.id', '=', 'memberships.user_id')
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.branch_id', $branch->id)
+            ->where('memberships.status', 'active')
+            ->orderBy('users.name')
+            ->get(['users.id', 'users.name'])
+            ->map(fn (object $user): array => [
+                'id' => (int) $user->id,
+                'name' => $user->name,
+            ])
+            ->values();
+
         return [
             'workspace' => [
                 'id' => $workspace->getKey(),
@@ -605,6 +620,8 @@ class HospitalityService
             'rates' => $rates->values(),
             'reservations' => $reservations->map(fn (object $reservation): array => [
                 ...(array) $reservation,
+                'nightly_rate_snapshot' => $canManageFinance ? (string) $reservation->nightly_rate_snapshot : null,
+                'total_amount' => $canManageFinance ? (string) $reservation->total_amount : null,
                 'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
                     'id' => (int) $event->id,
                     'fromStatus' => $event->from_status,
@@ -615,7 +632,11 @@ class HospitalityService
             ])->values(),
             'stays' => $stays->map(fn (object $stay): array => [
                 ...(array) $stay,
-                'folioItems' => $folioItems->get($stay->folio_id, collect())->map(fn (object $item): array => (array) $item)->values(),
+                'folio_total' => $canManageFinance ? (string) $stay->folio_total : null,
+                'folio_paid' => $canManageFinance ? (string) $stay->folio_paid : null,
+                'folioItems' => $canManageFinance
+                    ? $folioItems->get($stay->folio_id, collect())->map(fn (object $item): array => (array) $item)->values()
+                    : collect(),
             ])->values(),
             'tasks' => $tasks->map(fn (object $task): array => [
                 ...(array) $task,
@@ -627,6 +648,7 @@ class HospitalityService
                     'occurredAt' => $event->occurred_at,
                 ])->values(),
             ])->values(),
+            'assignees' => $assignees,
             'financialAccounts' => $canManageFinance
                 ? DB::table('financial_accounts')
                     ->where('tenant_id', $tenant->getKey())
@@ -668,8 +690,9 @@ class HospitalityService
             $actor,
         );
 
+        $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
         $nights = $this->assertDateRange($arrivalDate, $departureDate);
-        if ($arrivalDate < now()->toDateString() || $guestCount < 1 || $guestCount > 300) {
+        if ($arrivalDate < $today || $guestCount < 1 || $guestCount > 300) {
             throw ValidationException::withMessages([
                 'availability' => 'تاریخ یا تعداد مهمان برای بررسی ظرفیت معتبر نیست.',
             ]);
@@ -970,7 +993,8 @@ class HospitalityService
         array $data,
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
-            [$tenant, $workspace, , $branch, $currency] = $this->context($workspaceId, $branchId, $actor, true);
+            [$tenant, $workspace, $organization, $branch, $currency] = $this->context($workspaceId, $branchId, $actor, true);
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
 
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
@@ -984,7 +1008,7 @@ class HospitalityService
             $guestPhone = isset($data['guest_phone']) ? trim((string) $data['guest_phone']) : '';
             $nights = $this->assertDateRange($arrival, $departure);
 
-            if ($arrival < now()->toDateString()) {
+            if ($arrival < $today) {
                 throw ValidationException::withMessages(['arrival_date' => 'تاریخ ورود نمی‌تواند در گذشته باشد.']);
             }
             if ($guestName === '' || $guestCount < 1 || $guestCount > 300) {
@@ -1143,7 +1167,8 @@ class HospitalityService
             $departure,
             $idempotencyKey,
         ): void {
-            [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            [$tenant, $workspace, $organization, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
             $this->assertIdempotencyKey($idempotencyKey);
             $nights = $this->assertDateRange($arrival, $departure);
 
@@ -1184,7 +1209,7 @@ class HospitalityService
                 abort(409, 'رزرو تغییر کرده یا امکان تغییر تاریخ آن وجود ندارد.');
             }
 
-            if ($reservation->status === 'confirmed' && $arrival < now()->toDateString()) {
+            if ($reservation->status === 'confirmed' && $arrival < $today) {
                 throw ValidationException::withMessages(['arrival_date' => 'تاریخ ورود نمی‌تواند در گذشته باشد.']);
             }
 
@@ -1444,7 +1469,7 @@ class HospitalityService
         string $idempotencyKey,
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $reservationId, $actor, $expectedRevision, $idempotencyKey): int {
-            [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            [$tenant, $workspace, $organization, $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $this->assertIdempotencyKey($idempotencyKey);
 
             $existingStay = DB::table('hospitality_stays')
@@ -1475,7 +1500,7 @@ class HospitalityService
                 abort(409, 'رزرو تغییر کرده یا آماده پذیرش نیست.');
             }
 
-            $today = now()->toDateString();
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
             if ($today < (string) $reservation->arrival_date || $today >= (string) $reservation->departure_date) {
                 throw ValidationException::withMessages(['reservation' => 'پذیرش فقط در بازه رزرو ممکن است.']);
             }
@@ -2021,6 +2046,139 @@ class HospitalityService
                 ]);
 
             return $taskId;
+        });
+    }
+
+    public function assignHousekeepingTask(
+        int $workspaceId,
+        int $branchId,
+        int $taskId,
+        User $actor,
+        int $expectedRevision,
+        ?int $assigneeUserId,
+        string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $taskId,
+            $actor,
+            $expectedRevision,
+            $assigneeUserId,
+            $idempotencyKey,
+        ): void {
+            [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $task = DB::table('hospitality_housekeeping_tasks')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $taskId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($task, 404);
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'task_id' => $taskId,
+                'expected_revision' => $expectedRevision,
+                'assignee_user_id' => $assigneeUserId,
+            ], JSON_THROW_ON_ERROR));
+
+            $existingEvent = DB::table('hospitality_housekeeping_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای تخصیص دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            if ((int) $task->revision !== $expectedRevision) {
+                abort(409, 'وظیفه خانه‌داری توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            if (! in_array($task->status, ['pending', 'in_progress', 'inspection'], true)) {
+                throw ValidationException::withMessages([
+                    'task' => 'تخصیص فقط برای وظایف باز قابل تغییر است.',
+                ]);
+            }
+
+            if ($assigneeUserId !== null) {
+                $assigneeMembership = DB::table('branch_memberships')
+                    ->join('workspace_user', function ($join): void {
+                        $join->on('workspace_user.user_id', '=', 'branch_memberships.user_id')
+                            ->on('workspace_user.tenant_id', '=', 'branch_memberships.tenant_id')
+                            ->on('workspace_user.workspace_id', '=', 'branch_memberships.workspace_id');
+                    })
+                    ->where('branch_memberships.tenant_id', $tenant->getKey())
+                    ->where('branch_memberships.workspace_id', $workspace->getKey())
+                    ->where('branch_memberships.branch_id', $branch->id)
+                    ->where('branch_memberships.user_id', $assigneeUserId)
+                    ->where('branch_memberships.status', 'active')
+                    ->where('workspace_user.status', 'active')
+                    ->exists();
+
+                if (! $assigneeMembership) {
+                    throw ValidationException::withMessages([
+                        'assignee_user_id' => 'مسئول انتخاب‌شده عضو فعال همین شعبه نیست.',
+                    ]);
+                }
+            }
+
+            $currentAssignee = $task->assignee_user_id === null ? null : (int) $task->assignee_user_id;
+            if ($currentAssignee === $assigneeUserId) {
+                return;
+            }
+
+            $reason = 'assignment_changed:'.($currentAssignee ?? 'none').'->'.($assigneeUserId ?? 'none');
+            DB::table('hospitality_housekeeping_tasks')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $taskId)
+                ->update([
+                    'assignee_user_id' => $assigneeUserId,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordHousekeepingEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $branch->id,
+                $taskId,
+                $actor,
+                $task->status,
+                $task->status,
+                $reason,
+                $idempotencyKey,
+                $payloadHash,
+            );
+
+            $this->recordAudit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor,
+                'hospitality.housekeeping.assigned',
+                'hospitality_housekeeping_task',
+                $taskId,
+                [
+                    'previous_assignee_user_id' => $currentAssignee,
+                    'assignee_user_id' => $assigneeUserId,
+                    'room_id' => (int) $task->room_id,
+                ],
+            );
         });
     }
 
