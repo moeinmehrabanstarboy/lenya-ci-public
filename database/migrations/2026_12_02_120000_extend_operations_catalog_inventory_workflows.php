@@ -118,6 +118,7 @@ return new class extends Migration
             $table->unsignedBigInteger('unit_id')->nullable()->after('unit');
             $table->foreign(['tenant_id', 'workspace_id', 'unit_id'], 'ops_products_unit_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_units')->restrictOnDelete();
+            $table->index(['tenant_id', 'workspace_id', 'unit_id'], 'ops_products_unit_index');
             $table->unique(['tenant_id', 'workspace_id', 'barcode'], 'ops_products_barcode_unique');
         });
 
@@ -191,6 +192,14 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'ops_inventory_transfers_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'ops_inventory_transfers_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'created_at'], 'ops_inventory_transfers_history_index');
+            $table->index(
+                ['tenant_id', 'workspace_id', 'from_warehouse_id', 'created_at'],
+                'ops_inventory_transfers_from_history_index',
+            );
+            $table->index(
+                ['tenant_id', 'workspace_id', 'to_warehouse_id', 'created_at'],
+                'ops_inventory_transfers_to_history_index',
+            );
         });
 
         Schema::create('operations_stocktakes', function (Blueprint $table): void {
@@ -213,6 +222,10 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'ops_stocktakes_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'ops_stocktakes_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'recorded_at'], 'ops_stocktakes_history_index');
+            $table->index(
+                ['tenant_id', 'workspace_id', 'warehouse_id', 'recorded_at'],
+                'ops_stocktakes_warehouse_history_index',
+            );
         });
 
         Schema::create('operations_stocktake_items', function (Blueprint $table): void {
@@ -255,6 +268,7 @@ return new class extends Migration
 
         Schema::table('operations_products', function (Blueprint $table): void {
             $table->dropForeign('ops_products_unit_fk');
+            $table->dropIndex('ops_products_unit_index');
             $table->dropUnique('ops_products_barcode_unique');
             $table->dropColumn(['unit_id', 'description']);
         });
