@@ -287,18 +287,35 @@ class SharedOperationsService
 
         $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view');
         $canManageWorkspaceOperations = $this->permissions->allows($workspaceRole, 'operations.manage');
-        $canManageInventory = $canManageWorkspaceOperations || $isOrganizationManager;
 
-        if (! $canManageInventory && $allowedBranchIds !== null && $allowedBranchIds->isNotEmpty()) {
-            $canManageInventory = DB::table('branch_memberships')
+        if ($canManageWorkspaceOperations) {
+            $inventoryManageBranchIds = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->pluck('id');
+        } elseif ($isOrganizationManager) {
+            $inventoryManageBranchIds = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organization->id)
+                ->where('status', 'active')
+                ->pluck('id');
+        } else {
+            $inventoryManageBranchIds = DB::table('branch_memberships')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('user_id', $actor->getKey())
                 ->where('status', 'active')
                 ->whereIn('role', ['branch_manager', 'organization_manager'])
-                ->whereIn('branch_id', $allowedBranchIds->all())
-                ->exists();
+                ->pluck('branch_id');
         }
+
+        $inventoryManageBranchIds = $inventoryManageBranchIds
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
+        $canManageInventory = $canManageWorkspaceOperations || $isOrganizationManager || $inventoryManageBranchIds->isNotEmpty();
         $search = trim((string) ($filters['search'] ?? ''));
         $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
         $partiesQuery = $scope(DB::table('operations_parties'))
@@ -526,6 +543,7 @@ class SharedOperationsService
             'section' => $section,
             'canManage' => $canManageWorkspaceOperations,
             'canManageInventory' => $canManageInventory,
+            'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
