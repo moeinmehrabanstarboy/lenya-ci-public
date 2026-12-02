@@ -128,6 +128,16 @@ final class WorkspacePermissionCatalog
             ]);
         }
 
-        return $normalized;
+        foreach ($normalized as $permission) {
+            if (str_ends_with($permission, '.manage')) {
+                $readPermission = substr($permission, 0, -strlen('.manage')).'.view';
+
+                if (in_array($readPermission, $allowed, true)) {
+                    $normalized[] = $readPermission;
+                }
+            }
+        }
+
+        return array_values(array_unique($normalized));
     }
 }

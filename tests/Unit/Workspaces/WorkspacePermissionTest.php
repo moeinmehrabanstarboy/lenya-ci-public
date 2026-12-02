@@ -94,6 +94,27 @@ class WorkspacePermissionTest extends TestCase
         }
     }
 
+    public function test_custom_manage_permissions_automatically_include_the_matching_read_permission(): void
+    {
+        $catalog = new WorkspacePermissionCatalog();
+
+        $normalized = $catalog->normalize([
+            'store.manage',
+            'finance.manage',
+            'branches.manage',
+            'hospitality.manage',
+        ]);
+
+        foreach ([
+            'store.view',
+            'finance.view',
+            'branches.view',
+            'hospitality.view',
+        ] as $readPermission) {
+            $this->assertContains($readPermission, $normalized);
+        }
+    }
+
     public function test_unknown_roles_fail_closed(): void
     {
         $permissions = new WorkspacePermission();
