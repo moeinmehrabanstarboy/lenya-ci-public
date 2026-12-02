@@ -70,6 +70,7 @@ class WorkspaceLedgerController extends Controller
                 'lines.financialAccount:id,name',
                 'lines.category:id,name',
                 'lines.costCenter:id,name',
+                'lines.chartAccount:id,code,name',
                 'reversedBy:id,reversal_of_id',
             ])
             ->where('workspace_id', $workspace->getKey());
@@ -101,7 +102,8 @@ class WorkspaceLedgerController extends Controller
                 $query->where('description', 'like', $term)
                     ->orWhereHas('lines.financialAccount', fn ($related) => $related->where('name', 'like', $term))
                     ->orWhereHas('lines.category', fn ($related) => $related->where('name', 'like', $term))
-                    ->orWhereHas('lines.costCenter', fn ($related) => $related->where('name', 'like', $term));
+                    ->orWhereHas('lines.costCenter', fn ($related) => $related->where('name', 'like', $term))
+                    ->orWhereHas('lines.chartAccount', fn ($related) => $related->where('name', 'like', $term));
             });
         }
 
@@ -166,6 +168,7 @@ class WorkspaceLedgerController extends Controller
                         'financialAccount' => $line->financialAccount?->name,
                         'category' => $line->category?->name,
                         'costCenter' => $line->costCenter?->name,
+                    'chartAccount' => $line->chartAccount?->name,
                     ])->values(),
                 ]),
         ]);
