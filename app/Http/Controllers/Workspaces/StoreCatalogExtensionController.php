@@ -13,6 +13,19 @@ use Inertia\Response;
 
 class StoreCatalogExtensionController extends Controller
 {
+    private function catalogFilters(Request $request): array
+    {
+        return $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'type' => ['nullable', Rule::in(['product', 'service'])],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'sort' => ['nullable', Rule::in(['name', 'sku', 'newest'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:10', 'max:100'],
+        ]);
+    }
+
     public function index(
         Request $request,
         int $workspace,
@@ -20,7 +33,7 @@ class StoreCatalogExtensionController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/store/variants/index',
-            $store->catalogData($workspace, $request->user()),
+            $store->catalogData($workspace, $request->user(), $this->catalogFilters($request)),
         );
     }
 
@@ -29,7 +42,18 @@ class StoreCatalogExtensionController extends Controller
         int $workspace,
         StoreCatalogExtensionService $store,
     ): JsonResponse {
-        return response()->json($store->catalogData($workspace, $request->user()));
+        return response()->json($store->catalogData($workspace, $request->user(), $this->catalogFilters($request)));
+    }
+
+    public function productDetail(
+        Request $request,
+        int $workspace,
+        int $product,
+        StoreCatalogExtensionService $store,
+    ): JsonResponse {
+        return response()->json(
+            $store->productDetail($workspace, $product, $request->user()),
+        );
     }
 
     public function storeVariant(
