@@ -135,6 +135,10 @@ export default function RestaurantLiveOperations() {
             setNotice('یک قلم فعال از منو انتخاب کنید.');
             return;
         }
+        if (orderLines.some((line) => line.menuItemId === Number(orderMenuItem))) {
+            setNotice('این قلم قبلاً به سفارش اضافه شده است؛ تعداد یا افزودنی همان ردیف را تنظیم کنید.');
+            return;
+        }
         const invalidGroup = selectedModifierGroups.find((group) => {
             const count = selectedModifierIds.filter((id) => modifiers.find((modifier) => modifier.id === id)?.group_id === group.id).length;
             return count < group.min_selections || count > group.max_selections;
