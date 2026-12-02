@@ -3,12 +3,12 @@ import type { FormEvent } from 'react';
 
 type Account = { id: number; code: string; name: string; account_type: string };
 type Item = { id: number; kind: 'asset' | 'liability'; name: string; reference: string | null; amount: string; currency: string; effective_date: string; status: string; journal_entry_id: number; account_code: string; account_name: string };
-type Props = { workspace: { id: number; name: string; currency: string }; accounts: Account[]; items: Item[]; errors?: Record<string, string>; flash?: { success?: string } };
+type Props = { workspace: { id: number; name: string; currency: string; timezone: string }; accounts: Account[]; items: Item[]; errors?: Record<string, string>; flash?: { success?: string } };
 const key = () => globalThis.crypto?.randomUUID?.() ?? ('balance-' + Date.now() + '-' + Math.random().toString(36).slice(2));
 
 export default function FinancialBalancesPage() {
     const props = usePage().props as unknown as Props;
-    const form = useForm({ kind: 'asset' as 'asset' | 'liability', name: '', reference: '', account_id: '', counter_chart_account_id: '', amount: '', effective_date: new Date().toISOString().slice(0, 10), idempotency_key: key() });
+    const form = useForm({ kind: 'asset' as 'asset' | 'liability', name: '', reference: '', account_id: '', counter_chart_account_id: '', amount: '', effective_date: new Date().toLocaleDateString('en-CA', { timeZone: props.workspace.timezone }), idempotency_key: key() });
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post('/workspaces/' + props.workspace.id + '/financial-balances', {
@@ -29,7 +29,7 @@ export default function FinancialBalancesPage() {
                     <label className="space-y-1 text-sm">حساب سرفصل<select required className="h-10 w-full rounded-md border bg-background px-3" value={form.data.account_id} onChange={(e) => form.setData('account_id', e.target.value)}><option value="">انتخاب حساب</option>{props.accounts.filter((a) => a.account_type === form.data.kind).map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
                     <label className="space-y-1 text-sm">حساب مقابل افتتاحیه<select required className="h-10 w-full rounded-md border bg-background px-3" value={form.data.counter_chart_account_id} onChange={(e) => form.setData('counter_chart_account_id', e.target.value)}><option value="">انتخاب حساب مقابل</option>{props.accounts.filter((a) => a.id.toString() !== form.data.account_id).map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
                     <label className="space-y-1 text-sm">مبلغ<input required inputMode="decimal" className="h-10 w-full rounded-md border bg-background px-3" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} /></label>
-                    <label className="space-y-1 text-sm">تاریخ مؤثر<input required type="date" className="h-10 w-full rounded-md border bg-background px-3" value={form.data.effective_date} onChange={(e) => form.setData('effective_date', e.target.value)} /></label>
+                    <label className="space-y-1 text-sm">تاریخ مؤثر ({props.workspace.timezone})<input required type="date" className="h-10 w-full rounded-md border bg-background px-3" value={form.data.effective_date} onChange={(e) => form.setData('effective_date', e.target.value)} /></label>
                     <label className="space-y-1 text-sm">مرجع<input maxLength={100} className="h-10 w-full rounded-md border bg-background px-3" value={form.data.reference} onChange={(e) => form.setData('reference', e.target.value)} /></label>
                     <button disabled={form.processing} className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{form.processing ? 'در حال ثبت…' : 'ثبت دارایی / بدهی'}</button>
                 </form>
