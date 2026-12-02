@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -1209,6 +1210,25 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $stocktakeItemId,
             'stocktake_id' => $stocktakeId,
         ]);
+    }
+
+
+    public function test_store_catalog_requires_both_active_tenant_and_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('عضویت دوبل کاتالوگ');
+        app(CurrentTenant::class)->set($tenant);
+
+        \Illuminate\Support\Facades\DB::table('tenant_user')
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $owner->id)
+            ->delete();
+
+        try {
+            app(StoreCatalogExtensionService::class)->catalogData($workspace->id, $owner);
+            $this->fail('A stale workspace membership cannot bypass revoked tenant membership.');
+        } catch (AuthorizationException $exception) {
+            $this->assertStringContainsString('عضویت فعال', $exception->getMessage());
+        }
     }
 
 }
