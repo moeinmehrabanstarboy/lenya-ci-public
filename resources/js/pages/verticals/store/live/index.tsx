@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Boxes, Package, ShoppingCart, Truck, Users, Warehouse } from 'lucide-react';
+import { Boxes, Barcode, Package, ShoppingCart, Truck, Users, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +23,7 @@ const sections = [
     { href: 'orders', title: 'سفارش‌های فروش', description: 'پیش‌نویس، نهایی‌سازی و برگشت', icon: ShoppingCart },
     { href: 'customers', title: 'مشتریان', description: 'طرف‌های تجاری و مشتریان', icon: Users },
     { href: 'suppliers', title: 'تأمین‌کنندگان', description: 'مدیریت تأمین‌کنندگان', icon: Boxes },
+    { href: 'catalog-extensions', title: 'تنوع و قیمت‌نامه', description: 'SKU، بارکد، ویژگی‌ها، قیمت‌نامه و رزرو موجودی', icon: Barcode, external: true },
 ] as const;
 
 function count(record?: PageRecord): number {
@@ -67,7 +68,7 @@ export default function StoreOperationsOverview() {
                     {sections.map((section) => {
                         const Icon = section.icon;
                         return (
-                            <Link key={section.href} href={`${base}/${section.href}`} className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <Link key={section.href} href={section.external ? `/workspaces/${workspace.id}/store-catalog` : `${base}/${section.href}`} className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                 <Card className="h-full transition-colors hover:border-primary/50">
                                     <CardHeader className="flex flex-row items-start justify-between gap-3">
                                         <div className="space-y-1">
