@@ -207,6 +207,40 @@ class RestaurantService
             ->get()
             ->keyBy('order_id');
 
+        $configurationEvents = DB::table('restaurant_configuration_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where(function ($query) use ($branch): void {
+                $query->whereNull('events.branch_id')
+                    ->orWhere('events.branch_id', $branch->id);
+            })
+            ->orderByDesc('events.occurred_at')
+            ->limit(500)
+            ->get([
+                'events.id',
+                'events.branch_id',
+                'events.subject_type',
+                'events.subject_id',
+                'events.from_state',
+                'events.to_state',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->map(fn (object $event): array => [
+                'id' => (int) $event->id,
+                'branchId' => $event->branch_id === null ? null : (int) $event->branch_id,
+                'subjectType' => $event->subject_type,
+                'subjectId' => (int) $event->subject_id,
+                'fromState' => $event->from_state,
+                'toState' => $event->to_state,
+                'reason' => $event->reason,
+                'actorName' => $event->actor_name,
+                'occurredAt' => $event->occurred_at,
+            ])
+            ->values();
+
         $orderEvents = DB::table('restaurant_order_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
             ->where('events.tenant_id', $tenant->getKey())
@@ -235,6 +269,7 @@ class RestaurantService
                 'name' => $branch->name,
             ],
             'canManage' => $canManage,
+            'configurationEvents' => $configurationEvents,
             'menuCategories' => $scope(DB::table('restaurant_menu_categories'))
                 ->orderBy('sort_order')
                 ->orderBy('name')
