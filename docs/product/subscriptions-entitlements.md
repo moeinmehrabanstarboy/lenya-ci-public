@@ -65,6 +65,12 @@ The Workspace quota counts all business Workspaces, including archived Workspace
 | Renewal / payment collection | Not enabled; requires a separate approved product/payment decision |
 | Admin plan editor | Not present; do not expose plan mutation endpoints without an authorization/administration design |
 
+## Personal Finance route enforcement
+
+All Personal Finance web routes are grouped behind `entitlement.personal-finance`. The middleware resolves the active Tenant and its personal Workspace server-side and calls `assertCanUsePersonalFinance`; a missing, expired or disabled entitlement denies access even when a caller bypasses the frontend.
+
+For mutating HTTP methods, the middleware holds a row lock on the active Subscription for the duration of the request transaction. This serializes Personal Finance writes against the transactional plan-change service. Existing Personal Finance domain services may use nested transactions on the same connection. Read-only requests perform the entitlement check without holding a write lock.
+
 ## Module integration contract
 
 1. Resolve Tenant from `CurrentTenant`; resolve Workspace from the server-side route/context and verify `workspace.tenant_id === tenant.id`.
@@ -89,5 +95,7 @@ Assistant 1's business vertical implementation already consumes `assertCanWriteB
 - Verify cross-Tenant Tenant/Workspace objects are rejected by every public entitlement method.
 - Verify cancellation schedule/resume, expiry command idempotency, immutable event history and audit records.
 - Verify Inertia props retain the existing frontend contract for current plan, businessWorkspace mode/limit/used/canCreate, and per-Workspace read/write flags.
+- Verify every Personal Finance route (dashboard, accounts, transactions, categories, reversals, budgets, goals, reports/export and calendar) rejects missing/expired/disabled personal-finance entitlement, including direct POST/PATCH requests.
+- Race a Personal Finance write against a plan downgrade and verify the subscription row lock serializes both operations.
 
 No tests, builds, static analysis, migrations or audits were run by the assistant. The owner is responsible for all validation and acceptance.
