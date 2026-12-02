@@ -201,11 +201,13 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
 
             $this->fail('members.view must not authorize member management.');
         } catch (AuthorizationException) {
-            $this->assertDatabaseMissing('workspace_user', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'user_id' => User::query()->where('email', 'not-added@example.test')->value('id'),
-            ]);
+            $this->assertSame(
+                2,
+                \Illuminate\Support\Facades\DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->count(),
+            );
         }
     }
 
