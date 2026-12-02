@@ -129,6 +129,49 @@ class OperationsConcurrencyTest extends TestCase
         $this->assertSame(2, DB::table('ledger_lines')->where('workspace_id', $workspace->getKey())->count());
     }
 
+    public function test_concurrent_cash_movements_with_distinct_keys_preserve_both_postings(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+        app(CurrentTenant::class)->set($tenant);
+
+        $shiftId = app(SharedOperationsService::class)->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $accountId,
+            'branch_id' => $branch->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        $movementA = [
+            'direction' => 'in',
+            'amount' => '15.0000',
+            'currency' => $currency,
+            'category_id' => $incomeCategoryId,
+            'reason' => 'Concurrent cash receipt A',
+            'idempotency_key' => 'cash-movement-distinct-0001',
+        ];
+        $movementB = [
+            ...$movementA,
+            'amount' => '17.0000',
+            'reason' => 'Concurrent cash receipt B',
+            'idempotency_key' => 'cash-movement-distinct-0002',
+        ];
+
+        $logs = $this->runWorkers(
+            'cash',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['shift_id' => $shiftId, 'movement' => $movementA],
+                ['shift_id' => $shiftId, 'movement' => $movementB],
+            ],
+        );
+
+        $this->assertCount(2, array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')));
+        $this->assertSame(2, DB::table('operations_cash_movements')->where('shift_id', $shiftId)->count());
+        $this->assertSame(2, DB::table('ledger_entries')->where('workspace_id', $workspace->getKey())->count());
+        $this->assertSame(4, DB::table('ledger_lines')->where('workspace_id', $workspace->getKey())->count());
+    }
+
     public function test_concurrent_financial_transactions_with_the_same_key_are_idempotent(): void
     {
         [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
@@ -160,6 +203,47 @@ class OperationsConcurrencyTest extends TestCase
             ->where('idempotency_key', $payload['idempotency_key'])
             ->count());
         $this->assertSame(2, DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_concurrent_financial_transactions_with_distinct_keys_preserve_both_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+
+        $payloadA = [
+            'type' => 'income',
+            'amount' => '21.5000',
+            'currency' => $currency,
+            'financial_account_id' => $accountId,
+            'category_id' => $incomeCategoryId,
+            'branch_id' => $branch->getKey(),
+            'description' => 'Concurrent transaction A',
+            'occurred_at' => now()->toDateTimeString(),
+            'idempotency_key' => 'ledger-transaction-distinct-0001',
+        ];
+        $payloadB = [
+            ...$payloadA,
+            'amount' => '22.5000',
+            'description' => 'Concurrent transaction B',
+            'idempotency_key' => 'ledger-transaction-distinct-0002',
+        ];
+
+        $logs = $this->runWorkers(
+            'transaction',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [$payloadA, $payloadB],
+        );
+
+        $this->assertCount(2, array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')));
+        $this->assertSame(2, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(4, DB::table('ledger_lines')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->count());
