@@ -1,0 +1,36 @@
+# Advanced Financial System — QA Handoff
+
+Branch: \`feature/finance-system-completion\`
+
+## Scope delivered on this branch
+
+- Supplier payables are created from purchase receipts, posted to the shared ledger, and support partial/full payments with exchange-rate differences.
+- Sales create receivables and a balanced journal entry; customer receipts support partial/full settlement.
+- Purchase documents split inventory value from non-inventory expenses and credit supplier payables.
+- Bank CSV import validates account ownership, currency, dates, amounts, row limits and duplicate fingerprints. Matching requires an exact account, amount, currency, direction and local transaction date match.
+- Non-cash assets and liabilities create opening journal entries.
+- Financial analytics include cumulative trial balance and balance sheet, period profit/loss, receivable/payable aging and cash/bank balances.
+- Organization settings include timezone, currency precision and rounding mode. Existing ledger timestamps remain stored in UTC and payment history is presented in the organization timezone.
+- Legacy ledger lines are mapped to chart accounts when the chart is initialized, preserving historical reporting for existing income, expense, transfer and reversal records.
+
+## Important implementation notes
+
+- The accounting chart is tenant/workspace scoped. Financial accounts and categories are mapped to separate chart accounts.
+- Journal posting uses the shared append-only ledger, exact decimal arithmetic, workspace authorization and idempotency keys.
+- A sale payment is posted once through the sale journal; the former second cash-income write was removed.
+- The balance sheet is cumulative through the selected end date. Profit/loss is limited to the selected date range.
+- Bank import accepts UTF-8/compatible CSV with required headers \`date,amount,currency\`; optional headers are \`description,reference\`. Values are comma-delimited. Maximum upload is 5 MB and 10,000 transaction rows.
+
+## Local verification still required
+
+GitHub Actions and local execution have not been treated as passed by this handoff. Run the migrations and verify them against the supported MySQL version before production use.
+
+Required checks:
+1. Run the full migration suite on a clean MySQL database and on a copy of an existing Lenya database.
+2. Run \`php artisan test tests/Feature/Financial tests/Feature/Operations/SharedOperationsServiceTest.php tests/Unit/Financial\`.
+3. Run \`npm run build\` and the frontend contract tests.
+4. Verify the receivables, payables, bank reconciliation, balance items and analytics pages in a browser at desktop and mobile widths; check RTL, keyboard focus, form errors, pagination and vertical scrolling.
+5. Exercise concurrent payment requests, duplicate CSV imports, cross-workspace account/ledger IDs, and bank matching races.
+6. Confirm the accounting equation after opening balances, supplier bills/payments, sales/receipts, FX differences and reversals.
+
+Do not deploy until the database migration, test suite, frontend build and browser acceptance checks pass.
