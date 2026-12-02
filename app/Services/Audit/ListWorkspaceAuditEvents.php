@@ -21,7 +21,7 @@ class ListWorkspaceAuditEvents
      */
     public function execute(Workspace $workspace, Tenant $tenant, User $actor): Collection
     {
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $this->authorization->assertCanManage($workspace, $tenant, $actor, false, 'members.view');
 
         return AuditEvent::query()
             ->with('actor:id,name')
