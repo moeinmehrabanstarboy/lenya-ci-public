@@ -86,7 +86,12 @@ class EntitlementService
     /**
      * Resolve one feature using the canonical server-side entitlement rules.
      */
-    public function allows(Tenant $tenant, string $featureKey, ?Workspace $workspace = null): bool
+    public function allows(
+        Tenant $tenant,
+        string $featureKey,
+        ?Workspace $workspace = null,
+        bool $forWrite = false,
+    ): bool
     {
         $this->assertActiveTenant($tenant);
 
@@ -94,7 +99,7 @@ class EntitlementService
             throw new AuthorizationException('Workspace does not belong to the active tenant.');
         }
 
-        $subscription = $this->activeSubscription($tenant);
+        $subscription = $this->activeSubscription($tenant, $forWrite);
         $value = $subscription?->plan?->entitlements
             ->firstWhere('feature_key', $featureKey)?->value;
 
@@ -121,8 +126,9 @@ class EntitlementService
         Tenant $tenant,
         string $featureKey,
         ?Workspace $workspace = null,
+        bool $forWrite = false,
     ): void {
-        if (! $this->allows($tenant, $featureKey, $workspace)) {
+        if (! $this->allows($tenant, $featureKey, $workspace, $forWrite)) {
             throw new AuthorizationException(
                 'The requested feature is not included in the active subscription.'
             );
