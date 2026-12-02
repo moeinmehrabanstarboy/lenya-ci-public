@@ -1513,11 +1513,11 @@ class FinancialDocumentService
 
         $summarize = static fn ($builder) => $builder
             ->select([
-                'accounts.id', 'accounts.code', 'accounts.name', 'accounts.account_type', 'accounts.normal_side',
+                'accounts.id', 'accounts.code', 'accounts.name', 'accounts.account_type', 'accounts.normal_side', 'entries.currency',
             ])
             ->selectRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE 0 END) AS debit_total")
             ->selectRaw("SUM(CASE WHEN lines.side = 'credit' THEN lines.amount ELSE 0 END) AS credit_total")
-            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.account_type', 'accounts.normal_side')
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.account_type', 'accounts.normal_side', 'entries.currency')
             ->orderBy('accounts.code')
             ->get()
             ->map(function ($row): array {
@@ -1532,6 +1532,7 @@ class FinancialDocumentService
                     'code' => $row->code,
                     'name' => $row->name,
                     'type' => $row->account_type,
+                    'currency' => $row->currency,
                     'debit' => $debit,
                     'credit' => $credit,
                     'balance' => $balance,
@@ -1543,22 +1544,52 @@ class FinancialDocumentService
         $periodAccounts = $summarize(clone $periodQuery);
 
         $profitLoss = $periodAccounts->whereIn('type', ['income', 'expense'])->values();
-        $incomeTotal = '0.0000';
-        $expenseTotal = '0.0000';
+        $profitLossTotals = [];
         foreach ($profitLoss as $row) {
+            $currency = (string) $row['currency'];
+            $profitLossTotals[$currency] ??= [
+                'currency' => $currency,
+                'income' => '0.0000',
+                'expense' => '0.0000',
+            ];
+
             if ($row['type'] === 'income') {
-                $incomeTotal = Decimal::add($incomeTotal, (string) $row['balance']);
+                $profitLossTotals[$currency]['income'] = Decimal::add(
+                    $profitLossTotals[$currency]['income'],
+                    (string) $row['balance'],
+                );
             } else {
-                $expenseTotal = Decimal::add($expenseTotal, (string) $row['balance']);
+                $profitLossTotals[$currency]['expense'] = Decimal::add(
+                    $profitLossTotals[$currency]['expense'],
+                    (string) $row['balance'],
+                );
             }
         }
 
+        $profitLossByCurrency = array_values(array_map(static function (array $totals): array {
+            $totals['net'] = Decimal::compare($totals['income'], $totals['expense']) >= 0
+                ? Decimal::subtract($totals['income'], $totals['expense'])
+                : '-'.Decimal::subtract($totals['expense'], $totals['income']);
+
+            return $totals;
+        }, $profitLossTotals));
+
+        $baseCurrency = strtoupper((string) $organization->currency);
+        $baseProfitLoss = collect($profitLossByCurrency)->firstWhere('currency', $baseCurrency)
+            ?? ['currency' => $baseCurrency, 'income' => '0.0000', 'expense' => '0.0000', 'net' => '0.0000'];
+        $incomeTotal = $baseProfitLoss['income'];
+        $expenseTotal = $baseProfitLoss['expense'];
+
+        // The balance sheet is reported in the organization's base currency.
+        // Foreign-currency legacy ledger entries remain visible in the trial balance
+        // and profit/loss breakdown, but are never added together without FX conversion.
+        $baseTrialBalance = $trialBalance->where('currency', $baseCurrency)->values();
         $assetTotal = '0.0000';
         $liabilityTotal = '0.0000';
         $equityTotal = '0.0000';
         $cumulativeIncome = '0.0000';
         $cumulativeExpense = '0.0000';
-        foreach ($trialBalance as $row) {
+        foreach ($baseTrialBalance as $row) {
             $amount = (string) $row['balance'];
             if ($row['type'] === 'asset') {
                 $assetTotal = Decimal::add($assetTotal, $amount);
@@ -1645,9 +1676,8 @@ class FinancialDocumentService
                 'accounts' => $profitLoss,
                 'income' => $incomeTotal,
                 'expense' => $expenseTotal,
-                'net' => Decimal::compare($incomeTotal, $expenseTotal) >= 0
-                    ? Decimal::subtract($incomeTotal, $expenseTotal)
-                    : '-'.Decimal::subtract($expenseTotal, $incomeTotal),
+                'net' => $baseProfitLoss['net'],
+                'byCurrency' => $profitLossByCurrency,
             ],
             'balanceSheet' => [
                 'assets' => $assetTotal,
