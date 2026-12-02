@@ -47,6 +47,7 @@ type Entry = {
 
 type Props = {
     canManage: boolean;
+    canViewReports: boolean;
     workspace: { id: number; name: string; defaultCurrency: string | null; timezone: string };
     accounts: Account[];
     categories: Category[];
@@ -93,6 +94,7 @@ function localDateTime(): string {
 
 export default function WorkspaceLedger({
     canManage,
+    canViewReports,
     workspace,
     accounts,
     categories,
@@ -280,12 +282,14 @@ export default function WorkspaceLedger({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
                     </p>
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/financial-reports'}
-                        className="mt-3 inline-flex text-sm text-primary hover:underline"
-                    >
-                        مشاهده گزارش مالی
-                    </Link>
+                    {canViewReports && (
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/financial-reports'}
+                            className="mt-3 inline-flex text-sm text-primary hover:underline"
+                        >
+                            مشاهده گزارش مالی
+                        </Link>
+                    )}
                 </header>
                 {statusFeedback && (
                     <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">

@@ -18,6 +18,7 @@ use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,15 @@ class WorkspaceLedgerController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $authorization->assertCanView($workspace, $tenant, $request->user());
+
+        $canViewReports = false;
+
+        try {
+            $authorization->assertCanView($workspace, $tenant, $request->user(), 'reports.view');
+            $canViewReports = true;
+        } catch (AuthorizationException) {
+            // The Ledger remains readable without the separate reports capability.
+        }
 
         $validatedFilters = $request->validate([
             'from' => ['nullable', 'date'],
@@ -107,6 +117,7 @@ class WorkspaceLedgerController extends Controller
 
         return Inertia::render('workspaces/ledger/index', [
             'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
+            'canViewReports' => $canViewReports,
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
