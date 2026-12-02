@@ -62,6 +62,7 @@ class GamingCenterController extends Controller
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'billing_unit_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'minimum_units' => ['required', 'integer', 'min:1', 'max:1000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
         $id = $gaming->createTariff($workspace, $branch, $request->user(), $data);
@@ -80,6 +81,7 @@ class GamingCenterController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
         $id = $gaming->createStation($workspace, $branch, $request->user(), $data);
