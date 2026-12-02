@@ -1266,6 +1266,10 @@ class FinancialDocumentService
                 $headers = array_map(static function ($header): string {
                     return strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $header)));
                 }, $headers);
+                if (count($headers) !== count(array_unique($headers))) {
+                    throw ValidationException::withMessages(['file' => 'نام ستون‌های CSV نباید تکراری باشد.']);
+                }
+
                 $required = ['date', 'amount', 'currency'];
                 foreach ($required as $requiredHeader) {
                     if (! in_array($requiredHeader, $headers, true)) {
@@ -1309,8 +1313,9 @@ class FinancialDocumentService
                     $description = $value('description');
                     $reference = $value('reference');
 
-                    if ($rawDate === '' || $rawAmount === '' || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
-                        throw ValidationException::withMessages(['file' => 'یکی از ردیف‌های CSV تاریخ، مبلغ یا ارز معتبر ندارد.']);
+                    if ($rawDate === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate)
+                        || $rawAmount === '' || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                        throw ValidationException::withMessages(['file' => 'تاریخ باید با قالب YYYY-MM-DD و مبلغ و ارز نیز معتبر باشند.']);
                     }
 
                     if ($currency !== strtoupper((string) $account->currency)) {
