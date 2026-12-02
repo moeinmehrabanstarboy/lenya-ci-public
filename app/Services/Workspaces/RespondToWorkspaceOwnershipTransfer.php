@@ -115,6 +115,18 @@ class RespondToWorkspaceOwnershipTransfer
             $currentOwner = $memberships->get($lockedTransfer->from_user_id);
             $newOwner = $memberships->get($recipient->getKey());
 
+            $tenantMemberIds = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->pluck('user_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            $senderStillBelongsToTenant = in_array((int) $lockedTransfer->from_user_id, $tenantMemberIds, true);
+            $recipientStillBelongsToTenant = in_array((int) $recipient->getKey(), $tenantMemberIds, true);
+
             $ownerCount = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -123,7 +135,9 @@ class RespondToWorkspaceOwnershipTransfer
                 ->count();
 
             if (
-                ! $currentOwner
+                ! $senderStillBelongsToTenant
+                || ! $recipientStillBelongsToTenant
+                || ! $currentOwner
                 || $currentOwner->role !== 'owner'
                 || $currentOwner->status !== 'active'
                 || ! $newOwner
