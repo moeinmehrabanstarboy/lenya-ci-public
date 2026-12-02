@@ -1,0 +1,19 @@
+﻿Source branch: integration/inventory-reconciliation-2026-12-02
+Source HEAD: 518ef2dbfde84495d2665042af43b15ac893a557
+MERGE_HEAD: 88a6e893694b81e616d7bdce61186687a2ab4ab1
+
+Original project status:
+## integration/inventory-reconciliation-2026-12-02
+UU app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php
+UU app/Services/Operations/SharedOperationsService.php
+A  database/migrations/2026_12_01_190000_expand_catalog_inventory_management.php
+M  docs/product/operations/inventory-purchasing.md
+M  docs/product/operations/parties-catalog.md
+M  docs/product/operations/qa-handoff.md
+UU resources/js/components/workspaces/operations/operations-live-page.tsx
+M  routes/operations.php
+
+
+This is a read-only review snapshot.
+Original project was not modified by publishing.
+Conflict stages were extracted from the original repository index.
