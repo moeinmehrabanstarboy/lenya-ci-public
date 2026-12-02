@@ -255,7 +255,7 @@ class EntitlementService
 
         $subscription = $subscriptionQuery->first();
         $entitlement = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', 'business_workspaces')?->value;
+            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES)?->value;
 
         if (! is_array($entitlement)) {
             return collect();
