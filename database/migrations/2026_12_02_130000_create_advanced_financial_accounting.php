@@ -28,6 +28,7 @@ return new class extends Migration
             $table->unsignedBigInteger('workspace_id');
             $table->unsignedBigInteger('parent_account_id')->nullable();
             $table->unsignedBigInteger('financial_account_id')->nullable();
+            $table->unsignedBigInteger('financial_category_id')->nullable();
             $table->string('code', 40);
             $table->string('name', 140);
             $table->string('account_type', 20);
@@ -42,9 +43,12 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_chart_accounts')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'financial_account_id'], 'fin_chart_cash_account_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_accounts')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'financial_category_id'], 'fin_chart_category_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_categories')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_chart_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'code'], 'fin_chart_code_unique');
             $table->unique(['tenant_id', 'workspace_id', 'financial_account_id'], 'fin_chart_cash_mapping_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'financial_category_id'], 'fin_chart_category_mapping_unique');
             $table->index(['tenant_id', 'workspace_id', 'account_type', 'is_active'], 'fin_chart_type_status_index');
         });
 
