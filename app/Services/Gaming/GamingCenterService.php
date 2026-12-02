@@ -639,18 +639,6 @@ class GamingCenterService
                 return;
             }
 
-            if ($reservationId !== null && $waitlistEntryId !== null) {
-                throw ValidationException::withMessages([
-                    'reservation_id' => 'یک نشست نمی‌تواند هم‌زمان به رزرو و صف انتظار متصل باشد.',
-                ]);
-            }
-
-            if ($reservationId !== null && $waitlistEntryId !== null) {
-                throw ValidationException::withMessages([
-                    'reservation_id' => 'شروع یک نشست از رزرو و صف انتظار به‌صورت هم‌زمان مجاز نیست.',
-                ]);
-            }
-
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
