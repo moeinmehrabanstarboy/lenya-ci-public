@@ -600,12 +600,7 @@ class PersonalFinanceRecurringService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $ruleId)->lockForUpdate()->first();
             abort_unless($rule, 404);
-            if ($rule->status !== 'active') {
-                throw ValidationException::withMessages(['rule' => 'فقط قاعده فعال قابل بازبینی است.']);
-            }
-            if ($dueDate !== $rule->next_due_date || ($rule->end_date !== null && $dueDate > $rule->end_date)) {
-                throw ValidationException::withMessages(['due_date' => 'این موعد، موعد بعدی فعال قاعده نیست.']);
-            }
+
             $note = trim((string) $note);
             $hash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'rule_id' => $ruleId,
@@ -615,10 +610,18 @@ class PersonalFinanceRecurringService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)
+                    || (int) $existing->rule_id !== $ruleId) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای موعد دیگری استفاده شده است.']);
                 }
                 return (int) $existing->id;
+            }
+
+            if ($rule->status !== 'active') {
+                throw ValidationException::withMessages(['rule' => 'فقط قاعده فعال قابل بازبینی است.']);
+            }
+            if ($dueDate !== $rule->next_due_date || ($rule->end_date !== null && $dueDate > $rule->end_date)) {
+                throw ValidationException::withMessages(['due_date' => 'این موعد، موعد بعدی فعال قاعده نیست.']);
             }
 
             $occurrenceId = (int) DB::table('personal_finance_recurring_occurrences')->insertGetId([
