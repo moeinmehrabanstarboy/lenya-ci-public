@@ -366,6 +366,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             {panel(editingProductId ? 'ویرایش کالا یا خدمت' : 'ثبت کالا یا خدمت', 'ویژگی‌ها را هرکدام در یک خط و با قالب نام=مقدار وارد کن. قیمت و ارز پیش‌فرضی در کاتالوگ ذخیره نمی‌شود.', <form onSubmit={(event) => {
                 event.preventDefault();
                 const data = {
+                    ...(editingProductId ? { expected_revision: Number(val('expected_revision')) } : {}),
                     sku: val('sku'), barcode: val('barcode') || null, name: val('name'), idempotency_key: key(),
                     description: val('description') || null, attributes: parseAttributes(val('attributes_text')),
                     type: val('type', 'product'), unit_id: Number(val('unit_id')),
@@ -404,6 +405,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                             setEditingProductId(Number(row.id));
                             set('sku', display(row.sku)); set('barcode', display(row.barcode) === '—' ? '' : display(row.barcode));
                             set('name', display(row.name)); set('description', display(row.description) === '—' ? '' : display(row.description));
+                            set('expected_revision', String(row.revision ?? 1));
                             set('attributes_text', Object.entries(attributes).map(([name, value]) => name + '=' + value).join('\n'));
                             set('type', display(row.type)); set('unit_id', display(row.unit_id) === '—' ? '' : display(row.unit_id));
                             set('category_id', display(row.category_id) === '—' ? '' : display(row.category_id));
