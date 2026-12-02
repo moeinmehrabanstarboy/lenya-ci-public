@@ -970,9 +970,16 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['product' => 'نام و کد کالا الزامی هستند.']);
             }
 
-            $hasHistory = DB::table('operations_inventory_movements')
-                ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
-                ->where('product_id', $productId)->exists()
+            $hasVariants = DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('parent_product_id', $productId)
+                ->exists();
+
+            $hasHistory = $hasVariants
+                || DB::table('operations_inventory_movements')
+                    ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                    ->where('product_id', $productId)->exists()
                 || DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_stocktake_items')->where('tenant_id', $tenant->id)
@@ -982,6 +989,8 @@ class SharedOperationsService
                 || DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_price_list_items')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists();
 
             if ($hasHistory && (
@@ -996,7 +1005,13 @@ class SharedOperationsService
 
             if ($hasHistory && ($product->sku !== $sku || $product->name !== $name)) {
                 throw ValidationException::withMessages([
-                    'name' => 'نام و SKU پس از استفاده در اسناد یا گردش موجودی ثابت می‌مانند تا تاریخچه تغییر نکند.',
+                    'name' => 'نام و SKU پس از استفاده در اسناد، قیمت‌نامه یا گردش موجودی ثابت می‌مانند تا تاریخچه تغییر نکند.',
+                ]);
+            }
+
+            if ($hasVariants && (int) ($product->category_id ?? 0) !== (int) ($categoryId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'category_id' => 'دسته‌بندی کالای پایه دارای تنوع فقط از مسیر مدیریت کاتالوگ تنوع‌ها قابل تغییر است.',
                 ]);
             }
 
