@@ -92,14 +92,22 @@ class BusinessWorkspaceCreationTest extends TestCase
     {
         [$owner, $tenant] = $this->createOwnerTenant();
 
-        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
-        $entitlement = $plan->entitlements()
-            ->where('feature_key', 'business_workspaces')
-            ->firstOrFail();
-
-        $entitlement->forceFill([
-            'value' => ['mode' => 'limited', 'limit' => 0],
-        ])->save();
+        $restrictedPlan = Plan::query()->create([
+            'code' => 'test-no-business',
+            'name' => 'پلن بدون فضای کسب‌وکار',
+            'tagline' => 'Test-only restricted plan',
+            'description' => null,
+            'level' => 4,
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+        $restrictedPlan->entitlements()->create([
+            'feature_key' => 'business_workspaces',
+            'value' => ['limit' => 0],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
