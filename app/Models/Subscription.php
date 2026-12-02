@@ -6,6 +6,7 @@ use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class Subscription extends Model
 {
@@ -16,6 +17,17 @@ class Subscription extends Model
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_PAST_DUE = 'past_due';
     public const STATUS_SUSPENDED = 'suspended';
+
+    protected static function booted(): void
+    {
+        static::updating(function (Subscription $subscription): void {
+            if ($subscription->isDirty('tenant_id')) {
+                throw ValidationException::withMessages([
+                    'tenant_id' => 'مالکیت Tenant اشتراک پس از ایجاد قابل تغییر نیست.',
+                ]);
+            }
+        });
+    }
 
     protected $fillable = [
         'tenant_id',

@@ -10,6 +10,7 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
@@ -43,25 +44,30 @@ if (config('auth.email_verification_required', true)) {
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
-    Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
-    Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');
-    Route::post('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.accounts.store');
-    Route::patch('/personal-finance/accounts/{account}', [PersonalFinanceAccountController::class, 'update'])->middleware('throttle:20,1')->name('personal-finance.accounts.update');
-    Route::patch('/personal-finance/accounts/{account}/status', [PersonalFinanceAccountController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.accounts.status');
-    Route::get('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'index'])->name('personal-finance.transactions.index');
-    Route::post('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'store'])->middleware('throttle:30,1')->name('personal-finance.transactions.store');
-    Route::post('/personal-finance/categories', [PersonalFinanceTransactionController::class, 'storeCategory'])->middleware('throttle:20,1')->name('personal-finance.categories.store');
-    Route::post('/personal-finance/transactions/{entry}/reverse', [PersonalFinanceTransactionController::class, 'reverse'])->middleware('throttle:10,1')->name('personal-finance.transactions.reverse');
-    Route::get('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'index'])->name('personal-finance.budgets.index');
-    Route::post('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.budgets.store');
-    Route::patch('/personal-finance/budgets/{budget}/status', [PersonalFinanceBudgetController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.budgets.status');
-    Route::get('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'index'])->name('personal-finance.goals.index');
-    Route::post('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.goals.store');
-    Route::patch('/personal-finance/goals/{goal}/status', [PersonalFinanceSavingGoalController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.goals.status');
-    Route::get('/personal-finance/reports/export', [PersonalFinanceReportController::class, 'export'])->middleware('throttle:10,1')->name('personal-finance.reports.export');
-    Route::get('/personal-finance/reports', PersonalFinanceReportController::class)->name('personal-finance.reports.index');
-    Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
+    Route::middleware('entitlement.personal-finance')->group(function () {
+        Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
+        Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');
+        Route::post('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.accounts.store');
+        Route::patch('/personal-finance/accounts/{account}', [PersonalFinanceAccountController::class, 'update'])->middleware('throttle:20,1')->name('personal-finance.accounts.update');
+        Route::patch('/personal-finance/accounts/{account}/status', [PersonalFinanceAccountController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.accounts.status');
+        Route::get('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'index'])->name('personal-finance.transactions.index');
+        Route::post('/personal-finance/transactions', [PersonalFinanceTransactionController::class, 'store'])->middleware('throttle:30,1')->name('personal-finance.transactions.store');
+        Route::post('/personal-finance/categories', [PersonalFinanceTransactionController::class, 'storeCategory'])->middleware('throttle:20,1')->name('personal-finance.categories.store');
+        Route::post('/personal-finance/transactions/{entry}/reverse', [PersonalFinanceTransactionController::class, 'reverse'])->middleware('throttle:10,1')->name('personal-finance.transactions.reverse');
+        Route::get('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'index'])->name('personal-finance.budgets.index');
+        Route::post('/personal-finance/budgets', [PersonalFinanceBudgetController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.budgets.store');
+        Route::patch('/personal-finance/budgets/{budget}/status', [PersonalFinanceBudgetController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.budgets.status');
+        Route::get('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'index'])->name('personal-finance.goals.index');
+        Route::post('/personal-finance/goals', [PersonalFinanceSavingGoalController::class, 'store'])->middleware('throttle:20,1')->name('personal-finance.goals.store');
+        Route::patch('/personal-finance/goals/{goal}/status', [PersonalFinanceSavingGoalController::class, 'updateStatus'])->middleware('throttle:20,1')->name('personal-finance.goals.status');
+        Route::get('/personal-finance/reports/export', [PersonalFinanceReportController::class, 'export'])->middleware('throttle:10,1')->name('personal-finance.reports.export');
+        Route::get('/personal-finance/reports', PersonalFinanceReportController::class)->name('personal-finance.reports.index');
+        Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
+    });
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
+    Route::get('/api/subscription/current', ShowCurrentSubscriptionController::class)
+        ->middleware('throttle:60,1')
+        ->name('subscription.current');
     Route::post('/subscription/cancellation', [SubscriptionCancellationController::class, 'schedule'])
         ->middleware('throttle:5,1')
         ->name('subscription.cancellation.schedule');

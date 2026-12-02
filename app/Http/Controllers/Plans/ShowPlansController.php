@@ -4,18 +4,22 @@ namespace App\Http\Controllers\Plans;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ShowPlansController extends Controller
 {
-    public function __invoke(CurrentTenant $currentTenant): Response
-    {
+    public function __invoke(
+        CurrentTenant $currentTenant,
+        EntitlementService $entitlements,
+    ): Response {
         $tenant = $currentTenant->require();
-        $subscription = $tenant->subscription()
-            ->with('plan')
-            ->first();
+        $snapshot = $entitlements->snapshotForTenant($tenant);
+        $currentPlanCode = ($snapshot['subscription']['is_effective'] ?? false)
+            ? ($snapshot['subscription']['plan']['code'] ?? null)
+            : null;
 
         $plans = Plan::query()
             ->where('is_active', true)
@@ -24,10 +28,10 @@ class ShowPlansController extends Controller
             ->get()
             ->map(function (Plan $plan): array {
                 $businessEntitlement = $plan->entitlements
-                    ->firstWhere('feature_key', 'business_workspaces')?->value ?? [];
+                    ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
 
                 $personalFinanceEntitlement = $plan->entitlements
-                    ->firstWhere('feature_key', 'personal_finance')?->value ?? [];
+                    ->firstWhere('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)?->value ?? [];
 
                 return [
                     'code' => $plan->code,
@@ -50,7 +54,7 @@ class ShowPlansController extends Controller
 
         return Inertia::render('plans/index', [
             'plans' => $plans,
-            'currentPlanCode' => $subscription?->plan?->code,
+            'currentPlanCode' => $currentPlanCode,
         ]);
     }
 }

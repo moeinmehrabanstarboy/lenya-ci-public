@@ -84,7 +84,7 @@ class ChangeSubscriptionPlan
 
             $currentPlan = $subscription->plan()->firstOrFail();
             $personalFinanceEntitlement = $targetPlan->entitlements()
-                ->where('feature_key', 'personal_finance')
+                ->where('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)
                 ->first()?->value;
 
             if (
@@ -100,7 +100,7 @@ class ChangeSubscriptionPlan
                 ->where('type', 'business')
                 ->count();
             $businessEntitlement = $targetPlan->entitlements()
-                ->where('feature_key', 'business_workspaces')
+                ->where('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)
                 ->first()?->value;
 
             if (! is_array($businessEntitlement)) {

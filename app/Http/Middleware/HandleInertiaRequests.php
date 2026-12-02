@@ -57,26 +57,19 @@ class HandleInertiaRequests extends Middleware
                 ])->values()
             : [];
 
-        $subscription = $tenant
-            ? $tenant->subscription()->with(['plan.entitlements'])->first()
+        $entitlementSnapshot = $tenant
+            ? app(EntitlementService::class)->snapshotForTenant($tenant)
             : null;
-
-        $businessWorkspaceEntitlement = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', 'business_workspaces')?->value ?? [];
-
-        $businessWorkspaceMode = ($businessWorkspaceEntitlement['mode'] ?? null) === 'multi'
-            ? 'multi'
-            : (((int) ($businessWorkspaceEntitlement['limit'] ?? 0)) > 0
-                ? 'limited'
-                : 'none');
-
-        $businessWorkspaceLimit = isset($businessWorkspaceEntitlement['limit'])
-            ? (int) $businessWorkspaceEntitlement['limit']
-            : null;
-
-        $businessWorkspaceCount = $tenant
-            ? $tenant->workspaces()->where('type', 'business')->count()
-            : 0;
+        $subscription = $entitlementSnapshot['subscription'] ?? null;
+        $businessWorkspaceQuota = $entitlementSnapshot['quotas'][EntitlementService::QUOTA_BUSINESS_WORKSPACES] ?? [
+            'mode' => 'none',
+            'limit' => 0,
+            'used' => 0,
+            'remaining' => 0,
+        ];
+        $businessWorkspaceMode = $businessWorkspaceQuota['mode'];
+        $businessWorkspaceLimit = $businessWorkspaceQuota['limit'];
+        $businessWorkspaceCount = (int) $businessWorkspaceQuota['used'];
 
         $isTenantOwner = $tenant && $user->tenants()
             ->whereKey($tenant->getKey())
@@ -84,25 +77,20 @@ class HandleInertiaRequests extends Middleware
             ->exists();
 
         $businessWorkspaceCanCreate = $isTenantOwner
-            && ($subscription?->isActive() ?? false)
+            && ($subscription['is_effective'] ?? false)
             && (
                 $businessWorkspaceMode === 'multi'
                 || (
-                    $businessWorkspaceMode === 'limited'
-                    && $businessWorkspaceLimit !== null
+                    $businessWorkspaceLimit !== null
                     && $businessWorkspaceCount < $businessWorkspaceLimit
                 )
             );
 
-        $writableBusinessWorkspaceIds = $tenant
-            ? app(EntitlementService::class)->writableBusinessWorkspaceIds($tenant)
-            : collect();
+        $writableBusinessWorkspaceIds = collect(
+            $entitlementSnapshot['writable_business_workspace_ids'] ?? []
+        );
 
-        $personalFinanceEntitlement = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', 'personal_finance')?->value ?? [];
-        $personalFinanceEnabled = ($subscription?->isActive() ?? false)
-            && is_array($personalFinanceEntitlement)
-            && ($personalFinanceEntitlement['enabled'] ?? false) === true;
+        $personalFinanceEnabled = ($entitlementSnapshot['features'][EntitlementService::FEATURE_PERSONAL_FINANCE]['enabled'] ?? false) === true;
         $permissions = app(WorkspacePermission::class);
 
         $workspaces = collect($workspaces)
@@ -240,14 +228,19 @@ class HandleInertiaRequests extends Middleware
                     'isArchived' => $currentWorkspace['isArchived'],
                 ] : null,
                 'pendingOwnershipTransfers' => $pendingOwnershipTransfers,
-                'subscription' => $subscription && $subscription->plan
+                'subscription' => $subscription && ($subscription['plan'] ?? null)
                     ? [
-                        'status' => $subscription->status,
+                        'id' => $subscription['id'],
+                        'status' => $subscription['status'],
+                        'isEffective' => $subscription['is_effective'] ?? false,
+                        'startsAt' => $subscription['starts_at'] ?? null,
+                        'endsAt' => $subscription['ends_at'] ?? null,
+                        'cancelAtPeriodEnd' => $subscription['cancel_at_period_end'] ?? false,
                         'plan' => [
-                            'code' => $subscription->plan->code,
-                            'name' => $subscription->plan->name,
-                            'tagline' => $subscription->plan->tagline,
-                            'level' => $subscription->plan->level,
+                            'code' => $subscription['plan']['code'],
+                            'name' => $subscription['plan']['name'],
+                            'tagline' => $subscription['plan']['tagline'] ?? null,
+                            'level' => $subscription['plan']['level'],
                         ],
                         'businessWorkspace' => [
                             'mode' => $businessWorkspaceMode,
@@ -255,6 +248,8 @@ class HandleInertiaRequests extends Middleware
                             'used' => $businessWorkspaceCount,
                             'canCreate' => $businessWorkspaceCanCreate,
                         ],
+                        'features' => $entitlementSnapshot['features'] ?? [],
+                        'quotas' => $entitlementSnapshot['quotas'] ?? [],
                     ]
                     : null,
             ],
