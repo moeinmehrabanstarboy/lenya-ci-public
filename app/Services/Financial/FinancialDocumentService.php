@@ -1619,6 +1619,43 @@ class FinancialDocumentService
             ? Decimal::subtract($cumulativeIncome, $cumulativeExpense)
             : '-'.Decimal::subtract($cumulativeExpense, $cumulativeIncome);
 
+        $balanceSheetByCurrency = [];
+        foreach ($trialBalance->groupBy('currency') as $currency => $rows) {
+            $totals = [
+                'currency' => (string) $currency,
+                'assets' => '0.0000',
+                'liabilities' => '0.0000',
+                'equity' => '0.0000',
+                'income' => '0.0000',
+                'expense' => '0.0000',
+            ];
+
+            foreach ($rows as $row) {
+                $amount = (string) $row['balance'];
+                if ($row['type'] === 'asset') {
+                    $totals['assets'] = Decimal::add($totals['assets'], $amount);
+                } elseif ($row['type'] === 'liability') {
+                    $totals['liabilities'] = Decimal::add($totals['liabilities'], $amount);
+                } elseif ($row['type'] === 'equity') {
+                    $totals['equity'] = Decimal::add($totals['equity'], $amount);
+                } elseif ($row['type'] === 'income') {
+                    $totals['income'] = Decimal::add($totals['income'], $amount);
+                } elseif ($row['type'] === 'expense') {
+                    $totals['expense'] = Decimal::add($totals['expense'], $amount);
+                }
+            }
+
+            $totals['currentEarnings'] = Decimal::compare($totals['income'], $totals['expense']) >= 0
+                ? Decimal::subtract($totals['income'], $totals['expense'])
+                : '-'.Decimal::subtract($totals['expense'], $totals['income']);
+            $totals['liabilitiesAndEquity'] = Decimal::add(
+                Decimal::add($totals['liabilities'], $totals['equity']),
+                $totals['currentEarnings'],
+            );
+            unset($totals['income'], $totals['expense']);
+            $balanceSheetByCurrency[] = $totals;
+        }
+
         $agingPayables = DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1697,6 +1734,7 @@ class FinancialDocumentService
                 'equity' => $equityTotal,
                 'currentEarnings' => $currentEarnings,
                 'liabilitiesAndEquity' => Decimal::add(Decimal::add($liabilityTotal, $equityTotal), $currentEarnings),
+                'byCurrency' => $balanceSheetByCurrency,
             ],
             'payablesAging' => $agingPayables,
             'receivablesAging' => $agingReceivables,
