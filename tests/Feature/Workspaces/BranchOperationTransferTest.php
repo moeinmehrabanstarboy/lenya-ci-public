@@ -362,6 +362,7 @@ class BranchOperationTransferTest extends TestCase
     ): array {
         $operations = app(SharedOperationsService::class);
         $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-transfer-product-seed',
             'sku' => 'TRANSFER-SKU',
             'name' => 'کالای قابل انتقال',
             'type' => 'product',
