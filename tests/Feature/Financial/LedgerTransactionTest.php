@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateCostCenter;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
@@ -182,6 +183,47 @@ class LedgerTransactionTest extends TestCase
             ]);
             $this->assertDatabaseCount('ledger_lines', 2);
         }
+    }
+
+    public function test_advanced_analytics_keeps_foreign_currency_totals_separate(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $usdAccount] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+        $eurAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یورویی',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد ارزی',
+        );
+
+        $usdData = $this->transactionData('income', $usdAccount, $category, $branch);
+        $usdData['amount'] = '100.0000';
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, $usdData);
+
+        $eurData = $this->transactionData('income', $eurAccount, $category, $branch);
+        $eurData['amount'] = '200.0000';
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, $eurData);
+
+        $report = app(FinancialDocumentService::class)->analytics($workspace->getKey(), $owner);
+        $currencyTotals = collect($report['profitLoss']['byCurrency'])->keyBy('currency');
+
+        $this->assertSame('100.0000', $currencyTotals['USD']['income']);
+        $this->assertSame('200.0000', $currencyTotals['EUR']['income']);
+        $this->assertSame('100.0000', $report['profitLoss']['income']);
+        $this->assertSame('100.0000', $report['balanceSheet']['assets']);
+        $this->assertCount(2, $currencyTotals);
     }
 
     public function test_ledger_transactions_apply_organization_rounding_and_timezone_policy(): void
