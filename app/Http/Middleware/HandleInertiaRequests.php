@@ -76,7 +76,7 @@ class HandleInertiaRequests extends Middleware
             ->exists();
 
         $businessWorkspaceCanCreate = $isTenantOwner
-            && $subscription !== null
+            && ($subscription['is_effective'] ?? false)
             && (
                 $businessWorkspaceMode === 'multi'
                 || (
