@@ -200,6 +200,9 @@ export default function RestaurantLiveOperations() {
                         <Button type="button" variant="outline" asChild>
                             <Link href={base + '/reservations'}>رزرو میز و صف انتظار</Link>
                         </Button>
+                        <Button type="button" variant="outline" asChild>
+                            <Link href={base + '/orders'}>صف آشپزخانه (KDS)</Link>
+                        </Button>
                     </div>
                 </header>
 
@@ -359,7 +362,7 @@ export default function RestaurantLiveOperations() {
                 </Card>
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                    سفارش ارسال با مقصد، تسویه، صورتحساب، مالیات، تخفیف، رزرو، صف انتظار و KDS هنوز API مصوب و متصل ندارند. تکمیل سفارش به معنی تسویه یا ثبت درآمد نیست؛ میز پس از تکمیل در وضعیت «منتظر تسویه» باقی می‌ماند.
+                    چرخه سفارش، رزرو میز، صف انتظار، صف آشپزخانه و تسویه کامل از مسیر دفترکل مشترک متصل‌اند. مقصد سفارش ارسال، فاکتور مستقل، مالیات و تخفیف تا تعیین قرارداد و سیاست محصول فعال نیستند؛ هیچ مبلغ یا قاعده تجاری در مرورگر حدس زده نمی‌شود.
                 </div>
             </main>
         </>
