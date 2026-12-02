@@ -188,4 +188,7 @@ void test('POS retains branch and currency compatible server price-list selectio
     assert.match(component, /price_list_id/);
     assert.match(component, /selectedPosPriceMap/);
     assert.match(component, /readOnly=\\{usesPriceList\\}/);
+    assert.match(component, /products\\.filter\\(\\(product\\) => priceMap\\?\\.\\[Number\\(product\\.id\\)\\] !== undefined\\)/);
+    assert.match(component, /setLineItems\\(\\(items\\) => items\\.map\\(\\(item\\) => \\(\\{ \\.\\.\\.item, unit_price: '' \\}\\)\\)\\)/);
+    assert.match(component, /product_id: listedPrice === undefined \\? '' : line\\.product_id/);
 });
