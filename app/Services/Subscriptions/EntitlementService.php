@@ -15,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 class EntitlementService
 {
     public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
+
     public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
 
     /**
@@ -107,8 +108,7 @@ class EntitlementService
         string $featureKey,
         ?Workspace $workspace = null,
         bool $forWrite = false,
-    ): bool
-    {
+    ): bool {
         $this->assertActiveTenant($tenant);
 
         if ($workspace && (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -286,13 +286,6 @@ class EntitlementService
         ];
     }
 
-    /**
-     * Enforce the active plan's per-workspace member limit.
-     *
-     * Call inside the caller's transaction after locking the workspace.
-     * The owner is included in the active membership count. Pending invitations
-     * are not counted; acceptance rechecks the limit under the same lock order.
-     */
     /**
      * Enforce a workspace member limit only when the plan explicitly defines one.
      * Plans without the workspace_members entitlement have unmetered membership.
