@@ -44,7 +44,7 @@
 
 ## وضعیت اجرای تست
 
-تغییرات روی شاخهٔ مستقل `integration/inventory-reconciled-2026-12-02` قرار دارند. فایل Feature test اکنون ۳۲ تست و فایل Frontend contract شامل ۱۳ تست دارد؛ ۱۵ تست Feature و ۲ تست Frontend برای این بازتطبیق اضافه شده‌اند. اجرای موفق PHPUnit، migration روی MySQL 8.4، TypeScript، build و frontend contract tests هنوز تأیید نشده است. آخرین دو job CI پیش از تخصیص runner متوقف شده‌اند (`runner_id=0`، بدون Step و بدون log)، بنابراین این شکست را نمی‌توان به‌عنوان شکست یا موفقیت تست‌های کد تفسیر کرد. اجرای دوباره نیز همین وضعیت را نشان داده است.
+تغییرات روی شاخهٔ مستقل `integration/inventory-reconciled-2026-12-02` قرار دارند. فایل Feature test اکنون ۳۳ تست و فایل Frontend contract شامل ۱۳ تست دارد؛ ۱۶ تست Feature و ۲ تست Frontend برای این بازتطبیق اضافه شده‌اند. اجرای موفق PHPUnit، migration روی MySQL 8.4، TypeScript، build و frontend contract tests هنوز تأیید نشده است. آخرین دو job CI پیش از تخصیص runner متوقف شده‌اند (`runner_id=0`، بدون Step و بدون log)، بنابراین این شکست را نمی‌توان به‌عنوان شکست یا موفقیت تست‌های کد تفسیر کرد. اجرای دوباره نیز همین وضعیت را نشان داده است.
 
 ## فرمان‌های بازاجرایی
 
