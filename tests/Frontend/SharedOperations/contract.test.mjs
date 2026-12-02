@@ -194,6 +194,9 @@ void test('POS retains branch and currency compatible server price-list selectio
     const component = source(componentPath);
     assert.match(component, /store-catalog\/data/);
     assert.match(component, /selectedPosPriceList/);
+    assert.match(component, /manageableBranchIds\?: number\[\]/);
+    assert.match(component, /editableBranches = props\.branches\.filter/);
+    assert.match(component, /editablePriceLists\.filter/);
     assert.match(component, /price_list_id/);
     assert.match(component, /selectedPosPriceMap/);
     assert.match(component, /readOnly=\\{usesPriceList\\}/);
