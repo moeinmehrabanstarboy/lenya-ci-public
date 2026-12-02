@@ -299,6 +299,7 @@ class StoreCatalogExtensionService
             ->where('status', 'active')
             ->value('role');
         $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage');
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view');
 
         $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
@@ -401,13 +402,14 @@ class StoreCatalogExtensionService
             $reservationEvents,
             $manageableBranchIds,
             $canManageWorkspaceCatalog,
+            $canViewFinance,
         ): array {
             $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
             return [
                 'id' => (int) $order->id,
                 'number' => $order->number,
                 'status' => $order->status,
-                'totalAmount' => (string) $order->total_amount,
+                'totalAmount' => $canViewFinance ? (string) $order->total_amount : null,
                 'currency' => $order->currency,
                 'createdAt' => $order->created_at,
                 'warehouseId' => (int) $order->warehouse_id,
@@ -772,6 +774,198 @@ class StoreCatalogExtensionService
                 'barcode_present' => $barcode !== '',
             ]);
             return $id;
+        });
+    }
+
+    public function updateBaseProduct(
+        int $workspaceId,
+        int $productId,
+        User $actor,
+        int $expectedRevision,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $productId, $actor, $expectedRevision, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = (string) $data['idempotency_key'];
+            $this->key($key);
+
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)
+                ->whereNull('parent_product_id')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($product, 404);
+
+            $name = trim((string) $data['name']);
+            $sku = trim((string) $data['sku']);
+            $barcode = trim((string) ($data['barcode'] ?? ''));
+            $unit = trim((string) $data['unit']);
+            $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
+            $attributes = $data['attributes'] ?? [];
+
+            if ($name === '' || $sku === '' || $unit === ''
+                || mb_strlen($name) > 180 || mb_strlen($sku) > 80 || mb_strlen($unit) > 32
+                || ! is_array($attributes) || count($attributes) > 20) {
+                throw ValidationException::withMessages([
+                    'product' => 'مشخصات کالا معتبر نیست.',
+                ]);
+            }
+
+            foreach ($attributes as $attribute => $value) {
+                if (! is_string($attribute) || trim($attribute) === '' || ! is_scalar($value)
+                    || mb_strlen((string) $attribute) > 60 || mb_strlen((string) $value) > 100) {
+                    throw ValidationException::withMessages([
+                        'attributes' => 'ویژگی‌ها باید کلید و مقدار معتبر داشته باشند.',
+                    ]);
+                }
+            }
+
+            if ($categoryId !== null) {
+                $categoryExists = DB::table('operations_categories')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $categoryId)
+                    ->where('status', 'active')
+                    ->exists();
+
+                if (! $categoryExists) {
+                    throw ValidationException::withMessages([
+                        'category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.',
+                    ]);
+                }
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'product_id' => $productId,
+                'expected_revision' => $expectedRevision,
+                'name' => $name,
+                'sku' => $sku,
+                'barcode' => $barcode,
+                'unit' => $unit,
+                'category_id' => $categoryId,
+                'attributes' => $attributes,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای ویرایش کالای دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            if ((int) $product->revision !== $expectedRevision) {
+                abort(409, 'کالا توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            $duplicateSku = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sku', $sku)
+                ->where('id', '!=', $productId)
+                ->exists();
+
+            if ($duplicateSku) {
+                throw ValidationException::withMessages([
+                    'sku' => 'این کد کالا قبلاً در همین فضای کاری استفاده شده است.',
+                ]);
+            }
+
+            $children = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('parent_product_id', $productId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $unitChanged = $unit !== $product->unit;
+            if ($unitChanged && $children->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'unit' => 'واحد کالای پایه پس از ایجاد تنوع قابل تغییر نیست.',
+                ]);
+            }
+
+            if ($unitChanged) {
+                $hasBalances = DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasMovements = DB::table('operations_inventory_movements')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasPurchaseLines = DB::table('operations_purchase_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+                $hasSaleLines = DB::table('operations_sales_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
+
+                if ($hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines) {
+                    throw ValidationException::withMessages([
+                        'unit' => 'پس از ثبت مانده، گردش یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
+                    ]);
+                }
+            }
+
+            $nextRevision = $expectedRevision + 1;
+            DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)
+                ->update([
+                    'name' => $name,
+                    'sku' => $sku,
+                    'barcode' => $barcode !== '' ? $barcode : null,
+                    'unit' => $unit,
+                    'category_id' => $categoryId,
+                    'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'revision' => $nextRevision,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordProductEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $productId,
+                $actor,
+                'product_updated',
+                $expectedRevision,
+                $nextRevision,
+                $key,
+                $payloadHash,
+                [
+                    'sku' => $sku,
+                    'barcode_present' => $barcode !== '',
+                    'unit' => $unit,
+                    'category_id' => $categoryId,
+                ],
+            );
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.product.updated', 'operations_product', $productId, [
+                'revision' => $nextRevision,
+                'unit_changed' => $unitChanged,
+                'barcode_present' => $barcode !== '',
+            ]);
         });
     }
 
