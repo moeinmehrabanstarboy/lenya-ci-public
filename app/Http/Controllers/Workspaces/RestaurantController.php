@@ -13,6 +13,19 @@ use Inertia\Response;
 
 class RestaurantController extends Controller
 {
+    public function workspaceEntry(
+        Request $request,
+        int $workspace,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $branchId = $restaurant->workspaceEntryBranchId($workspace, $request->user());
+
+        return redirect()->route('workspaces.restaurant.show', [
+            'workspace' => $workspace,
+            'branch' => $branchId,
+        ]);
+    }
+
     public function show(
         Request $request,
         int $workspace,
