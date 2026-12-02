@@ -346,7 +346,6 @@ class StoreCatalogExtensionService
                 'events.to_status',
                 'events.event_key',
                 'events.request_key',
-                'events.reason',
                 'events.occurred_at',
                 'actors.name as actor_name',
             ])
@@ -392,7 +391,6 @@ class StoreCatalogExtensionService
                         'toStatus' => $event->to_status,
                         'eventKey' => $event->event_key,
                         'requestKey' => $event->request_key,
-                        'reason' => $event->reason,
                         'actorName' => $event->actor_name,
                         'occurredAt' => $event->occurred_at,
                     ])->values(),
