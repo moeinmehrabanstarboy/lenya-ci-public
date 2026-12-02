@@ -955,8 +955,7 @@ class GamingCenterService
         });
     }
 
-    public function updateTariff(
-        int $workspaceId,
+    public function createStation(int $workspaceId, int $branchId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
