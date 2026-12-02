@@ -1798,4 +1798,61 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_catalog_update_retries_keep_original_category_after_later_reassignment_and_deactivation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازپخش دسته تاریخی');
+        $service = app(SharedOperationsService::class);
+        $categoryA = $service->storeCategory($workspace->id, $owner, 'دسته اولیه');
+        $categoryB = $service->storeCategory($workspace->id, $owner, 'دسته دوم');
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'category-replay-product',
+            'sku' => 'CATEGORY-REPLAY-1',
+            'name' => 'کالای قابل بازپخش',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'category_id' => $categoryA,
+            'track_inventory' => true,
+        ]);
+
+        $firstUpdate = [
+            'idempotency_key' => 'category-replay-update-a',
+            'expected_revision' => 1,
+            'sku' => 'CATEGORY-REPLAY-1',
+            'name' => 'کالای قابل بازپخش',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'category_id' => $categoryB,
+            'description' => 'نسخه دسته دوم',
+            'track_inventory' => true,
+        ];
+        $service->updateProduct($workspace->id, $productId, $owner, $firstUpdate);
+
+        $secondUpdate = $firstUpdate;
+        $secondUpdate['idempotency_key'] = 'category-replay-update-b';
+        $secondUpdate['expected_revision'] = 2;
+        $secondUpdate['category_id'] = $categoryA;
+        $secondUpdate['description'] = 'بازگشت به دسته اولیه';
+        $service->updateProduct($workspace->id, $productId, $owner, $secondUpdate);
+        $service->setCategoryStatus($workspace->id, $categoryB, $owner, 'inactive');
+
+        // Delayed exact replay must resolve against the immutable event even
+        // though its former category is now inactive and no longer assigned.
+        $service->updateProduct($workspace->id, $productId, $owner, $firstUpdate);
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'category_id' => $categoryA,
+            'description' => 'بازگشت به دسته اولیه',
+            'revision' => 3,
+        ]);
+        $this->assertSame(3, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->count());
+    }
+
 }
