@@ -50,10 +50,16 @@ class UpdateBranchController extends Controller
             'province' => ['sometimes', 'nullable', 'string', 'max:100'],
             'city' => ['sometimes', 'nullable', 'string', 'max:100'],
             'address' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'postal_code' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'postal_code' => ['sometimes', 'nullable', 'string', 'max:20'],
             'is_main' => ['sometimes', 'boolean'],
             'status' => ['sometimes', 'in:active,inactive'],
         ]);
+
+        // A blank optional country field is converted to null by Laravel.
+        // Preserve the stored non-null country code on an unchanged form submit.
+        if (array_key_exists('country_code', $validated) && $validated['country_code'] === null) {
+            unset($validated['country_code']);
+        }
 
         $updateBranch->execute(
             $branch,
