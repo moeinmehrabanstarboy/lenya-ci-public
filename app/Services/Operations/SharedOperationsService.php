@@ -687,12 +687,15 @@ class SharedOperationsService
         });
     }
 
-    private function resolveProductUnit(int $tenantId, int $workspaceId, array $data): object
+    private function resolveProductUnit(int $tenantId, int $workspaceId, array $data, ?int $existingUnitId = null): object
     {
         if (! empty($data['unit_id'])) {
             $unit = DB::table('operations_units')->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)->where('id', $data['unit_id'])
-                ->where('status', 'active')->first();
+                ->when(
+                    (int) $data['unit_id'] !== (int) $existingUnitId,
+                    static fn ($query) => $query->where('status', 'active'),
+                )->first();
             if (! $unit) {
                 throw ValidationException::withMessages(['unit_id' => 'واحد فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
@@ -914,13 +917,14 @@ class SharedOperationsService
                 ->first();
             abort_unless($product, 404);
 
-            $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data);
-            if (! empty($data['category_id']) && ! DB::table('operations_categories')
-                ->where('tenant_id', $tenant->id)
-                ->where('workspace_id', $workspace->id)
-                ->where('id', $data['category_id'])
-                ->where('status', 'active')
-                ->exists()) {
+            $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data, (int) ($product->unit_id ?? 0));
+            if (! empty($data['category_id']) && (int) $data['category_id'] !== (int) ($product->category_id ?? 0)
+                && ! DB::table('operations_categories')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $data['category_id'])
+                    ->where('status', 'active')
+                    ->exists()) {
                 throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
             }
 
@@ -1191,7 +1195,9 @@ class SharedOperationsService
             if ($status === 'inactive') {
                 $hasStock = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
-                    ->where('quantity', '>', 0)->exists();
+                    ->where(function ($query): void {
+                        $query->where('quantity', '>', 0)->orWhere('reserved_quantity', '>', 0);
+                    })->exists();
                 if ($hasStock) {
                     throw ValidationException::withMessages(['status' => 'تا زمانی که موجودی مثبت در انبار باقی مانده باشد، امکان غیرفعال‌سازی وجود ندارد.']);
                 }
