@@ -237,19 +237,24 @@ class FinancialDocumentService
                 return null;
             }
 
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $currency = $this->currencyPolicy->assertCurrency((string) $order->currency);
+            $lineTotals = [];
             $total = '0.0000';
             foreach ($receiptItems as $item) {
-                $total = Decimal::add(
-                    $total,
+                $lineTotal = $this->normalizeAmount(
                     Decimal::multiply((string) $item->quantity, (string) $item->unit_price),
+                    $currency,
+                    $organization,
                 );
+                $lineTotals[(int) $item->receipt_item_id] = $lineTotal;
+                $total = Decimal::add($total, $lineTotal);
             }
 
             if (Decimal::compare($total, '0') <= 0) {
                 return null;
             }
 
-            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $issuedAt = CarbonImmutable::parse($receipt->received_at, 'UTC')->setTimezone((string) $organization->timezone);
 
             $payableId = (int) DB::table('financial_payables')->insertGetId([
@@ -267,7 +272,7 @@ class FinancialDocumentService
                 'document_number' => 'AP-'.$receiptId,
                 'issue_date' => $issuedAt->toDateString(),
                 'due_date' => $issuedAt->addDays(30)->toDateString(),
-                'currency' => strtoupper((string) $order->currency),
+                'currency' => $currency,
                 'exchange_rate' => null,
                 'total_amount' => $total,
                 'base_total' => '0.0000',
@@ -290,7 +295,7 @@ class FinancialDocumentService
             ]);
 
             foreach ($receiptItems as $item) {
-                $lineTotal = Decimal::multiply((string) $item->quantity, (string) $item->unit_price);
+                $lineTotal = $lineTotals[(int) $item->receipt_item_id];
                 DB::table('financial_payable_items')->insert([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
