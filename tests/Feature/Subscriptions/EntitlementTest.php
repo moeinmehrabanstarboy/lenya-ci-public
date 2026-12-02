@@ -19,13 +19,13 @@ use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
-use App\Services\Workspaces\TransferWorkspaceOwnership;
-use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -927,6 +927,8 @@ class EntitlementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('isReadOnly', true)
+                ->where('canTransferOwnership', false)
+                ->where('canCancelOwnershipTransfers', true)
                 ->where('members', function ($members) use ($existingMember, $promotableMember): bool {
                     $manager = collect($members)->firstWhere('id', $existingMember->getKey());
                     $member = collect($members)->firstWhere('id', $promotableMember->getKey());
