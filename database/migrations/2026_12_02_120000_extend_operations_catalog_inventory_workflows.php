@@ -116,9 +116,9 @@ return new class extends Migration
             // Keep the legacy product.unit column unchanged; unit_id is canonical.
             $table->text('description')->nullable()->after('name');
             $table->unsignedBigInteger('unit_id')->nullable()->after('unit');
+            $table->index(['tenant_id', 'workspace_id', 'unit_id'], 'ops_products_unit_index');
             $table->foreign(['tenant_id', 'workspace_id', 'unit_id'], 'ops_products_unit_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_units')->restrictOnDelete();
-            $table->index(['tenant_id', 'workspace_id', 'unit_id'], 'ops_products_unit_index');
             $table->unique(['tenant_id', 'workspace_id', 'barcode'], 'ops_products_barcode_unique');
         });
 
