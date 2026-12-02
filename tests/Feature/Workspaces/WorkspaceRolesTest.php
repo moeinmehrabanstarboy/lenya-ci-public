@@ -11,6 +11,8 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -248,6 +250,92 @@ class WorkspaceRolesTest extends TestCase
             'role_key' => $roleKey,
         ]);
         $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $roleKey,
+        ]);
+    }
+
+    public function test_database_triggers_protect_assigned_custom_roles_and_reject_unknown_role_keys(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'گزارش‌خوان',
+            ['reports.view'],
+        );
+
+        $roleKey = (string) DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'گزارش‌خوان')
+            ->value('role_key');
+
+        $member = $this->addMember($tenant, $workspace, 'role-trigger-member', $roleKey);
+
+        try {
+            DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('role_key', $roleKey)
+                ->update(['permissions' => json_encode(['workspace.manage'], JSON_THROW_ON_ERROR)]);
+
+            $this->fail('Assigned role permissions must not be redefined through direct SQL.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_roles', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'role_key' => $roleKey,
+            ]);
+        }
+
+        try {
+            DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('role_key', $roleKey)
+                ->delete();
+
+            $this->fail('An assigned custom role must not be deleted through direct SQL.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspace_roles', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'role_key' => $roleKey,
+            ]);
+        }
+
+        $invalidMember = User::factory()->create([
+            'email' => 'invalid-role-assignment@example.test',
+        ]);
+        $tenant->users()->attach($invalidMember->getKey(), ['role' => 'member']);
+
+        try {
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $invalidMember->getKey(),
+                'role' => 'not-a-valid-role-key',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->fail('A role key outside the Workspace role catalog must not be stored.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $invalidMember->getKey(),
+            ]);
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $member->getKey(),
             'role' => $roleKey,
