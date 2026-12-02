@@ -245,7 +245,7 @@ class FinancialDocumentService
             }
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
-            $issuedAt = CarbonImmutable::parse($receipt->received_at, (string) $organization->timezone);
+            $issuedAt = CarbonImmutable::parse($receipt->received_at, 'UTC')->setTimezone((string) $organization->timezone);
 
             $payableId = (int) DB::table('financial_payables')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -415,8 +415,11 @@ class FinancialDocumentService
 
             abort_unless($payable, 404);
 
+            if ($payable->journal_entry_id !== null) {
+                return (int) $payable->journal_entry_id;
+            }
             if ($payable->status !== 'draft') {
-                throw ValidationException::withMessages(['payable' => 'این سند خرید قبلاً ثبت شده است.']);
+                throw ValidationException::withMessages(['payable' => 'این سند خرید قابل ثبت نیست.']);
             }
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
@@ -500,18 +503,9 @@ class FinancialDocumentService
 
             abort_unless($payable, 404);
 
-            if (! in_array($payable->status, ['open', 'partially_paid'], true)) {
-                throw ValidationException::withMessages(['payable' => 'این سند پرداخت‌پذیر نیست.']);
-            }
-
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $payable->currency;
             $amount = $this->normalizeAmount((string) $data['amount'], $currency);
-            $remaining = Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount);
-            if (Decimal::compare($amount, '0') <= 0 || Decimal::compare($amount, $remaining) > 0) {
-                throw ValidationException::withMessages(['amount' => 'مبلغ پرداخت باید مثبت و حداکثر برابر مانده بدهی باشد.']);
-            }
-
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -533,9 +527,40 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب پرداخت باید با ارز سند یا ارز مبنای سازمان یکسان باشد.']);
             }
 
-            $rate = $account->currency === $currency
+            $rate = strtoupper((string) $account->currency) === $currency
                 ? (string) $payable->exchange_rate
                 : $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
+            }
+            $payloadHash = hash('sha256', json_encode([
+                'payable_id' => $payableId,
+                'amount' => $amount,
+                'financial_account_id' => (int) $account->id,
+                'rate' => $rate,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existingPayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existingPayment) {
+                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پرداخت متفاوتی استفاده شده است.']);
+                }
+                return (int) $existingPayment->id;
+            }
+
+            if (! in_array($payable->status, ['open', 'partially_paid'], true)) {
+                throw ValidationException::withMessages(['payable' => 'این سند پرداخت‌پذیر نیست.']);
+            }
+            $remaining = Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount);
+            if (Decimal::compare($amount, '0') <= 0 || Decimal::compare($amount, $remaining) > 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ پرداخت باید مثبت و حداکثر برابر مانده بدهی باشد.']);
+            }
 
             $documentBaseAmount = $this->baseAmount($amount, (string) $payable->exchange_rate, $organization);
             $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
@@ -558,11 +583,6 @@ class FinancialDocumentService
 
             $lines[] = ['chart_account_id' => $cashChartId, 'side' => 'credit', 'amount' => $cashBaseAmount];
 
-            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
-            }
-
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
                 'occurred_at' => $data['paid_at'] ?? now($organization->timezone)->toDateTimeString(),
@@ -573,14 +593,6 @@ class FinancialDocumentService
                 'branch_id' => $payable->branch_id,
                 'lines' => $lines,
             ]);
-
-            $payloadHash = hash('sha256', json_encode([
-                'payable_id' => $payableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $paymentId = (int) DB::table('financial_payable_payments')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -874,18 +886,9 @@ class FinancialDocumentService
 
             abort_unless($invoice, 404);
 
-            if (! in_array($invoice->status, ['open', 'partially_paid'], true)) {
-                throw ValidationException::withMessages(['receivable' => 'این فاکتور مانده قابل دریافت ندارد.']);
-            }
-
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $invoice->currency;
             $amount = $this->normalizeAmount((string) $data['amount'], $currency);
-            $remaining = Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount);
-            if (Decimal::compare($amount, '0') <= 0 || Decimal::compare($amount, $remaining) > 0) {
-                throw ValidationException::withMessages(['amount' => 'مبلغ دریافتی باید مثبت و حداکثر برابر مانده فاکتور باشد.']);
-            }
-
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -911,6 +914,37 @@ class FinancialDocumentService
                 ? (string) $invoice->exchange_rate
                 : $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
 
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
+            }
+            $payloadHash = hash('sha256', json_encode([
+                'receivable_id' => $receivableId,
+                'amount' => $amount,
+                'financial_account_id' => (int) $account->id,
+                'rate' => $rate,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existingPayment = DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existingPayment) {
+                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.']);
+                }
+                return (int) $existingPayment->id;
+            }
+
+            if (! in_array($invoice->status, ['open', 'partially_paid'], true)) {
+                throw ValidationException::withMessages(['receivable' => 'این فاکتور مانده قابل دریافت ندارد.']);
+            }
+            $remaining = Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount);
+            if (Decimal::compare($amount, '0') <= 0 || Decimal::compare($amount, $remaining) > 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ دریافتی باید مثبت و حداکثر برابر مانده فاکتور باشد.']);
+            }
+
             $documentBaseAmount = $this->baseAmount($amount, (string) $invoice->exchange_rate, $organization);
             $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
             $difference = Decimal::compare($cashBaseAmount, $documentBaseAmount);
@@ -933,11 +967,6 @@ class FinancialDocumentService
 
             $lines[] = ['chart_account_id' => $this->accountId((int) $tenant->getKey(), (int) $workspace->getKey(), '1100'), 'side' => 'credit', 'amount' => $documentBaseAmount];
 
-            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
-            }
-
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
                 'occurred_at' => $data['received_at'] ?? now($organization->timezone)->toDateTimeString(),
@@ -948,14 +977,6 @@ class FinancialDocumentService
                 'branch_id' => $invoice->branch_id,
                 'lines' => $lines,
             ]);
-
-            $payloadHash = hash('sha256', json_encode([
-                'receivable_id' => $receivableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $paymentId = (int) DB::table('financial_receivable_payments')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -1051,12 +1072,36 @@ class FinancialDocumentService
                 ];
 
             $idempotencyKey = trim((string) $data['idempotency_key']);
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای ثبت دارایی یا بدهی معتبر نیست.']);
+            }
+            $balancePayloadHash = hash('sha256', json_encode([
+                'kind' => $kind,
+                'account_id' => $accountId,
+                'counter_chart_account_id' => $counterId,
+                'amount' => $amount,
+                'name' => trim((string) $data['name']),
+                'reference' => (string) ($data['reference'] ?? ''),
+                'effective_date' => $data['effective_date'],
+                'branch_id' => $branchId,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $existingBalanceItem = DB::table('financial_balance_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existingBalanceItem) {
+                if (! hash_equals((string) $existingBalanceItem->payload_hash, $balancePayloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ثبت دارایی یا بدهی متفاوتی استفاده شده است.']);
+                }
+                return (int) $existingBalanceItem->id;
+            }
             $journalId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
                 'occurred_at' => $data['effective_date'],
                 'description' => 'ثبت اولیه '.($kind === 'asset' ? 'دارایی ' : 'بدهی ').trim((string) $data['name']),
                 'source_type' => 'balance_item',
-                'source_id' => (int) ($data['source_id'] ?? 1),
+                'source_id' => (int) hexdec(substr(hash('sha256', $idempotencyKey), 0, 7)),
                 'idempotency_key' => 'financial.balance:'.hash('sha256', $idempotencyKey),
                 'branch_id' => $branchId,
                 'lines' => $lines,
@@ -1076,6 +1121,8 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'effective_date' => $data['effective_date'],
                 'status' => 'active',
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $balancePayloadHash,
                 'created_by' => $actor->getKey(),
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -1136,7 +1183,7 @@ class FinancialDocumentService
                     ->on('accounts.tenant_id', '=', 'transactions.tenant_id')
                     ->on('accounts.workspace_id', '=', 'transactions.workspace_id');
             })
-            ->leftJoin('financial_journal_entries as journals', function ($join): void {
+            ->leftJoin('ledger_entries as journals', function ($join): void {
                 $join->on('journals.id', '=', 'transactions.matched_ledger_entry_id')
                     ->on('journals.tenant_id', '=', 'transactions.tenant_id')
                     ->on('journals.workspace_id', '=', 'transactions.workspace_id');
@@ -1147,12 +1194,18 @@ class FinancialDocumentService
             ->when(! empty($filters['status']), fn ($query) => $query->where('transactions.status', $filters['status']))
             ->orderByDesc('transactions.transaction_date')
             ->orderByDesc('transactions.id')
+            ->select([
+                'transactions.id', 'transactions.financial_account_id', 'accounts.name as account_name',
+                'transactions.transaction_date', 'transactions.amount', 'transactions.currency',
+                'transactions.description', 'transactions.external_reference', 'transactions.status',
+                'transactions.matched_ledger_entry_id', 'transactions.matched_by',
+            ])
             ->paginate(50)
             ->withQueryString()
             ->through(fn ($transaction): array => [
                 'id' => (int) $transaction->id,
                 'accountId' => (int) $transaction->financial_account_id,
-                'accountName' => $transaction->name,
+                'accountName' => $transaction->account_name,
                 'date' => $transaction->transaction_date,
                 'amount' => (string) $transaction->amount,
                 'currency' => $transaction->currency,
@@ -1351,13 +1404,13 @@ class FinancialDocumentService
 
             $accountLineSide = Decimal::compare((string) $bank->amount, '0') > 0 ? 'debit' : 'credit';
             $absoluteAmount = ltrim((string) $bank->amount, '-');
-            $legacyEntry = DB::table('ledger_entries')
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $legacyCandidates = DB::table('ledger_entries')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $journalEntryId)
                 ->where('currency', $bank->currency)
                 ->where('amount', $absoluteAmount)
-                ->whereDate('occurred_at', $bank->transaction_date)
                 ->whereExists(function ($query) use ($tenant, $workspace, $bank, $accountLineSide): void {
                     $query->selectRaw('1')->from('ledger_lines')
                         ->whereColumn('ledger_lines.ledger_entry_id', 'ledger_entries.id')
@@ -1368,10 +1421,14 @@ class FinancialDocumentService
                 })
                 ->lockForUpdate()
                 ->first();
+            $legacyEntry = $legacyCandidates && CarbonImmutable::parse($legacyCandidates->occurred_at, 'UTC')
+                ->setTimezone((string) $organization->timezone)->toDateString() === $bank->transaction_date
+                ? $legacyCandidates
+                : null;
 
             if (! $legacyEntry) {
                 throw ValidationException::withMessages([
-                    'journal_entry_id' => 'ثبت دفترکل باید از نظر حساب، مبلغ، ارز، جهت و تاریخ دقیقاً با تراکنش بانکی سازگار باشد.',
+                    'journal_entry_id' => 'ثبت دفترکل باید از نظر حساب، مبلغ، ارز، جهت و تاریخ محلی دقیقاً با تراکنش بانکی سازگار باشد.',
                 ]);
             }
 
@@ -1463,9 +1520,9 @@ class FinancialDocumentService
         $expenseTotal = '0.0000';
         foreach ($profitLoss as $row) {
             if ($row['type'] === 'income') {
-                $incomeTotal = Decimal::add($incomeTotal, ltrim((string) $row['balance'], '-'));
+                $incomeTotal = Decimal::add($incomeTotal, (string) $row['balance']);
             } else {
-                $expenseTotal = Decimal::add($expenseTotal, ltrim((string) $row['balance'], '-'));
+                $expenseTotal = Decimal::add($expenseTotal, (string) $row['balance']);
             }
         }
 
@@ -1473,7 +1530,7 @@ class FinancialDocumentService
         $liabilityTotal = '0.0000';
         $equityTotal = '0.0000';
         foreach ($trialBalance as $row) {
-            $amount = ltrim((string) $row['balance'], '-');
+            $amount = (string) $row['balance'];
             if ($row['type'] === 'asset') {
                 $assetTotal = Decimal::add($assetTotal, $amount);
             } elseif ($row['type'] === 'liability') {
