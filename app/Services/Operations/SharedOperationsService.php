@@ -772,7 +772,12 @@ class SharedOperationsService
                     ->where('id', $existingEvent->product_id)
                     ->first()
                 : null;
-            $existingUnitId = $existingProduct ? (int) ($existingProduct->unit_id ?? 0) : null;
+            $existingEventMetadata = $existingEvent
+                ? json_decode((string) $existingEvent->metadata, true)
+                : null;
+            $existingUnitId = $existingEvent && is_array($existingEventMetadata) && isset($existingEventMetadata['unit_id'])
+                ? (int) $existingEventMetadata['unit_id']
+                : ($existingProduct ? (int) ($existingProduct->unit_id ?? 0) : null);
             $existingUnit = $existingProduct && $existingUnitId
                 ? DB::table('operations_units')
                     ->where('tenant_id', $tenant->getKey())
@@ -924,6 +929,7 @@ class SharedOperationsService
                 'metadata' => json_encode([
                     'type' => $data['type'],
                     'track_inventory' => $tracked,
+                    'unit_id' => (int) $unitRecord->id,
                     'barcode_present' => $barcode !== '',
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'occurred_at' => now(),
@@ -983,11 +989,18 @@ class SharedOperationsService
                 ]);
             }
 
+            $existingEventMetadata = $existingEvent
+                ? json_decode((string) $existingEvent->metadata, true)
+                : null;
+            $replayUnitId = $existingEvent && is_array($existingEventMetadata) && isset($existingEventMetadata['unit_id'])
+                ? (int) $existingEventMetadata['unit_id']
+                : (int) ($product->unit_id ?? 0);
+
             if ($existingEvent && ! array_key_exists('unit_id', $data)) {
                 $existingUnit = DB::table('operations_units')
                     ->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)
-                    ->where('id', $product->unit_id)
+                    ->where('id', $replayUnitId)
                     ->first();
 
                 if (! $existingUnit || trim((string) ($data['unit'] ?? '')) !== (string) $existingUnit->name) {
@@ -997,7 +1010,7 @@ class SharedOperationsService
                 }
             }
 
-            $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data, (int) ($product->unit_id ?? 0));
+            $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data, $replayUnitId);
             if (! empty($data['category_id']) && (int) $data['category_id'] !== (int) ($product->category_id ?? 0)
                 && ! DB::table('operations_categories')
                     ->where('tenant_id', $tenant->id)
@@ -1144,6 +1157,7 @@ class SharedOperationsService
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
                 'metadata' => json_encode([
+                    'unit_id' => (int) $unit->id,
                     'barcode_present' => $barcode !== null,
                     'has_description' => $description !== null,
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
