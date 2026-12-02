@@ -19,6 +19,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\BuildOrganizationBranchReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
@@ -786,6 +787,12 @@ class EntitlementTest extends TestCase
         $this->assertFalse($operations['canManage']);
         $this->assertFalse($operations['canManageInventory']);
         $this->assertSame([], $operations['inventoryManageBranchIds']);
+
+        $branchReport = app(BuildOrganizationBranchReport::class)->execute(
+            $operationsWorkspace,
+            $owner,
+        );
+        $this->assertFalse($branchReport['canManageStaff']);
     }
 
     public function test_read_only_workspace_allows_membership_reduction_but_blocks_access_increases(): void

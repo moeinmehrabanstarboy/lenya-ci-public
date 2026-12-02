@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Operations\Decimal;
@@ -20,6 +21,7 @@ class BuildOrganizationBranchReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
+        private readonly EntitlementService $entitlements,
     ) {
     }
 
@@ -120,10 +122,14 @@ class BuildOrganizationBranchReport
             $workspaceMembership->role,
             'finance.view',
         );
-        $canManageStaff = $this->permissions->allows(
-            $workspaceMembership->role,
-            'members.manage',
-        ) || $isOrganizationManager || $managedBranchIds->isNotEmpty();
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManageStaff = $isWorkspaceWritable && (
+            $this->permissions->allows($workspaceMembership->role, 'members.manage')
+            || $isOrganizationManager
+            || $managedBranchIds->isNotEmpty()
+        );
 
         $timezone = $organization->timezone ?: (string) config('app.timezone', 'UTC');
         $fromUtc = ! empty($filters['from'])
