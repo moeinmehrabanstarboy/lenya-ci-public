@@ -1462,7 +1462,6 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->where('account_currency', $bank->currency)
                     ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
                 : null;
             $receivablePayment = Decimal::compare((string) $bank->amount, '0') > 0
@@ -1471,7 +1470,6 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->where('account_currency', $bank->currency)
                     ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
                 : null;
 
@@ -1487,6 +1485,10 @@ class FinancialDocumentService
                 // preserve the original invoice-currency interpretation.
                 $paymentCurrency = strtoupper((string) $payment->currency);
                 $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                if ($accountCurrency !== strtoupper((string) $bank->currency)) {
+                    continue;
+                }
+
                 $accountAmount = $paymentCurrency === $accountCurrency
                     ? (string) $payment->amount
                     : (string) $payment->base_amount;
