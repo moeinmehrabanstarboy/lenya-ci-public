@@ -48,6 +48,7 @@ The Workspace quota counts all business Workspaces, including archived Workspace
 
 - Plans with active subscribers cannot have their semantic definition changed.
 - Plan entitlements cannot be inserted, changed or deleted while their plan has active subscribers.
+- A Subscription cannot be reassigned to another Tenant through Eloquent or direct SQL; Tenant ownership is immutable after creation.
 - Plans referenced by subscription or subscription-event history cannot be deleted.
 - A plan may be deactivated to stop new selection without invalidating existing active subscriptions.
 - Eloquent guards provide application-level feedback; migration `2026_12_01_234000_protect_active_subscription_plan_definitions.php` adds MySQL and SQLite triggers for direct database writes.
@@ -88,6 +89,7 @@ Assistant 1's business vertical implementation already consumes `assertCanWriteB
 
 - Run the new migration on MySQL 8.4 and supported SQLite test configuration; verify trigger creation and rollback.
 - Verify direct SQL and Eloquent attempts to mutate active Plan/PlanEntitlement definitions are rejected; verify deactivation of a plan remains possible.
+- Verify Eloquent and direct SQL attempts to change an existing Subscription's tenant_id are rejected.
 - Verify active, future-start, expired, past-due, canceled and missing subscription cases fail closed as intended.
 - Race two business Workspace creations against the same Tenant and verify the configured quota cannot be exceeded.
 - Change a Tenant from a multi-business plan to a one-business plan; confirm only the oldest eligible Workspace remains writable and all other data stays intact/read-only.
