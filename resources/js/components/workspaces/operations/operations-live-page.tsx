@@ -299,10 +299,14 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     ));
     const orderLines = (orderId: unknown) => orderItems.filter((line) => Number(line[section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id']) === Number(orderId));
     const selectedPosWarehouse = warehouses.find((warehouse) => Number(warehouse.id) === Number(val('warehouse_id')));
+    const localDate = new Date();
+    const today = [localDate.getFullYear(), String(localDate.getMonth() + 1).padStart(2, '0'), String(localDate.getDate()).padStart(2, '0')].join('-');
     const availablePosPriceLists = storePriceLists.filter((list) =>
         list.status === 'active'
         && list.currency === val('currency').toUpperCase()
-        && (list.branchId === null || list.branchId === Number(selectedPosWarehouse?.branch_id ?? -1)),
+        && (list.branchId === null || list.branchId === Number(selectedPosWarehouse?.branch_id ?? -1))
+        && (!list.validFrom || list.validFrom <= today)
+        && (!list.validUntil || list.validUntil >= today),
     );
     const selectedPosPriceListRecord = availablePosPriceLists.find((list) => String(list.id) === selectedPosPriceList);
     const selectedPosPriceMap = selectedPosPriceListRecord
@@ -511,8 +515,8 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 {section === 'pos' ? panel('حساب و دسته دریافت POS', 'برای ثبت فروش از صندوق، حساب مالی و دسته درآمد را انتخاب کنید؛ مبلغ دقیقاً برابر جمع سند خواهد بود.', <div className="grid gap-3 md:grid-cols-2"><SelectField label="حساب دریافت" value={val('pos_account')} onChange={(v) => set('pos_account', v)} options={optionRows(accounts)} required /><SelectField label="دسته درآمد" value={val('pos_category')} onChange={(v) => set('pos_category', v)} options={optionRows(incomeCategories)} required /></div>) : null}
                 {panel(purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش', 'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.', <form onSubmit={submit(createPath, () => ({ party_id: val('party_id') ? Number(val('party_id')) : null, warehouse_id: Number(val('warehouse_id')), currency: val('currency').toUpperCase(), ...(section === 'pos' && selectedPosPriceList ? { price_list_id: Number(selectedPosPriceList) } : {}), idempotency_key: key(), items: lineItems.map((line) => ({ product_id: Number(line.product_id), quantity: line.quantity, unit_price: line.unit_price })) }))} className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-3"><SelectField label={purchase ? 'تأمین‌کننده' : 'مشتری'} value={val('party_id')} onChange={(v) => set('party_id', v)} options={optionRows(parties.filter((p) => p.status === 'active' && (purchase ? p.type !== 'customer' : p.type !== 'supplier')))} />
-                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => { set('warehouse_id', v); setSelectedPosPriceList(''); }} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
-                    <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => { set('currency', v.toUpperCase()); setSelectedPosPriceList(''); }} placeholder="کد مورد توافق" required /></div>
+                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => { if (selectedPosPriceList) setLineItems((items) => items.map((item) => ({ ...item, unit_price: '' }))); set('warehouse_id', v); setSelectedPosPriceList(''); }} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
+                    <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => { if (selectedPosPriceList) setLineItems((items) => items.map((item) => ({ ...item, unit_price: '' }))); set('currency', v.toUpperCase()); setSelectedPosPriceList(''); }} placeholder="کد مورد توافق" required /></div>
                     {section === 'pos' ? <div className="space-y-2 rounded-lg border p-3">
                         <SelectField label="قیمت‌نامه معتبر برای این انبار و ارز" value={selectedPosPriceList} onChange={(v) => {
                             setSelectedPosPriceList(v);
