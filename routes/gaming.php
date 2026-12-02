@@ -17,6 +17,14 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.tariffs.store');
 
+        Route::put('/tariffs/{tariff}', [GamingCenterController::class, 'updateTariff'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.gaming.tariffs.update');
+
+        Route::patch('/tariffs/{tariff}/status', [GamingCenterController::class, 'updateTariffStatus'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.gaming.tariffs.status');
+
         Route::get('/data', [GamingCenterController::class, 'index'])
             ->name('workspaces.gaming.data');
 
@@ -43,6 +51,10 @@ Route::middleware($dashboardMiddleware)
         Route::post('/stations', [GamingCenterController::class, 'storeStation'])
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.stations.store');
+
+        Route::put('/stations/{station}', [GamingCenterController::class, 'updateStation'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.gaming.stations.update');
 
         Route::patch('/stations/{station}/status', [GamingCenterController::class, 'updateStationStatus'])
             ->middleware('throttle:20,1')
