@@ -115,6 +115,15 @@ class UpdateBranch
                 ]);
             }
 
+            $willBeMain = $updates['is_main'] ?? $lockedBranch->is_main;
+            $willBeActive = ($updates['status'] ?? $lockedBranch->status) === 'active';
+
+            if ($willBeMain && ! $willBeActive) {
+                throw ValidationException::withMessages([
+                    'is_main' => 'شعبه اصلی باید فعال باشد؛ ابتدا وضعیت شعبه را فعال کنید.',
+                ]);
+            }
+
             if (($updates['status'] ?? null) === 'inactive'
                 && DB::table('branch_memberships')
                     ->where('tenant_id', $tenant->getKey())

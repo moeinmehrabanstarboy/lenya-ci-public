@@ -77,6 +77,13 @@ class CreateBranch
             // The first branch is always the main branch, even if the client
             // omits the flag or submits false.
             $isMain = ! $hasMainBranch || (bool) ($data['is_main'] ?? false);
+            $branchStatus = $data['status'] ?? 'active';
+
+            if ($isMain && $branchStatus !== 'active') {
+                throw ValidationException::withMessages([
+                    'status' => 'شعبه اصلی باید فعال باشد.',
+                ]);
+            }
 
             if ($isMain) {
                 $previousMainBranches = Branch::query()
@@ -130,7 +137,7 @@ class CreateBranch
                 'address' => $data['address'] ?? null,
                 'postal_code' => $data['postal_code'] ?? null,
                 'is_main' => $isMain,
-                'status' => $data['status'] ?? 'active',
+                'status' => $branchStatus,
             ]);
 
             $this->auditEvents->execute(
