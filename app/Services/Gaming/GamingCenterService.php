@@ -127,23 +127,22 @@ class GamingCenterService
             ->where('branches.organization_id', $organization->id)
             ->exists();
 
-        if ($write) {
-            $workspaceCanManage = $this->permissions->allows($membership->role, 'gaming.manage');
-            $branchCanManage = $organizationManager
-                || ($branchMembership && $branchMembership->role === 'branch_manager');
+        $workspaceCanManage = $this->permissions->allows($membership->role, 'gaming.manage');
+        $branchCanManage = $organizationManager
+            || ($branchMembership && $branchMembership->role === 'branch_manager');
+        $canManage = $workspaceCanManage || $branchCanManage;
 
-            if (! $workspaceCanManage && ! $branchCanManage) {
+        if ($write) {
+            if (! $canManage) {
                 throw new AuthorizationException('مجوز مدیریت عملیات گیم‌نت در این شعبه را ندارید.');
             }
 
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
-        } else {
-            if (! $workspaceWideRole && ! $branchMembership && ! $organizationManager) {
-                throw new AuthorizationException('برای مشاهده عملیات گیم‌نت این شعبه، عضویت شعبه‌ای فعال لازم است.');
-            }
+        } elseif (! $workspaceWideRole && ! $branchMembership && ! $organizationManager) {
+            throw new AuthorizationException('برای مشاهده عملیات گیم‌نت این شعبه، عضویت شعبه‌ای فعال لازم است.');
         }
 
-        return [$tenant, $workspace, $branch];
+        return [$tenant, $workspace, $branch, $canManage];
     }
 
     public function createTariff(
@@ -249,7 +248,7 @@ class GamingCenterService
 
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
-        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        [$tenant, $workspace, $branch, $canManage] = $this->context($workspaceId, $branchId, $actor);
 
         $stations = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
@@ -369,6 +368,7 @@ class GamingCenterService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $currency],
+            'canManage' => $canManage,
             'tariffs' => $tariffs->values(),
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
