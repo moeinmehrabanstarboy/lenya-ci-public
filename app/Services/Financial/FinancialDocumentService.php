@@ -1333,7 +1333,7 @@ class FinancialDocumentService
                     try {
                         $parsedDate = CarbonImmutable::createFromFormat('!Y-m-d', $rawDate, (string) $organization->timezone);
                         if (! $parsedDate || $parsedDate->format('Y-m-d') !== $rawDate) {
-                            throw new \\InvalidArgumentException('Invalid calendar date.');
+                            throw new \InvalidArgumentException('Invalid calendar date.');
                         }
                         $date = $parsedDate->toDateString();
                     } catch (\Throwable) {
