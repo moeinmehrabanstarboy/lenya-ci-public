@@ -27,6 +27,7 @@ type Props = {
     replacementBranches: Pick<Branch, 'id' | 'name' | 'code'>[];
     branchQuota: { limit: number; used: number; remaining: number };
     isReadOnly: boolean;
+    canManageBranches: boolean;
     filters: { search: string; status: 'all' | 'active' | 'inactive'; per_page: number };
 };
 type BranchForm = {
@@ -60,7 +61,7 @@ const textFields: { key: keyof Omit<BranchForm, 'is_main' | 'status'>; label: st
     { key: 'postal_code', label: 'کد پستی', maxLength: 20 },
 ];
 
-export default function WorkspaceBranches({ workspace, branches, replacementBranches, branchQuota, isReadOnly, filters }: Props) {
+export default function WorkspaceBranches({ workspace, branches, replacementBranches, branchQuota, isReadOnly, canManageBranches, filters }: Props) {
     const [editing, setEditing] = useState<Branch | null>(null);
     const [pendingDelete, setPendingDelete] = useState<Branch | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -192,9 +193,9 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                                 <BarChart3 aria-hidden="true" className="ml-2 size-4" />گزارش و مقایسه شعب
                             </Link>
                         </Button>
-                        <Button type="button" disabled={branchQuota.remaining === 0 || isReadOnly} onClick={() => { cancelEdit(); document.getElementById('branch-form')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                        {canManageBranches && <Button type="button" disabled={branchQuota.remaining === 0 || isReadOnly} onClick={() => { cancelEdit(); document.getElementById('branch-form')?.scrollIntoView({ behavior: 'smooth' }); }}>
                             <Plus aria-hidden="true" className="ml-2 size-4" />افزودن شعبه
-                        </Button>
+                        </Button>}
                     </div>
                 </header>
 
@@ -210,6 +211,7 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                     </p>
                 )}
 
+                {canManageBranches && (
                 <section id="branch-form" className="scroll-mt-6 rounded-xl border bg-card p-4 sm:p-6">
                     <div className="mb-5">
                         <h2 className="font-semibold">{editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}</h2>
@@ -265,6 +267,8 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                     </form>
                 </section>
 
+                )}
+
                 <section className="space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -302,7 +306,7 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                         </div>
                     ) : (
                         <div className="grid gap-3">
-                            {visibleBranches.map((branch) => <BranchCard key={branch.id} branch={branch} onEdit={edit} onDelete={requestDelete} />)}
+                            {visibleBranches.map((branch) => <BranchCard key={branch.id} branch={branch} canManageBranches={canManageBranches} onEdit={edit} onDelete={requestDelete} />)}
                         </div>
                     )}
 

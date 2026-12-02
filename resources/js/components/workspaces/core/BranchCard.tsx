@@ -17,9 +17,9 @@ type BranchNavigationProps = {
     };
 };
 
-type Props = { branch: CoreBranch; onEdit: (branch: CoreBranch) => void; onDelete: (branch: CoreBranch) => void };
+type Props = { branch: CoreBranch; canManageBranches?: boolean; onEdit: (branch: CoreBranch) => void; onDelete: (branch: CoreBranch) => void };
 
-export default function BranchCard({ branch, onEdit, onDelete }: Props) {
+export default function BranchCard({ branch, canManageBranches = true, onEdit, onDelete }: Props) {
     const page = usePage();
     const pageProps = page.props as unknown as BranchNavigationProps;
     const workspaceId = Number(page.url.match(/^\/workspaces\/(\d+)\/branches(?:\/|\?|$)/)?.[1] ?? 0);
@@ -62,10 +62,14 @@ export default function BranchCard({ branch, onEdit, onDelete }: Props) {
                     {branch.status === 'active' && restaurantEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/restaurant'}>عملیات رستوران</Link></Button>}
                     {branch.status === 'active' && gamingEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/gaming'}>عملیات گیم‌نت</Link></Button>}
                     {branch.status === 'active' && hospitalityEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/hospitality'}>عملیات هتل</Link></Button>}
-                    <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
-                    <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'حذف شعبه اصلی نیازمند تعیین شعبه جایگزین است' : undefined}>
-                        <Trash2 aria-hidden="true" className="ml-1 size-4" />حذف
-                    </Button>
+                    {canManageBranches && (
+                        <>
+                            <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
+                            <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'حذف شعبه اصلی نیازمند تعیین شعبه جایگزین است' : undefined}>
+                                <Trash2 aria-hidden="true" className="ml-1 size-4" />حذف
+                            </Button>
+                        </>
+                    )}
                 </div>
             </div>
         </article>

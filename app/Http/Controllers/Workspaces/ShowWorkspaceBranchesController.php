@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,6 +19,7 @@ class ShowWorkspaceBranchesController extends Controller
         Workspace $workspace,
         CurrentTenant $currentTenant,
         WorkspaceAuthorization $authorization,
+        WorkspacePermission $permissions,
         EntitlementService $entitlements
     ): Response {
         $tenant = $currentTenant->require();
@@ -25,8 +27,17 @@ class ShowWorkspaceBranchesController extends Controller
         $authorization->assertCanManage(
             $workspace,
             $tenant,
-            $request->user()
+            $request->user(),
+            false,
+            'branches.view',
         );
+
+        $actorMembership = $workspace->users()
+            ->whereKey($request->user()->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->wherePivot('status', 'active')
+            ->firstOrFail();
+        $canManageBranches = $permissions->allows($actorMembership->pivot->role, 'branches.manage');
 
         $organization = $workspace->organization;
 
@@ -68,6 +79,7 @@ class ShowWorkspaceBranchesController extends Controller
             ],
             'branches' => $branches,
             'branchQuota' => $entitlements->workspaceBranchQuota($tenant, $workspace),
+            'canManageBranches' => $canManageBranches,
             'isReadOnly' => ! $entitlements->writableBusinessWorkspaceIds($tenant)->contains((int) $workspace->getKey()),
             'replacementBranches' => $workspace->branches()
                 ->where('tenant_id', $tenant->getKey())
