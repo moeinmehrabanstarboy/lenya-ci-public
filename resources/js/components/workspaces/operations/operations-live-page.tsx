@@ -319,7 +319,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const today = [localDate.getFullYear(), String(localDate.getMonth() + 1).padStart(2, '0'), String(localDate.getDate()).padStart(2, '0')].join('-');
     const availablePosPriceLists = storePriceLists.filter((list) =>
         list.status === 'active'
-        && list.currency === val('currency').toUpperCase()
+        && list.currency === val('currency', props.workspace.currency).toUpperCase()
         && (list.branchId === null || list.branchId === Number(selectedPosWarehouse?.branch_id ?? -1))
         && (!list.validFrom || list.validFrom <= today)
         && (!list.validUntil || list.validUntil >= today),
