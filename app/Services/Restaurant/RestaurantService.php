@@ -239,19 +239,51 @@ class RestaurantService
                 ->where('status', 'active')
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get(['id', 'name', 'sort_order']),
-            'menuItems' => $scope(DB::table('restaurant_menu_items'))
-                ->where('is_available', true)
-                ->orderBy('name')
-                ->get(['id', 'category_id', 'name', 'description', 'price', 'currency', 'is_available']),
+                ->get(['id', 'name', 'sort_order', 'revision']),
+            'menuItems' => DB::table('restaurant_menu_items')
+                ->join('restaurant_menu_categories as categories', function ($join): void {
+                    $join->on('categories.id', '=', 'restaurant_menu_items.category_id')
+                        ->on('categories.tenant_id', '=', 'restaurant_menu_items.tenant_id')
+                        ->on('categories.workspace_id', '=', 'restaurant_menu_items.workspace_id');
+                })
+                ->where('restaurant_menu_items.tenant_id', $tenant->getKey())
+                ->where('restaurant_menu_items.workspace_id', $workspace->getKey())
+                ->where('restaurant_menu_items.is_available', true)
+                ->where('categories.status', 'active')
+                ->orderBy('restaurant_menu_items.name')
+                ->get([
+                    'restaurant_menu_items.id',
+                    'restaurant_menu_items.category_id',
+                    'restaurant_menu_items.name',
+                    'restaurant_menu_items.description',
+                    'restaurant_menu_items.price',
+                    'restaurant_menu_items.currency',
+                    'restaurant_menu_items.is_available',
+                    'restaurant_menu_items.revision',
+                ]),
             'modifierGroups' => $scope(DB::table('restaurant_modifier_groups'))
                 ->where('status', 'active')
                 ->orderBy('name')
-                ->get(['id', 'name', 'min_selections', 'max_selections']),
-            'modifiers' => $scope(DB::table('restaurant_modifiers'))
-                ->where('is_available', true)
-                ->orderBy('name')
-                ->get(['id', 'group_id', 'name', 'price_delta', 'currency']),
+                ->get(['id', 'name', 'min_selections', 'max_selections', 'revision']),
+            'modifiers' => DB::table('restaurant_modifiers')
+                ->join('restaurant_modifier_groups as groups', function ($join): void {
+                    $join->on('groups.id', '=', 'restaurant_modifiers.group_id')
+                        ->on('groups.tenant_id', '=', 'restaurant_modifiers.tenant_id')
+                        ->on('groups.workspace_id', '=', 'restaurant_modifiers.workspace_id');
+                })
+                ->where('restaurant_modifiers.tenant_id', $tenant->getKey())
+                ->where('restaurant_modifiers.workspace_id', $workspace->getKey())
+                ->where('restaurant_modifiers.is_available', true)
+                ->where('groups.status', 'active')
+                ->orderBy('restaurant_modifiers.name')
+                ->get([
+                    'restaurant_modifiers.id',
+                    'restaurant_modifiers.group_id',
+                    'restaurant_modifiers.name',
+                    'restaurant_modifiers.price_delta',
+                    'restaurant_modifiers.currency',
+                    'restaurant_modifiers.revision',
+                ]),
             'menuItemModifierGroups' => $scope(DB::table('restaurant_menu_item_modifier_groups'))
                 ->orderBy('menu_item_id')
                 ->get(['menu_item_id', 'group_id']),
@@ -288,21 +320,28 @@ class RestaurantService
                 ->orderBy('table_number')
                 ->get(['id', 'area_id', 'table_number', 'capacity', 'status', 'revision']),
             'canSettle' => $canSettle,
+            'canViewFinance' => $canViewFinance,
             'orders' => $orders->map(fn (object $order): array => [
                 ... (array) $order,
                 'items' => $orderItems->get($order->id, collect())
                     ->map(fn (object $item): array => [
                         ...(array) $item,
+                        'unit_price' => $canViewFinance ? (string) $item->unit_price : null,
                         'modifiers' => $orderItemModifiers->get($item->id, collect())
-                            ->map(fn (object $modifier): array => (array) $modifier)
+                            ->map(fn (object $modifier): array => [
+                                ...(array) $modifier,
+                                'price_delta' => $canViewFinance ? (string) $modifier->price_delta : null,
+                            ])
                             ->values(),
                     ])
                     ->values(),
-                'totalAmount' => $this->calculateOrderAmount(
-                    $orderItems->get($order->id, collect()),
-                    $orderItemModifiers,
-                ),
-                'settlement' => isset($settlements[$order->id])
+                'totalAmount' => $canViewFinance
+                    ? $this->calculateOrderAmount(
+                        $orderItems->get($order->id, collect()),
+                        $orderItemModifiers,
+                    )
+                    : null,
+                'settlement' => $canViewFinance && isset($settlements[$order->id])
                     ? [
                         'amount' => (string) $settlements[$order->id]->amount,
                         'currency' => $settlements[$order->id]->currency,
