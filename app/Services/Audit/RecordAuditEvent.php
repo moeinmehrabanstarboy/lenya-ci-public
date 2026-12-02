@@ -18,6 +18,8 @@ class RecordAuditEvent
         'workspace.archived' => 'workspace',
         'workspace.restored' => 'workspace',
         'workspace.organization.updated' => 'organization',
+        'workspace.role.created' => 'workspace_role',
+        'workspace.role.deleted' => 'workspace_role',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.reactivated' => 'user',
@@ -97,6 +99,8 @@ class RecordAuditEvent
         'workspace.archived' => [],
         'workspace.restored' => [],
         'workspace.organization.updated' => ['changed_fields'],
+        'workspace.role.created' => ['name', 'permission_count'],
+        'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.reactivated' => ['before', 'after'],
@@ -230,6 +234,11 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('id', $workspace->getKey())
                 ->where('tenant_id', $tenant->getKey())
+                ->exists(),
+            'workspace_role' => DB::table('workspace_roles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'organization' => DB::table('organizations')
                 ->where('id', $subjectId)
@@ -472,6 +481,26 @@ class RecordAuditEvent
     {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+        if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
+            $name = $metadata['name'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                throw new InvalidArgumentException('Invalid Workspace role audit name.');
+            }
+
+            $normalized = ['name' => trim($name)];
+
+            if ($eventKey === 'workspace.role.created') {
+                $normalized['permission_count'] = $this->boundedCount(
+                    $metadata['permission_count'] ?? null,
+                    1,
+                    100,
+                );
+            }
+
+            return $normalized;
         }
 
         if ($eventKey === 'workspace.updated') {
