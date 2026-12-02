@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Support\\Workspaces;
+namespace App\Support\Workspaces;
 
-use App\\Models\\Workspace;
-use Illuminate\\Auth\\Access\\AuthorizationException;
+use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class CurrentWorkspace
 {
