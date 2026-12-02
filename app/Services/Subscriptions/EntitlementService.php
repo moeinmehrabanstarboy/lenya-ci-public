@@ -103,7 +103,7 @@ class EntitlementService
             ? $value['limit']
             : null;
 
-        $used = \\Illuminate\\Support\\Facades\\DB::table('workspace_user')
+        $used = \Illuminate\Support\Facades\DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
