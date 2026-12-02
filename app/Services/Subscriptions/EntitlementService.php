@@ -288,6 +288,10 @@ class EntitlementService
      * The owner is included in the active membership count. Pending invitations
      * are not counted; acceptance rechecks the limit under the same lock order.
      */
+    /**
+     * Enforce a workspace member limit only when the plan explicitly defines one.
+     * Plans without the workspace_members entitlement have unmetered membership.
+     */
     public function assertCanAddWorkspaceMember(Tenant $tenant, Workspace $workspace): void
     {
         if (
@@ -314,13 +318,23 @@ class EntitlementService
         $value = $subscription?->plan?->entitlements
             ->firstWhere('feature_key', 'workspace_members')?->value;
 
+        // The workspace_members entitlement was intentionally removed from
+        // all plans. Absence therefore means no per-workspace member cap.
+        if ($value === null) {
+            return;
+        }
+
         if (! is_array($value)) {
             throw ValidationException::withMessages([
-                'plan' => 'سهمیه اعضای فضای کاری برای پلن فعلی تعریف نشده است.',
+                'plan' => 'تنظیم سهمیه اعضای پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
             ]);
         }
 
         $limit = $value['limit'] ?? null;
+
+        if ($limit === null) {
+            return;
+        }
 
         if (! is_int($limit) || $limit < 1) {
             throw ValidationException::withMessages([
