@@ -192,12 +192,13 @@ await test('plans page distinguishes enabled entitlements and handles an empty p
     assert.match(source, /plans\.length > 0 && \([\s\S]*?چطور پلن مناسب را انتخاب کنیم/);
 });
 
-await test('organization deactivation requires explicit confirmation', () => {
+await test('organization status changes require explicit confirmation before save', () => {
     const source = read(pages.organization);
-    assert.match(source, /form\.data\.status === 'active'/);
-    assert.match(source, /nextStatus === 'inactive'/);
-    assert.match(source, /window\.confirm\(/);
-    assert.match(source, /form\.setData\('status', nextStatus\)/);
+    assert.match(source, /form\.data\.status !== organization\.status/);
+    assert.match(source, /const confirmation = form\.data\.status === 'inactive'/);
+    assert.match(source, /window\.confirm\(confirmation\)/);
+    assert.match(source, /if \(form\.processing\) return/);
+    assert.match(source, /form\.put\('\/organizations\/' \+ organization\.id/);
 });
 
 await test('workspace invitation copy does not promise email delivery before mail configuration', () => {
