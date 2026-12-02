@@ -921,6 +921,25 @@ class StoreCatalogExtensionService
 
             abort_unless($product, 404);
 
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($existingEvent && (int) $existingEvent->product_id !== $productId) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید برای کالای دیگری ثبت شده است.',
+                ]);
+            }
+
+            $existingEventMetadata = $existingEvent
+                ? json_decode((string) $existingEvent->metadata, true)
+                : null;
+            $replayUnitId = $existingEvent && is_array($existingEventMetadata) && isset($existingEventMetadata['unit_id'])
+                ? (int) $existingEventMetadata['unit_id']
+                : (int) ($product->unit_id ?? 0);
+
             $name = trim((string) $data['name']);
             $sku = trim((string) $data['sku']);
             $barcode = trim((string) ($data['barcode'] ?? ''));
@@ -945,7 +964,7 @@ class StoreCatalogExtensionService
                 }
             }
 
-            if ($categoryId !== null && $categoryId !== (int) ($product->category_id ?? 0)) {
+            if (! $existingEvent && $categoryId !== null && $categoryId !== (int) ($product->category_id ?? 0)) {
                 $categoryExists = DB::table('operations_categories')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -960,13 +979,20 @@ class StoreCatalogExtensionService
                 }
             }
 
-            $currentProductUnit = $product->unit_id
+            $currentProductUnit = $replayUnitId
                 ? DB::table('operations_units')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $product->unit_id)
+                    ->where('id', $replayUnitId)
                     ->first()
                 : null;
+
+            if ($existingEvent && (! $currentProductUnit || (string) $currentProductUnit->name !== $unit)) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید برای ویرایش کالایی با واحد دیگری ثبت شده است.',
+                ]);
+            }
+
             $unitRecord = $this->resolveMeasurementUnit(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -985,12 +1011,6 @@ class StoreCatalogExtensionService
                 'category_id' => $categoryId,
                 'attributes' => $attributes,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-
-            $existingEvent = DB::table('operations_product_catalog_events')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $key)
-                ->first();
 
             if ($existingEvent) {
                 if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
@@ -1189,6 +1209,7 @@ class StoreCatalogExtensionService
                     'sku' => $sku,
                     'barcode_present' => $barcode !== '',
                     'unit' => $unit,
+                    'unit_id' => (int) $unitRecord->id,
                     'category_id' => $categoryId,
                 ],
             );
