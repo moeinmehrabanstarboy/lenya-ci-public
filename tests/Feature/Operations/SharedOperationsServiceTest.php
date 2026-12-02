@@ -529,7 +529,7 @@ class SharedOperationsServiceTest extends TestCase
     {
         config(['app.timezone' => 'UTC']);
         [$owner, , $workspace] = $this->business();
-        \\Illuminate\\Support\\Facades\\DB::table('organizations')
+        \Illuminate\Support\Facades\DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
         $product = $this->product($owner, $workspace, 'FX-BANK-1');
@@ -563,7 +563,7 @@ class SharedOperationsServiceTest extends TestCase
             'exchange_rate' => '1.1000',
         ]);
 
-        $receivable = \\Illuminate\\Support\\Facades\\DB::table('financial_receivables')
+        $receivable = \Illuminate\Support\Facades\DB::table('financial_receivables')
             ->where('sale_order_id', $order)
             ->first();
         $date = now('UTC')->toDateString();
@@ -577,7 +577,7 @@ class SharedOperationsServiceTest extends TestCase
             $file,
             $account->id,
         );
-        $bankTransactionId = (int) \\Illuminate\\Support\\Facades\\DB::table('financial_bank_transactions')
+        $bankTransactionId = (int) \Illuminate\Support\Facades\DB::table('financial_bank_transactions')
             ->where('workspace_id', $workspace->id)
             ->value('id');
 
@@ -599,7 +599,7 @@ class SharedOperationsServiceTest extends TestCase
     public function test_foreign_currency_sale_can_be_paid_into_a_base_currency_account(): void
     {
         [$owner, , $workspace] = $this->business();
-        \\Illuminate\\Support\\Facades\\DB::table('organizations')
+        \Illuminate\Support\Facades\DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $product = $this->product($owner, $workspace);
@@ -634,7 +634,7 @@ class SharedOperationsServiceTest extends TestCase
             'exchange_rate' => '1.1000',
         ]);
 
-        $receivable = \\Illuminate\\Support\\Facades\\DB::table('financial_receivables')
+        $receivable = \Illuminate\Support\Facades\DB::table('financial_receivables')
             ->where('sale_order_id', $order)
             ->first();
         $this->assertSame('EUR', $receivable->currency);
@@ -656,7 +656,7 @@ class SharedOperationsServiceTest extends TestCase
     public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
     {
         [$owner, , $workspace] = $this->business();
-        \\Illuminate\\Support\\Facades\\DB::table('organizations')
+        \Illuminate\Support\Facades\DB::table('organizations')
             ->where('workspace_id', $workspace->id)
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $product = $this->product($owner, $workspace);
