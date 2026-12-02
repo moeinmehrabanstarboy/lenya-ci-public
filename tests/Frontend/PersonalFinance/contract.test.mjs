@@ -196,7 +196,8 @@ void test('Personal Finance dashboard uses the shared exact-decimal currency for
     assert.match(finance, /const DECIMAL_SCALE = 10000n/);
     assert.match(finance, /const units = decimalUnits\(normalized\)/);
     assert.match(finance, /new Intl\.NumberFormat\('fa-IR'\)\.format\(whole\)/);
-    assert.match(finance, /fraction\.replace\(\/0\+\$\//);
+    assert.match(finance, /\.replace\(\/0\+\$\/,\s*''\)/);
+    assert.match(finance, /fraction\.replace\(\/\\d\/g/);
     assert.match(finance, /function formatCurrencyAmount\(value: string, currency: string\)/);
     assert.match(dashboard, /formatCurrencyAmount\(row\.incomeTotal, row\.currency\)/);
     assert.match(dashboard, /formatCurrencyAmount\(row\.expenseTotal, row\.currency\)/);
