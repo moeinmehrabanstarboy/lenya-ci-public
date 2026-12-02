@@ -149,7 +149,7 @@ class RestaurantService
 
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
-        [$tenant, $workspace, $branch, $currency] = $this->context(
+        [$tenant, $workspace, $branch, $currency, $canManage] = $this->context(
             $workspaceId,
             $branchId,
             $actor,
@@ -234,6 +234,7 @@ class RestaurantService
                 'id' => $branch->id,
                 'name' => $branch->name,
             ],
+            'canManage' => $canManage,
             'menuCategories' => $scope(DB::table('restaurant_menu_categories'))
                 ->where('status', 'active')
                 ->orderBy('sort_order')
