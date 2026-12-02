@@ -203,6 +203,12 @@ class SharedOperationsServiceTest extends TestCase
             (int) $manager->getKey(),
             'branch_manager',
         );
+        app(ManageBranchMembers::class)->add(
+            $branchB,
+            $owner,
+            (int) $manager->getKey(),
+            'viewer',
+        );
 
         $product = $this->product($owner, $workspace, 'BRANCH-SCOPE-SKU');
         $warehouseA = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
@@ -241,15 +247,15 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertTrue($page['canManageInventory']);
         $this->assertSame([$branchA->getKey()], $page['inventoryManageBranchIds']);
         $this->assertSame(
-            [$warehouseA],
-            $page['records']['warehouses']->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+            [$warehouseA, $warehouseB],
+            $page['records']['warehouses']->pluck('id')->map(static fn ($id): int => (int) $id)->sort()->values()->all(),
         );
         $this->assertSame(
-            [$branchA->getKey()],
-            $page['records']['branches']->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+            [$branchA->getKey(), $branchB->getKey()],
+            $page['records']['branches']->pluck('id')->map(static fn ($id): int => (int) $id)->sort()->values()->all(),
         );
-        $this->assertSame(1, $page['records']['balances']->total());
-        $this->assertSame(1, $page['records']['movements']->total());
+        $this->assertSame(2, $page['records']['balances']->total());
+        $this->assertSame(2, $page['records']['movements']->total());
         $this->assertSame(0, $page['records']['accounts']->count());
         $this->assertSame(0, $page['records']['parties']->total());
 
