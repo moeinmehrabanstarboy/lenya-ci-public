@@ -151,7 +151,7 @@ class RecordFinancialTransaction
                 'category_id' => $categoryId,
                 'cost_center_id' => $costCenterId,
                 'description' => $description,
-                'occurred_at' => $occurredAt,
+                'occurred_at' => $requestOccurredAt,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $previousCanonicalHash = hash('sha256', json_encode([
