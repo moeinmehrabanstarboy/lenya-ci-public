@@ -5,6 +5,9 @@ namespace Tests\Feature\Subscriptions;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Invitations\AcceptWorkspaceInvitation;
+use App\Services\Invitations\CreateWorkspaceInvitation;
+use Illuminate\Support\Facades\Notification;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
@@ -120,6 +123,55 @@ class PlanQuotaTest extends TestCase
         }
 
         $this->assertDatabaseCount('branches', 3);
+    }
+
+    public function test_invitation_acceptance_rechecks_member_quota_after_pending_invitation_was_created(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->businessWorkspace('business');
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'quota-invitee@example.test',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        for ($index = 1; $index <= 9; $index++) {
+            $member = User::factory()->create([
+                'email' => "quota-fill-{$index}@example.test",
+            ]);
+            $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+            $workspace->users()->attach($member->getKey(), [
+                'tenant_id' => $tenant->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
+
+        $invitee = User::factory()->create([
+            'email' => 'quota-invitee@example.test',
+        ]);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('Invitation acceptance must re-check the member quota.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+        ]);
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $created['invitation']->getKey(),
+            'accepted_at' => null,
+            'revoked_at' => null,
+        ]);
     }
 
     public function test_active_plan_quota_definitions_cannot_be_modified_directly(): void
