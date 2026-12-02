@@ -589,6 +589,40 @@ class StoreCatalogExtensionService
 
         $productIds = $variants->pluck('id')->all();
 
+        $catalogEvents = DB::table('operations_product_catalog_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->whereIn('events.product_id', $productIds)
+            ->orderByDesc('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.product_id',
+                'events.event_key',
+                'events.from_revision',
+                'events.to_revision',
+                'events.metadata',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
+            ->groupBy('product_id');
+
+        $variants = $variants->map(function (array $variant) use ($catalogEvents): array {
+            $variant['events'] = $catalogEvents->get($variant['id'], collect())->map(fn (object $event): array => [
+                'id' => (int) $event->id,
+                'eventKey' => $event->event_key,
+                'fromRevision' => $event->from_revision === null ? null : (int) $event->from_revision,
+                'toRevision' => (int) $event->to_revision,
+                'metadata' => $event->metadata === null
+                    ? []
+                    : (json_decode((string) $event->metadata, true) ?: []),
+                'actorName' => $event->actor_name,
+                'occurredAt' => $event->occurred_at,
+            ])->values();
+
+            return $variant;
+        });
+
         $balances = DB::table('operations_stock_balances as balances')
             ->join('operations_warehouses as warehouses', function ($join): void {
                 $join->on('warehouses.id', '=', 'balances.warehouse_id')
