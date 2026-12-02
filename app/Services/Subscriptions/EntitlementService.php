@@ -330,23 +330,18 @@ class EntitlementService
             return;
         }
 
-        if (! is_array($value)) {
+        if (
+            ! is_array($value)
+            || ! array_key_exists('limit', $value)
+            || ! is_int($value['limit'])
+            || $value['limit'] < 1
+        ) {
             throw ValidationException::withMessages([
                 'plan' => 'تنظیم سهمیه اعضای پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
             ]);
         }
 
-        $limit = $value['limit'] ?? null;
-
-        if ($limit === null) {
-            return;
-        }
-
-        if (! is_int($limit) || $limit < 1) {
-            throw ValidationException::withMessages([
-                'plan' => 'تنظیم سهمیه اعضای پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
-            ]);
-        }
+        $limit = $value['limit'];
 
         $activeMembers = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
