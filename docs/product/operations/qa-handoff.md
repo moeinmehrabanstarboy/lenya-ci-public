@@ -1,61 +1,60 @@
-# تحویل QA — Shared Operations Backend & Integration
+# تحویل QA — Shared Operations و مدیریت کالا/انبار
 
-## فایل‌های اصلی
+## محدوده تغییر این شاخه
 
-- Migrationها: `database/migrations/2026_11_30_18xxxx_*operations*.php`
+- Migration جدید: `2026_12_02_120000_extend_operations_catalog_inventory_workflows.php`
 - سرویس دامنه: `app/Services/Operations/SharedOperationsService.php`
-- محاسبات اعشاری دقیق: `app/Support/Operations/Decimal.php`
 - Controller و Route: `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php` و `routes/operations.php`
-- UI مشترک هفت بخش عملیات: `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- UI: `resources/js/components/workspaces/operations/operations-live-page.tsx`
 - Feature tests: `tests/Feature/Operations/SharedOperationsServiceTest.php`
-- Unit tests: `tests/Unit/Operations/DecimalTest.php`
 - Frontend contract tests: `tests/Frontend/SharedOperations/contract.test.mjs`
 
-## پوشش تست
+## قابلیت‌های اضافه‌شده
 
-- Tenant/Workspace isolation و کنترل نقش owner/manager
-- جلوگیری از موجودی منفی و rollback اصلاح/انتقال موجودی
-- دریافت مرحله‌ای خرید، برگشت بیش از مقدار دریافت‌شده و idempotency
-- نهایی‌سازی یک‌باره فروش، برگشت فروش و اثر مالی
-- استفاده از Ledger مشترک موجود برای POS، refund فروش و گردش صندوق
-- جلوگیری از تکرار گردش صندوق و Ledger Entry
-- رد ارجاع به دسته/شعبه/انبار Workspace دیگر
-- rollback برگشت خرید هنگام مغایرت مبلغ مالی
-- Audit با metadata حداقلی و بدون داده تماس حساس
-- محاسبات اعشاری چهاررقمی، مقادیر signed و overflow
+- واحد اندازه‌گیری مستقل برای هر Workspace و نگاشت خودکار واحدهای متنی محصولات قدیمی
+- بارکد یکتا، توضیحات، ویژگی‌ها، ویرایش revision-based و event history کالا
+- ویرایش و غیرفعال‌سازی امن دسته‌بندی، واحد و انبار
+- سند انتقال داخلی با دو حرکت دفتر موجودی، کلید idempotency و payload hash
+- انبارگردانی با snapshot مقدار سیستمی/شمارش‌شده/اختلاف و اصلاح از مسیر دفتر گردش
+- نمایش تاریخچه انتقال، موجودی‌گیری و علت گردش موجودی
+- حفظ انتخاب قیمت‌نامه POS متناسب با شعبه و ارز در کنار UI جدید کاتالوگ و موجودی
 
-## شواهد CI روی commit فعلی
+## کنترل‌های امنیتی و صحت داده
 
-- Commit بررسی‌شده: `cceeb4d79498cce15ed96be4ed114dffc81048a6`
-- MySQL 8.4 / InnoDB: موفق؛ migrationها اجرا شدند و 20 تست PHP با 50 assertion پاس شدند.
-- Vite production build و تولید Wayfinder types: موفق
-- TypeScript: موفق
-- Frontend contract tests: موفق، صفر شکست
-- Dependency vulnerability audit: موفق
-- MySQL workflow (push): run `46443387374`
-- MySQL workflow (pull request): run `46443402088`
-- Security audit (pull request): run `46443402247`
+- Tenant/Workspace scoping، عضویت و مجوز شعبه از سرویس اصلی حفظ شده‌اند.
+- خروج موجودی از صفر و مقدار رزروشده پایین‌تر نمی‌رود.
+- انتقال، snapshot، اختلاف موجودی و سند حسابرسی در تراکنش ثبت می‌شوند.
+- کلید idempotency با payload hash برای جلوگیری از اجرای دوباره یا بازاستفاده با محتوای متفاوت اعمال می‌شود.
+- گردش‌های موجودی، اسناد انتقال، موجودی‌گیری و snapshotها از UPDATE/DELETE مستقیم محافظت می‌شوند.
+- تغییر هویت یا محدودهٔ انبار پس از وجود تاریخچه رد می‌شود.
+- migration ستون‌های barcode و attributes را دوباره ایجاد یا در rollback حذف نمی‌کند؛ این ستون‌ها متعلق به migration قبلی‌اند.
 
-## وضعیت CI کامل PR
+## سناریوهای تست افزوده‌شده
 
-در اجرای کامل تست‌ها روی merge ref فعلی، 145 تست با 785 assertion موفق و یک تست ناموفق بود:
-- `PersonalFinanceReportTest::personal report exports csv with private no store headers`
-- در `tests/Feature/PersonalFinance/PersonalFinanceReportTest.php:99` خروجی CSV مقدار `5` دارد، درحالی‌که تست `5.0000` انتظار دارد.
-- این فایل و دامنه Personal Finance خارج از محدوده این مأموریت است و در این شاخه تغییر نکرده است. بنابراین CI کامل مخلوط هنوز سبز نیست؛ تست‌های Shared Operations و workflow اختصاصی MySQL سبز هستند.
+- سازگاری retry کالاهای قدیمی با واحد متنی و جلوگیری از ساخت رویداد تکراری
+- ساخت واحد و ثبت ویرایش کالا با revision و رویداد idempotent
+- نگهداری واحد و دسته‌بندی غیرفعال در رکورد تاریخی محصول، بدون امکان انتخاب آن‌ها برای محصول تازه
+- رد انتقال با موجودی آزاد ناکافی و rollback هر دو leg و سند
+- انتقال موفق و replay بدون تکرار دو حرکت موجودی
+- ثبت snapshot انبارگردانی و اختلاف در دفتر گردش
+- جلوگیری از کاهش موجودی شمارش‌شده به زیر مقدار رزروشده
+- جلوگیری از تغییر نام/کد یا غیرفعال‌سازی انبار دارای موجودی باز
+- ارائه داده‌های scoped برای واحد، کالا، انتقال و موجودی‌گیری در pageData
+- قراردادهای Frontend برای routeها، سرویس و انتخاب قیمت‌نامه POS
 
-## موارد باقی‌مانده پیش از انتشار
+## وضعیت اجرای تست
 
-- آزمون چندپردازه‌ای واقعی برای هم‌زمانی برداشت موجودی، دریافت سفارش و افتتاح شیفت؛ قفل‌گذاری تراکنشی در کد وجود دارد، اما این رقابت‌ها هنوز با چند session مستقل اثبات نشده‌اند.
-- بازبینی بصری و دسترس‌پذیری فرم‌ها در مرورگر.
-- تأیید قراردادهای حسابداری توسط مالک محصول؛ مالیات، ارز پیش‌فرض و قیمت‌گذاری در این PR فرض نشده‌اند.
-- هماهنگ‌سازی تاریخچه شاخه با `development`: مقایسه فعلی نشان می‌دهد تاریخچه‌ها واگرا هستند (84 commit جلو و 88 commit عقب). هیچ merge/rebase یا تغییری روی شاخه‌های دیگر انجام نشده است. PR عمداً Draft مانده تا ادغام بدون بررسی هماهنگی انجام نشود.
+تغییرات روی شاخهٔ مستقل `integration/inventory-reconciled-2026-12-02` آمادهٔ CI هستند. تست‌ها در این مرحله به مخزن اضافه شده‌اند، اما هنوز اجرای موفق PHPUnit، migration روی MySQL 8.4، TypeScript، build و frontend contract tests تأیید نشده است. هیچ‌یک از این تست‌ها را نباید پیش از مشاهدهٔ نتیجهٔ CI موفق تلقی کرد.
 
 ## فرمان‌های بازاجرایی
 
 ```bash
-composer ci:check
-npm run build
-node --test tests/Frontend/SharedOperations/contract.test.mjs
 php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php
-php artisan test tests/Unit/Operations/DecimalTest.php
+node --test tests/Frontend/SharedOperations/contract.test.mjs
+php artisan migrate:fresh --force
+php artisan test
+npm run types:check
+npm run build
 ```
+
+برای تأیید نهایی، اجرای workflowهای pull request روی هر دو SQLite/Feature و MySQL 8.4 لازم است. بررسی بصری فرم‌ها و آزمون چندپردازه‌ای واقعی برای هم‌زمانی گردش موجودی نیز خارج از اجرای CI فعلی باقی می‌مانند.
