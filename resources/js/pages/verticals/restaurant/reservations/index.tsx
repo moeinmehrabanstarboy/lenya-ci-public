@@ -79,6 +79,7 @@ const reservationStatus: Record<string, string> = {
     pending: 'در انتظار تخصیص میز',
     confirmed: 'تأییدشده',
     arrived: 'حاضر',
+    seated: 'میز تحویل سفارش',
     cancelled: 'لغوشده',
     no_show: 'عدم حضور',
 };
@@ -366,7 +367,7 @@ export default function RestaurantReservations() {
                     <CardContent className="space-y-3">
                         <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="جست‌وجوی رزرو" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="کد، نام مهمان، تماس، سالن یا شماره میز" className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm" /></div>
                         <div className="flex flex-wrap gap-2">
-                            {[['all','همه'],['pending','در انتظار'],['confirmed','تأییدشده'],['arrived','حاضر'],['cancelled','لغوشده'],['no_show','عدم حضور']].map(([value,label]) => <Button key={value} size="sm" variant={reservationFilter===value?'default':'outline'} aria-pressed={reservationFilter===value} onClick={() => setReservationFilter(value)}>{label}</Button>)}
+                            {[['all','همه'],['pending','در انتظار'],['confirmed','تأییدشده'],['arrived','حاضر'],['seated','میز تحویل سفارش'],['cancelled','لغوشده'],['no_show','عدم حضور']].map(([value,label]) => <Button key={value} size="sm" variant={reservationFilter===value?'default':'outline'} aria-pressed={reservationFilter===value} onClick={() => setReservationFilter(value)}>{label}</Button>)}
                         </div>
                         {visibleReservations.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">رزروی برای این فیلتر وجود ندارد.</p> : visibleReservations.map((reservation) => {
                             const possibleTables = props.tables.filter((table) =>
