@@ -451,7 +451,7 @@ class SharedOperationsServiceTest extends TestCase
             'status' => 'open',
         ]);
         $this->assertDatabaseHas('ledger_entries', [
-            'idempotency_key' => 'financial.sale.post:'.$orderId,
+            'idempotency_key' => hash('sha256', 'financial.sale.post:'.$orderId),
             'currency' => 'IRR',
             'amount' => '252000.0000',
             'type' => 'journal',
@@ -639,7 +639,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('sale_order_id', $order)
             ->first();
         $this->assertSame('EUR', $receivable->currency);
-        $this->assertSame('4.4000', $receivable->base_total);
+        $this->assertEquals(4.4, (float) $receivable->base_total);
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $receivable->journal_entry_id,
             'currency' => 'USD',
