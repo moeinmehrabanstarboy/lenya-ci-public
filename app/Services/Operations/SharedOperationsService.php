@@ -934,8 +934,11 @@ class SharedOperationsService
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
+            $expectedRevision = isset($data['expected_revision'])
+                ? (int) $data['expected_revision']
+                : null;
 
-            $payloadHash = hash('sha256', json_encode([
+            $payload = [
                 'actor_id' => (int) $actor->getKey(),
                 'workspace_id' => (int) $workspace->getKey(),
                 'product_id' => $productId,
@@ -949,7 +952,11 @@ class SharedOperationsService
                 'category_id' => $categoryId,
                 'track_inventory' => $tracked,
                 'attributes' => $attributes,
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            ];
+            if ($expectedRevision !== null) {
+                $payload['expected_revision'] = $expectedRevision;
+            }
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existingEvent = DB::table('operations_product_catalog_events')
                 ->where('tenant_id', $tenant->id)
@@ -964,6 +971,12 @@ class SharedOperationsService
                 }
 
                 return;
+            }
+
+            if ($expectedRevision !== null && $expectedRevision !== (int) ($product->revision ?? 1)) {
+                throw ValidationException::withMessages([
+                    'expected_revision' => 'این کالا توسط کاربر دیگری تغییر کرده است. صفحه را تازه‌سازی و دوباره ویرایش کنید.',
+                ]);
             }
 
             if ($name === '' || $sku === '') {
