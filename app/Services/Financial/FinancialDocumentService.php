@@ -781,7 +781,7 @@ class FinancialDocumentService
                     'base_amount' => $cashBase,
                     'currency' => $currency,
                     'exchange_rate' => $rate,
-                    'account_currency' => $currency,
+                    'account_currency' => strtoupper((string) $cashAccount->currency),
                     'idempotency_key' => 'sale-initial-payment:'.$saleOrderId,
                     'payload_hash' => hash('sha256', $saleOrderId.'|'.$paid.'|'.$cashAccountId),
                     'note' => 'دریافت اولیه هنگام ثبت فروش',
