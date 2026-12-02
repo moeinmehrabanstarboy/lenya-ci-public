@@ -207,9 +207,9 @@ class LedgerTransactionTest extends TestCase
             $bank->getKey(),
         );
 
-        $this->assertSame(2, $result['row_count']);
-        $this->assertSame(1, $result['imported_count']);
-        $this->assertSame(1, $result['duplicate_count']);
+        $this->assertSame(2, $result['rows']);
+        $this->assertSame(1, $result['imported']);
+        $this->assertSame(1, $result['duplicates']);
         $this->assertSame(1, DB::table('financial_bank_transactions')
             ->where('workspace_id', $workspace->getKey())->count());
         $this->assertTrue(Schema::hasColumns('financial_payable_payments', ['exchange_rate', 'account_currency']));
