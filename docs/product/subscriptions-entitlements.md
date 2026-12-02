@@ -23,9 +23,9 @@ Use `App\\Services\\Subscriptions\\EntitlementService`; do not parse `plan_entit
 
 ### `snapshotForTenant(Tenant $tenant)`
 
-Returns the active subscription summary, resolved feature values, business Workspace quota usage and the IDs of business Workspaces that retain write access.
+Returns the latest subscription record (including expired/canceled status), an `is_effective` flag, resolved feature values, business Workspace quota usage and the IDs of business Workspaces that retain write access.
 
-The service fails closed unless the supplied Tenant matches `CurrentTenant`. A missing, not-yet-started or expired subscription resolves to no features and no writable business Workspaces.
+The service fails closed unless the supplied Tenant matches `CurrentTenant`. A missing, not-yet-started or expired subscription resolves to no features and no writable business Workspaces; the latest subscription status remains available for account UI.
 
 ### `allows(Tenant $tenant, string $featureKey, ?Workspace $workspace = null, bool $forWrite = false)`
 
