@@ -30,6 +30,7 @@ type PriceList = {
     validFrom: string | null; validUntil: string | null; status: string;
     items: { productId: number; unitPrice: string }[];
 };
+type SalesOrder = { id: number; number: string; status: string; totalAmount: string; currency: string; createdAt: string; warehouseId: number; warehouseName: string; branchId: number | null; customerName: string | null; canManageStock: boolean; reservations: { id: number; productId: number; productName: string; sku: string; warehouseId: number; quantity: string; status: string; createdAt: string; releasedAt: string | null; consumedAt: string | null }[] };
 type Props = {
     workspace: { id: number; name: string };
     canManageCatalog: boolean;
@@ -37,6 +38,7 @@ type Props = {
     products: Product[];
     balances: Balance[];
     priceLists: PriceList[];
+    salesOrders: SalesOrder[];
     barcodeUniqueness: string;
     errors?: Record<string, string>;
 };
@@ -150,6 +152,36 @@ export default function StoreVariants() {
         });
     }
 
+    async function changeStockReservation(order: SalesOrder, action: 'reserve' | 'release') {
+        if (!order.canManageStock || busy) return;
+        setBusy(true);
+        try {
+            const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+            const response = await fetch(
+                base + '/sales/' + order.id + '/stock-reservations' + (action === 'release' ? '/release' : ''),
+                {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+                    },
+                    body: JSON.stringify({ idempotency_key: requestKey() }),
+                },
+            );
+            const payload = await response.json().catch(() => ({})) as { message?: string };
+            if (!response.ok) throw new Error(payload.message ?? 'تغییر رزرو موجودی انجام نشد.');
+            setNotice(action === 'reserve' ? 'رزرو موجودی سفارش ثبت شد.' : 'رزروهای آزادشدنی سفارش آزاد شدند.');
+            router.reload({ only: ['salesOrders', 'balances', 'products'], preserveScroll: true });
+        } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'ارتباط با سرویس رزرو موجودی برقرار نشد.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
     return (
         <>
             <Head title="تنوع و قیمت‌گذاری کالا | لنیا" />
@@ -222,6 +254,19 @@ export default function StoreVariants() {
                             <input required type="number" min="0.0001" step="0.0001" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} placeholder="قیمت واحد" className="h-10 rounded-md border bg-background px-3 text-sm" />
                             <Button type="submit" disabled={busy || !selectedList || !selectedProduct || !unitPrice}>ثبت / به‌روزرسانی قیمت</Button>
                         </form>}
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader><CardTitle>رزرو موجودی سفارش‌های فروش</CardTitle><CardDescription>رزرو یا آزادسازی موجودی روی سفارش واقعی انجام می‌شود؛ رزرو، سند فروش یا درآمد جدید ایجاد نمی‌کند.</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                        {props.salesOrders.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">سفارش فروشی برای این دامنه در دسترس نیست.</p> : props.salesOrders.map((order) => {
+                            const activeReservations = order.reservations.filter((reservation) => reservation.status === 'reserved');
+                            return <article key={order.id} className="space-y-2 rounded-lg border p-3">
+                                <div className="flex flex-wrap justify-between gap-2"><div><h3 className="font-semibold">سفارش {order.number}</h3><p className="text-xs text-muted-foreground">{order.customerName || 'مشتری ثبت‌نشده'} · {order.warehouseName} · {order.status}</p></div><strong className="text-sm tabular-nums">{order.totalAmount} {order.currency}</strong></div>
+                                {order.reservations.length > 0 && <div className="space-y-1 text-xs">{order.reservations.map((reservation) => <p key={reservation.id}>{reservation.productName} · {reservation.sku} · {reservation.quantity} · {reservation.status === 'reserved' ? 'رزروشده' : reservation.status === 'released' ? 'آزادشده' : 'مصرف‌شده'}</p>)}</div>}
+                                {order.canManageStock && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || !['draft', 'confirmed', 'processing'].includes(order.status)} onClick={() => changeStockReservation(order, 'reserve')}>رزرو موجودی</Button><Button size="sm" variant="outline" disabled={busy || activeReservations.length === 0} onClick={() => changeStockReservation(order, 'release')}>آزادسازی رزروهای فعال</Button></div>}
+                            </article>;
+                        })}
                     </CardContent>
                 </Card>
                 <p className="text-xs leading-5 text-muted-foreground">موجودی فقط از مانده انبار و رزروهای واقعی خوانده می‌شود. بارکد در این نسخه به‌عنوان داده کاتالوگ ذخیره می‌شود؛ یکتایی سراسری بارکد هنوز در قرارداد فعلی Backend تضمین نشده است.</p>
