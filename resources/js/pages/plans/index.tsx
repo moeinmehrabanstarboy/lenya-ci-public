@@ -20,8 +20,8 @@ type Plan = {
     personalFinanceEnabled: boolean;
     businessWorkspaceMode: 'none' | 'limited' | 'multi';
     businessWorkspaceLimit: number | null;
-    memberLimit: number;
-    branchLimit: number;
+    memberLimit: number | null;
+    branchLimit: number | null;
 };
 
 type Props = {
@@ -128,14 +128,18 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                             )}
                                             <span>{businessWorkspaceText(plan)}</span>
                                         </div>
-                                        <div className="flex items-start gap-2">
-                                            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                                            <span>حداکثر {plan.memberLimit.toLocaleString('fa-IR')} عضو برای هر فضای کاری</span>
-                                        </div>
-                                        <div className="flex items-start gap-2">
-                                            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                                            <span>سقف {plan.branchLimit.toLocaleString('fa-IR')} شعبه برای هر فضای کاری</span>
-                                        </div>
+                                        {plan.memberLimit !== null && (
+                                            <div className="flex items-start gap-2">
+                                                <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                                                <span>حداکثر {plan.memberLimit.toLocaleString('fa-IR')} عضو برای هر فضای کاری</span>
+                                            </div>
+                                        )}
+                                        {plan.branchLimit !== null && (
+                                            <div className="flex items-start gap-2">
+                                                <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                                                <span>سقف {plan.branchLimit.toLocaleString('fa-IR')} شعبه برای هر فضای کاری</span>
+                                            </div>
+                                        )}
                                     </div>
                                 </CardContent>
 

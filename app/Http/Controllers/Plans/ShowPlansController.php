@@ -41,6 +41,9 @@ class ShowPlansController extends Controller
 
                 $personalFinanceEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)?->value ?? [];
+                $businessWorkspaceMode = ($businessEntitlement['mode'] ?? null) === 'multi'
+                    ? 'multi'
+                    : (((int) ($businessEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
 
                 return [
                     'code' => $plan->code,
@@ -49,16 +52,16 @@ class ShowPlansController extends Controller
                     'description' => $plan->description,
                     'level' => $plan->level,
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
-                    'businessWorkspaceMode' => ($businessEntitlement['mode'] ?? null) === 'multi'
-                        ? 'multi'
-                        : (((int) ($businessEntitlement['limit'] ?? 0)) > 0
-                            ? 'limited'
-                            : 'none'),
+                    'businessWorkspaceMode' => $businessWorkspaceMode,
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
                         ? (int) $businessEntitlement['limit']
                         : null,
-                    'memberLimit' => (int) ($quotas->get('workspace_members')?->quota_limit ?? 0),
-                    'branchLimit' => (int) ($quotas->get('workspace_branches')?->quota_limit ?? 0),
+                    'memberLimit' => $businessWorkspaceMode === 'none'
+                        ? null
+                        : (int) ($quotas->get('workspace_members')?->quota_limit ?? 0),
+                    'branchLimit' => $businessWorkspaceMode === 'none'
+                        ? null
+                        : (int) ($quotas->get('workspace_branches')?->quota_limit ?? 0),
                 ];
             })
             ->values();
