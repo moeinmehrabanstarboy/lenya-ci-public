@@ -497,11 +497,22 @@ class HospitalityService
             ]);
 
         $reservationIds = $reservations->pluck('id');
-        $reservationEvents = $scope(DB::table('hospitality_reservation_events'))
-            ->where('branch_id', $branch->id)
-            ->whereIn('reservation_id', $reservationIds)
-            ->orderBy('occurred_at')
-            ->get()
+        $reservationEvents = DB::table('hospitality_reservation_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->whereIn('events.reservation_id', $reservationIds)
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.reservation_id',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
             ->groupBy('reservation_id');
 
         $stays = DB::table('hospitality_stays')
@@ -584,11 +595,22 @@ class HospitalityService
             ]);
 
         $taskIds = $tasks->pluck('id');
-        $taskEvents = $scope(DB::table('hospitality_housekeeping_events'))
-            ->where('branch_id', $branch->id)
-            ->whereIn('task_id', $taskIds)
-            ->orderBy('occurred_at')
-            ->get()
+        $taskEvents = DB::table('hospitality_housekeeping_events as events')
+            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.branch_id', $branch->id)
+            ->whereIn('events.task_id', $taskIds)
+            ->orderBy('events.occurred_at')
+            ->get([
+                'events.id',
+                'events.task_id',
+                'events.from_status',
+                'events.to_status',
+                'events.reason',
+                'events.occurred_at',
+                'actors.name as actor_name',
+            ])
             ->groupBy('task_id');
 
         $assignees = DB::table('branch_memberships as memberships')
@@ -651,6 +673,7 @@ class HospitalityService
                     'fromStatus' => $event->from_status,
                     'toStatus' => $event->to_status,
                     'reason' => $event->reason,
+                    'actorName' => $event->actor_name,
                     'occurredAt' => $event->occurred_at,
                 ])->values(),
             ])->values(),
