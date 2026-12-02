@@ -67,6 +67,13 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'price_list_id', 'product_id'], 'ops_price_list_items_unique');
         });
 
+        Schema::table('operations_sales_orders', function (Blueprint $table): void {
+            $table->unsignedBigInteger('price_list_id')->nullable()->after('warehouse_id');
+            $table->foreign(['tenant_id', 'workspace_id', 'price_list_id'], 'ops_sales_price_list_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_price_lists')->restrictOnDelete();
+            $table->index(['tenant_id', 'workspace_id', 'price_list_id'], 'ops_sales_price_list_index');
+        });
+
         Schema::create('operations_stock_reservations', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -130,6 +137,13 @@ return new class extends Migration
     {
         Schema::dropIfExists('operations_stock_reservation_events');
         Schema::dropIfExists('operations_stock_reservations');
+
+        Schema::table('operations_sales_orders', function (Blueprint $table): void {
+            $table->dropIndex('ops_sales_price_list_index');
+            $table->dropForeign('ops_sales_price_list_fk');
+            $table->dropColumn('price_list_id');
+        });
+
         Schema::dropIfExists('operations_price_list_items');
         Schema::dropIfExists('operations_price_lists');
 
