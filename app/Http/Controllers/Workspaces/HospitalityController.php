@@ -97,7 +97,7 @@ class HospitalityController extends Controller
     public function storeReservation(Request $request, int $workspace, int $branch, HospitalityService $hospitality): RedirectResponse
     {
         $data = $request->validate([
-            'arrival_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'arrival_date' => ['required', 'date_format:Y-m-d'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after:arrival_date'],
             'guest_count' => ['required', 'integer', 'min:1', 'max:300'],
             'room_id' => ['required', 'integer', 'min:1'],
@@ -244,6 +244,32 @@ class HospitalityController extends Controller
         $id = $hospitality->createHousekeepingTask($workspace, $branch, $request->user(), $data);
 
         return back()->with('status', 'hospitality-housekeeping-task-created')->with('created_task_id', $id);
+    }
+
+    public function assignHousekeepingTask(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $task,
+        HospitalityService $hospitality,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'assignee_user_id' => ['present', 'nullable', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $hospitality->assignHousekeepingTask(
+            $workspace,
+            $branch,
+            $task,
+            $request->user(),
+            (int) $data['expected_revision'],
+            isset($data['assignee_user_id']) ? (int) $data['assignee_user_id'] : null,
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'hospitality-housekeeping-task-assigned');
     }
 
     public function transitionHousekeepingTask(Request $request, int $workspace, int $branch, int $task, HospitalityService $hospitality): RedirectResponse
