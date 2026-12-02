@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,12 +19,13 @@ class ManageWorkspaceMembers
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly WorkspacePermission $workspacePermissions,
     ) {
     }
 
     public function add(Workspace $workspace, Tenant $tenant, User $actor, string $email, string $role): void
     {
-        $this->assertRole($role);
+        $this->assertRole($workspace, $tenant, $role);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
@@ -115,7 +117,7 @@ class ManageWorkspaceMembers
         string $role,
         string $status,
     ): void {
-        $this->assertRole($role);
+        $this->assertRole($workspace, $tenant, $role);
         $this->assertStatus($status);
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
@@ -155,6 +157,7 @@ class ManageWorkspaceMembers
             $requiresWriteEntitlement = (
                 (in_array($role, ['manager', 'admin'], true) && $membership->role !== $role)
                 || ($status === 'active' && $membership->status !== 'active')
+                || $membership->role !== $role
             );
 
             if ($requiresWriteEntitlement) {
@@ -287,9 +290,10 @@ class ManageWorkspaceMembers
             ->first();
     }
 
-    private function assertRole(string $role): void
+    private function assertRole(Workspace $workspace, Tenant $tenant, string $role): void
     {
-        if (! in_array($role, ['member', 'manager', 'admin'], true)) {
+        if (! in_array($role, ['member', 'manager', 'admin'], true)
+            && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $role)) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده معتبر نیست.',
             ]);
