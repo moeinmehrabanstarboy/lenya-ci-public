@@ -2182,7 +2182,7 @@ class SharedOperationsServiceTest extends TestCase
             ]],
         ]);
 
-        \\Illuminate\\Support\\Facades\\DB::table('operations_sales_orders')
+        \Illuminate\Support\Facades\DB::table('operations_sales_orders')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $orderId)
