@@ -193,7 +193,13 @@ class SharedOperationsController extends Controller
 
     public function createSale(Request $request, int $workspace): RedirectResponse
     {
-        $this->operations->createSale($workspace, $request->user(), $request->validate($this->orderRules()));
+        $data = $request->validate([
+            ...$this->orderRules(),
+            'price_list_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $this->operations->createSale($workspace, $request->user(), $data);
+
         return back()->with('success', 'پیش‌نویس فروش ایجاد شد.');
     }
 
