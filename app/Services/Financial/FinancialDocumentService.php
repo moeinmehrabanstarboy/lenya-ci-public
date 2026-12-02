@@ -1456,9 +1456,31 @@ class FinancialDocumentService
                 ? $legacyCandidates
                 : null;
 
-            if (! $legacyEntry) {
+            $payablePayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $journalEntryId)
+                ->where('financial_account_id', $bank->financial_account_id)
+                ->where('account_currency', $bank->currency)
+                ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
+                ->first(['paid_at']);
+            $receivablePayment = DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $journalEntryId)
+                ->where('financial_account_id', $bank->financial_account_id)
+                ->where('account_currency', $bank->currency)
+                ->whereRaw('CASE WHEN currency = account_currency THEN amount ELSE base_amount END = ?', [$absoluteAmount])
+                ->first(['received_at']);
+
+            $paymentTimestamp = $payablePayment?->paid_at ?? $receivablePayment?->received_at;
+            $paymentMatches = $paymentTimestamp !== null
+                && CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                    ->setTimezone((string) $organization->timezone)->toDateString() === $bank->transaction_date;
+
+            if (! $legacyEntry && ! $paymentMatches) {
                 throw ValidationException::withMessages([
-                    'journal_entry_id' => 'ثبت دفترکل باید از نظر حساب، مبلغ، ارز، جهت و تاریخ محلی دقیقاً با تراکنش بانکی سازگار باشد.',
+                    'journal_entry_id' => 'ثبت دفترکل یا پرداخت مرتبط باید از نظر حساب، مبلغ، ارز، جهت و تاریخ محلی دقیقاً با تراکنش بانکی سازگار باشد.',
                 ]);
             }
 
