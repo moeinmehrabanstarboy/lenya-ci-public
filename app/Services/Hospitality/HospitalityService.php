@@ -714,6 +714,10 @@ class HospitalityService
 
         $assignees = DB::table('branch_memberships as memberships')
             ->join('users', 'users.id', '=', 'memberships.user_id')
+            ->join('tenant_user as tenant_memberships', function ($join): void {
+                $join->on('tenant_memberships.user_id', '=', 'memberships.user_id')
+                    ->on('tenant_memberships.tenant_id', '=', 'memberships.tenant_id');
+            })
             ->join('workspace_user as workspace_memberships', function ($join): void {
                 $join->on('workspace_memberships.user_id', '=', 'memberships.user_id')
                     ->on('workspace_memberships.tenant_id', '=', 'memberships.tenant_id')
