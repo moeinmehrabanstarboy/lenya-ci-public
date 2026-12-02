@@ -51,12 +51,11 @@ class UpdateOrganization
             array_flip($allowedFields)
         );
 
-        // Locale columns are NOT NULL. A blank optional form control may be
-        // normalized to null, which means "leave unchanged", not SQL NULL.
-        foreach (['timezone', 'currency'] as $requiredLocaleField) {
-            if (array_key_exists($requiredLocaleField, $updates)
-                && $updates[$requiredLocaleField] === null) {
-                unset($updates[$requiredLocaleField]);
+        // These columns are NOT NULL. Blank optional form controls are normalized
+        // to null, so treat null as "leave unchanged" rather than writing SQL NULL.
+        foreach (['business_type', 'country_code', 'timezone', 'currency'] as $requiredField) {
+            if (array_key_exists($requiredField, $updates) && $updates[$requiredField] === null) {
+                unset($updates[$requiredField]);
             }
         }
 
