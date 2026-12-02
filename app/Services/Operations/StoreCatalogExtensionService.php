@@ -989,10 +989,15 @@ class StoreCatalogExtensionService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('product_id', $productId)
                     ->exists();
+                $hasPriceListItems = DB::table('operations_price_list_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
 
-                if ($hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines) {
+                if ($hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines || $hasPriceListItems) {
                     throw ValidationException::withMessages([
-                        'unit' => 'پس از ثبت مانده، گردش یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
+                        'unit' => 'پس از ثبت مانده، گردش، قیمت‌نامه یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
                     ]);
                 }
             }
