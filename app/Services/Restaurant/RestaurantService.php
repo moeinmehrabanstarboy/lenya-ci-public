@@ -542,7 +542,7 @@ class RestaurantService
 
     public function kitchenQueueData(int $workspaceId, int $branchId, User $actor): array
     {
-        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        [$tenant, $workspace, $branch, , $canManage] = $this->context($workspaceId, $branchId, $actor);
 
         $orders = DB::table('restaurant_orders')
             ->where('tenant_id', $tenant->getKey())
@@ -576,6 +576,7 @@ class RestaurantService
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
+            'canManage' => $canManage,
             'serverTime' => now()->toIso8601String(),
             'orders' => $orders->map(fn (object $order): array => [
                 'id' => (int) $order->id,
