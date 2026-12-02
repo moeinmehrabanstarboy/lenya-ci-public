@@ -12,6 +12,11 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [RestaurantController::class, 'index'])
             ->name('workspaces.restaurant.data');
 
+        // Legacy menu, floor and billing entry points share the persisted operations page.
+        Route::get('/menu', [RestaurantController::class, 'show'])->name('workspaces.restaurant.menu');
+        Route::get('/floor', [RestaurantController::class, 'show'])->name('workspaces.restaurant.floor');
+        Route::get('/billing', [RestaurantController::class, 'show'])->name('workspaces.restaurant.billing');
+
         Route::get('/kitchen/queue', [RestaurantController::class, 'kitchenQueue'])
             ->name('workspaces.restaurant.kitchen.queue');
         Route::patch('/kitchen/orders/{order}/status', [RestaurantController::class, 'transitionOrder'])
