@@ -1427,4 +1427,63 @@ class SharedOperationsServiceTest extends TestCase
             ->count());
     }
 
+
+    public function test_product_edit_revision_conflicts_are_rejected_without_breaking_idempotent_retries(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تعارض نسخه کالا');
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->id, $owner, [
+            'code' => 'REV',
+            'name' => 'نسخه',
+        ]);
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'revision-guard-create',
+            'sku' => 'REVISION-GUARD-1',
+            'name' => 'کالای نسخه‌دار',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+
+        $update = [
+            'idempotency_key' => 'revision-guard-update',
+            'expected_revision' => 1,
+            'sku' => 'REVISION-GUARD-1',
+            'name' => 'کالای نسخه‌دار',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'description' => 'ویرایش موفق نسخه اول',
+            'track_inventory' => true,
+        ];
+
+        $service->updateProduct($workspace->id, $productId, $owner, $update);
+        // A retry with the same key and payload is accepted even though the
+        // persisted revision has advanced, because the exact event exists.
+        $service->updateProduct($workspace->id, $productId, $owner, $update);
+
+        $staleUpdate = $update;
+        $staleUpdate['idempotency_key'] = 'revision-guard-stale';
+        $staleUpdate['description'] = 'نباید روی نسخه جدید نوشته شود';
+
+        try {
+            $service->updateProduct($workspace->id, $productId, $owner, $staleUpdate);
+            $this->fail('Stale product edits must not overwrite a newer revision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('expected_revision', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'description' => 'ویرایش موفق نسخه اول',
+            'revision' => 2,
+        ]);
+        $this->assertSame(2, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->count());
+    }
+
 }
