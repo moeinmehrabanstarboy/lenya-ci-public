@@ -379,6 +379,19 @@ class RecordAuditEvent
             );
         }
 
+        if ($eventKey === 'gaming.tariff.created') {
+            $branchId = $metadata['branch_id'] ?? null;
+
+            if (! is_int($branchId)
+                || ! DB::table('branches')
+                    ->where('id', $branchId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw new AuthorizationException('The gaming tariff branch does not belong to this workspace.');
+            }
+        }
+
         if ($eventKey === 'branch.operation_transfer.draft_created') {
             $source = DB::table('branches')
                 ->where('id', $metadata['source_branch_id'] ?? 0)
@@ -668,6 +681,39 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'gaming.tariff.created') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'billing_unit_minutes' => $this->boundedCount($metadata['billing_unit_minutes'] ?? null, 1, 1440),
+                'minimum_units' => $this->boundedCount($metadata['minimum_units'] ?? null, 1, 1000),
+            ];
+        }
+
+        if ($eventKey === 'gaming.tariff.updated') {
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.tariff.status_changed') {
+            return [
+                'is_active' => $this->boolean($metadata['is_active'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
+            ];
+        }
+
+        if ($eventKey === 'gaming.station.updated') {
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
+            ];
+        }
+
         if ($eventKey === 'gaming.station.status_changed') {
             $allowedStatuses = ['available', 'needs_review', 'out_of_service'];
             $before = $metadata['before'] ?? null;
@@ -690,18 +736,79 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'gaming.station.created') {
-            $deviceType = $metadata['device_type'] ?? null;
-            $capacity = $metadata['capacity'] ?? null;
+            return [
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
+            ];
+        }
 
-            if (! is_string($deviceType)
-                || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
-                || ! is_int($capacity)
-                || $capacity < 1
-                || $capacity > 50) {
-                throw new InvalidArgumentException('Invalid gaming station audit metadata.');
+        if ($eventKey === 'gaming.reservation.created') {
+            return [
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
+                'starts_at' => $this->isoTimestamp($metadata['starts_at'] ?? null),
+                'duration_minutes' => $this->boundedCount($metadata['duration_minutes'] ?? null, 1, 1440),
+            ];
+        }
+
+        if ($eventKey === 'gaming.reservation.confirmed') {
+            return ['station_id' => $this->positiveIdentifier($metadata['station_id'] ?? null)];
+        }
+
+        if ($eventKey === 'gaming.reservation.status_changed') {
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+            $allowedTransitions = [
+                'pending' => ['cancelled'],
+                'confirmed' => ['arrived', 'cancelled', 'no_show'],
+                'arrived' => ['cancelled'],
+            ];
+
+            if (! is_string($from)
+                || ! isset($allowedTransitions[$from])
+                || ! is_string($to)
+                || ! in_array($to, $allowedTransitions[$from], true)) {
+                throw new InvalidArgumentException('Invalid gaming reservation status audit metadata.');
             }
 
-            return ['device_type' => $deviceType, 'capacity' => $capacity];
+            $stationId = $metadata['station_id'] ?? null;
+
+            return [
+                'from' => $from,
+                'to' => $to,
+                'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
+            ];
+        }
+
+        if ($eventKey === 'gaming.waitlist.created') {
+            return [
+                'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
+                'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
+            ];
+        }
+
+        if ($eventKey === 'gaming.waitlist.status_changed') {
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+            $allowedTransitions = [
+                'waiting' => ['ready', 'cancelled'],
+                'ready' => ['assigned', 'cancelled'],
+            ];
+
+            if (! is_string($from)
+                || ! isset($allowedTransitions[$from])
+                || ! is_string($to)
+                || ! in_array($to, $allowedTransitions[$from], true)) {
+                throw new InvalidArgumentException('Invalid gaming waitlist status audit metadata.');
+            }
+
+            $stationId = $metadata['station_id'] ?? null;
+
+            return [
+                'from' => $from,
+                'to' => $to,
+                'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
+            ];
         }
 
         if ($eventKey === 'gaming.session.started') {
@@ -1179,6 +1286,16 @@ class RecordAuditEvent
         }
 
         return $code;
+    }
+
+    private function gamingDeviceType(mixed $deviceType): string
+    {
+        if (! is_string($deviceType)
+            || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1) {
+            throw new InvalidArgumentException('Invalid gaming device type audit metadata.');
+        }
+
+        return $deviceType;
     }
 
     private function financialTransactionType(mixed $type): string
