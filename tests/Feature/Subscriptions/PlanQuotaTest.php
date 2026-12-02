@@ -91,13 +91,21 @@ class PlanQuotaTest extends TestCase
         [$owner, $tenant, $workspace] = $this->businessWorkspace('business');
         app(CurrentTenant::class)->set($tenant);
 
+        $firstBranch = null;
+
         for ($index = 1; $index <= 3; $index++) {
-            app(CreateBranch::class)->execute($workspace, $owner, [
+            $branch = app(CreateBranch::class)->execute($workspace, $owner, [
                 'name' => "شعبه {$index}",
                 'code' => "QUOTA-{$index}",
                 'status' => 'active',
             ]);
+
+            $firstBranch ??= $branch;
         }
+
+        DB::table('branches')
+            ->where('id', $firstBranch->getKey())
+            ->update(['status' => 'inactive']);
 
         try {
             app(CreateBranch::class)->execute($workspace, $owner, [
