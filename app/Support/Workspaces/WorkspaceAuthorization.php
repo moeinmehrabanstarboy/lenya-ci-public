@@ -6,12 +6,14 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 class WorkspaceAuthorization
 {
     public function __construct(
+        private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
     ) {
@@ -29,6 +31,12 @@ class WorkspaceAuthorization
         bool $forWrite = false,
         string $requiredPermission = 'workspace.manage',
     ): void {
+        if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
+            throw new AuthorizationException(
+                'The active Tenant context does not match the authorized Workspace.'
+            );
+        }
+
         if ((int) $workspace->tenant_id !== (int) $tenant->id) {
             throw new AuthorizationException(
                 'Workspace does not belong to the active tenant.'
