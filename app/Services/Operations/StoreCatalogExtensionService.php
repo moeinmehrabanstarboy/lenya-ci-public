@@ -188,6 +188,57 @@ class StoreCatalogExtensionService
         ]);
     }
 
+    private function resolveMeasurementUnit(
+        int $tenantId,
+        int $workspaceId,
+        string $name,
+        ?object $currentProductUnit = null,
+    ): object {
+        $name = trim($name);
+
+        if ($currentProductUnit && (string) $currentProductUnit->name === $name) {
+            return $currentProductUnit;
+        }
+
+        $activeUnit = DB::table('operations_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('name', $name)
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->first();
+
+        if ($activeUnit) {
+            return $activeUnit;
+        }
+
+        $code = 'legacy-'.substr(hash('sha256', $name), 0, 24);
+
+        DB::table('operations_units')->insertOrIgnore([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'code' => $code,
+            'name' => $name,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $unit = DB::table('operations_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('code', $code)
+            ->first();
+
+        if (! $unit || $unit->status !== 'active') {
+            throw ValidationException::withMessages([
+                'unit' => 'واحد انتخاب‌شده غیرفعال است؛ ابتدا آن را فعال کنید یا واحد دیگری انتخاب کنید.',
+            ]);
+        }
+
+        return $unit;
+    }
+
     private function recordProductEvent(
         int $tenantId,
         int $workspaceId,
@@ -799,6 +850,7 @@ class StoreCatalogExtensionService
                 'name' => $parent->name.' — '.$name,
                 'type' => $parent->type,
                 'unit' => $parent->unit,
+                'unit_id' => $parent->unit_id,
                 'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'track_inventory' => (bool) $parent->track_inventory,
                 'status' => 'active',
@@ -880,7 +932,7 @@ class StoreCatalogExtensionService
                 }
             }
 
-            if ($categoryId !== null) {
+            if ($categoryId !== null && $categoryId !== (int) ($product->category_id ?? 0)) {
                 $categoryExists = DB::table('operations_categories')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -894,6 +946,20 @@ class StoreCatalogExtensionService
                     ]);
                 }
             }
+
+            $currentProductUnit = $product->unit_id
+                ? DB::table('operations_units')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $product->unit_id)
+                    ->first()
+                : null;
+            $unitRecord = $this->resolveMeasurementUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $unit,
+                $currentProductUnit,
+            );
 
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
@@ -961,7 +1027,7 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->get();
 
-            $unitChanged = $unit !== $product->unit;
+            $unitChanged = $unit !== $product->unit || (int) $unitRecord->id !== (int) ($product->unit_id ?? 0);
             if ($unitChanged && $children->isNotEmpty()) {
                 throw ValidationException::withMessages([
                     'unit' => 'واحد کالای پایه پس از ایجاد تنوع قابل تغییر نیست.',
@@ -994,10 +1060,15 @@ class StoreCatalogExtensionService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('product_id', $productId)
                     ->exists();
+                $hasStocktakeHistory = DB::table('operations_stocktake_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $productId)
+                    ->exists();
 
-                if ($hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines || $hasPriceListItems) {
+                if ($hasBalances || $hasMovements || $hasPurchaseLines || $hasSaleLines || $hasPriceListItems || $hasStocktakeHistory) {
                     throw ValidationException::withMessages([
-                        'unit' => 'پس از ثبت مانده، گردش، قیمت‌نامه یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
+                        'unit' => 'پس از ثبت مانده، گردش، انبارگردانی، قیمت‌نامه یا سند خرید/فروش، واحد اندازه‌گیری قابل تغییر نیست.',
                     ]);
                 }
             }
@@ -1012,6 +1083,7 @@ class StoreCatalogExtensionService
                     'sku' => $sku,
                     'barcode' => $barcode !== '' ? $barcode : null,
                     'unit' => $unit,
+                    'unit_id' => $unitRecord->id,
                     'category_id' => $categoryId,
                     'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                     'revision' => $nextRevision,
