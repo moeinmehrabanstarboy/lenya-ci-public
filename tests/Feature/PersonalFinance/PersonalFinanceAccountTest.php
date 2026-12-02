@@ -71,13 +71,26 @@ class PersonalFinanceAccountTest extends TestCase
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
 
-        Plan::query()
-            ->where('code', 'personal')
-            ->firstOrFail()
-            ->entitlements()
-            ->where('feature_key', 'personal_finance')
-            ->firstOrFail()
-            ->update(['value' => ['enabled' => false]]);
+        $restrictedPlan = Plan::query()->create([
+            'code' => 'test-personal-finance-disabled',
+            'name' => 'پلن بدون امور مالی شخصی',
+            'tagline' => 'Test-only restricted plan',
+            'description' => null,
+            'level' => 4,
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+        $restrictedPlan->entitlements()->create([
+            'feature_key' => 'personal_finance',
+            'value' => ['enabled' => false],
+        ]);
+        $restrictedPlan->entitlements()->create([
+            'feature_key' => 'business_workspaces',
+            'value' => ['limit' => 0],
+        ]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $restrictedPlan->getKey(),
+        ]);
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
