@@ -41,6 +41,9 @@ Route::middleware($dashboardMiddleware)
 
         Route::post('/housekeeping/tasks', [HospitalityController::class, 'storeHousekeepingTask'])
             ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.store');
+
+        Route::patch('/housekeeping/tasks/{task}/assignee', [HospitalityController::class, 'assignHousekeepingTask'])
+            ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.assignee');
         Route::patch('/housekeeping/tasks/{task}/status', [HospitalityController::class, 'transitionHousekeepingTask'])
             ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.status');
     });
