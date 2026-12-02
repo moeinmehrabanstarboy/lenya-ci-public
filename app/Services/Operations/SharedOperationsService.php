@@ -1051,7 +1051,9 @@ class SharedOperationsService
             }
 
             $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data, $replayUnitId);
-            if (! empty($data['category_id']) && (int) $data['category_id'] !== (int) ($product->category_id ?? 0)
+            if (! $existingEvent
+                && ! empty($data['category_id'])
+                && (int) $data['category_id'] !== (int) ($product->category_id ?? 0)
                 && ! DB::table('operations_categories')
                     ->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)
