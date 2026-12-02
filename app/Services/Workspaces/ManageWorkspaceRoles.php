@@ -40,7 +40,7 @@ class ManageWorkspaceRoles
 
         DB::transaction(function () use ($workspace, $tenant, $actor, $name, $permissions): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
 
             $duplicate = DB::table('workspace_roles')
@@ -97,7 +97,7 @@ class ManageWorkspaceRoles
     ): void {
         DB::transaction(function () use ($workspace, $tenant, $actor, $roleKey): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
 
             $role = DB::table('workspace_roles')

@@ -57,7 +57,7 @@ class CreateWorkspaceInvitation
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
 
             if (

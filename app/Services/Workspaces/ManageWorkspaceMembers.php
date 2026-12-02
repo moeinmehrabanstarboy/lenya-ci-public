@@ -28,7 +28,7 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $email, $role): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
 
             if ($role === 'admin' && $actorMembership?->role !== 'owner') {
@@ -121,7 +121,7 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
