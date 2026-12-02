@@ -287,6 +287,9 @@ class LedgerTransactionTest extends TestCase
         $this->assertSame('200.0000', $currencyTotals['EUR']['income']);
         $this->assertSame('100.0000', $report['profitLoss']['income']);
         $this->assertSame('100.0000', $report['balanceSheet']['assets']);
+        $balanceByCurrency = collect($report['balanceSheet']['byCurrency'])->keyBy('currency');
+        $this->assertSame('200.0000', $balanceByCurrency['EUR']['assets']);
+        $this->assertSame('200.0000', $balanceByCurrency['EUR']['currentEarnings']);
         $this->assertCount(2, $currencyTotals);
     }
 
