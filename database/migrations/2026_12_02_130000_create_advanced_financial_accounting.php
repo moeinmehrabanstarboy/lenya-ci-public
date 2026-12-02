@@ -143,7 +143,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'financial_account_id'], 'fin_payable_payments_cash_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_accounts')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'fin_payable_payments_journal_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_journal_entries')->restrictOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'fin_payable_payments_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'payable_id', 'paid_at'], 'fin_payable_payments_date_index');
@@ -180,7 +180,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'sale_order_id'], 'fin_receivables_sale_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_sales_orders')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'fin_receivables_journal_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_journal_entries')->restrictOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_receivables_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'sale_order_id'], 'fin_receivables_sale_unique');
@@ -211,7 +211,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'financial_account_id'], 'fin_receivable_payments_cash_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_accounts')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'fin_receivable_payments_journal_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_journal_entries')->restrictOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'fin_receivable_payments_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'receivable_id', 'received_at'], 'fin_receivable_payments_date_index');
@@ -297,7 +297,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'counter_chart_account_id'], 'fin_balance_items_counter_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_chart_accounts')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'fin_balance_items_journal_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_journal_entries')->restrictOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_balance_items_scope_id_unique');
             $table->index(['tenant_id', 'workspace_id', 'kind', 'status'], 'fin_balance_items_kind_index');
