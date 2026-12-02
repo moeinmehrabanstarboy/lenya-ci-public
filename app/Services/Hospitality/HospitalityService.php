@@ -122,9 +122,9 @@ class HospitalityService
 
         $role = (string) $membership->role;
         $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
-            || (! $hasAnyBranchMembership && $this->permissions->allows($role, 'operations.view'));
+            || (! $hasAnyBranchMembership && $this->permissions->allows($role, 'hospitality.view'));
 
-        $canManage = $this->permissions->allows($role, 'operations.manage')
+        $canManage = $this->permissions->allows($role, 'hospitality.manage')
             || $organizationManager
             || ($branchMembership && $branchMembership->role === 'branch_manager');
 

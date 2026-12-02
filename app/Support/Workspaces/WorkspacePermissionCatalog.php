@@ -61,6 +61,20 @@ final class WorkspacePermissionCatalog
                 'gaming.manage' => 'مدیریت ایستگاه‌ها و نشست‌ها',
             ],
         ],
+        'store' => [
+            'label' => 'فروشگاه',
+            'permissions' => [
+                'store.view' => 'مشاهده عملیات فروشگاه',
+                'store.manage' => 'مدیریت عملیات فروشگاه',
+            ],
+        ],
+        'hospitality' => [
+            'label' => 'هتل و اقامتگاه',
+            'permissions' => [
+                'hospitality.view' => 'مشاهده اتاق‌ها و پذیرش',
+                'hospitality.manage' => 'مدیریت اتاق‌ها، رزروها و پذیرش',
+            ],
+        ],
         'reports' => [
             'label' => 'گزارش‌ها',
             'permissions' => [

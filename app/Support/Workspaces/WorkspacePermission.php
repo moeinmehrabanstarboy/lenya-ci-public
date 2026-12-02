@@ -15,21 +15,25 @@ final class WorkspacePermission
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'operations.view', 'operations.manage', 'restaurant.view', 'restaurant.manage',
-            'gaming.view', 'gaming.manage', 'reports.view', 'subscription.manage',
+            'gaming.view', 'gaming.manage', 'store.view', 'store.manage',
+            'hospitality.view', 'hospitality.manage', 'reports.view', 'subscription.manage',
         ],
         'admin' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'operations.view', 'operations.manage', 'restaurant.view', 'restaurant.manage',
-            'gaming.view', 'gaming.manage', 'reports.view',
+            'gaming.view', 'gaming.manage', 'store.view', 'store.manage',
+            'hospitality.view', 'hospitality.manage', 'reports.view',
         ],
         'manager' => [
             'workspace.view', 'branches.view', 'finance.view', 'finance.manage',
             'operations.view', 'operations.manage', 'restaurant.view', 'restaurant.manage',
-            'gaming.view', 'gaming.manage', 'reports.view',
+            'gaming.view', 'gaming.manage', 'store.view', 'store.manage',
+            'hospitality.view', 'hospitality.manage', 'reports.view',
         ],
         'member' => [
             'workspace.view', 'branches.view', 'operations.view', 'restaurant.view', 'gaming.view',
+            'store.view', 'hospitality.view',
         ],
     ];
 
