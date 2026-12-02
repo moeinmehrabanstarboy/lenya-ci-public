@@ -16,6 +16,7 @@ This workstream does not implement a payment gateway, payment collection, pricin
 - `ExpireSubscriptions` changes ended active subscriptions to `expired` or `canceled`, appends history and audit events. It is scheduled hourly with overlap prevention.
 - `CreateBusinessWorkspace` checks the business-workspace quota inside its transaction while holding the Tenant membership and Subscription locks.
 - `HandleInertiaRequests` publishes the subscription lifecycle status, effective flag, start/end dates, scheduled-cancellation flag, plan, effective features, quotas and Workspace read/write capability summary to the frontend.
+- `ShowPlansController` uses the same canonical snapshot to mark a plan as current only while its subscription is effective; expired subscriptions are not presented as active plans.
 
 ## Canonical entitlement service
 
