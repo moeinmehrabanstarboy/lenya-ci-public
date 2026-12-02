@@ -1363,7 +1363,25 @@ class SharedOperationsServiceTest extends TestCase
                 'workspace' => $workspace->id,
                 'product' => $productId,
             ]), [
+                'idempotency_key' => 'catalog-http-missing-revision',
+                'sku' => 'CATALOG-HTTP-1',
+                'barcode' => '900000000001',
+                'name' => 'محصول مسیر HTTP',
+                'description' => 'توضیح اولیه',
+                'type' => 'product',
+                'unit_id' => $unitId,
+                'attributes' => ['color' => 'black'],
+                'track_inventory' => true,
+            ])
+            ->assertSessionHasErrors('expected_revision');
+
+        $this->actingAs($owner)->withSession($session)
+            ->patch(route('workspaces.operations.products.update', [
+                'workspace' => $workspace->id,
+                'product' => $productId,
+            ]), [
                 'idempotency_key' => 'catalog-http-product-update',
+                'expected_revision' => 1,
                 'sku' => 'CATALOG-HTTP-1',
                 'barcode' => '900000000001',
                 'name' => 'محصول مسیر HTTP',
