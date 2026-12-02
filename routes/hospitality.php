@@ -11,7 +11,7 @@ Route::middleware($dashboardMiddleware)
         Route::get('/availability', [HospitalityController::class, 'availability'])->name('workspaces.hospitality.availability');
 
         // Legacy vertical entry points resolve to the same branch-scoped live operations contract.
-        foreach (['reservations', 'rooms', 'room-types', 'rates', 'check-in', 'housekeeping', 'folio', 'reports'] as $section) {
+        foreach (['reservations', 'rooms', 'room-types', 'rates', 'check-in', 'housekeeping', 'folio'] as $section) {
             Route::get('/'.$section, [HospitalityController::class, 'show'])
                 ->name('workspaces.hospitality.'.$section);
         }
