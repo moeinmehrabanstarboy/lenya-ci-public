@@ -621,7 +621,21 @@ class EntitlementTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.financial-accounts.index', $newerWorkspace))
+            ->get(route('workspaces.branches.index', $newerWorkspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('isReadOnly', true)
+                ->where('canManageBranches', false));
+
+        $this->get(route('workspaces.members.index', $newerWorkspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('isReadOnly', true)
+                ->where('canManageMembers', true)
+                ->where('canInviteMembers', false)
+                ->where('canCreateRoles', false));
+
+        $this->get(route('workspaces.financial-accounts.index', $newerWorkspace))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canManage', false));
