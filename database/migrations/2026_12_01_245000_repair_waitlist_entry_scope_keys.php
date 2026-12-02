@@ -15,10 +15,6 @@ return new class extends Migration
             'columns' => ['tenant_id', 'workspace_id', 'branch_id', 'id'],
             'index' => 'restaurant_waitlist_entries_scope_id_unique',
         ],
-        'restaurant_orders' => [
-            'columns' => ['tenant_id', 'workspace_id', 'branch_id', 'id'],
-            'index' => 'restaurant_orders_scope_branch_id_unique',
-        ],
         'hospitality_stays' => [
             'columns' => ['tenant_id', 'workspace_id', 'branch_id', 'id'],
             'index' => 'hosp_stays_scope_id_unique',
