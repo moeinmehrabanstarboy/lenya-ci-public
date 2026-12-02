@@ -763,31 +763,104 @@ class SharedOperationsService
             $table = $kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders';
             $itemsTable = $kind === 'purchase' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
             $partyId = $data['party_id'] ?? null;
+            $priceListId = $kind === 'sale' && isset($data['price_list_id'])
+                ? (int) $data['price_list_id']
+                : null;
             if ($partyId) {
                 $party = DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $partyId)->where('status', 'active')->first();
                 $expectedType = $kind === 'purchase' ? ['supplier', 'both'] : ['customer', 'both'];
                 if (! $party || ! in_array($party->type, $expectedType, true)) throw ValidationException::withMessages(['party_id' => 'طرف تجاری برای این نوع سند معتبر نیست.']);
             }
-            if (! DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['warehouse_id'])->where('status', 'active')->exists()) throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر نیست.']);
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $data['warehouse_id'])
+                ->where('status', 'active')
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر نیست.']);
+            }
+
+            $priceList = null;
+            $priceListItems = collect();
+            if ($priceListId !== null) {
+                $priceList = DB::table('operations_price_lists')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $priceListId)
+                    ->where('status', 'active')
+                    ->where('currency', strtoupper((string) $data['currency']))
+                    ->where(function ($query) use ($warehouse): void {
+                        $query->whereNull('branch_id')
+                            ->orWhere('branch_id', $warehouse->branch_id);
+                    })
+                    ->where(function ($query): void {
+                        $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', now()->toDateString());
+                    })
+                    ->where(function ($query): void {
+                        $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', now()->toDateString());
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $priceList) {
+                    throw ValidationException::withMessages([
+                        'price_list_id' => 'قیمت‌نامه فعال و معتبر برای ارز و شعبه سفارش انتخاب نشده است.',
+                    ]);
+                }
+
+                $priceListItems = DB::table('operations_price_list_items')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('price_list_id', $priceList->id)
+                    ->get()
+                    ->keyBy('product_id');
+            }
+
             $total = '0.0000';
             $lines = [];
             foreach ($data['items'] as $line) {
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $line['product_id'])->where('status', 'active')->first();
                 if (! $product) throw ValidationException::withMessages(['items' => 'یکی از کالاها یا خدمات معتبر نیست.']);
                 if ($kind === 'sale' && $product->type === 'service' && $product->track_inventory) throw ValidationException::withMessages(['items' => 'خدمت نباید موجودی داشته باشد.']);
-                $quantity = (string) $line['quantity']; $price = (string) $line['unit_price'];
+                $quantity = (string) $line['quantity'];
+                if ($priceList !== null) {
+                    $listedPrice = $priceListItems->get($product->id);
+                    if (! $listedPrice) {
+                        throw ValidationException::withMessages([
+                            'items' => 'برای یکی از کالاهای سفارش در قیمت‌نامه انتخاب‌شده قیمت ثبت نشده است.',
+                        ]);
+                    }
+                    $price = (string) $listedPrice->unit_price;
+                } else {
+                    $price = (string) $line['unit_price'];
+                }
+
                 $lineTotal = Decimal::multiply($quantity, $price);
                 $total = Decimal::add($total, $lineTotal);
                 $lines[] = ['product_id' => $product->id, 'quantity' => $quantity, 'unit_price' => $price, 'returned_quantity' => '0.0000'];
             }
             if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
             $number = strtoupper($kind).'-'.now()->format('YmdHis').'-'.strtoupper(bin2hex(random_bytes(3)));
-            $id = DB::table($table)->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'party_id' => $partyId,
-                'warehouse_id' => $data['warehouse_id'], 'number' => $number, 'status' => 'draft',
-                'total_amount' => $total, 'currency' => strtoupper($data['currency']),
-                'created_by' => $actor->id, 'idempotency_key' => $data['idempotency_key'] ?? null, 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            $orderValues = [
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'party_id' => $partyId,
+                'warehouse_id' => $data['warehouse_id'],
+                'number' => $number,
+                'status' => 'draft',
+                'total_amount' => $total,
+                'currency' => strtoupper($data['currency']),
+                'created_by' => $actor->id,
+                'idempotency_key' => $data['idempotency_key'] ?? null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+            if ($kind === 'sale') {
+                $orderValues['price_list_id'] = $priceList?->id;
+            }
+            $id = DB::table($table)->insertGetId($orderValues);
             foreach ($lines as $line) DB::table($itemsTable)->insert([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
                 $kind.'_order_id' => $id, ...$line, 'created_at' => now(), 'updated_at' => now(),
