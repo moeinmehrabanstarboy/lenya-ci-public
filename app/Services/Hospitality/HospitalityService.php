@@ -1996,7 +1996,7 @@ class HospitalityService
                 throw ValidationException::withMessages(['room_id' => 'برای این اتاق وظیفه فعال دیگری وجود دارد.']);
             }
 
-            $taskId = $this->createHousekeepingTask(
+            $taskId = $this->persistHousekeepingTask(
                 $tenant->getKey(),
                 $workspace->getKey(),
                 $branch->id,
