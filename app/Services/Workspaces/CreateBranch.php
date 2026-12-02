@@ -49,6 +49,7 @@ class CreateBranch
                 $tenant,
                 $user,
                 true,
+                'branches.manage',
             );
 
             $organization = Organization::query()

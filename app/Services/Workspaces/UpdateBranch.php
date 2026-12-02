@@ -47,6 +47,7 @@ class UpdateBranch
                 $tenant,
                 $user,
                 true,
+                'branches.manage',
             );
 
             $organization = Organization::query()

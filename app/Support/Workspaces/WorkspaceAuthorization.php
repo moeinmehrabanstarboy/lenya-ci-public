@@ -27,6 +27,7 @@ class WorkspaceAuthorization
         Tenant $tenant,
         User $user,
         bool $forWrite = false,
+        string $requiredPermission = 'workspace.manage',
     ): void {
         if ((int) $workspace->tenant_id !== (int) $tenant->id) {
             throw new AuthorizationException(
@@ -51,9 +52,9 @@ class WorkspaceAuthorization
             ->wherePivot('status', 'active')
             ->first();
 
-        if (! $membership || ! $this->permissions->allows($membership->pivot->role, 'workspace.manage')) {
+        if (! $membership || ! $this->permissions->allows($membership->pivot->role, $requiredPermission)) {
             throw new AuthorizationException(
-                'You are not authorized to manage this workspace.'
+                'You are not authorized to perform this workspace operation.'
             );
         }
 
