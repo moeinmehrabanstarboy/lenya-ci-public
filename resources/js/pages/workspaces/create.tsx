@@ -55,14 +55,14 @@ const emptyOrganization: BusinessForm['organization'] = {
     currency: '',
 };
 
-function Field({ id, label, value, onChange, error, type = 'text', required = false, placeholder }: {
+function Field({ id, label, value, onChange, error, type = 'text', required = false, placeholder, maxLength }: {
     id: string; label: string; value: string; onChange: (value: string) => void;
-    error?: string; type?: string; required?: boolean; placeholder?: string;
+    error?: string; type?: string; required?: boolean; placeholder?: string; maxLength?: number;
 }) {
     return (
         <div className="space-y-2">
             <Label htmlFor={id}>{label}{required ? ' *' : ''}</Label>
-            <Input id={id} type={type} value={value} required={required} placeholder={placeholder}
+            <Input id={id} type={type} value={value} required={required} placeholder={placeholder} maxLength={maxLength}
                 onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} />
             <InputError message={error} />
         </div>
@@ -170,7 +170,7 @@ export default function CreateBusinessWorkspace() {
                                         onChange={(value) => { updateOrganization('name', value); setLocalErrors((current) => ({ ...current, 'organization.name': '' })); }} error={errors['organization.name'] ?? localErrors['organization.name']} />
                                     <Field id="legal-name" label="نام حقوقی" value={data.organization.legal_name}
                                         onChange={(value) => updateOrganization('legal_name', value)} error={errors['organization.legal_name']} />
-                                    <Field id="business-type" label="نوع فعالیت" value={data.organization.business_type}
+                                    <Field id="business-type" label="نوع فعالیت" required maxLength={50} value={data.organization.business_type}
                                         onChange={(value) => updateOrganization('business_type', value)} error={errors['organization.business_type']} />
                                     <Field id="registration-number" label="شماره ثبت" value={data.organization.registration_number}
                                         onChange={(value) => updateOrganization('registration_number', value)} error={errors['organization.registration_number']} />
@@ -196,13 +196,13 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 3 && (
                             <OrganizationSection title="نشانی سازمان" description="نشانی را مطابق اطلاعات رسمی سازمان وارد کنید.">
                                 <FieldRow>
-                                    <Field id="country-code" label="کد کشور (دو حرفی)" value={data.organization.country_code}
+                                    <Field id="country-code" label="کد کشور (دو حرفی)" maxLength={2} value={data.organization.country_code}
                                         onChange={(value) => updateOrganization('country_code', value.toUpperCase())} error={errors['organization.country_code']} />
                                     <Field id="province" label="استان / ایالت" value={data.organization.province}
                                         onChange={(value) => updateOrganization('province', value)} error={errors['organization.province']} />
                                     <Field id="city" label="شهر" value={data.organization.city}
                                         onChange={(value) => updateOrganization('city', value)} error={errors['organization.city']} />
-                                    <Field id="postal-code" label="کد پستی" value={data.organization.postal_code}
+                                    <Field id="postal-code" label="کد پستی" maxLength={20} value={data.organization.postal_code}
                                         onChange={(value) => updateOrganization('postal_code', value)} error={errors['organization.postal_code']} />
                                 </FieldRow>
                                 <div className="space-y-2">
