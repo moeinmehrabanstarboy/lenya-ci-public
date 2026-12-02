@@ -687,4 +687,388 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('ledger_entries', 1);
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.cash_movement.recorded')->count());
     }
+
+    public function test_legacy_product_units_are_workspace_scoped_and_catalog_retries_remain_compatible(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('واحدهای سازگار');
+        $service = app(SharedOperationsService::class);
+        $payload = [
+            'idempotency_key' => 'legacy-unit-product-once',
+            'sku' => 'LEGACY-UNIT-1',
+            'name' => 'کالای دارای واحد قدیمی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ];
+
+        $productId = $service->storeProduct($workspace->id, $owner, $payload);
+        $replayedId = $service->storeProduct($workspace->id, $owner, $payload);
+        $unitId = (int) \Illuminate\Support\Facades\DB::table('operations_products')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $productId)
+            ->value('unit_id');
+
+        $this->assertSame($productId, $replayedId);
+        $this->assertGreaterThan(0, $unitId);
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'name' => 'عدد',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseCount('operations_product_catalog_events', 1);
+    }
+
+    public function test_product_updates_create_revisioned_idempotent_catalog_events(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ویرایش کاتالوگ');
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->id, $owner, [
+            'code' => 'kg',
+            'name' => 'کیلوگرم',
+        ]);
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'catalog-product-create',
+            'sku' => 'CATALOG-REV-1',
+            'name' => 'محصول نسخه‌دار',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'description' => 'توضیح اولیه',
+            'attributes' => ['color' => 'black'],
+            'track_inventory' => true,
+        ]);
+
+        $update = [
+            'idempotency_key' => 'catalog-product-update',
+            'sku' => 'CATALOG-REV-1',
+            'name' => 'محصول نسخه‌دار',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'description' => 'توضیح اصلاح‌شده',
+            'attributes' => ['color' => 'blue'],
+            'track_inventory' => true,
+        ];
+
+        $service->updateProduct($workspace->id, $productId, $owner, $update);
+        $service->updateProduct($workspace->id, $productId, $owner, $update);
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'description' => 'توضیح اصلاح‌شده',
+            'revision' => 2,
+        ]);
+        $this->assertSame(2, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->count());
+
+        $update['description'] = 'محتوای متفاوت با کلید قبلی';
+        try {
+            $service->updateProduct($workspace->id, $productId, $owner, $update);
+            $this->fail('An idempotency key cannot be reused for a different product revision payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+    }
+
+    public function test_internal_inventory_transfer_is_atomic_documented_and_idempotent(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('انتقال انبار');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'TRANSFER-PRODUCT');
+        $sourceId = $this->warehouse($owner, $workspace, 'TRANSFER-SOURCE');
+        $destinationId = $this->warehouse($owner, $workspace, 'TRANSFER-DEST');
+
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $sourceId,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'idempotency_key' => 'transfer-initial-stock',
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $sourceId)
+            ->update(['reserved_quantity' => '8.0000']);
+
+        $transfer = [
+            'product_id' => $productId,
+            'from_warehouse_id' => $sourceId,
+            'to_warehouse_id' => $destinationId,
+            'quantity' => '3.0000',
+            'reason' => 'انتقال برای تکمیل موجودی',
+            'idempotency_key' => 'warehouse-transfer-once',
+        ];
+
+        try {
+            $service->transferInventory($workspace->id, $owner, $transfer);
+            $this->fail('A warehouse transfer cannot reduce stock below the reserved quantity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_inventory_transfers', 0);
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $sourceId,
+            'quantity' => '10.0000',
+            'reserved_quantity' => '8.0000',
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $sourceId)
+            ->update(['reserved_quantity' => '2.0000']);
+
+        $transferId = $service->transferInventory($workspace->id, $owner, $transfer);
+        $replayedId = $service->transferInventory($workspace->id, $owner, $transfer);
+
+        $this->assertSame($transferId, $replayedId);
+        $this->assertDatabaseCount('operations_inventory_transfers', 1);
+        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('reference_type', 'warehouse_transfer')
+            ->where('reference_id', $transferId)
+            ->count());
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'reference_type' => 'warehouse_transfer',
+            'reference_id' => $transferId,
+            'reason' => 'انتقال برای تکمیل موجودی',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $sourceId,
+            'quantity' => '7.0000',
+            'reserved_quantity' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $destinationId,
+            'quantity' => '3.0000',
+        ]);
+
+        $transfer['quantity'] = '4.0000';
+        try {
+            $service->transferInventory($workspace->id, $owner, $transfer);
+            $this->fail('A transfer key cannot be replayed with a different quantity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+    }
+
+    public function test_stocktake_stores_system_snapshot_and_replays_without_duplicate_movements(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('موجودی‌گیری');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STOCKTAKE-PRODUCT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STOCKTAKE-WH');
+
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'idempotency_key' => 'stocktake-initial-quantity',
+        ]);
+
+        $stocktake = [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'شمارش پایان دوره',
+            'idempotency_key' => 'stocktake-document-once',
+            'items' => [[
+                'product_id' => $productId,
+                'counted_quantity' => '7.0000',
+                'note' => 'دو قلم اضافه یافت شد',
+            ]],
+        ];
+
+        $stocktakeId = $service->recordStocktake($workspace->id, $owner, $stocktake);
+        $replayedId = $service->recordStocktake($workspace->id, $owner, $stocktake);
+
+        $this->assertSame($stocktakeId, $replayedId);
+        $this->assertDatabaseCount('operations_stocktakes', 1);
+        $this->assertDatabaseCount('operations_stocktake_items', 1);
+        $this->assertDatabaseHas('operations_stocktake_items', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'stocktake_id' => $stocktakeId,
+            'product_id' => $productId,
+            'system_quantity' => '5.0000',
+            'counted_quantity' => '7.0000',
+            'difference_quantity' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '7.0000',
+        ]);
+        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+
+        $stocktake['items'][0]['counted_quantity'] = '8.0000';
+        try {
+            $service->recordStocktake($workspace->id, $owner, $stocktake);
+            $this->fail('A stocktake key cannot be replayed with different counted quantities.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+    }
+
+    public function test_stocktake_cannot_reduce_on_hand_quantity_below_reservations(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('موجودی رزروشده');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STOCKTAKE-RESERVED');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STOCKTAKE-RESERVED-WH');
+
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'idempotency_key' => 'stocktake-reserved-opening',
+        ]);
+        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->update(['reserved_quantity' => '8.0000']);
+
+        try {
+            $service->recordStocktake($workspace->id, $owner, [
+                'warehouse_id' => $warehouseId,
+                'reason' => 'کنترل رزروها',
+                'idempotency_key' => 'stocktake-reserved-guard',
+                'items' => [['product_id' => $productId, 'counted_quantity' => '7.0000']],
+            ]);
+            $this->fail('A stocktake must not consume reserved inventory.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_stocktakes', 0);
+        $this->assertDatabaseCount('operations_stocktake_items', 0);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '10.0000',
+            'reserved_quantity' => '8.0000',
+        ]);
+    }
+
+    public function test_warehouse_identity_and_status_are_protected_by_existing_stock_history(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('حفاظت انبار');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'WAREHOUSE-HISTORY-PRODUCT');
+        $warehouseId = $this->warehouse($owner, $workspace, 'WAREHOUSE-HISTORY');
+
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'idempotency_key' => 'warehouse-history-opening',
+        ]);
+
+        try {
+            $service->updateWarehouse($workspace->id, $warehouseId, $owner, [
+                'code' => 'WAREHOUSE-RENAMED',
+                'name' => 'انبار تغییرنام‌یافته',
+                'branch_id' => null,
+            ]);
+            $this->fail('A warehouse with stock history cannot be renamed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('name', $exception->errors());
+        }
+
+        try {
+            $service->setWarehouseStatus($workspace->id, $warehouseId, $owner, 'inactive');
+            $this->fail('A warehouse with positive stock cannot be deactivated.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'out',
+            'quantity' => '2.0000',
+            'idempotency_key' => 'warehouse-history-clear-stock',
+        ]);
+        $service->setWarehouseStatus($workspace->id, $warehouseId, $owner, 'inactive');
+
+        $this->assertDatabaseHas('operations_warehouses', [
+            'id' => $warehouseId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'status' => 'inactive',
+        ]);
+    }
+
+    public function test_inventory_page_data_includes_catalog_units_and_scoped_stock_documents(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('داده صفحه موجودی');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'INVENTORY-PAGE-PRODUCT');
+        $sourceId = $this->warehouse($owner, $workspace, 'INVENTORY-PAGE-SOURCE');
+        $destinationId = $this->warehouse($owner, $workspace, 'INVENTORY-PAGE-DEST');
+
+        $service->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $sourceId,
+            'direction' => 'in',
+            'quantity' => '4.0000',
+            'idempotency_key' => 'inventory-page-opening',
+        ]);
+        $transferId = $service->transferInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'from_warehouse_id' => $sourceId,
+            'to_warehouse_id' => $destinationId,
+            'quantity' => '1.0000',
+            'reason' => 'تأمین انبار دوم',
+            'idempotency_key' => 'inventory-page-transfer',
+        ]);
+        $stocktakeId = $service->recordStocktake($workspace->id, $owner, [
+            'warehouse_id' => $destinationId,
+            'reason' => 'کنترل انبار دوم',
+            'idempotency_key' => 'inventory-page-stocktake',
+            'items' => [['product_id' => $productId, 'counted_quantity' => '1.0000']],
+        ]);
+
+        $page = $service->pageData($workspace->id, $owner, 'inventory');
+
+        $this->assertNotEmpty($page['records']['units']);
+        $this->assertSame($productId, (int) $page['records']['products']->items()[0]->id);
+        $this->assertSame('عدد', $page['records']['products']->items()[0]->unit_name);
+        $this->assertSame($transferId, (int) $page['records']['transfers']->items()[0]->id);
+        $this->assertSame($stocktakeId, (int) $page['records']['stocktakes']->items()[0]->id);
+        $this->assertSame($stocktakeId, (int) $page['records']['stocktakeItems'][0]->stocktake_id);
+    }
+
 }
