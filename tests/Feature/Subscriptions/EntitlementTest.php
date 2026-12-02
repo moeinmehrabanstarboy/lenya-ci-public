@@ -20,9 +20,11 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\BranchOperationTransferService;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
 use App\Services\Workspaces\TransferWorkspaceOwnership;
@@ -790,6 +792,21 @@ class EntitlementTest extends TestCase
         $this->assertFalse($operations['canManage']);
         $this->assertFalse($operations['canManageInventory']);
         $this->assertSame([], $operations['inventoryManageBranchIds']);
+
+        [$retailWorkspace, $retailBranch] = $fixtures['retail'];
+        $branchStaffCapabilities = app(ManageBranchMembers::class)->managementCapabilities(
+            $retailBranch,
+            $owner,
+        );
+        $this->assertFalse($branchStaffCapabilities['canManage']);
+        $this->assertFalse($branchStaffCapabilities['canAssignElevatedRoles']);
+
+        $branchTransfers = app(BranchOperationTransferService::class)->pageData(
+            $retailBranch,
+            $owner,
+        );
+        $this->assertFalse($branchTransfers['canManage']);
+        $this->assertFalse($branchTransfers['canCreate']);
 
         $branchReport = app(BuildOrganizationBranchReport::class)->execute(
             $operationsWorkspace,
