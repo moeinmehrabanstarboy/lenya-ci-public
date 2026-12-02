@@ -1471,7 +1471,7 @@ class FinancialDocumentService
             ? CarbonImmutable::parse($filters['to'], $organization->timezone)->addDay()->startOfDay()->utc()->toDateTimeString()
             : null;
 
-        $query = DB::table('ledger_lines as lines')
+        $baseQuery = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.id', '=', 'lines.ledger_entry_id')
                     ->on('entries.tenant_id', '=', 'lines.tenant_id')
@@ -1484,11 +1484,16 @@ class FinancialDocumentService
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
-            ->whereNotNull('lines.chart_account_id')
+            ->whereNotNull('lines.chart_account_id');
+
+        $periodQuery = (clone $baseQuery)
             ->when($fromUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '>=', $fromUtc))
             ->when($toExclusiveUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '<', $toExclusiveUtc));
 
-        $trialBalance = (clone $query)
+        $balanceQuery = (clone $baseQuery)
+            ->when($toExclusiveUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '<', $toExclusiveUtc));
+
+        $summarize = static fn ($builder) => $builder
             ->select([
                 'accounts.id', 'accounts.code', 'accounts.name', 'accounts.account_type', 'accounts.normal_side',
             ])
@@ -1516,7 +1521,10 @@ class FinancialDocumentService
             })
             ->values();
 
-        $profitLoss = $trialBalance->whereIn('type', ['income', 'expense'])->values();
+        $trialBalance = $summarize(clone $balanceQuery);
+        $periodAccounts = $summarize(clone $periodQuery);
+
+        $profitLoss = $periodAccounts->whereIn('type', ['income', 'expense'])->values();
         $incomeTotal = '0.0000';
         $expenseTotal = '0.0000';
         foreach ($profitLoss as $row) {
@@ -1530,6 +1538,8 @@ class FinancialDocumentService
         $assetTotal = '0.0000';
         $liabilityTotal = '0.0000';
         $equityTotal = '0.0000';
+        $cumulativeIncome = '0.0000';
+        $cumulativeExpense = '0.0000';
         foreach ($trialBalance as $row) {
             $amount = (string) $row['balance'];
             if ($row['type'] === 'asset') {
@@ -1538,8 +1548,15 @@ class FinancialDocumentService
                 $liabilityTotal = Decimal::add($liabilityTotal, $amount);
             } elseif ($row['type'] === 'equity') {
                 $equityTotal = Decimal::add($equityTotal, $amount);
+            } elseif ($row['type'] === 'income') {
+                $cumulativeIncome = Decimal::add($cumulativeIncome, $amount);
+            } elseif ($row['type'] === 'expense') {
+                $cumulativeExpense = Decimal::add($cumulativeExpense, $amount);
             }
         }
+        $currentEarnings = Decimal::compare($cumulativeIncome, $cumulativeExpense) >= 0
+            ? Decimal::subtract($cumulativeIncome, $cumulativeExpense)
+            : '-'.Decimal::subtract($cumulativeExpense, $cumulativeIncome);
 
         $agingPayables = DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
@@ -1618,7 +1635,8 @@ class FinancialDocumentService
                 'assets' => $assetTotal,
                 'liabilities' => $liabilityTotal,
                 'equity' => $equityTotal,
-                'liabilitiesAndEquity' => Decimal::add($liabilityTotal, $equityTotal),
+                'currentEarnings' => $currentEarnings,
+                'liabilitiesAndEquity' => Decimal::add(Decimal::add($liabilityTotal, $equityTotal), $currentEarnings),
             ],
             'payablesAging' => $agingPayables,
             'receivablesAging' => $agingReceivables,
