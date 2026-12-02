@@ -103,7 +103,7 @@ class RecordFinancialTransaction
             $occurredAtInput = $data['occurred_at'] ?? '';
             $occurredAt = (string) $occurredAtInput;
             $requestOccurredAt = $occurredAt;
-            $isDateTimeInput = $occurredAtInput instanceof \\DateTimeInterface;
+            $isDateTimeInput = $occurredAtInput instanceof \DateTimeInterface;
             $idempotencyKey = $data['idempotency_key'] ?? null;
 
             if (! is_string($idempotencyKey)
