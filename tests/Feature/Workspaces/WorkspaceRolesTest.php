@@ -187,6 +187,55 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_custom_role_creation_and_deletion_are_recorded_in_workspace_audit_log(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش موقت',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش موقت')
+            ->first();
+
+        $this->assertNotNull($role);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.role.created',
+            'subject_type' => 'workspace_role',
+            'subject_id' => $role->id,
+        ]);
+
+        app(ManageWorkspaceRoles::class)->delete(
+            $workspace,
+            $tenant,
+            $owner,
+            $role->role_key,
+        );
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.role.deleted',
+            'subject_type' => 'workspace_role',
+            'subject_id' => $role->id,
+        ]);
+        $this->assertDatabaseMissing('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $role->id,
+        ]);
+    }
+
     public function test_custom_role_permissions_and_assignment_are_isolated_to_their_workspace_and_tenant(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
