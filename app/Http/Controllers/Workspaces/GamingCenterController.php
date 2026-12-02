@@ -87,6 +87,91 @@ class GamingCenterController extends Controller
         return back()->with('status', 'gaming-station-created')->with('created_station_id', $id);
     }
 
+    public function updateStation(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $station,
+        GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'code' => ['required', 'string', 'min:2', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'name' => ['required', 'string', 'max:120'],
+            'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:50'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $gaming->updateStation(
+            $workspace,
+            $branch,
+            $station,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data,
+        );
+
+        return back()->with('status', 'gaming-station-updated');
+    }
+
+    public function updateTariff(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $tariff,
+        GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'name' => ['required', 'string', 'max:120'],
+            'device_type' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9_-]+$/'],
+            'rate_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'billing_unit_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
+            'minimum_units' => ['required', 'integer', 'min:1', 'max:1000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $gaming->updateTariff(
+            $workspace,
+            $branch,
+            $tariff,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data,
+        );
+
+        return back()->with('status', 'gaming-tariff-updated');
+    }
+
+    public function updateTariffStatus(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $tariff,
+        GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'is_active' => ['required', 'boolean'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $gaming->setTariffStatus(
+            $workspace,
+            $branch,
+            $tariff,
+            $request->user(),
+            (int) $data['expected_revision'],
+            (bool) $data['is_active'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'gaming-tariff-status-updated');
+    }
+
     public function updateStationStatus(
         Request $request,
         int $workspace,
