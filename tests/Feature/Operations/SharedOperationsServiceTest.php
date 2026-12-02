@@ -1417,7 +1417,7 @@ class SharedOperationsServiceTest extends TestCase
             'warehouse_id' => $destinationId,
             'quantity' => '1.0000',
         ]);
-        $this->assertSame(1, AuditEvent::query()
+        $this->assertSame(2, AuditEvent::query()
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->whereIn('event_key', [
