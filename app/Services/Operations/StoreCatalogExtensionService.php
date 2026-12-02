@@ -1132,6 +1132,41 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->get();
 
+            $relatedProductIds = collect([$productId])
+                ->merge($children->pluck('id'))
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $hasOperationalHistory = false;
+            foreach ([
+                'operations_stock_balances',
+                'operations_inventory_movements',
+                'operations_inventory_transfers',
+                'operations_stocktake_items',
+                'operations_stock_reservations',
+                'operations_purchase_order_items',
+                'operations_sales_order_items',
+                'operations_price_list_items',
+                'branch_operation_transfer_items',
+            ] as $historyTable) {
+                if (DB::table($historyTable)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('product_id', $relatedProductIds)
+                    ->exists()) {
+                    $hasOperationalHistory = true;
+                    break;
+                }
+            }
+
+            if ($hasOperationalHistory && ((string) $product->name !== $name || (string) $product->sku !== $sku)) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام و SKU کالای پایه پس از استفاده در اسناد، رزرو یا گردش موجودی ثابت می‌مانند تا تاریخچه تغییر نکند.',
+                ]);
+            }
+
             $categoryChanged = (int) ($product->category_id ?? 0) !== (int) ($categoryId ?? 0);
             if ($categoryChanged) {
                 $relatedProductIds = collect([$productId])
@@ -1420,6 +1455,58 @@ class StoreCatalogExtensionService
 
             abort_unless($parent, 404);
             $nextRevision = $expectedRevision + 1;
+            $nextName = (string) $parent->name.' — '.$label;
+            $hasOperationalHistory = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $variantId)
+                ->exists()
+                || DB::table('operations_inventory_movements')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_inventory_transfers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_stocktake_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_stock_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_purchase_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_sales_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('operations_price_list_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists()
+                || DB::table('branch_operation_transfer_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $variantId)
+                    ->exists();
+
+            if ($hasOperationalHistory && ((string) $variant->sku !== $sku || (string) $variant->name !== $nextName)) {
+                throw ValidationException::withMessages([
+                    'sku' => 'نام و SKU تنوع پس از استفاده در اسناد، رزرو یا گردش موجودی ثابت می‌مانند تا تاریخچه تغییر نکند.',
+                ]);
+            }
 
             DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
@@ -1428,7 +1515,7 @@ class StoreCatalogExtensionService
                 ->update([
                     'sku' => $sku,
                     'barcode' => $barcode !== '' ? $barcode : null,
-                    'name' => $parent->name.' — '.$label,
+                    'name' => $nextName,
                     'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                     'revision' => $nextRevision,
                     'updated_at' => now(),
