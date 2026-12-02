@@ -209,6 +209,9 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
                 ->component('workspaces/branches/index')
                 ->where('canManageBranches', false)
                 ->where('branchQuota.limit', 10)
+                ->where('branches.data.0.can_view_staff', false)
+                ->where('branches.data.0.can_view_transfers', false)
+                ->where('branches.data.0.can_view_operations', false)
                 ->has('branches.data', 1));
 
         $this->get(route('branches.members.index', $branch))

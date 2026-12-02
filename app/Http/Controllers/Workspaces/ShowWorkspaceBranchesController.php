@@ -64,6 +64,17 @@ class ShowWorkspaceBranchesController extends Controller
 
         abort_unless($organization, 422, 'Workspace has no organization.');
 
+        $businessType = (string) $organization->business_type;
+        $modulePermission = match (true) {
+            in_array($businessType, ['retail', 'store', 'shop', 'market'], true) => 'store.view',
+            in_array($businessType, ['restaurant', 'cafe'], true) => 'restaurant.view',
+            in_array($businessType, ['gaming', 'gaming_center', 'game_net', 'game-net', 'گیم نت', 'گیم‌نت'], true) => 'gaming.view',
+            in_array($businessType, ['hotel', 'hospitality', 'accommodation', 'lodging', 'guest_house', 'guesthouse', 'resort', 'hotel_guesthouse', 'هتل', 'اقامتگاه', 'هتل و اقامتگاه'], true) => 'hospitality.view',
+            default => 'operations.view',
+        };
+        $canViewWorkspaceOperations = $permissions->allows($actorRole, $modulePermission);
+        $canViewWorkspaceTransfers = $permissions->allows($actorRole, 'operations.view');
+
         $filters = $request->validate([
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
             'status' => ['sometimes', 'nullable', 'in:active,inactive'],
@@ -96,12 +107,23 @@ class ShowWorkspaceBranchesController extends Controller
             $canViewAllBranchStaff,
             $organizationManager,
             $staffBranchIds,
+            $canViewWorkspaceOperations,
+            $canViewWorkspaceTransfers,
         ) {
+            $hasBranchAssignment = in_array((int) $branch->getKey(), $staffBranchIds, true);
+            $hasBranchAccess = $organizationManager || $hasBranchAssignment;
+
             $branch->setAttribute(
                 'can_view_staff',
-                $canViewAllBranchStaff
-                    || $organizationManager
-                    || in_array((int) $branch->getKey(), $staffBranchIds, true),
+                $canViewAllBranchStaff || $hasBranchAccess,
+            );
+            $branch->setAttribute(
+                'can_view_transfers',
+                $canViewWorkspaceTransfers || $hasBranchAccess,
+            );
+            $branch->setAttribute(
+                'can_view_operations',
+                $canViewWorkspaceOperations || $hasBranchAccess,
             );
 
             return $branch;

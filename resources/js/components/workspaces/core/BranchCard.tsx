@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 export type CoreBranch = {
     id: number; name: string; code: string; phone: string | null; email: string | null;
     country_code: string; province: string | null; city: string | null; address: string | null;
-    postal_code: string | null; is_main: boolean; status: string; can_view_staff: boolean;
+    postal_code: string | null; is_main: boolean; status: string;
+    can_view_staff: boolean; can_view_transfers: boolean; can_view_operations: boolean;
 };
 
 type BranchNavigationProps = {
@@ -56,14 +57,16 @@ export default function BranchCard({ branch, canManageBranches = true, onEdit, o
                             </Link>
                         </Button>
                     )}
-                    <Button type="button" size="sm" variant="outline" asChild>
-                        <Link href={'/branches/' + branch.id + '/transfers'} aria-label={'انتقال عملیات شعبه ' + branch.name}>
-                            <ArrowLeftRight aria-hidden="true" className="ml-1 size-4" />انتقال
-                        </Link>
-                    </Button>
-                    {branch.status === 'active' && restaurantEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/restaurant'}>عملیات رستوران</Link></Button>}
-                    {branch.status === 'active' && gamingEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/gaming'}>عملیات گیم‌نت</Link></Button>}
-                    {branch.status === 'active' && hospitalityEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/hospitality'}>عملیات هتل</Link></Button>}
+                    {branch.can_view_transfers && (
+                        <Button type="button" size="sm" variant="outline" asChild>
+                            <Link href={'/branches/' + branch.id + '/transfers'} aria-label={'انتقال عملیات شعبه ' + branch.name}>
+                                <ArrowLeftRight aria-hidden="true" className="ml-1 size-4" />انتقال
+                            </Link>
+                        </Button>
+                    )}
+                    {branch.status === 'active' && branch.can_view_operations && restaurantEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/restaurant'}>عملیات رستوران</Link></Button>}
+                    {branch.status === 'active' && branch.can_view_operations && gamingEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/gaming'}>عملیات گیم‌نت</Link></Button>}
+                    {branch.status === 'active' && branch.can_view_operations && hospitalityEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/hospitality'}>عملیات هتل</Link></Button>}
                     {canManageBranches && (
                         <>
                             <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
