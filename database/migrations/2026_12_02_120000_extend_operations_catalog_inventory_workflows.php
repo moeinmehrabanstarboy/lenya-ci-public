@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const IMMUTABLE_TRIGGERS = [
+        'ops_product_catalog_events_immutable_update',
+        'ops_product_catalog_events_immutable_delete',
         'ops_inventory_movements_immutable_update',
         'ops_inventory_movements_immutable_delete',
         'ops_inventory_transfers_immutable_update',
@@ -27,6 +29,7 @@ return new class extends Migration
         }
 
         $tables = [
+            'operations_product_catalog_events' => 'Product catalog events are immutable',
             'operations_inventory_movements' => 'Inventory movements are immutable',
             'operations_inventory_transfers' => 'Inventory transfers are immutable',
             'operations_stocktakes' => 'Stocktakes are immutable',
@@ -35,12 +38,14 @@ return new class extends Migration
 
         foreach ($tables as $table => $message) {
             $updateTrigger = match ($table) {
+                'operations_product_catalog_events' => 'ops_product_catalog_events_immutable_update',
                 'operations_inventory_movements' => 'ops_inventory_movements_immutable_update',
                 'operations_inventory_transfers' => 'ops_inventory_transfers_immutable_update',
                 'operations_stocktakes' => 'ops_stocktakes_immutable_update',
                 default => 'ops_stocktake_items_immutable_update',
             };
             $deleteTrigger = match ($table) {
+                'operations_product_catalog_events' => 'ops_product_catalog_events_immutable_delete',
                 'operations_inventory_movements' => 'ops_inventory_movements_immutable_delete',
                 'operations_inventory_transfers' => 'ops_inventory_transfers_immutable_delete',
                 'operations_stocktakes' => 'ops_stocktakes_immutable_delete',
