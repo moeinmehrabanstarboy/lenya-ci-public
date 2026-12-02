@@ -1565,7 +1565,7 @@ class SharedOperationsServiceTest extends TestCase
         // leaking tenancy context in long-running workers. Query the audit
         // table directly here so this assertion verifies persisted events
         // rather than the model's intentionally fail-closed global scope.
-        $this->assertSame(2, DB::table('audit_events')
+        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('audit_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->whereIn('event_key', [
