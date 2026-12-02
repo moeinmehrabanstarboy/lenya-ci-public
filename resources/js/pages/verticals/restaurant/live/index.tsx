@@ -10,6 +10,7 @@ type MenuCategory = { id: number; name: string; sort_order: number; status: stri
 type MenuItem = { id: number; category_id: number; name: string; description: string | null; price: string | number; currency: string; is_available: boolean; revision: number; category_status: string };
 type DiningArea = { id: number; name: string };
 type DiningTable = { id: number; area_id: number; table_number: string; capacity: number; status: string; revision: number };
+type ArrivedReservation = { id: number; guestName: string; tableId: number; tableNumber: string; startsAt: string; endsAt: string; revision: number };
 type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string; is_available: boolean; revision: number; group_status: string };
 type OrderItem = { id: number; item_name: string; quantity: number; unit_price: string | number; currency: string; notes: string | null; modifiers: { id: number; modifier_name: string; price_delta: string | number; currency: string }[] };
 type OrderEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
@@ -26,6 +27,7 @@ type PageProps = {
     menuItemModifierGroups: { menu_item_id: number; group_id: number }[];
     areas: DiningArea[];
     tables: DiningTable[];
+    arrivedReservations: ArrivedReservation[];
     orders: RestaurantOrder[];
     canManage: boolean;
     canSettle: boolean;
@@ -54,7 +56,7 @@ const tableStatus: Record<string, string> = {
 
 export default function RestaurantLiveOperations() {
     const props = usePage().props as unknown as PageProps;
-    const { workspace, branch, menuCategories, menuItems, modifierGroups, modifiers, menuItemModifierGroups, areas, tables, orders } = props;
+    const { workspace, branch, menuCategories, menuItems, modifierGroups, modifiers, menuItemModifierGroups, areas, tables, arrivedReservations, orders } = props;
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/restaurant';
 
     const [categoryName, setCategoryName] = useState('');
@@ -68,6 +70,7 @@ export default function RestaurantLiveOperations() {
     const [tableReasons, setTableReasons] = useState<Record<number, string>>({});
     const [channel, setChannel] = useState('dine_in');
     const [orderTable, setOrderTable] = useState('');
+    const [orderReservation, setOrderReservation] = useState('');
     const [orderMenuItem, setOrderMenuItem] = useState('');
     const [quantity, setQuantity] = useState('1');
     const [orderNotes, setOrderNotes] = useState('');
@@ -91,6 +94,7 @@ export default function RestaurantLiveOperations() {
     const activeModifierGroups = modifierGroups.filter((group) => group.status === 'active');
     const availableItems = menuItems.filter((item) => item.is_available && item.category_status === 'active');
     const availableTables = tables.filter((table) => table.status === 'available');
+    const selectedOrderReservation = arrivedReservations.find((reservation) => String(reservation.id) === orderReservation);
     const selectedMenuItem = availableItems.find((item) => String(item.id) === orderMenuItem);
     const assignedGroupIds = new Set(menuItemModifierGroups
         .filter((link) => link.menu_item_id === selectedMenuItem?.id)
@@ -126,14 +130,20 @@ export default function RestaurantLiveOperations() {
             setNotice('تعداد افزودنی‌های گروه «' + invalidGroup.name + '» باید بین ' + invalidGroup.min_selections + ' و ' + invalidGroup.max_selections + ' باشد.');
             return;
         }
+        if (channel === 'dine_in' && !orderTable) {
+            setNotice('برای سفارش سالن، میز آزاد یا رزرو حاضر انتخاب کنید.');
+            return;
+        }
         post('/orders', {
             channel,
             table_id: channel === 'dine_in' ? Number(orderTable) : null,
+            reservation_id: channel === 'dine_in' && orderReservation ? Number(orderReservation) : null,
             notes: orderNotes,
             idempotency_key: requestKey(),
             items: [{ menu_item_id: Number(orderMenuItem), quantity: Number(quantity), notes: '', modifier_ids: selectedModifierIds }],
         }, 'سفارش پس از تأیید سرور ثبت شد.', () => {
             setOrderTable('');
+            setOrderReservation('');
             setOrderMenuItem('');
             setSelectedModifierIds([]);
             setQuantity('1');
@@ -380,13 +390,14 @@ export default function RestaurantLiveOperations() {
                     <CardHeader><CardTitle>ثبت سفارش جدید</CardTitle><CardDescription>قیمت‌ها و افزودنی‌ها از Snapshot سرور ثبت می‌شوند؛ این فرم فقط یک قلم را در هر سفارش جدید می‌گیرد.</CardDescription></CardHeader>
                     <CardContent>
                         <form onSubmit={createOrder} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                            <select aria-label="کانال سفارش" value={channel} onChange={(event) => { setChannel(event.target.value); setOrderTable(''); }} className="h-10 rounded-md border bg-background px-3 text-sm">
+                            <select aria-label="کانال سفارش" value={channel} onChange={(event) => { setChannel(event.target.value); setOrderTable(''); setOrderReservation(''); }} className="h-10 rounded-md border bg-background px-3 text-sm">
                                 <option value="dine_in">سالن</option><option value="takeaway">بیرون‌بر</option>
                             </select>
-                            {channel === 'dine_in' && <select aria-label="میز سفارش" required value={orderTable} onChange={(event) => setOrderTable(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب میز آزاد</option>{availableTables.map((table) => <option key={table.id} value={table.id}>میز {table.table_number} · {table.capacity} نفر</option>)}</select>}
+                            {channel === 'dine_in' && <select aria-label="رزرو حاضر مهمان" value={orderReservation} onChange={(event) => { const value = event.target.value; const reservation = arrivedReservations.find((item) => String(item.id) === value); setOrderReservation(value); setOrderTable(reservation ? String(reservation.tableId) : ''); }} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">بدون رزرو حاضر</option>{arrivedReservations.map((reservation) => <option key={reservation.id} value={reservation.id}>رزرو #{reservation.id} · {reservation.guestName} · میز {reservation.tableNumber}</option>)}</select>}
+                            {channel === 'dine_in' && <select aria-label="میز سفارش" required value={orderTable} disabled={Boolean(selectedOrderReservation)} onChange={(event) => { setOrderTable(event.target.value); setOrderReservation(''); }} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب میز آزاد</option>{selectedOrderReservation ? <option value={selectedOrderReservation.tableId}>میز {selectedOrderReservation.tableNumber} · رزرو حاضر</option> : availableTables.map((table) => <option key={table.id} value={table.id}>میز {table.table_number} · {table.capacity} نفر</option>)}</select>}
                             <select aria-label="قلم سفارش" required value={orderMenuItem} onChange={(event) => { setOrderMenuItem(event.target.value); setSelectedModifierIds([]); }} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب قلم منو</option>{availableItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {money(item.price, item.currency)}</option>)}</select>
                             <input aria-label="تعداد سفارش" type="number" min={1} max={1000} required value={quantity} onChange={(event) => setQuantity(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm" />
-                            <Button type="submit" disabled={submitting || !props.canManage || availableItems.length === 0 || (channel === 'dine_in' && availableTables.length === 0)}><Utensils className="size-4" /> ثبت سفارش</Button>
+                            <Button type="submit" disabled={submitting || !props.canManage || availableItems.length === 0 || (channel === 'dine_in' && !orderTable)}><Utensils className="size-4" /> ثبت سفارش</Button>
                             {selectedModifierGroups.length > 0 && <div className="rounded-lg border p-3 sm:col-span-2 xl:col-span-5"><p className="mb-2 text-sm font-medium">افزودنی‌های قلم انتخاب‌شده</p><div className="grid gap-3 sm:grid-cols-2">{selectedModifierGroups.map((group) => {
                                 const selectedCount = selectedModifierIds.filter((id) => modifiers.find((modifier) => modifier.id === id)?.group_id === group.id).length;
                                 return <fieldset key={group.id} className="space-y-2 rounded-md bg-muted/30 p-3"><legend className="text-sm font-medium">{group.name} · {group.min_selections} تا {group.max_selections} انتخاب</legend>{selectedItemModifiers.filter((modifier) => modifier.group_id === group.id).map((modifier) => {
