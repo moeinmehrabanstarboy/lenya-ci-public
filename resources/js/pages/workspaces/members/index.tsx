@@ -49,9 +49,12 @@ type Props = {
     workspace: { id: number; name: string };
     memberQuota: { limit: number; used: number; remaining: number };
     canManageMembers: boolean;
+    canInviteMembers: boolean;
+    isReadOnly: boolean;
     customRoles: CustomRole[];
     permissionGroups: Record<string, PermissionGroup>;
     canManageRoles: boolean;
+    canCreateRoles: boolean;
     members: Member[];
     invitations: Invitation[];
     ownershipTransfers: OwnershipTransfer[];
@@ -62,7 +65,7 @@ type Props = {
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, customRoles, permissionGroups, canManageRoles, canManageMembers }: Props) {
+export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, customRoles, permissionGroups, canManageRoles, canCreateRoles, canManageMembers, canInviteMembers, isReadOnly }: Props) {
     const form = useForm({ email: '', role: 'member' });
     const roleForm = useForm({ name: '', permissions: [] as string[] });
     const mutationRef = useRef(false);
@@ -331,7 +334,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     </p>
                 )}
 
-                {canManageMembers && (
+                {canInviteMembers && (
                 <section className="space-y-4 rounded-xl border p-5">
                     <h2 className="font-semibold">دعوت عضو جدید</h2>
                     <p className="text-sm text-muted-foreground">
@@ -386,7 +389,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                 برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل واگذاری به نقش سفارشی نیست.
                             </p>
                         </div>
-                        <form onSubmit={submitRole} className="space-y-4">
+                        {canCreateRoles && <form onSubmit={submitRole} className="space-y-4">
                             <div className="max-w-md space-y-2">
                                 <Label htmlFor="custom-role-name">نام نقش جدید</Label>
                                 <Input
@@ -420,7 +423,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                             <Button type="submit" disabled={roleForm.processing || roleForm.data.permissions.length === 0}>
                                 {roleForm.processing ? 'در حال ایجاد نقش...' : 'ایجاد نقش سفارشی'}
                             </Button>
-                        </form>
+                        </form>}
                         {customRoles.length > 0 ? (
                             <div className="space-y-2 border-t pt-4">
                                 {customRoles.map((role) => (
@@ -468,10 +471,12 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                             <div className="flex flex-wrap gap-2">
                                 {canManageMembers && (
                                     <>
-                                                                    <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => resendInvitation(invitation)}>
-                                                                        {pendingMutation === 'resend:' + invitation.id ? 'در حال ارسال...' : 'ارسال مجدد'}
-                                                                    </Button>
-                                                                    <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
+                                        {canInviteMembers && (
+                                            <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => resendInvitation(invitation)}>
+                                                {pendingMutation === 'resend:' + invitation.id ? 'در حال ارسال...' : 'ارسال مجدد'}
+                                            </Button>
+                                        )}
+                                        <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
                                                                         {pendingMutation === 'invitation:' + invitation.id ? 'در حال لغو...' : 'لغو دعوت'}
                                                                     </Button>
                                     </>
@@ -531,7 +536,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                     aria-label={'نقش ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     value={member.role}
-                                    disabled={member.role === 'owner' || !member.canManage || pendingMutation !== null}
+                                    disabled={isReadOnly || member.role === 'owner' || !member.canManage || pendingMutation !== null}
                                     onChange={(event) => update(member, 'role', event.target.value)}
                                 >
                                     <option value="member">عضو</option>
@@ -544,10 +549,10 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                     aria-label={'وضعیت ' + member.name}
                                     className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     value={member.status}
-                                    disabled={member.role === 'owner' || !member.canManage || pendingMutation !== null}
+                                    disabled={(isReadOnly && member.status === 'inactive') || member.role === 'owner' || !member.canManage || pendingMutation !== null}
                                     onChange={(event) => update(member, 'status', event.target.value)}
                                 >
-                                    <option value="active">فعال</option>
+                                    <option value="active" disabled={isReadOnly}>فعال</option>
                                     <option value="inactive">غیرفعال</option>
                                 </select>
                                 {canTransferOwnership && member.canReceiveOwnership && (
