@@ -659,7 +659,11 @@ class ManageBranchMembers
                 'branches.manage',
             );
 
-            return 'workspace_admin';
+            $membership = $this->activeWorkspaceMembership($tenant, $workspace, $actor);
+
+            return in_array($membership?->role, ['owner', 'admin'], true)
+                ? 'workspace_admin'
+                : 'workspace_custom_manager';
         } catch (AuthorizationException) {
             // Branch-scoped managers receive staff-management rights only in
             // their authorized branch; they never become Workspace owners.
