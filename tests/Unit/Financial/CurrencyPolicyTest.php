@@ -5,7 +5,7 @@ namespace Tests\Unit\Financial;
 use App\Support\Financial\CurrencyPolicy;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class CurrencyPolicyTest extends TestCase
 {
