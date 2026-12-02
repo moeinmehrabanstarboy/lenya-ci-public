@@ -147,6 +147,97 @@ class RestaurantService
         return [$tenant, $workspace, $branch, strtoupper($organization->currency), $canManage];
     }
 
+    private function accessibleBranches(int $workspaceId, User $actor)
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('business_type', ['restaurant', 'cafe'])
+            ->where('status', 'active')
+            ->first();
+
+        abort_unless($organization, 404);
+
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        $membership = $tenantMembershipExists
+            ? DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first()
+            : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای مشاهده شعب رستوران لازم است.');
+        }
+
+        $branchMemberships = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->get(['branch_id', 'role']);
+
+        $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
+            || ($branchMemberships->isEmpty()
+                && $this->permissions->allows($membership->role, 'restaurant.view'));
+
+        $organizationManager = DB::table('branch_memberships as branch_membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'branch_membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'branch_membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'branch_membership.workspace_id');
+            })
+            ->where('branch_membership.tenant_id', $tenant->getKey())
+            ->where('branch_membership.workspace_id', $workspace->getKey())
+            ->where('branch_membership.user_id', $actor->getKey())
+            ->where('branch_membership.role', 'organization_manager')
+            ->where('branch_membership.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
+
+        $query = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->id)
+            ->where('status', 'active');
+
+        if (! $workspaceWideRole && ! $organizationManager) {
+            $allowedIds = $branchMemberships->pluck('branch_id')->map(static fn ($id): int => (int) $id)->all();
+            if ($allowedIds === []) {
+                throw new AuthorizationException('عضویت فعال شعبه برای مشاهده عملیات رستوران لازم است.');
+            }
+            $query->whereIn('id', $allowedIds);
+        }
+
+        return $query
+            ->orderByDesc('is_main')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'code', 'is_main']);
+    }
+
+    public function workspaceEntryBranchId(int $workspaceId, User $actor): int
+    {
+        $branch = $this->accessibleBranches($workspaceId, $actor)->first();
+        abort_unless($branch, 404);
+
+        return (int) $branch->id;
+    }
+
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
         [$tenant, $workspace, $branch, $currency, $canManage] = $this->context(
@@ -154,6 +245,15 @@ class RestaurantService
             $branchId,
             $actor,
         );
+        $availableBranches = $this->accessibleBranches($workspaceId, $actor)
+            ->map(fn (object $item): array => [
+                'id' => (int) $item->id,
+                'name' => $item->name,
+                'code' => $item->code,
+                'isMain' => (bool) $item->is_main,
+                'isActive' => (int) $item->id === (int) $branch->id,
+            ])
+            ->values();
 
         $scope = fn ($query) => $query
             ->where('tenant_id', $tenant->getKey())
@@ -265,6 +365,7 @@ class RestaurantService
                 'name' => $workspace->name,
                 'currency' => $currency,
             ],
+            'branches' => $availableBranches,
             'branch' => [
                 'id' => $branch->id,
                 'name' => $branch->name,
