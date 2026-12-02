@@ -11,6 +11,9 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [StoreCatalogExtensionController::class, 'data'])
             ->name('workspaces.store-catalog.data');
 
+        Route::get('/products/{product}', [StoreCatalogExtensionController::class, 'productDetail'])
+            ->name('workspaces.store-catalog.products.show');
+
         Route::post('/products/{product}/variants', [StoreCatalogExtensionController::class, 'storeVariant'])
             ->middleware('throttle:20,1')->name('workspaces.store-catalog.variants.store');
         Route::patch('/variants/{variant}/status', [StoreCatalogExtensionController::class, 'variantStatus'])
