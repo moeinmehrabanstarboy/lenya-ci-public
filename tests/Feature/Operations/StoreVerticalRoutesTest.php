@@ -42,6 +42,7 @@ class StoreVerticalRoutesTest extends TestCase
 
         $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'store-purchase-product-0001',
             'sku' => 'PO-100',
             'name' => 'کالای خرید',
             'type' => 'product',
@@ -108,6 +109,7 @@ class StoreVerticalRoutesTest extends TestCase
 
         $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'store-pos-product-0001',
             'sku' => 'POS-100',
             'name' => 'کالای POS',
             'type' => 'product',
@@ -264,6 +266,7 @@ class StoreVerticalRoutesTest extends TestCase
         $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->id])
             ->post(route('workspaces.operations.products.store', ['workspace' => $workspace->id]), [
+                'idempotency_key' => 'store-denied-product-0001',
                 'sku' => 'DENIED-1',
                 'name' => 'کالای غیرمجاز',
                 'type' => 'product',
