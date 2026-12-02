@@ -33,7 +33,7 @@ class UpdateOrganizationController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'legal_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'business_type' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'business_type' => ['sometimes', 'required', 'string', 'max:50'],
             'registration_number' => ['sometimes', 'nullable', 'string', 'max:100'],
             'tax_id' => ['sometimes', 'nullable', 'string', 'max:100'],
             'email' => ['sometimes', 'nullable', 'email', 'max:150'],
@@ -43,7 +43,7 @@ class UpdateOrganizationController extends Controller
             'province' => ['sometimes', 'nullable', 'string', 'max:100'],
             'city' => ['sometimes', 'nullable', 'string', 'max:100'],
             'address' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'postal_code' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'postal_code' => ['sometimes', 'nullable', 'string', 'max:20'],
             'timezone' => ['sometimes', 'nullable', 'timezone'],
             'currency' => ['sometimes', 'nullable', 'string', 'size:3'],
             'status' => ['sometimes', 'in:active,inactive'],
