@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Http\Request;
@@ -16,7 +17,8 @@ class ShowWorkspaceBranchesController extends Controller
         Request $request,
         Workspace $workspace,
         CurrentTenant $currentTenant,
-        WorkspaceAuthorization $authorization
+        WorkspaceAuthorization $authorization,
+        EntitlementService $entitlements
     ): Response {
         $tenant = $currentTenant->require();
 
@@ -65,6 +67,8 @@ class ShowWorkspaceBranchesController extends Controller
                 'organization' => $organization->name,
             ],
             'branches' => $branches,
+            'branchQuota' => $entitlements->workspaceBranchQuota($tenant, $workspace),
+            'isReadOnly' => ! $entitlements->writableBusinessWorkspaceIds($tenant)->contains((int) $workspace->getKey()),
             'replacementBranches' => $workspace->branches()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('organization_id', $organization->getKey())
