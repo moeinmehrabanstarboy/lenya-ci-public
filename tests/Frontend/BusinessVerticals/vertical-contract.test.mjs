@@ -64,7 +64,7 @@ void test('vertical pages avoid external APIs and browser persistence', () => {
         for (const pattern of forbidden) {
             assert.doesNotMatch(source, pattern, 'Unexpected external operation in ' + path + ': ' + pattern);
         }
-        assert.doesNotMatch(source, /fetch\\s*\\([^)]{0,240}method\\s*:\\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i,
+        assert.doesNotMatch(source, /fetch\s*\([^)]{0,500}method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i,
             'Vertical detail reads must not perform mutations: ' + path);
     }
 });
