@@ -12,6 +12,19 @@ use Inertia\Response;
 
 class GamingCenterController extends Controller
 {
+    public function workspaceEntry(
+        Request $request,
+        int $workspace,
+        GamingCenterService $gaming,
+    ): RedirectResponse {
+        $branchId = $gaming->workspaceEntryBranchId($workspace, $request->user());
+
+        return redirect()->route('workspaces.gaming.show', [
+            'workspace' => $workspace,
+            'branch' => $branchId,
+        ]);
+    }
+
     public function show(
         Request $request,
         int $workspace,
