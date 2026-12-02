@@ -524,7 +524,439 @@ class GamingCenterService
         ];
     }
 
-    public function createStation(int $workspaceId, int $branchId, User $actor, array $data): int
+    private function recordConfigurationEvent(
+        int $tenantId,
+        int $workspaceId,
+        ?int $branchId,
+        string $subjectType,
+        int $subjectId,
+        string $eventKey,
+        ?int $fromRevision,
+        int $toRevision,
+        string $idempotencyKey,
+        string $payloadHash,
+        User $actor,
+        array $metadata = [],
+    ): void {
+        DB::table('gaming_configuration_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'branch_id' => $branchId,
+            'subject_type' => $subjectType,
+            'subject_id' => $subjectId,
+            'event_key' => $eventKey,
+            'from_revision' => $fromRevision,
+            'to_revision' => $toRevision,
+            'idempotency_key' => $idempotencyKey,
+            'payload_hash' => $payloadHash,
+            'actor_user_id' => $actor->getKey(),
+            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function assertConfigurationIdempotency(
+        int $tenantId,
+        int $workspaceId,
+        string $idempotencyKey,
+        string $payloadHash,
+    ): bool {
+        $event = DB::table('gaming_configuration_events')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+
+        if (! $event) {
+            return false;
+        }
+
+        if (! hash_equals((string) $event->payload_hash, $payloadHash)) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'این کلید برای تغییر دیگری در پیکربندی گیم‌نت استفاده شده است.',
+            ]);
+        }
+
+        return true;
+    }
+
+    public function updateStation(
+        int $workspaceId,
+        int $branchId,
+        int $stationId,
+        User $actor,
+        int $expectedRevision,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $stationId, $actor, $expectedRevision, $data): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $station = DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $stationId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($station, 404);
+
+            $code = strtoupper(trim((string) $data['code']));
+            $name = trim((string) $data['name']);
+            $deviceType = strtolower(trim((string) $data['device_type']));
+            $capacity = (int) $data['capacity'];
+
+            if (preg_match('/^[A-Z0-9._-]{2,32}$/', $code) !== 1
+                || $name === ''
+                || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
+                || $capacity < 1
+                || $capacity > 50) {
+                throw ValidationException::withMessages([
+                    'station' => 'مشخصات ایستگاه معتبر نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'station_id' => $stationId,
+                'expected_revision' => $expectedRevision,
+                'code' => $code,
+                'name' => $name,
+                'device_type' => $deviceType,
+                'capacity' => $capacity,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            if ($this->assertConfigurationIdempotency(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $idempotencyKey,
+                $payloadHash,
+            )) {
+                return;
+            }
+
+            if ((int) $station->revision !== $expectedRevision) {
+                abort(409, 'مشخصات ایستگاه توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            if (! in_array($station->status, ['available', 'needs_review', 'out_of_service'], true)) {
+                throw ValidationException::withMessages([
+                    'station' => 'فقط ایستگاه بدون نشست فعال قابل ویرایش است.',
+                ]);
+            }
+
+            $duplicateCode = DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('code', $code)
+                ->where('id', '!=', $stationId)
+                ->exists();
+
+            if ($duplicateCode) {
+                throw ValidationException::withMessages([
+                    'code' => 'این کد ایستگاه در همین شعبه قبلاً ثبت شده است.',
+                ]);
+            }
+
+            $hasActiveSession = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('station_id', $stationId)
+                ->where('status', 'active')
+                ->exists();
+
+            $hasActiveReservation = DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where(function ($query) use ($stationId): void {
+                    $query->where('station_id', $stationId)
+                        ->orWhere('preferred_station_id', $stationId);
+                })
+                ->whereIn('status', ['pending', 'confirmed', 'arrived', 'in_session'])
+                ->exists();
+
+            $hasAssignedWaitlist = DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('station_id', $stationId)
+                ->where('status', 'assigned')
+                ->exists();
+
+            if ($hasActiveSession || $hasActiveReservation || $hasAssignedWaitlist) {
+                throw ValidationException::withMessages([
+                    'station' => 'ایستگاه دارای نشست، رزرو یا نوبت تخصیص‌یافته است و مشخصات اصلی آن قابل تغییر نیست.',
+                ]);
+            }
+
+            $nextRevision = $expectedRevision + 1;
+            DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $stationId)
+                ->update([
+                    'code' => $code,
+                    'name' => $name,
+                    'device_type' => $deviceType,
+                    'capacity' => $capacity,
+                    'revision' => $nextRevision,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordConfigurationEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $branch->id,
+                'station',
+                $stationId,
+                'updated',
+                $expectedRevision,
+                $nextRevision,
+                $idempotencyKey,
+                $payloadHash,
+                $actor,
+                [
+                    'code' => $code,
+                    'device_type' => $deviceType,
+                    'capacity' => $capacity,
+                ],
+            );
+
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.station.updated', $stationId, [
+                'revision' => $nextRevision,
+                'device_type' => $deviceType,
+                'capacity' => $capacity,
+            ]);
+        });
+    }
+
+    public function updateTariff(
+        int $workspaceId,
+        int $branchId,
+        int $tariffId,
+        User $actor,
+        int $expectedRevision,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $tariffId, $actor, $expectedRevision, $data): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $tariff = DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $tariffId)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($tariff, 404);
+
+            $code = strtoupper(trim((string) $data['code']));
+            $name = trim((string) $data['name']);
+            $deviceType = strtolower(trim((string) $data['device_type']));
+            $rateAmount = trim((string) $data['rate_amount']);
+            $unitMinutes = (int) $data['billing_unit_minutes'];
+            $minimumUnits = (int) $data['minimum_units'];
+            $currency = strtoupper(trim((string) $data['currency']));
+            $organizationCurrency = strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'));
+
+            if (preg_match('/^[A-Z0-9._-]{2,40}$/', $code) !== 1
+                || $name === ''
+                || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
+                || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $rateAmount)
+                || ! preg_match('/[1-9]/', $rateAmount)
+                || $unitMinutes < 1 || $unitMinutes > 1440
+                || $minimumUnits < 1 || $minimumUnits > 1000
+                || ! preg_match('/^[A-Z]{3}$/', $currency)
+                || $currency !== $organizationCurrency) {
+                throw ValidationException::withMessages([
+                    'tariff' => 'مشخصات تعرفه یا واحد پول با تنظیمات سازمان معتبر نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'tariff_id' => $tariffId,
+                'expected_revision' => $expectedRevision,
+                'code' => $code,
+                'name' => $name,
+                'device_type' => $deviceType,
+                'rate_amount' => $rateAmount,
+                'currency' => $currency,
+                'billing_unit_minutes' => $unitMinutes,
+                'minimum_units' => $minimumUnits,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            if ($this->assertConfigurationIdempotency(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $idempotencyKey,
+                $payloadHash,
+            )) {
+                return;
+            }
+
+            if ((int) $tariff->revision !== $expectedRevision) {
+                abort(409, 'تعرفه توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            $duplicateCode = DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $tariff->branch_id)
+                ->where('code', $code)
+                ->where('id', '!=', $tariffId)
+                ->exists();
+
+            if ($duplicateCode) {
+                throw ValidationException::withMessages([
+                    'code' => 'کد تعرفه در همین محدوده تکراری است.',
+                ]);
+            }
+
+            $nextRevision = $expectedRevision + 1;
+            DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $tariffId)
+                ->update([
+                    'code' => $code,
+                    'name' => $name,
+                    'device_type' => $deviceType,
+                    'rate_amount' => $rateAmount,
+                    'currency' => $currency,
+                    'billing_unit_minutes' => $unitMinutes,
+                    'minimum_units' => $minimumUnits,
+                    'revision' => $nextRevision,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordConfigurationEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $tariff->branch_id === null ? null : (int) $tariff->branch_id,
+                'tariff',
+                $tariffId,
+                'updated',
+                $expectedRevision,
+                $nextRevision,
+                $idempotencyKey,
+                $payloadHash,
+                $actor,
+                [
+                    'device_type' => $deviceType,
+                    'currency' => $currency,
+                    'billing_unit_minutes' => $unitMinutes,
+                    'minimum_units' => $minimumUnits,
+                ],
+            );
+
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.tariff.updated', $tariffId, [
+                'revision' => $nextRevision,
+                'device_type' => $deviceType,
+                'currency' => $currency,
+            ]);
+        });
+    }
+
+    public function setTariffStatus(
+        int $workspaceId,
+        int $branchId,
+        int $tariffId,
+        User $actor,
+        int $expectedRevision,
+        bool $isActive,
+        string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $tariffId, $actor, $expectedRevision, $isActive, $idempotencyKey): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $tariff = DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $tariffId)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($tariff, 404);
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'tariff_id' => $tariffId,
+                'expected_revision' => $expectedRevision,
+                'is_active' => $isActive,
+            ], JSON_THROW_ON_ERROR));
+
+            if ($this->assertConfigurationIdempotency(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $idempotencyKey,
+                $payloadHash,
+            )) {
+                return;
+            }
+
+            if ((int) $tariff->revision !== $expectedRevision) {
+                abort(409, 'تعرفه توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            if ((bool) $tariff->is_active === $isActive) {
+                return;
+            }
+
+            $nextRevision = $expectedRevision + 1;
+            DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $tariffId)
+                ->update([
+                    'is_active' => $isActive,
+                    'revision' => $nextRevision,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordConfigurationEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $tariff->branch_id === null ? null : (int) $tariff->branch_id,
+                'tariff',
+                $tariffId,
+                'status_changed',
+                $expectedRevision,
+                $nextRevision,
+                $idempotencyKey,
+                $payloadHash,
+                $actor,
+                ['is_active' => $isActive],
+            );
+
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.tariff.status_changed', $tariffId, [
+                'is_active' => $isActive,
+                'revision' => $nextRevision,
+            ]);
+        });
+    }
+
+    public function updateTariff(
+        int $workspaceId,
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
