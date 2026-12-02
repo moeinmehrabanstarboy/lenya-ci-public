@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use App\Services\Audit\RecordAuditEvent;
 use Illuminate\Support\Facades\DB;
 
 class SetFinancialReferenceStatus
@@ -15,6 +16,7 @@ class SetFinancialReferenceStatus
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly RecordAuditEvent $auditEvents,
     ) {
     }
 
@@ -48,7 +50,17 @@ class SetFinancialReferenceStatus
                 ->firstOrFail();
 
             if ($lockedCategory->is_active !== $isActive) {
+                $before = $lockedCategory->is_active;
                 $lockedCategory->update(['is_active' => $isActive]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'financial.category.status_changed',
+                    (int) $lockedCategory->getKey(),
+                    ['before' => $before, 'after' => $isActive],
+                );
             }
 
             return $lockedCategory->refresh();
@@ -85,7 +97,17 @@ class SetFinancialReferenceStatus
                 ->firstOrFail();
 
             if ($lockedCostCenter->is_active !== $isActive) {
+                $before = $lockedCostCenter->is_active;
                 $lockedCostCenter->update(['is_active' => $isActive]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'financial.cost_center.status_changed',
+                    (int) $lockedCostCenter->getKey(),
+                    ['before' => $before, 'after' => $isActive],
+                );
             }
 
             return $lockedCostCenter->refresh();

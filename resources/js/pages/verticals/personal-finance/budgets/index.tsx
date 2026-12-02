@@ -4,6 +4,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Wa
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FinanceShell, MetricCard, ProgressLine, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
+import { decimalFromUnits, decimalUnits as toUnits, formatCurrencyAmount, percentOfAmount } from '@/lib/finance';
 
 type Category = { id: number; name: string };
 type Budget = {
@@ -25,27 +26,6 @@ type Props = {
     currencies: string[];
 };
 
-const digitMap = '۰۱۲۳۴۵۶۷۸۹';
-
-function toUnits(value: string): bigint {
-    const [whole = '0', fraction = ''] = value.split('.');
-    return BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4));
-}
-
-function decimalFromUnits(value: bigint): string {
-    const negative = value < 0n;
-    const absolute = negative ? -value : value;
-    return (negative ? '-' : '') + (absolute / 10000n).toString() + '.' + (absolute % 10000n).toString().padStart(4, '0');
-}
-
-function formatMoney(value: string, currency: string): string {
-    const units = toUnits(value);
-    const whole = units / 10000n;
-    const fraction = (units % 10000n).toString().padStart(4, '0').replace(/0+$/, '');
-    const formattedWhole = new Intl.NumberFormat('fa-IR').format(whole);
-    const formattedFraction = fraction.replace(/\d/g, (digit) => digitMap[Number(digit)]);
-    return formattedWhole + (formattedFraction ? '٫' + formattedFraction : '') + ' ' + currency;
-}
 
 function formatDate(value: string): string {
     return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(value + 'T12:00:00'));
@@ -62,9 +42,7 @@ function monthEnd(): string {
 }
 
 function usagePercent(actual: string, target: string): number {
-    const targetUnits = toUnits(target);
-    if (targetUnits <= 0n) return 0;
-    return Number((toUnits(actual) * 10000n) / targetUnits) / 100;
+    return percentOfAmount(actual, target);
 }
 
 export default function PersonalFinanceBudgets({ workspace, budgets, categories, currencies }: Props) {
@@ -212,7 +190,7 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                             const percent = usagePercent(budget.actualAmount, budget.targetAmount);
                             const remaining = toUnits(budget.targetAmount) - toUnits(budget.actualAmount);
                             const exceeded = remaining < 0n;
-                            const remainingText = formatMoney(decimalFromUnits(exceeded ? -remaining : remaining), budget.currency);
+                            const remainingText = formatCurrencyAmount(decimalFromUnits(exceeded ? -remaining : remaining), budget.currency);
                             return (
                                 <article key={budget.id} className="space-y-3 rounded-xl border p-4">
                                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -231,8 +209,8 @@ export default function PersonalFinanceBudgets({ workspace, budgets, categories,
                                     </div>
                                     <ProgressLine value={percent} label={'مصرف بودجه ' + budget.name} color={exceeded ? 'bg-destructive' : percent >= 80 ? 'bg-amber-500' : 'bg-primary'} />
                                     <div className="grid gap-2 text-sm sm:grid-cols-3">
-                                        <div><p className="text-xs text-muted-foreground">مصرف واقعی</p><p className="mt-1 font-semibold tabular-nums">{formatMoney(budget.actualAmount, budget.currency)}</p></div>
-                                        <div><p className="text-xs text-muted-foreground">سقف تعیین‌شده</p><p className="mt-1 font-semibold tabular-nums">{formatMoney(budget.targetAmount, budget.currency)}</p></div>
+                                        <div><p className="text-xs text-muted-foreground">مصرف واقعی</p><p className="mt-1 font-semibold tabular-nums">{formatCurrencyAmount(budget.actualAmount, budget.currency)}</p></div>
+                                        <div><p className="text-xs text-muted-foreground">سقف تعیین‌شده</p><p className="mt-1 font-semibold tabular-nums">{formatCurrencyAmount(budget.targetAmount, budget.currency)}</p></div>
                                         <div><p className="text-xs text-muted-foreground">{exceeded ? 'بیش از سقف' : 'باقی‌مانده'}</p><p className={'mt-1 font-semibold tabular-nums ' + (exceeded ? 'text-destructive' : 'text-foreground')}>{remainingText}</p></div>
                                     </div>
                                     <div className="flex justify-end border-t pt-3">

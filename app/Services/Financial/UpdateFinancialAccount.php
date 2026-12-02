@@ -56,11 +56,36 @@ class UpdateFinancialAccount
                 ->where('financial_account_id', $lockedAccount->getKey())
                 ->exists();
 
-            $currency = strtoupper(trim((string) $data['currency']));
+            $name = trim((string) ($data['name'] ?? ''));
+            $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== ''
                 ? (int) $data['branch_id']
                 : null;
-            $type = (string) $data['type'];
+            $type = (string) ($data['type'] ?? '');
+
+            if ($name === '' || mb_strlen($name) > 120) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام حساب مالی معتبر نیست.',
+                ]);
+            }
+
+            if (! in_array($type, FinancialAccount::TYPES, true)) {
+                throw ValidationException::withMessages([
+                    'type' => 'نوع حساب مالی معتبر نیست.',
+                ]);
+            }
+
+            if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                throw ValidationException::withMessages([
+                    'currency' => 'واحد پول حساب معتبر نیست.',
+                ]);
+            }
+
+            if ($branchId !== null && $branchId < 1) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه انتخاب‌شده معتبر نیست.',
+                ]);
+            }
 
             if ($hasTransactions) {
                 if ($currency !== $lockedAccount->currency) {
@@ -105,7 +130,7 @@ class UpdateFinancialAccount
             ];
 
             $lockedAccount->fill([
-                'name' => trim((string) $data['name']),
+                'name' => $name,
                 'type' => $type,
                 'currency' => $currency,
                 'branch_id' => $branchId,

@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatCurrencyAmount } from '@/lib/finance';
 
 type Branch = { id: number; name: string };
 
@@ -185,15 +186,15 @@ export default function WorkspaceFinancialReport({
                                     <dl className="mt-4 space-y-3 text-sm">
                                         <div className="flex items-center justify-between gap-4">
                                             <dt className="text-muted-foreground">درآمد خالص‌شده</dt>
-                                            <dd className="font-medium tabular-nums">{item.incomeTotal} {item.currency}</dd>
+                                            <dd className="font-medium tabular-nums">{formatCurrencyAmount(item.incomeTotal, item.currency)}</dd>
                                         </div>
                                         <div className="flex items-center justify-between gap-4">
                                             <dt className="text-muted-foreground">هزینه خالص‌شده</dt>
-                                            <dd className="font-medium tabular-nums">{item.expenseTotal} {item.currency}</dd>
+                                            <dd className="font-medium tabular-nums">{formatCurrencyAmount(item.expenseTotal, item.currency)}</dd>
                                         </div>
                                         <div className="flex items-center justify-between gap-4 border-t pt-3">
                                             <dt className="font-semibold">خالص درآمد</dt>
-                                            <dd className="font-bold tabular-nums">{item.netTotal} {item.currency}</dd>
+                                            <dd className="font-bold tabular-nums">{formatCurrencyAmount(item.netTotal, item.currency)}</dd>
                                         </div>
                                     </dl>
                                 </article>
@@ -218,7 +219,7 @@ export default function WorkspaceFinancialReport({
                                     <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                                         <div><dt className="text-xs text-muted-foreground">نوع</dt><dd className="mt-1">{item.type === 'income' ? 'درآمد' : 'هزینه'}</dd></div>
                                         <div><dt className="text-xs text-muted-foreground">واحد پول</dt><dd className="mt-1">{item.currency}</dd></div>
-                                        <div className="col-span-2 rounded-lg bg-muted/40 p-3"><dt className="text-xs text-muted-foreground">مبلغ خالص</dt><dd className="mt-1 font-semibold tabular-nums">{item.total} {item.currency}</dd></div>
+                                        <div className="col-span-2 rounded-lg bg-muted/40 p-3"><dt className="text-xs text-muted-foreground">مبلغ خالص</dt><dd className="mt-1 font-semibold tabular-nums">{formatCurrencyAmount(item.total, item.currency)}</dd></div>
                                     </dl>
                                 </article>
                             ))}
@@ -240,7 +241,7 @@ export default function WorkspaceFinancialReport({
                                             <td className="p-3">{item.type === 'income' ? 'درآمد' : 'هزینه'}</td>
                                             <td className="p-3">{item.currency}</td>
                                             <td className="p-3 font-medium tabular-nums">
-                                                {item.total} {item.currency}
+                                                {formatCurrencyAmount(item.total, item.currency)}
                                             </td>
                                         </tr>
                                     ))}

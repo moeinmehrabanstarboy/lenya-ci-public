@@ -30,9 +30,11 @@ class ShowPersonalFinanceDashboardController extends Controller
 
         $authorization->assertCanManage($workspace, $tenant, $request->user());
 
+        $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $today = now($timezone);
         $period = [
-            'from' => now()->startOfMonth()->toDateString(),
-            'to' => now()->toDateString(),
+            'from' => $today->copy()->startOfMonth()->toDateString(),
+            'to' => $today->toDateString(),
         ];
 
         $report = $buildReport->execute($workspace, $request->user(), $period);

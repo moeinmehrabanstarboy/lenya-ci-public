@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { ArrowLeftRight, Plus, Search, Undo2 } from 'lucide-react';
+import { formatCurrencyAmount } from '@/lib/finance';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FinanceShell, SectionCard, TypeBadge } from '@/components/verticals/personal-finance/finance-kit';
@@ -24,7 +25,7 @@ type Entry = {
 };
 type Filters = { from: string; to: string; type: string; search: string };
 type Props = {
-    workspace: { id: number; name: string };
+    workspace: { id: number; name: string; timezone: string };
     accounts: Account[];
     categories: Category[];
     entries: {
@@ -59,12 +60,15 @@ function localDateTimeValue(): string {
 }
 
 function formatAmount(amount: string, currency: string): string {
-    const value = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 4 }).format(Number(amount));
-    return value + ' ' + currency;
+    return formatCurrencyAmount(amount, currency);
 }
 
-function formatDate(value: string): string {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+function formatDate(value: string, timezone: string): string {
+    return new Intl.DateTimeFormat('fa-IR', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+    }).format(new Date(value));
 }
 
 export default function PersonalFinanceTransactions({ workspace, accounts, categories, entries, filters }: Props) {
@@ -285,7 +289,7 @@ export default function PersonalFinanceTransactions({ workspace, accounts, categ
                                             {entry.reversalOfId && <span className="rounded-full bg-muted px-2 py-1 text-xs">برگشت ثبت #{entry.reversalOfId}</span>}
                                         </div>
                                         <p className="font-medium">{entry.description || 'بدون شرح'}</p>
-                                        <p className="text-xs text-muted-foreground">{[entry.category, ...entry.accounts].filter(Boolean).join(' · ') || 'بدون دسته‌بندی'} · {formatDate(entry.occurredAt)}</p>
+                                        <p className="text-xs text-muted-foreground">{[entry.category, ...entry.accounts].filter(Boolean).join(' · ') || 'بدون دسته‌بندی'} · {formatDate(entry.occurredAt, workspace.timezone)}</p>
                                     </div>
                                     <p className="shrink-0 text-lg font-bold tabular-nums" dir="ltr">{formatAmount(entry.amount, entry.currency)}</p>
                                 </div>

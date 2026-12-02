@@ -91,9 +91,11 @@ class PersonalFinanceReportController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
         ]);
+        $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $today = now($timezone);
         $filters = [
-            'from' => $validated['from'] ?? now()->startOfMonth()->toDateString(),
-            'to' => $validated['to'] ?? now()->toDateString(),
+            'from' => $validated['from'] ?? $today->copy()->startOfMonth()->toDateString(),
+            'to' => $validated['to'] ?? $today->toDateString(),
         ];
 
         if ($filters['from'] > $filters['to']) {

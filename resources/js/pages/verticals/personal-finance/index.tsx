@@ -1,4 +1,5 @@
 import { Activity, ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
+import { formatCurrencyAmount } from '@/lib/finance';
 
 import { FinanceShell, MetricCard, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 
@@ -63,29 +64,6 @@ const accountTypeLabels: Record<string, string> = {
     other: 'سایر',
 };
 
-const digitMap = '۰۱۲۳۴۵۶۷۸۹';
-
-function amount(value: string, currency: string): string {
-    const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value.trim());
-
-    if (!match) return value + ' ' + currency;
-
-    const [, sign, whole, fraction = ''] = match;
-    const formattedWhole = new Intl.NumberFormat('fa-IR').format(BigInt(whole));
-    const trimmedFraction = fraction.replace(/0+$/, '');
-    const formattedFraction = trimmedFraction.replace(
-        /\d/g,
-        (digit) => digitMap[Number(digit)],
-    );
-
-    return (
-        (sign === '-' ? '−' : '') +
-        formattedWhole +
-        (formattedFraction ? '٫' + formattedFraction : '') +
-        ' ' +
-        currency
-    );
-}
 
 function dateLabel(value: string): string {
     return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(
@@ -112,7 +90,7 @@ export default function PersonalFinanceDashboard({
                     <MetricCard
                         key={row.currency + '-income'}
                         label={'درآمد ماه جاری · ' + row.currency}
-                        value={amount(row.incomeTotal, row.currency)}
+                        value={formatCurrencyAmount(row.incomeTotal, row.currency)}
                         hint={dateLabel(period.from) + ' تا ' + dateLabel(period.to)}
                         tone="positive"
                         icon={<ArrowDownLeft className="size-5" />}
@@ -120,7 +98,7 @@ export default function PersonalFinanceDashboard({
                     <MetricCard
                         key={row.currency + '-expense'}
                         label={'هزینه ماه جاری · ' + row.currency}
-                        value={amount(row.expenseTotal, row.currency)}
+                        value={formatCurrencyAmount(row.expenseTotal, row.currency)}
                         hint="پس از کسر برگشت‌های ثبت‌شده"
                         tone="warning"
                         icon={<ArrowUpRight className="size-5" />}
@@ -128,7 +106,7 @@ export default function PersonalFinanceDashboard({
                     <MetricCard
                         key={row.currency + '-net'}
                         label={'خالص جریان · ' + row.currency}
-                        value={amount(row.netTotal, row.currency)}
+                        value={formatCurrencyAmount(row.netTotal, row.currency)}
                         hint="درآمد منهای هزینه"
                         icon={<Activity className="size-5" />}
                     />,
@@ -165,7 +143,7 @@ export default function PersonalFinanceDashboard({
                                         </div>
                                     </div>
                                     <span className="shrink-0 text-sm font-semibold tabular-nums">
-                                        {amount(account.balance, account.currency)}
+                                        {formatCurrencyAmount(account.balance, account.currency)}
                                     </span>
                                 </div>
                             ))}
@@ -191,7 +169,7 @@ export default function PersonalFinanceDashboard({
                                             <p className="text-xs text-muted-foreground">{budget.categoryName}</p>
                                         </div>
                                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                            {amount(budget.actualAmount, budget.currency)} / {amount(budget.targetAmount, budget.currency)}
+                                            {formatCurrencyAmount(budget.actualAmount, budget.currency)} / {formatCurrencyAmount(budget.targetAmount, budget.currency)}
                                         </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
@@ -228,7 +206,7 @@ export default function PersonalFinanceDashboard({
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <span className="font-semibold tabular-nums">
-                                        {amount(transaction.amount, transaction.currency)}
+                                        {formatCurrencyAmount(transaction.amount, transaction.currency)}
                                     </span>
                                     <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
                                         {transactionLabels[transaction.type]}

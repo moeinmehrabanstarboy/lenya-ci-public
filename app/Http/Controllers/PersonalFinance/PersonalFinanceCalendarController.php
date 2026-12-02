@@ -8,8 +8,9 @@ use App\Models\LedgerEntry;
 use App\Models\PersonalSavingGoal;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,22 +25,33 @@ class PersonalFinanceCalendarController extends Controller
         $workspace = $tenant->personalWorkspace()->firstOrFail();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
 
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
+
         $validated = $request->validate([
             'month' => ['nullable', 'date_format:Y-m'],
         ]);
-        $month = $validated['month'] ?? now()->format('Y-m');
-        $start = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
-        $end = $start->copy()->endOfMonth();
+        $month = $validated['month'] ?? now($timezone)->format('Y-m');
+        $start = CarbonImmutable::createFromFormat('!Y-m', $month, $timezone);
+        $monthStart = $start->startOfMonth();
+        $monthEnd = $start->endOfMonth();
+        $nextMonthStart = $monthStart->addMonth()->startOfMonth();
+        $startUtc = $monthStart->utc()->toDateTimeString();
+        $endUtc = $nextMonthStart->utc()->toDateTimeString();
 
         $transactions = LedgerEntry::query()
             ->where('workspace_id', $workspace->getKey())
-            ->whereBetween('occurred_at', [$start, $end])
+            ->where('occurred_at', '>=', $startUtc)
+            ->where('occurred_at', '<', $endUtc)
             ->orderBy('occurred_at')
             ->orderBy('id')
             ->get(['id', 'type', 'amount', 'currency', 'description', 'occurred_at'])
             ->map(fn (LedgerEntry $entry): array => [
                 'id' => 'transaction-'.$entry->getKey(),
-                'date' => $entry->occurred_at->toDateString(),
+                'date' => $entry->occurred_at->setTimezone($timezone)->toDateString(),
                 'kind' => 'transaction',
                 'type' => $entry->type,
                 'title' => $entry->description ?: match ($entry->type) {
@@ -57,7 +69,7 @@ class PersonalFinanceCalendarController extends Controller
             ->where('workspace_id', $workspace->getKey())
             ->where('is_active', true)
             ->whereNotNull('target_date')
-            ->whereBetween('target_date', [$start->toDateString(), $end->toDateString()])
+            ->whereBetween('target_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->with('account:id,name,currency')
             ->orderBy('target_date')
             ->get()
@@ -74,16 +86,17 @@ class PersonalFinanceCalendarController extends Controller
         $budgets = FinancialBudget::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('is_active', true)
-            ->where(function ($query) use ($start, $end): void {
-                $query->whereBetween('starts_on', [$start->toDateString(), $end->toDateString()])
-                    ->orWhereBetween('ends_on', [$start->toDateString(), $end->toDateString()]);
-            })
+            ->whereDate('starts_on', '<=', $monthEnd->toDateString())
+            ->whereDate('ends_on', '>=', $monthStart->toDateString())
             ->with('category:id,name')
             ->orderBy('starts_on')
             ->get()
-            ->flatMap(function (FinancialBudget $budget): array {
-                return [
-                    [
+            ->flatMap(function (FinancialBudget $budget) use ($monthStart, $monthEnd): array {
+                $events = [];
+
+                if ($budget->starts_on->toDateString() >= $monthStart->toDateString()
+                    && $budget->starts_on->toDateString() <= $monthEnd->toDateString()) {
+                    $events[] = [
                         'id' => 'budget-start-'.$budget->getKey(),
                         'date' => $budget->starts_on->toDateString(),
                         'kind' => 'budget',
@@ -91,8 +104,12 @@ class PersonalFinanceCalendarController extends Controller
                         'title' => 'شروع بودجه: '.$budget->name,
                         'amount' => (string) $budget->target_amount,
                         'currency' => $budget->currency,
-                    ],
-                    [
+                    ];
+                }
+
+                if ($budget->ends_on->toDateString() >= $monthStart->toDateString()
+                    && $budget->ends_on->toDateString() <= $monthEnd->toDateString()) {
+                    $events[] = [
                         'id' => 'budget-end-'.$budget->getKey(),
                         'date' => $budget->ends_on->toDateString(),
                         'kind' => 'budget',
@@ -100,8 +117,10 @@ class PersonalFinanceCalendarController extends Controller
                         'title' => 'پایان بودجه: '.$budget->name,
                         'amount' => (string) $budget->target_amount,
                         'currency' => $budget->currency,
-                    ],
-                ];
+                    ];
+                }
+
+                return $events;
             });
 
         return Inertia::render('verticals/personal-finance/calendar/index', [
