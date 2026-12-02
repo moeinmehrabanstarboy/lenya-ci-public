@@ -1473,7 +1473,7 @@ class FinancialDocumentService
 
         $query = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
-                $join->on('entries.id', '=', 'lines.journal_entry_id')
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
                     ->on('entries.tenant_id', '=', 'lines.tenant_id')
                     ->on('entries.workspace_id', '=', 'lines.workspace_id');
             })
