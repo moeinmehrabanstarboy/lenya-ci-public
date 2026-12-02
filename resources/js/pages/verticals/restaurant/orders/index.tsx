@@ -15,6 +15,7 @@ type Props = {
     workspace: { id: number; name: string };
     branch: { id: number; name: string };
     serverTime: string;
+    canManage: boolean;
     orders: Order[];
     errors?: Record<string, string>;
 };
@@ -77,7 +78,7 @@ export default function RestaurantOrders() {
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link href={base} className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground">بازگشت به عملیات رستوران</Link>
-                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف آماده‌سازی سفارش‌ها</h1><Badge variant="outline">داده زنده شعبه</Badge></div>
+                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف آماده‌سازی سفارش‌ها</h1><Badge variant="outline">{props.canManage ? 'داده زنده · دسترسی عملیاتی' : 'داده زنده · فقط مشاهده'}</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{props.workspace.name} · {props.branch.name} · زمان سرور: {new Date(props.serverTime).toLocaleString('fa-IR')}</p>
                     </div>
                     <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی صف</Button>
@@ -117,8 +118,8 @@ export default function RestaurantOrders() {
                                 </div>
                                 {order.notes && <p className="rounded-md border border-dashed p-2 text-sm">یادداشت سفارش: {order.notes}</p>}
                                 <div className="flex flex-wrap items-end gap-2">
-                                    {next && <Button type="button" disabled={busyOrder !== null} onClick={() => transition(order, next.status)}><NextIcon className="size-4" />{next.label}</Button>}
-                                    {!['completed', 'cancelled'].includes(order.status) && <div className="flex min-w-[15rem] flex-1 gap-2"><input maxLength={500} value={reasons[order.id] ?? ''} onChange={(event) => setReasons((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="دلیل لغو سفارش" aria-label={'دلیل لغو سفارش ' + order.id} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" /><Button type="button" size="sm" variant="outline" disabled={busyOrder !== null || !(reasons[order.id] ?? '').trim()} onClick={() => transition(order, 'cancelled', reasons[order.id] ?? '')}><XCircle className="size-4" />لغو</Button></div>}
+                                    {next && props.canManage && <Button type="button" disabled={busyOrder !== null} onClick={() => transition(order, next.status)}><NextIcon className="size-4" />{next.label}</Button>}
+                                    {props.canManage && !['completed', 'cancelled'].includes(order.status) && <div className="flex min-w-[15rem] flex-1 gap-2"><input maxLength={500} value={reasons[order.id] ?? ''} onChange={(event) => setReasons((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="دلیل لغو سفارش" aria-label={'دلیل لغو سفارش ' + order.id} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" /><Button type="button" size="sm" variant="outline" disabled={busyOrder !== null || !(reasons[order.id] ?? '').trim()} onClick={() => transition(order, 'cancelled', reasons[order.id] ?? '')}><XCircle className="size-4" />لغو</Button></div>}
                                 </div>
                                 <p className="text-xs text-muted-foreground">نسخه {order.revision} · آخرین تغییر {new Date(order.updatedAt).toLocaleString('fa-IR')}</p>
                             </article>;
