@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type MenuCategory = { id: number; name: string; sort_order: number };
-type MenuItem = { id: number; category_id: number; name: string; description: string | null; price: string | number; currency: string; is_available: boolean };
+type MenuItem = { id: number; category_id: number; name: string; description: string | null; price: string | number; currency: string; is_available: boolean; revision: number; category_status: string };
 type DiningArea = { id: number; name: string };
 type DiningTable = { id: number; area_id: number; table_number: string; capacity: number; status: string; revision: number };
 type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string };
@@ -49,6 +49,7 @@ const tableStatus: Record<string, string> = {
     available: 'آزاد',
     occupied: 'در حال سرویس',
     awaiting_payment: 'منتظر تسویه',
+    out_of_service: 'خارج از سرویس',
 };
 
 export default function RestaurantLiveOperations() {
@@ -134,6 +135,38 @@ export default function RestaurantLiveOperations() {
             setSelectedModifierIds([]);
             setQuantity('1');
             setOrderNotes('');
+        });
+    }
+
+    function toggleMenuItem(item: MenuItem) {
+        if (!props.canManage || submitting) return;
+        setSubmitting(true);
+        router.patch(base + '/menu/state', {
+            subject_type: 'menu_item',
+            subject_id: item.id,
+            expected_revision: item.revision,
+            next_state: item.is_available ? 'unavailable' : 'available',
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('وضعیت قلم منو به‌روزرسانی شد.'),
+            onError: () => setNotice('تغییر وضعیت قلم رد شد؛ نسخه قلم یا وضعیت دسته‌بندی را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function toggleTableStatus(table: DiningTable) {
+        if (!props.canManage || submitting || !['available', 'out_of_service'].includes(table.status)) return;
+        setSubmitting(true);
+        router.patch(base + '/dining/tables/' + table.id + '/status', {
+            expected_revision: table.revision,
+            next_status: table.status === 'available' ? 'out_of_service' : 'available',
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('وضعیت عملیاتی میز ثبت شد.'),
+            onError: () => setNotice('تغییر وضعیت میز رد شد؛ ممکن است رزرو یا سفارش فعالی داشته باشد.'),
+            onFinish: () => setSubmitting(false),
         });
     }
 
@@ -243,7 +276,7 @@ export default function RestaurantLiveOperations() {
                                 <Button type="submit" disabled={submitting || !props.canManage || menuCategories.length === 0} className="sm:col-span-2">ثبت قلم منو</Button>
                             </form>
                             <div className="divide-y rounded-lg border">
-                                {menuItems.length === 0 ? <p className="p-4 text-sm text-muted-foreground">هنوز قلمی در منو ثبت نشده است.</p> : menuItems.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{menuCategories.find((category) => category.id === item.category_id)?.name ?? 'بدون دسته'}</p></div><div className="text-left"><p className="font-medium tabular-nums">{money(item.price, item.currency)}</p><Badge variant={item.is_available ? 'secondary' : 'outline'}>{item.is_available ? 'موجود' : 'ناموجود'}</Badge></div></div>)}
+                                {menuItems.length === 0 ? <p className="p-4 text-sm text-muted-foreground">هنوز قلمی در منو ثبت نشده است.</p> : menuItems.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{menuCategories.find((category) => category.id === item.category_id)?.name ?? 'بدون دسته'}{item.category_status !== 'active' ? ' · دسته غیرفعال' : ''}</p></div><div className="flex items-center gap-2"><div className="text-left"><p className="font-medium tabular-nums">{money(item.price, item.currency)}</p><Badge variant={item.is_available ? 'secondary' : 'outline'}>{item.is_available ? 'موجود' : 'ناموجود'}</Badge></div>{props.canManage && <Button type="button" size="sm" variant="outline" disabled={submitting || (!item.is_available && item.category_status !== 'active')} onClick={() => toggleMenuItem(item)}>{item.is_available ? 'ناموجود کردن' : 'فعال‌سازی'}</Button>}</div></div>)}
                             </div>
                         </CardContent>
                     </Card>
@@ -268,7 +301,7 @@ export default function RestaurantLiveOperations() {
                                 <Button type="submit" disabled={submitting || !props.canManage || areas.length === 0} className="sm:col-span-3">ثبت میز</Button>
                             </form>
                             <div className="grid gap-2 sm:grid-cols-2">
-                                {tables.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground sm:col-span-2">برای این شعبه میزی ثبت نشده است.</p> : tables.map((table) => <div key={table.id} className="flex items-center justify-between gap-2 rounded-lg border p-3"><div><p className="font-medium">میز {table.table_number}</p><p className="text-xs text-muted-foreground">{areas.find((area) => area.id === table.area_id)?.name ?? 'سالن'} · ظرفیت {table.capacity}</p></div><Badge variant="outline">{tableStatus[table.status] ?? table.status}</Badge></div>)}
+                                {tables.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground sm:col-span-2">برای این شعبه میزی ثبت نشده است.</p> : tables.map((table) => <div key={table.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"><div><p className="font-medium">میز {table.table_number}</p><p className="text-xs text-muted-foreground">{areas.find((area) => area.id === table.area_id)?.name ?? 'سالن'} · ظرفیت {table.capacity}</p></div><div className="flex items-center gap-2"><Badge variant="outline">{tableStatus[table.status] ?? table.status}</Badge>{props.canManage && ['available', 'out_of_service'].includes(table.status) && <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => toggleTableStatus(table)}>{table.status === 'available' ? 'خارج از سرویس' : 'بازگردانی میز'}</Button>}</div></div>)}
                             </div>
                         </CardContent>
                     </Card>
