@@ -14,8 +14,14 @@ Route::middleware($dashboardMiddleware)
         Route::get('/products/{product}', [StoreCatalogExtensionController::class, 'productDetail'])
             ->name('workspaces.store-catalog.products.show');
 
+        Route::put('/products/{product}', [StoreCatalogExtensionController::class, 'updateProduct'])
+            ->middleware('throttle:20,1')->name('workspaces.store-catalog.products.update');
+
         Route::post('/products/{product}/variants', [StoreCatalogExtensionController::class, 'storeVariant'])
             ->middleware('throttle:20,1')->name('workspaces.store-catalog.variants.store');
+
+        Route::put('/variants/{variant}', [StoreCatalogExtensionController::class, 'updateVariant'])
+            ->middleware('throttle:20,1')->name('workspaces.store-catalog.variants.update');
         Route::patch('/variants/{variant}/status', [StoreCatalogExtensionController::class, 'variantStatus'])
             ->middleware('throttle:20,1')->name('workspaces.store-catalog.variants.status');
 
