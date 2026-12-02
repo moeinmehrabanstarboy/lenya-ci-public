@@ -111,6 +111,13 @@ export default function StoreVariants() {
     );
     const stockByProduct = new Map<number, Balance[]>();
     props.balances.forEach((balance) => stockByProduct.set(balance.productId, [...(stockByProduct.get(balance.productId) ?? []), balance]));
+    const catalogDetailEntities = productDetail
+        ? [productDetail.parent, productDetail.product, ...productDetail.variants]
+            .filter((product, index, all) => all.findIndex((candidate) => candidate.id === product.id) === index)
+        : [];
+    const catalogDetailEvents = catalogDetailEntities
+        .flatMap((product) => product.events.map((event) => ({ ...event, productName: product.name, productId: product.id })))
+        .sort((left, right) => new Date(right.occurredAt).getTime() - new Date(left.occurredAt).getTime());
 
     async function showProductDetail(product: Product) {
         setDetailProductId(product.id);
@@ -408,9 +415,9 @@ export default function StoreVariants() {
                             <section className="space-y-2"><h3 className="text-sm font-semibold">گردش انبار اخیر</h3>{productDetail.movements.length === 0 ? <p className="text-sm text-muted-foreground">گردشی برای این کالا ثبت نشده است.</p> : <div className="space-y-2">{productDetail.movements.map((movement) => <div key={movement.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{movement.type} · {movement.warehouseName}</p><p className="text-xs text-muted-foreground">{movement.referenceType ?? 'بدون مرجع'}{movement.referenceId ? ' #' + movement.referenceId : ''} · {new Date(movement.createdAt).toLocaleString('fa-IR')}</p></div><span className="font-semibold tabular-nums">{movement.quantity}</span></div>)}</div>}</section>
                             <section className="space-y-2"><h3 className="text-sm font-semibold">قیمت‌نامه‌های فعال</h3>{productDetail.priceLists.length === 0 ? <p className="text-sm text-muted-foreground">قیمت فعالی برای کالا در محدوده مجاز وجود ندارد.</p> : <div className="divide-y rounded-lg border">{productDetail.priceLists.map((price, index) => <div key={price.priceListId + '-' + price.productId + '-' + index} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{price.priceListName}</p><p className="text-xs text-muted-foreground">{price.priceListCode} · {price.branchId === null ? 'کل Workspace' : 'قیمت‌نامه شعبه'} · {price.validFrom ?? 'بدون شروع'} تا {price.validUntil ?? 'بدون پایان'}</p></div><span className="font-semibold tabular-nums">{price.unitPrice} {price.currency}</span></div>)}</div>}</section>
                             <section className="space-y-2"><h3 className="text-sm font-semibold">تاریخچهٔ تغییرات کاتالوگ</h3>
-                                {productDetail.variants.flatMap((variant) => variant.events.map((event) => ({ ...event, productName: variant.name, productId: variant.id }))).length === 0
+                                {catalogDetailEvents.length === 0
                                     ? <p className="text-sm text-muted-foreground">رویداد کاتالوگی ثبت نشده است.</p>
-                                    : <ol className="space-y-2">{productDetail.variants.flatMap((variant) => variant.events.map((event) => ({ ...event, productName: variant.name, productId: variant.id }))).sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()).map((event) => <li key={event.id} className="rounded-lg border p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{event.productName} · {event.eventKey}</span><Badge variant="outline">نسخه {event.fromRevision ?? '—'} ← {event.toRevision}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{Object.keys(event.metadata).length > 0 && <p className="mt-1 text-xs text-muted-foreground">{Object.entries(event.metadata).map(([key, value]) => key + ': ' + String(value)).join(' · ')}</p>}</li>)}</ol>}
+                                    : <ol className="space-y-2">{catalogDetailEvents.map((event) => <li key={event.id} className="rounded-lg border p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{event.productName} · {event.eventKey}</span><Badge variant="outline">نسخه {event.fromRevision ?? '—'} ← {event.toRevision}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{Object.keys(event.metadata).length > 0 && <p className="mt-1 text-xs text-muted-foreground">{Object.entries(event.metadata).map(([key, value]) => key + ': ' + String(value)).join(' · ')}</p>}</li>)}</ol>}
                             </section>
                         </>}
                     </CardContent>
