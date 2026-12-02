@@ -49,6 +49,91 @@ class RestaurantController extends Controller
         );
     }
 
+    public function updateMenuEntity(
+        Request $request,
+        int $workspace,
+        int $branch,
+        string $subject,
+        int $subjectId,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $subjectType = match ($subject) {
+            'categories' => 'menu_category',
+            'items' => 'menu_item',
+            'modifier-groups' => 'modifier_group',
+            'modifiers' => 'modifier',
+            default => abort(404),
+        };
+
+        $rules = match ($subjectType) {
+            'menu_category' => [
+                'name' => ['required', 'string', 'max:120'],
+                'sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
+            ],
+            'menu_item' => [
+                'category_id' => ['required', 'integer', 'min:1'],
+                'name' => ['required', 'string', 'max:160'],
+                'description' => ['nullable', 'string', 'max:2000'],
+                'price' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            ],
+            'modifier_group' => [
+                'name' => ['required', 'string', 'max:120'],
+                'min_selections' => ['required', 'integer', 'min:0', 'max:20'],
+                'max_selections' => ['required', 'integer', 'min:1', 'max:20'],
+            ],
+            'modifier' => [
+                'group_id' => ['required', 'integer', 'min:1'],
+                'name' => ['required', 'string', 'max:120'],
+                'price_delta' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            ],
+        };
+
+        $data = $request->validate([
+            ...$rules,
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->updateMenuEntity(
+            $workspace,
+            $branch,
+            $request->user(),
+            $subjectType,
+            $subjectId,
+            (int) $data['expected_revision'],
+            $data,
+        );
+
+        return back()->with('status', 'restaurant-menu-entity-updated');
+    }
+
+    public function updateDiningTable(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $table,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'area_id' => ['required', 'integer', 'min:1'],
+            'table_number' => ['required', 'string', 'max:32'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:100'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->updateDiningTable(
+            $workspace,
+            $branch,
+            $table,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data,
+        );
+
+        return back()->with('status', 'restaurant-dining-table-updated');
+    }
+
     public function transitionMenuState(
         Request $request,
         int $workspace,
