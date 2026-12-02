@@ -2179,17 +2179,8 @@ class SharedOperationsService
                 if (Decimal::compare((string) $data['payment_amount'], (string) $order->total_amount) > 0) {
                     throw ValidationException::withMessages(['payment_amount' => 'مبلغ دریافتی نمی‌تواند از جمع سفارش بیشتر باشد.']);
                 }
-                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'] ?? null)->where('type', 'income')->where('is_active', true)->first();
-                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
-                $ledger = $this->financialTransactions->execute($workspace, $actor, [
-                    'type' => 'income', 'amount' => $data['payment_amount'], 'currency' => $order->currency,
-                    'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id,
-                    'branch_id' => $warehouse?->branch_id, 'description' => 'دریافت سفارش فروش '.$order->number, 'occurred_at' => now(),
-                    'idempotency_key' => hash('sha256', 'operations.sale:'.$orderId),
-                ]);
             }
-            DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->update(['status' => 'posted', 'posted_at' => now(), 'ledger_entry_id' => $ledger->id ?? null, 'updated_at' => now()]);
-            $this->financialDocuments->recordSale(
+            $receivableId = $this->financialDocuments->recordSale(
                 $workspace->getKey(),
                 $orderId,
                 $actor,
@@ -2197,6 +2188,23 @@ class SharedOperationsService
                 isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
                 isset($data['exchange_rate']) ? (string) $data['exchange_rate'] : null,
             );
+            $journalEntryId = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $receivableId)
+                ->value('journal_entry_id');
+
+            DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $orderId)
+                ->update([
+                    'status' => 'posted',
+                    'posted_at' => now(),
+                    'ledger_entry_id' => $journalEntryId,
+                    'updated_at' => now(),
+                ]);
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
         });
     }
