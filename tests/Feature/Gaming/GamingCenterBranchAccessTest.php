@@ -45,6 +45,7 @@ class GamingCenterBranchAccessTest extends TestCase
             (int) $branchA->getKey(),
             $manager,
             [
+                'idempotency_key' => 'gaming-branch-a-station-0001',
                 'code' => 'BRANCH-A-01',
                 'name' => 'ایستگاه شعبه الف',
                 'device_type' => 'pc',
@@ -75,6 +76,7 @@ class GamingCenterBranchAccessTest extends TestCase
             (int) $branchB->getKey(),
             $manager,
             [
+                'idempotency_key' => 'gaming-branch-b-denied-0001',
                 'code' => 'BRANCH-B-01',
                 'name' => 'ایستگاه غیرمجاز',
                 'device_type' => 'pc',
