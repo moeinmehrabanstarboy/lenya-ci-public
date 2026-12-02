@@ -32,7 +32,7 @@ Required checks:
 2. Run \`php artisan test tests/Feature/Financial tests/Feature/Operations/SharedOperationsServiceTest.php tests/Unit/Financial\`.
 3. Run \`npm run build\` and the frontend contract tests.
 4. Verify the receivables, payables, bank reconciliation, balance items and analytics pages in a browser at desktop and mobile widths; check RTL, keyboard focus, form errors, pagination and vertical scrolling.
-5. Exercise concurrent payment requests, duplicate CSV imports, cross-workspace account/ledger IDs, and bank matching races.
+5. Exercise concurrent payment requests, duplicate CSV imports, cross-workspace account/ledger IDs, and bank matching races, including foreign-currency bank accounts whose ledger journal is denominated in the organization's base currency.
 6. Confirm the accounting equation after opening balances, supplier bills/payments, sales/receipts, FX differences and reversals.
 
 Do not deploy until the database migration, test suite, frontend build and browser acceptance checks pass.
