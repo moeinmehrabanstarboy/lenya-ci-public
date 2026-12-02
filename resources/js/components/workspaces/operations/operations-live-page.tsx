@@ -73,8 +73,8 @@ const parseAttributes = (value: string): Record<string, string> => Object.fromEn
 );
 type StocktakeLine = { product_id: string; counted_quantity: string; note: string };
 
-function Field({ label, value, onChange, type = 'text', required = false, placeholder, min, step }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: number; step?: number | 'any' }) {
-    return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} min={min} step={step} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
+function Field({ label, value, onChange, type = 'text', required = false, placeholder, min, step, readOnly = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: number; step?: number | 'any'; readOnly?: boolean }) {
+    return <label className="grid gap-1 text-sm"><span>{label}</span><Input type={type} required={required} min={min} step={step} value={value} placeholder={placeholder} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function SelectField({ label, value, onChange, options, required = false }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; required?: boolean }) {
     return <label className="grid gap-1 text-sm"><span>{label}</span><select required={required} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">انتخاب کنید</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
@@ -374,8 +374,8 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <Field label="بارکد" value={val('barcode')} onChange={(v) => set('barcode', v)} />
                 <Field label="نام" value={val('name')} onChange={(v) => set('name', v)} required />
                 <SelectField label="نوع قلم" value={val('type', 'product')} onChange={(v) => { set('type', v); if (v === 'service') set('track_inventory', '0'); }} options={[{ value: 'product', label: 'کالا' }, { value: 'service', label: 'خدمت' }]} />
-                <SelectField label="واحد اندازه‌گیری" value={val('unit_id')} onChange={(v) => set('unit_id', v)} options={optionRows(rows(records.units).filter((unit) => unit.status === 'active'))} required />
-                <SelectField label="دسته‌بندی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(categories.filter((category) => category.status === 'active'))} />
+                <SelectField label="واحد اندازه‌گیری" value={val('unit_id')} onChange={(v) => set('unit_id', v)} options={optionRows(rows(records.units).filter((unit) => unit.status === 'active' || Number(unit.id) === Number(val('unit_id'))))} required />
+                <SelectField label="دسته‌بندی" value={val('category_id')} onChange={(v) => set('category_id', v)} options={optionRows(categories.filter((category) => category.status === 'active' || Number(category.id) === Number(val('category_id'))))} />
                 <SelectField label="کنترل موجودی" value={val('track_inventory', '1')} onChange={(v) => set('track_inventory', v)} options={[{ value: '1', label: 'دارد' }, { value: '0', label: 'ندارد' }]} />
                 <label className="grid gap-1 text-sm md:col-span-2"><span>توضیحات</span><textarea value={val('description')} onChange={(event) => set('description', event.target.value)} rows={2} maxLength={5000} className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
                 <label className="grid gap-1 text-sm md:col-span-3"><span>ویژگی‌ها (هر خط: نام=مقدار)</span><textarea value={val('attributes_text')} onChange={(event) => set('attributes_text', event.target.value)} rows={3} placeholder={'رنگ=مشکی\nاندازه=متوسط'} className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
