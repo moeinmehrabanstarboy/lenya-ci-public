@@ -184,6 +184,35 @@ class LedgerTransactionTest extends TestCase
         }
     }
 
+    public function test_ledger_transactions_apply_organization_rounding_and_timezone_policy(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_even',
+                'timezone' => 'Europe/Berlin',
+            ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد گرد‌شده',
+        );
+        $payload = $this->transactionData('income', $cash, $category, $branch);
+        $payload['amount'] = '10.0050';
+        $payload['occurred_at'] = '2026-12-01 10:00:00';
+
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        $stored = DB::table('ledger_entries')->where('id', $entry->getKey())->first();
+        $this->assertSame('10.0000', $stored->amount);
+        $this->assertSame('2026-12-01 09:00:00', $stored->occurred_at);
+    }
+
     public function test_chart_of_accounts_backfills_legacy_financial_lines_idempotently(): void
     {
         [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
