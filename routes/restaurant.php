@@ -50,6 +50,11 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.menu.state');
 
+        Route::put('/menu/{subject}/{subjectId}', [RestaurantController::class, 'updateMenuEntity'])
+            ->whereIn('subject', ['categories', 'items', 'modifier-groups', 'modifiers'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.menu.entities.update');
+
         Route::post('/menu/categories', [RestaurantController::class, 'storeMenuCategory'])
             ->middleware('throttle:20,1')
             ->name('workspaces.restaurant.menu-categories.store');
@@ -81,6 +86,10 @@ Route::middleware($dashboardMiddleware)
         Route::patch('/dining/tables/{table}/status', [RestaurantController::class, 'transitionDiningTableStatus'])
             ->middleware('throttle:20,1')
             ->name('workspaces.restaurant.dining-tables.status');
+
+        Route::put('/dining/tables/{table}', [RestaurantController::class, 'updateDiningTable'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.restaurant.dining-tables.update');
 
         Route::post('/orders', [RestaurantController::class, 'storeOrder'])
             ->middleware('throttle:30,1')
