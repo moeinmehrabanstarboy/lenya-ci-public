@@ -402,6 +402,7 @@ class StoreCatalogExtensionService
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManageCatalog' => $canManageWorkspaceCatalog,
+            'canManagePriceLists' => $canManageWorkspaceCatalog || $manageableBranchIds !== [],
             'branches' => $branches->values(),
             'salesOrders' => $salesOrders,
             'products' => DB::table('operations_products')
