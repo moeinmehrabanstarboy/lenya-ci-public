@@ -1897,11 +1897,6 @@ class StoreCatalogExtensionService
                 ->lockForUpdate()
                 ->first(['orders.id', 'orders.status', 'orders.tenant_id', 'orders.workspace_id', 'warehouses.branch_id']);
             abort_unless($order, 404);
-            if ($order->status !== 'draft') {
-                throw ValidationException::withMessages([
-                    'order' => 'آزادسازی رزرو موجودی فقط برای پیش‌نویس فروش مجاز است.',
-                ]);
-            }
             [$tenant, $workspace] = $this->context(
                 $workspaceId,
                 $actor,
@@ -1910,6 +1905,11 @@ class StoreCatalogExtensionService
             );
             if ($order->branch_id !== null) {
                 $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $order->branch_id, $actor);
+            }
+            if ($order->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'order' => 'آزادسازی رزرو موجودی فقط برای پیش‌نویس فروش مجاز است.',
+                ]);
             }
 
             $requestPayloadHash = hash('sha256', json_encode([
