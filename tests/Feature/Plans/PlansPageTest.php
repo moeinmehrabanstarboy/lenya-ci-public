@@ -5,6 +5,7 @@ namespace Tests\Feature\Plans;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -39,4 +40,56 @@ class PlansPageTest extends TestCase
                 ->where('plans.2.businessWorkspaceMode', 'multi')
             );
     }
+
+    public function test_corrupted_plan_copy_uses_canonical_presentation_on_plan_page_and_dashboard(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $businessPlan = \\App\\Models\\Plan::query()
+            ->where('code', 'business')
+            ->firstOrFail();
+
+        // No tenant is subscribed to this plan yet, so the protected definition
+        // can be corrupted here to simulate the historical encoding failure.
+        DB::table('plans')
+            ->where('id', $businessPlan->getKey())
+            ->update([
+                'name' => '????????',
+                'tagline' => '???????? ????????',
+                'description' => '???????? ????????????',
+            ]);
+
+        $this->actingAs($user)
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plans.1.code', 'business')
+                ->where('plans.1.name', 'کسب‌وکار')
+                ->where('plans.1.tagline', 'امور شخصی و یک کسب‌وکار، کنار هم')
+                ->where('plans.1.description', 'برای کسانی که علاوه بر امور شخصی، یک کسب‌وکار را هم مدیریت می‌کنند.')
+            );
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $businessPlan->getKey(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.plan.code', 'business')
+                ->where('tenancy.subscription.plan.name', 'کسب‌وکار')
+                ->where('tenancy.subscription.plan.tagline', 'امور شخصی و یک کسب‌وکار، کنار هم')
+            );
+
+        // Presentation fallback is read-only: the protected plan row remains unchanged.
+        $this->assertDatabaseHas('plans', [
+            'id' => $businessPlan->getKey(),
+            'name' => '????????',
+            'tagline' => '???????? ????????',
+            'description' => '???????? ????????????',
+        ]);
+    }
+
+
 }
