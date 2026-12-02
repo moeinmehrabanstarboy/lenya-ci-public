@@ -163,6 +163,8 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
         $this->get(route('workspaces.financial-reports.index', $workspace))
             ->assertForbidden();
 
+        app(CurrentTenant::class)->set($tenant);
+
         try {
             app(CreateFinancialAccount::class)->execute(
                 $workspace,
