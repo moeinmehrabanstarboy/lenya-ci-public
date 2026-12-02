@@ -153,6 +153,8 @@ class GamingCenterService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $this->assertIdempotencyKey($idempotencyKey);
 
             $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
@@ -182,6 +184,34 @@ class GamingCenterService
                 ]);
             }
 
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'branch_id' => (int) $branch->id,
+                'code' => $code,
+                'name' => $name,
+                'device_type' => $deviceType,
+                'rate_amount' => $rateAmount,
+                'currency' => $currency,
+                'billing_unit_minutes' => $unitMinutes,
+                'minimum_units' => $minimumUnits,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('gaming_configuration_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای تعرفه دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingEvent->subject_id;
+            }
+
             $duplicate = DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -207,25 +237,38 @@ class GamingCenterService
                 'billing_unit_minutes' => $unitMinutes,
                 'minimum_units' => $minimumUnits,
                 'is_active' => true,
+                'revision' => 1,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
-            AuditEvent::query()->create([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'actor_user_id' => $actor->getKey(),
-                'event_key' => 'gaming.tariff.created',
-                'subject_type' => 'gaming_tariff',
-                'subject_id' => $id,
-                'metadata' => [
-                    'branch_id' => $branch->id,
+            $this->recordConfigurationEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $branch->id,
+                'tariff',
+                $id,
+                'created',
+                null,
+                1,
+                $idempotencyKey,
+                $payloadHash,
+                $actor,
+                [
+                    'code' => $code,
                     'device_type' => $deviceType,
                     'currency' => $currency,
                     'billing_unit_minutes' => $unitMinutes,
                     'minimum_units' => $minimumUnits,
                 ],
-                'occurred_at' => now(),
+            );
+
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.tariff.created', $id, [
+                'branch_id' => $branch->id,
+                'device_type' => $deviceType,
+                'currency' => $currency,
+                'billing_unit_minutes' => $unitMinutes,
+                'minimum_units' => $minimumUnits,
             ]);
 
             return $id;
@@ -432,7 +475,7 @@ class GamingCenterService
             })
             ->orderBy('device_type')
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id']);
+            ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active']);
 
         $sessionPayments = DB::table('gaming_session_payments')
             ->where('tenant_id', $tenant->getKey())
@@ -763,6 +806,19 @@ class GamingCenterService
 
             abort_unless($tariff, 404);
 
+            if ($tariff->branch_id === null) {
+                $workspaceRole = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->value('role');
+
+                if (! $this->permissions->allows((string) $workspaceRole, 'gaming.manage')) {
+                    throw new AuthorizationException('فقط مدیر دارای مجوز سطح Workspace می‌تواند تعرفه سراسری را تغییر دهد.');
+                }
+            }
+
             $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
             $deviceType = strtolower(trim((string) $data['device_type']));
@@ -898,6 +954,19 @@ class GamingCenterService
                 ->first();
 
             abort_unless($tariff, 404);
+
+            if ($tariff->branch_id === null) {
+                $workspaceRole = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->value('role');
+
+                if (! $this->permissions->allows((string) $workspaceRole, 'gaming.manage')) {
+                    throw new AuthorizationException('فقط مدیر دارای مجوز سطح Workspace می‌تواند تعرفه سراسری را تغییر دهد.');
+                }
+            }
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'tariff_id' => $tariffId,
@@ -959,6 +1028,8 @@ class GamingCenterService
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $this->assertIdempotencyKey($idempotencyKey);
 
             $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
@@ -973,6 +1044,31 @@ class GamingCenterService
                 throw ValidationException::withMessages([
                     'station' => 'اطلاعات ایستگاه معتبر نیست.',
                 ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'branch_id' => (int) $branch->id,
+                'code' => $code,
+                'name' => $name,
+                'device_type' => $deviceType,
+                'capacity' => $capacity,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('gaming_configuration_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای ایستگاه دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingEvent->subject_id;
             }
 
             if (DB::table('gaming_stations')
@@ -999,6 +1095,25 @@ class GamingCenterService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            $this->recordConfigurationEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $branch->id,
+                'station',
+                $id,
+                'created',
+                null,
+                1,
+                $idempotencyKey,
+                $payloadHash,
+                $actor,
+                [
+                    'code' => $code,
+                    'device_type' => $deviceType,
+                    'capacity' => $capacity,
+                ],
+            );
 
             $this->auditEvents->execute(
                 $tenant,
