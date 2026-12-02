@@ -47,15 +47,15 @@ const defaults: BranchForm = {
     is_main: false, status: 'active',
 };
 
-const textFields: { key: keyof Omit<BranchForm, 'is_main' | 'status'>; label: string; type?: string; required?: boolean }[] = [
-    { key: 'name', label: 'نام شعبه', required: true },
-    { key: 'code', label: 'کد شعبه', required: true },
-    { key: 'phone', label: 'تلفن' },
-    { key: 'email', label: 'ایمیل', type: 'email' },
-    { key: 'country_code', label: 'کد کشور (دو حرفی)' },
-    { key: 'province', label: 'استان / ایالت' },
-    { key: 'city', label: 'شهر' },
-    { key: 'postal_code', label: 'کد پستی' },
+const textFields: { key: keyof Omit<BranchForm, 'is_main' | 'status'>; label: string; type?: string; required?: boolean; maxLength?: number }[] = [
+    { key: 'name', label: 'نام شعبه', required: true, maxLength: 150 },
+    { key: 'code', label: 'کد شعبه', required: true, maxLength: 50 },
+    { key: 'phone', label: 'تلفن', maxLength: 30 },
+    { key: 'email', label: 'ایمیل', type: 'email', maxLength: 150 },
+    { key: 'country_code', label: 'کد کشور (دو حرفی)', maxLength: 2 },
+    { key: 'province', label: 'استان / ایالت', maxLength: 100 },
+    { key: 'city', label: 'شهر', maxLength: 100 },
+    { key: 'postal_code', label: 'کد پستی', maxLength: 20 },
 ];
 
 export default function WorkspaceBranches({ workspace, branches, replacementBranches, filters }: Props) {
@@ -212,7 +212,7 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                             {textFields.map(({ key, label, type, required }) => (
                                 <div key={key} className="space-y-2">
                                     <Label htmlFor={'branch-' + key}>{label}{required ? ' *' : ''}</Label>
-                                    <Input id={'branch-' + key} type={type ?? 'text'} required={required}
+                                    <Input id={'branch-' + key} type={type ?? 'text'} required={required} maxLength={textFields.find((field) => field.key === key)?.maxLength}
                                         value={form.data[key]} onChange={(event) => form.setData(key, event.target.value)}
                                         aria-invalid={Boolean(form.errors[key])} />
                                     <InputError message={form.errors[key]} />
@@ -220,7 +220,7 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                             ))}
                             <div className="space-y-2 sm:col-span-2">
                                 <Label htmlFor="branch-address">نشانی</Label>
-                                <textarea id="branch-address" rows={3} value={form.data.address}
+                                <textarea id="branch-address" rows={3} maxLength={1000} value={form.data.address}
                                     onChange={(event) => form.setData('address', event.target.value)}
                                     aria-invalid={Boolean(form.errors.address)}
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
