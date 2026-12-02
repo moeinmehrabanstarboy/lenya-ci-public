@@ -15,7 +15,7 @@ This workstream does not implement a payment gateway, payment collection, pricin
 - `ChangeSubscriptionPlan` is an internal transactional service. It requires the active Tenant owner, an active subscription and an active target plan; it records an event and audit record. It does not collect payment.
 - `ExpireSubscriptions` changes ended active subscriptions to `expired` or `canceled`, appends history and audit events. It is scheduled hourly with overlap prevention.
 - `CreateBusinessWorkspace` checks the business-workspace quota inside its transaction while holding the Tenant membership and Subscription locks.
-- `HandleInertiaRequests` publishes the subscription and Workspace read/write capability summary to the frontend.
+- `HandleInertiaRequests` publishes the subscription lifecycle status, effective flag, start/end dates, scheduled-cancellation flag, plan, effective features, quotas and Workspace read/write capability summary to the frontend.
 
 ## Canonical entitlement service
 
