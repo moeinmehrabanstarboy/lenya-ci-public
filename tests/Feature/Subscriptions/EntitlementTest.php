@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
@@ -18,6 +19,8 @@ use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Workspaces\TransferWorkspaceOwnership;
+use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
 use App\Services\Workspaces\CreateBranch;
@@ -793,6 +796,75 @@ class EntitlementTest extends TestCase
             $owner,
         );
         $this->assertFalse($branchReport['canManageStaff']);
+    }
+
+    public function test_pending_workspace_ownership_transfer_cannot_be_accepted_after_downgrade(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+        $readOnlyWorkspace = $this->createBusinessWorkspace($owner, 'کسب‌وکار فقط‌خواندنی');
+
+        $recipient = User::factory()->create();
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $readOnlyWorkspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $transfer = app(TransferWorkspaceOwnership::class)->execute(
+            $readOnlyWorkspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $recipient,
+                true,
+            );
+            $this->fail('A pending ownership transfer must not grant owner permissions after downgrade.');
+        } catch (AuthorizationException) {
+            $this->assertSame(
+                'pending',
+                WorkspaceOwnershipTransfer::withoutGlobalScopes()
+                    ->whereKey($transfer->getKey())
+                    ->value('status'),
+            );
+        }
+
+        try {
+            app(TransferWorkspaceOwnership::class)->execute(
+                $readOnlyWorkspace,
+                $tenant,
+                $owner,
+                $recipient,
+            );
+            $this->fail('A read-only workspace must not create a new ownership transfer.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $readOnlyWorkspace->getKey(),
+                'user_id' => $recipient->getKey(),
+                'role' => 'manager',
+                'status' => 'active',
+            ]);
+        }
     }
 
     public function test_read_only_workspace_allows_membership_reduction_but_blocks_access_increases(): void

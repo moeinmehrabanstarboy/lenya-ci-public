@@ -62,11 +62,12 @@ type Props = {
     auditEvents: AuditActivity[];
     canGrantAdmin: boolean;
     canTransferOwnership: boolean;
+    canCancelOwnershipTransfers: boolean;
 };
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, customRoles, permissionGroups, canManageRoles, canCreateRoles, canManageMembers, canInviteMembers, isReadOnly }: Props) {
+export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, canCancelOwnershipTransfers, customRoles, permissionGroups, canManageRoles, canCreateRoles, canManageMembers, canInviteMembers, isReadOnly }: Props) {
     const form = useForm({ email: '', role: 'member' });
     const roleForm = useForm({ name: '', permissions: [] as string[] });
     const mutationRef = useRef(false);
@@ -492,7 +493,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     ))}
                 </section>
 
-                {canTransferOwnership && ownershipTransfers.length > 0 && (
+                {canCancelOwnershipTransfers && ownershipTransfers.length > 0 && (
                     <section className="space-y-3 rounded-xl border p-5">
                         <h2 className="font-semibold">درخواست‌های انتقال مالکیت در انتظار پاسخ</h2>
                         {ownershipTransfers.map((transfer) => (

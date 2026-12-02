@@ -100,7 +100,8 @@ class WorkspaceMembersController extends Controller
             'canManageRoles' => $canManageRoles,
             'canCreateRoles' => $canManageRoles && ! $isReadOnly,
             'canGrantAdmin' => $actorRole === 'owner',
-            'canTransferOwnership' => $actorRole === 'owner',
+            'canTransferOwnership' => $actorRole === 'owner' && ! $isReadOnly,
+            'canCancelOwnershipTransfers' => $actorRole === 'owner',
             'members' => $workspace->users()
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])
