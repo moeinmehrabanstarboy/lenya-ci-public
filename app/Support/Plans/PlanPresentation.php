@@ -9,7 +9,7 @@ use App\Models\Plan;
  *
  * The code-keyed catalog mirrors the canonical plan definitions created by
  * the original plans migration. It is only used when persisted display text
- * contains replacement question marks from a prior encoding failure.
+ * is missing or contains repeated replacement question marks from a prior encoding failure.
  */
 final class PlanPresentation
 {
@@ -50,7 +50,7 @@ final class PlanPresentation
 
     private static function resolveField(?string $value, ?string $fallback): ?string
     {
-        if ($value !== null && ! str_contains($value, '?')) {
+        if ($value !== null && $value !== '' && preg_match('/\\?{2,}/u', $value) !== 1) {
             return $value;
         }
 
