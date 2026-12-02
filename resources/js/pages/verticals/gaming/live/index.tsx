@@ -31,7 +31,7 @@ type GamingStation = {
     activeSession: GamingSession | null;
 };
 type GamingEvent = { id: number; stationId?: number; sessionId?: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
-type GamingTariff = { id: number; code: string; name: string; device_type: string; rate_amount: string; currency: string; billing_unit_minutes: number; minimum_units: number; branch_id: number | null };
+type GamingTariff = { id: number; code: string; name: string; device_type: string; rate_amount: string; currency: string; billing_unit_minutes: number; minimum_units: number; branch_id: number | null; revision: number; is_active: boolean };
 type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
@@ -104,6 +104,7 @@ export default function GamingLiveOperations() {
             currency: workspace.currency,
             billing_unit_minutes: Number(billingUnitMinutes),
             minimum_units: Number(minimumUnits),
+            idempotency_key: requestKey(),
         }, {
             preserveScroll: true,
             onSuccess: () => {
@@ -126,6 +127,7 @@ export default function GamingLiveOperations() {
             name,
             device_type: deviceType,
             capacity: Number(capacity),
+            idempotency_key: requestKey(),
         }, {
             preserveScroll: true,
             onSuccess: () => {
