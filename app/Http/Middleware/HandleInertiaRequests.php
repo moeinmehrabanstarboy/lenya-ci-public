@@ -60,7 +60,7 @@ class HandleInertiaRequests extends Middleware
             ? app(EntitlementService::class)->snapshotForTenant($tenant)
             : null;
         $subscription = $entitlementSnapshot['subscription'] ?? null;
-        $businessWorkspaceQuota = $entitlementSnapshot['quotas']['business_workspaces'] ?? [
+        $businessWorkspaceQuota = $entitlementSnapshot['quotas'][EntitlementService::QUOTA_BUSINESS_WORKSPACES] ?? [
             'mode' => 'none',
             'limit' => 0,
             'used' => 0,
@@ -89,7 +89,7 @@ class HandleInertiaRequests extends Middleware
             $entitlementSnapshot['writable_business_workspace_ids'] ?? []
         );
 
-        $personalFinanceEnabled = ($entitlementSnapshot['features']['personal_finance']['enabled'] ?? false) === true;
+        $personalFinanceEnabled = ($entitlementSnapshot['features'][EntitlementService::FEATURE_PERSONAL_FINANCE]['enabled'] ?? false) === true;
         $permissions = app(WorkspacePermission::class);
 
         $workspaces = collect($workspaces)
