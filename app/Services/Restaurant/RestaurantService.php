@@ -167,6 +167,7 @@ class RestaurantService
             ->value('role');
         $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view');
         $canSettle = $this->permissions->allows($workspaceRole, 'finance.manage');
+        $reservationNow = now()->utc();
 
         $orders = $scope(DB::table('restaurant_orders'))
             ->where('branch_id', $branch->id)
@@ -351,6 +352,38 @@ class RestaurantService
                 ->where('branch_id', $branch->id)
                 ->orderBy('table_number')
                 ->get(['id', 'area_id', 'table_number', 'capacity', 'status', 'revision']),
+            'arrivedReservations' => DB::table('restaurant_reservations as reservations')
+                ->join('restaurant_dining_tables as tables', function ($join): void {
+                    $join->on('tables.id', '=', 'reservations.table_id')
+                        ->on('tables.tenant_id', '=', 'reservations.tenant_id')
+                        ->on('tables.workspace_id', '=', 'reservations.workspace_id')
+                        ->on('tables.branch_id', '=', 'reservations.branch_id');
+                })
+                ->where('reservations.tenant_id', $tenant->getKey())
+                ->where('reservations.workspace_id', $workspace->getKey())
+                ->where('reservations.branch_id', $branch->id)
+                ->where('reservations.status', 'arrived')
+                ->where('reservations.starts_at', '<=', $reservationNow)
+                ->where('reservations.ends_at', '>', $reservationNow)
+                ->orderBy('reservations.starts_at')
+                ->get([
+                    'reservations.id',
+                    'reservations.guest_name',
+                    'reservations.table_id',
+                    'reservations.starts_at',
+                    'reservations.ends_at',
+                    'reservations.revision',
+                    'tables.table_number',
+                ])
+                ->map(fn (object $reservation): array => [
+                    'id' => (int) $reservation->id,
+                    'guestName' => $reservation->guest_name,
+                    'tableId' => (int) $reservation->table_id,
+                    'tableNumber' => $reservation->table_number,
+                    'startsAt' => $reservation->starts_at,
+                    'endsAt' => $reservation->ends_at,
+                    'revision' => (int) $reservation->revision,
+                ])->values(),
             'canSettle' => $canSettle,
             'canViewFinance' => $canViewFinance,
             'orders' => $orders->map(fn (object $order): array => [
