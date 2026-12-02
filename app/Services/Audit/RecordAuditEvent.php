@@ -72,10 +72,19 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => 'restaurant_modifier_group',
         'restaurant.modifier.created' => 'restaurant_modifier',
         'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
+        'gaming.tariff.created' => 'gaming_tariff',
+        'gaming.tariff.updated' => 'gaming_tariff',
+        'gaming.tariff.status_changed' => 'gaming_tariff',
         'gaming.station.created' => 'gaming_station',
+        'gaming.station.updated' => 'gaming_station',
         'gaming.station.status_changed' => 'gaming_station',
         'gaming.session.started' => 'gaming_session',
         'gaming.session.ended' => 'gaming_session',
+        'gaming.reservation.created' => 'gaming_reservation',
+        'gaming.reservation.confirmed' => 'gaming_reservation',
+        'gaming.reservation.status_changed' => 'gaming_reservation',
+        'gaming.waitlist.created' => 'gaming_waitlist_entry',
+        'gaming.waitlist.status_changed' => 'gaming_waitlist_entry',
     ];
 
     private const METADATA_KEYS = [
@@ -138,10 +147,19 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
+        'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
+        'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
+        'gaming.tariff.status_changed' => ['is_active', 'revision'],
         'gaming.station.created' => ['device_type', 'capacity'],
+        'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
         'gaming.session.started' => ['station_id', 'device_type'],
         'gaming.session.ended' => ['duration_seconds'],
+        'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
+        'gaming.reservation.confirmed' => ['station_id'],
+        'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
+        'gaming.waitlist.created' => ['device_type', 'party_size'],
+        'gaming.waitlist.status_changed' => ['from', 'to', 'station_id'],
     ];
 
     /**
@@ -293,12 +311,27 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_tariff' => DB::table('gaming_tariffs')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_station' => DB::table('gaming_stations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'gaming_session' => DB::table('gaming_sessions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_reservation' => DB::table('gaming_reservations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_waitlist_entry' => DB::table('gaming_waitlist_entries')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
