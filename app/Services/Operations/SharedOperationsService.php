@@ -672,6 +672,16 @@ class SharedOperationsService
                 ->where('name', $name)->where('id', '!=', $categoryId)->exists()) {
                 throw ValidationException::withMessages(['name' => 'این دسته‌بندی قبلاً ثبت شده است.']);
             }
+            if ($name !== (string) $category->name
+                && DB::table('operations_products')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('category_id', $categoryId)
+                    ->exists()) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام دسته‌بندی پس از اتصال به کالاها ثابت می‌ماند تا گزارش‌های تاریخی تغییر نکنند.',
+                ]);
+            }
             DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                 ->where('id', $categoryId)->update(['name' => $name, 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.category.updated', 'operations_category', $categoryId);
@@ -1116,9 +1126,9 @@ class SharedOperationsService
                 ]);
             }
 
-            if ($hasVariants && (int) ($product->category_id ?? 0) !== (int) ($categoryId ?? 0)) {
+            if ($hasHistory && (int) ($product->category_id ?? 0) !== (int) ($categoryId ?? 0)) {
                 throw ValidationException::withMessages([
-                    'category_id' => 'دسته‌بندی کالای پایه دارای تنوع فقط از مسیر مدیریت کاتالوگ تنوع‌ها قابل تغییر است.',
+                    'category_id' => 'دسته‌بندی کالا پس از ثبت سابقه عملیاتی ثابت می‌ماند تا گزارش‌های تاریخی بازنویسی نشوند.',
                 ]);
             }
 
