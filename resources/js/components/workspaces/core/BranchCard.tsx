@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 export type CoreBranch = {
     id: number; name: string; code: string; phone: string | null; email: string | null;
     country_code: string; province: string | null; city: string | null; address: string | null;
-    postal_code: string | null; is_main: boolean; status: string;
+    postal_code: string | null; is_main: boolean; status: string; can_view_staff: boolean;
 };
 
 type BranchNavigationProps = {
@@ -49,11 +49,13 @@ export default function BranchCard({ branch, canManageBranches = true, onEdit, o
                     {branch.postal_code && <p className="text-xs text-muted-foreground">کد پستی: {branch.postal_code}</p>}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button type="button" size="sm" variant="outline" asChild>
-                        <Link href={'/branches/' + branch.id + '/members'} aria-label={'مدیریت کارکنان شعبه ' + branch.name}>
-                            <Users aria-hidden="true" className="ml-1 size-4" />کارکنان
-                        </Link>
-                    </Button>
+                    {branch.can_view_staff && (
+                        <Button type="button" size="sm" variant="outline" asChild>
+                            <Link href={'/branches/' + branch.id + '/members'} aria-label={'فهرست کارکنان شعبه ' + branch.name}>
+                                <Users aria-hidden="true" className="ml-1 size-4" />کارکنان
+                            </Link>
+                        </Button>
+                    )}
                     <Button type="button" size="sm" variant="outline" asChild>
                         <Link href={'/branches/' + branch.id + '/transfers'} aria-label={'انتقال عملیات شعبه ' + branch.name}>
                             <ArrowLeftRight aria-hidden="true" className="ml-1 size-4" />انتقال

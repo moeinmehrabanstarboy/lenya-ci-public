@@ -9,6 +9,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -39,8 +40,25 @@ class ShowWorkspaceBranchesController extends Controller
             ->firstOrFail();
         $isReadOnly = ! $entitlements->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
+        $actorRole = (string) $actorMembership->pivot->role;
         $canManageBranches = ! $isReadOnly
-            && $permissions->allows($actorMembership->pivot->role, 'branches.manage');
+            && $permissions->allows($actorRole, 'branches.manage');
+        $canViewAllBranchStaff = $permissions->allows($actorRole, 'members.view');
+        $organizationManager = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->where('role', 'organization_manager')
+            ->where('status', 'active')
+            ->exists();
+        $staffBranchIds = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
 
         $organization = $workspace->organization;
 
@@ -73,6 +91,21 @@ class ShowWorkspaceBranchesController extends Controller
             ->orderBy('name')
             ->paginate($perPage)
             ->withQueryString();
+
+        $branches->getCollection()->transform(function ($branch) use (
+            $canViewAllBranchStaff,
+            $organizationManager,
+            $staffBranchIds,
+        ) {
+            $branch->setAttribute(
+                'can_view_staff',
+                $canViewAllBranchStaff
+                    || $organizationManager
+                    || in_array((int) $branch->getKey(), $staffBranchIds, true),
+            );
+
+            return $branch;
+        });
 
         return Inertia::render('workspaces/branches/index', [
             'workspace' => [

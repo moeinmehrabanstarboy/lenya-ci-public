@@ -212,6 +212,26 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
                 ->has('branches.data', 1));
 
         $this->get(route('branches.members.index', $branch))
+            ->assertForbidden();
+
+        $staffViewerRole = $this->createRole(
+            $owner,
+            $tenant,
+            $workspace,
+            'مشاهده‌گر کارکنان',
+            ['members.view'],
+        );
+        $staffViewer = $this->assignRole(
+            $owner,
+            $tenant,
+            $workspace,
+            'staff-viewer',
+            $staffViewerRole,
+        );
+
+        $this->actingAs($staffViewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('branches.members.index', $branch))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/branches/members/index')
