@@ -499,6 +499,11 @@ class HospitalityService
     {
         [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance] =
             $this->context($workspaceId, $branchId, $actor);
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManage = $canManage && $isWorkspaceWritable;
+        $canManageFinance = $canManageFinance && $isWorkspaceWritable;
 
         $availableBranches = $this->accessibleBranches($workspaceId, $actor)
             ->map(fn (object $item): array => [

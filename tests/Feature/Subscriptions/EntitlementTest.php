@@ -14,6 +14,9 @@ use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Restaurant\RestaurantService;
+use App\Services\Gaming\GamingCenterService;
+use App\Services\Hospitality\HospitalityService;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -23,6 +26,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -711,6 +715,77 @@ class EntitlementTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'type' => 'business',
         ]);
+    }
+
+    public function test_downgraded_vertical_pages_hide_all_workspace_mutations(): void
+    {
+        [$owner, $tenant] = $this->provisionTenantWithPlan('growth');
+        $this->createBusinessWorkspace($owner, 'کسب‌وکار دارای سهمیه');
+
+        $fixtures = [];
+        foreach ([
+            'restaurant' => 'رستوران فقط‌خواندنی',
+            'gaming_center' => 'گیمینگ فقط‌خواندنی',
+            'hotel' => 'اقامتگاه فقط‌خواندنی',
+            'retail' => 'فروشگاه فقط‌خواندنی',
+        ] as $businessType => $name) {
+            $workspace = $this->createBusinessWorkspace($owner, $name);
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['business_type' => $businessType]);
+
+            app(CurrentTenant::class)->set($tenant);
+            $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+                'name' => 'شعبه اصلی '.$name,
+                'code' => 'READONLY-'.strtoupper(str_replace('_', '-', $businessType)),
+                'status' => 'active',
+            ]);
+
+            $fixtures[$businessType] = [$workspace, $branch];
+        }
+
+        app(CurrentTenant::class)->set($tenant);
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        [$restaurantWorkspace, $restaurantBranch] = $fixtures['restaurant'];
+        $restaurant = app(RestaurantService::class)->pageData(
+            $restaurantWorkspace->getKey(),
+            $restaurantBranch->getKey(),
+            $owner,
+        );
+        $this->assertFalse($restaurant['canManage']);
+        $this->assertFalse($restaurant['canSettle']);
+
+        [$gamingWorkspace, $gamingBranch] = $fixtures['gaming_center'];
+        $gaming = app(GamingCenterService::class)->pageData(
+            $gamingWorkspace->getKey(),
+            $gamingBranch->getKey(),
+            $owner,
+        );
+        $this->assertFalse($gaming['canManage']);
+        $this->assertFalse($gaming['canSettle']);
+
+        [$hospitalityWorkspace, $hospitalityBranch] = $fixtures['hotel'];
+        $hospitality = app(HospitalityService::class)->pageData(
+            $hospitalityWorkspace->getKey(),
+            $hospitalityBranch->getKey(),
+            $owner,
+        );
+        $this->assertFalse($hospitality['canManage']);
+        $this->assertFalse($hospitality['canSettle']);
+
+        [$operationsWorkspace] = $fixtures['retail'];
+        $operations = app(SharedOperationsService::class)->pageData(
+            $operationsWorkspace->getKey(),
+            $owner,
+            'inventory',
+        );
+        $this->assertFalse($operations['canManage']);
+        $this->assertFalse($operations['canManageInventory']);
+        $this->assertSame([], $operations['inventoryManageBranchIds']);
     }
 
     public function test_read_only_workspace_allows_membership_reduction_but_blocks_access_increases(): void

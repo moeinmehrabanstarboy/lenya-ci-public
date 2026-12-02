@@ -330,7 +330,17 @@ class SharedOperationsService
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values();
-        $canManageInventory = $canManageWorkspaceOperations || $isOrganizationManager || $inventoryManageBranchIds->isNotEmpty();
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+
+        if (! $isWorkspaceWritable) {
+            $canManageWorkspaceOperations = false;
+            $inventoryManageBranchIds = collect();
+        }
+
+        $canManageInventory = $isWorkspaceWritable
+            && ($canManageWorkspaceOperations || $isOrganizationManager || $inventoryManageBranchIds->isNotEmpty());
         $search = trim((string) ($filters['search'] ?? ''));
         $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
         $partiesQuery = $scope(DB::table('operations_parties'))
