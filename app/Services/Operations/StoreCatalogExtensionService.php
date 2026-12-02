@@ -943,6 +943,44 @@ class StoreCatalogExtensionService
                     'updated_at' => now(),
                 ]);
 
+            foreach ($children as $child) {
+                $oldPrefix = (string) $product->name.' — ';
+                $variantLabel = str_starts_with((string) $child->name, $oldPrefix)
+                    ? mb_substr((string) $child->name, mb_strlen($oldPrefix))
+                    : (string) $child->name;
+                $childRevision = (int) $child->revision + 1;
+                $childName = $name.' — '.$variantLabel;
+
+                DB::table('operations_products')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $child->id)
+                    ->update([
+                        'name' => $childName,
+                        'category_id' => $categoryId,
+                        'revision' => $childRevision,
+                        'updated_at' => now(),
+                    ]);
+
+                $childKey = hash('sha256', 'parent-product-update:'.$key.':'.$child->id);
+                $childHash = hash('sha256', $payloadHash.'|'.$child->id.'|'.$childRevision);
+                $this->recordProductEvent(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    (int) $child->id,
+                    $actor,
+                    'variant_parent_updated',
+                    (int) $child->revision,
+                    $childRevision,
+                    $childKey,
+                    $childHash,
+                    [
+                        'parent_product_id' => $productId,
+                        'category_id' => $categoryId,
+                    ],
+                );
+            }
+
             $this->recordProductEvent(
                 $tenant->getKey(),
                 $workspace->getKey(),
