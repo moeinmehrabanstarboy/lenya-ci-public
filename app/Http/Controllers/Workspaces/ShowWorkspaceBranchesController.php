@@ -37,7 +37,10 @@ class ShowWorkspaceBranchesController extends Controller
             ->wherePivot('tenant_id', $tenant->getKey())
             ->wherePivot('status', 'active')
             ->firstOrFail();
-        $canManageBranches = $permissions->allows($actorMembership->pivot->role, 'branches.manage');
+        $isReadOnly = ! $entitlements->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManageBranches = ! $isReadOnly
+            && $permissions->allows($actorMembership->pivot->role, 'branches.manage');
 
         $organization = $workspace->organization;
 
@@ -80,7 +83,7 @@ class ShowWorkspaceBranchesController extends Controller
             'branches' => $branches,
             'branchQuota' => $entitlements->workspaceBranchQuota($tenant, $workspace),
             'canManageBranches' => $canManageBranches,
-            'isReadOnly' => ! $entitlements->writableBusinessWorkspaceIds($tenant)->contains((int) $workspace->getKey()),
+            'isReadOnly' => $isReadOnly,
             'replacementBranches' => $workspace->branches()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('organization_id', $organization->getKey())
