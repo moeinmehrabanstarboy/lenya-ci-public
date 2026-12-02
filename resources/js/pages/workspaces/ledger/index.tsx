@@ -86,10 +86,18 @@ const typeLabels: Record<EntryType, string> = {
     journal: 'سند حسابداری',
 };
 
-function localDateTime(): string {
-    const date = new Date();
-    const offset = date.getTimezoneOffset();
-    return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 16);
+function localDateTime(timeZone: string): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+    return values.year + '-' + values.month + '-' + values.day + 'T' + values.hour + ':' + values.minute;
 }
 
 export default function WorkspaceLedger({
@@ -213,7 +221,7 @@ export default function WorkspaceLedger({
         cost_center_id: '',
         branch_id: '',
         description: '',
-        occurred_at: localDateTime(),
+        occurred_at: localDateTime(workspace.timezone),
         idempotency_key: crypto.randomUUID(),
     });
     const category = useForm({ type: 'expense' as 'income' | 'expense', name: '' });
