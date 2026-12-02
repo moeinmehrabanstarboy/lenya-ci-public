@@ -48,7 +48,7 @@ class StoreBranchController extends Controller
             'province' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:1000'],
-            'postal_code' => ['nullable', 'string', 'max:30'],
+            'postal_code' => ['nullable', 'string', 'max:20'],
             'is_main' => ['sometimes', 'boolean'],
             'status' => ['sometimes', 'in:active,inactive'],
         ]);
