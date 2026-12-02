@@ -1231,4 +1231,67 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
+
+    public function test_generic_catalog_edits_cannot_break_parent_product_variant_consistency(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ثبات تنوع کالا');
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(SharedOperationsService::class);
+        $productId = $service->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'variant-base-create-0001',
+            'sku' => 'VARIANT-BASE',
+            'name' => 'کالای پایه تنوع‌دار',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $unitId = (int) \Illuminate\Support\Facades\DB::table('operations_products')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $productId)
+            ->value('unit_id');
+
+        $variantId = app(StoreCatalogExtensionService::class)->createVariant(
+            $workspace->id,
+            $productId,
+            $owner,
+            [
+                'name' => 'قرمز',
+                'sku' => 'VARIANT-BASE-RED',
+                'barcode' => null,
+                'attributes' => ['color' => 'red'],
+                'idempotency_key' => 'variant-base-create-variant-1',
+            ],
+        );
+
+        try {
+            $service->updateProduct($workspace->id, $productId, $owner, [
+                'idempotency_key' => 'variant-base-rename-attempt',
+                'sku' => 'VARIANT-BASE',
+                'name' => 'نام پایه تغییر یافته',
+                'type' => 'product',
+                'unit_id' => $unitId,
+                'category_id' => null,
+                'description' => 'تغییر توضیح',
+                'attributes' => ['material' => 'steel'],
+                'track_inventory' => true,
+            ]);
+            $this->fail('Generic catalog updates must not rename a parent without updating its variants.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('name', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $productId,
+            'name' => 'کالای پایه تنوع‌دار',
+            'unit_id' => $unitId,
+        ]);
+        $this->assertDatabaseHas('operations_products', [
+            'id' => $variantId,
+            'parent_product_id' => $productId,
+            'unit_id' => $unitId,
+            'name' => 'کالای پایه تنوع‌دار — قرمز',
+        ]);
+    }
+
 }
