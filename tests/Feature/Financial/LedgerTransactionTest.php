@@ -193,9 +193,9 @@ class LedgerTransactionTest extends TestCase
             'type' => 'bank',
             'currency' => 'USD',
         ]);
-        $csv = "date,amount,currency,description,reference\\n"
-            ."2026-12-01,-10.00,USD,کارمزد,REF-1\\n"
-            ."2026-12-01,-10.00,USD,کارمزد,REF-1\\n";
+        $csv = "date,amount,currency,description,reference\n"
+            ."2026-12-01,-10.00,USD,کارمزد,REF-1\n"
+            ."2026-12-01,-10.00,USD,کارمزد,REF-1\n";
         $file = UploadedFile::fake()->createWithContent('bank.csv', $csv);
 
         $result = app(FinancialDocumentService::class)->importBankCsv(
@@ -224,7 +224,7 @@ class LedgerTransactionTest extends TestCase
         ]);
         $file = UploadedFile::fake()->createWithContent(
             'invalid-date.csv',
-            "date,amount,currency\\n2026-02-31,-10.00,USD\\n",
+            "date,amount,currency\n2026-02-31,-10.00,USD\n",
         );
 
         try {
