@@ -188,6 +188,35 @@ class StoreCatalogExtensionService
         ]);
     }
 
+    private function recordProductEvent(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        User $actor,
+        string $eventKey,
+        ?int $fromRevision,
+        int $toRevision,
+        string $idempotencyKey,
+        string $payloadHash,
+        array $metadata = [],
+    ): void {
+        DB::table('operations_product_catalog_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'product_id' => $productId,
+            'actor_user_id' => $actor->getKey(),
+            'event_key' => $eventKey,
+            'from_revision' => $fromRevision,
+            'to_revision' => $toRevision,
+            'idempotency_key' => $idempotencyKey,
+            'payload_hash' => $payloadHash,
+            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
     public function catalogData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
@@ -721,6 +750,22 @@ class StoreCatalogExtensionService
                 'updated_at' => now(),
             ]);
 
+            $this->recordProductEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $id,
+                $actor,
+                'variant_created',
+                null,
+                1,
+                $key,
+                $hash,
+                [
+                    'parent_product_id' => $parentProductId,
+                    'sku' => $sku,
+                    'barcode_present' => $barcode !== '',
+                ],
+            );
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.product.variant_created', 'operations_product', $id, [
                 'parent_product_id' => $parentProductId,
                 'sku' => $sku,
@@ -730,11 +775,143 @@ class StoreCatalogExtensionService
         });
     }
 
-    public function setVariantStatus(
-        int $workspaceId, int $variantId, User $actor, int $expectedRevision, string $status,
+    public function updateVariant(
+        int $workspaceId,
+        int $variantId,
+        User $actor,
+        int $expectedRevision,
+        array $data,
     ): void {
-        DB::transaction(function () use ($workspaceId, $variantId, $actor, $expectedRevision, $status): void {
+        DB::transaction(function () use ($workspaceId, $variantId, $actor, $expectedRevision, $data): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = (string) $data['idempotency_key'];
+            $this->key($key);
+
+            $variant = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $variantId)
+                ->whereNotNull('parent_product_id')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($variant, 404);
+
+            $label = trim((string) $data['name']);
+            $sku = trim((string) $data['sku']);
+            $barcode = trim((string) ($data['barcode'] ?? ''));
+            $attributes = $data['attributes'] ?? [];
+
+            if ($label === '' || $sku === '' || ! is_array($attributes) || count($attributes) > 20) {
+                throw ValidationException::withMessages([
+                    'variant' => 'مشخصات تنوع کالا معتبر نیست.',
+                ]);
+            }
+
+            foreach ($attributes as $attribute => $value) {
+                if (! is_string($attribute) || trim($attribute) === '' || ! is_scalar($value)
+                    || mb_strlen((string) $attribute) > 60 || mb_strlen((string) $value) > 100) {
+                    throw ValidationException::withMessages([
+                        'attributes' => 'ویژگی‌های تنوع باید کلید و مقدار معتبر داشته باشند.',
+                    ]);
+                }
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'variant_id' => $variantId,
+                'expected_revision' => $expectedRevision,
+                'name' => $label,
+                'sku' => $sku,
+                'barcode' => $barcode,
+                'attributes' => $attributes,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای تغییر تنوع دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            if ((int) $variant->revision !== $expectedRevision) {
+                abort(409, 'تنوع کالا توسط کاربر دیگری تغییر کرده است.');
+            }
+
+            $duplicateSku = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sku', $sku)
+                ->where('id', '!=', $variantId)
+                ->exists();
+
+            if ($duplicateSku) {
+                throw ValidationException::withMessages([
+                    'sku' => 'این کد کالا قبلاً در همین فضای کاری استفاده شده است.',
+                ]);
+            }
+
+            $parent = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $variant->parent_product_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($parent, 404);
+            $nextRevision = $expectedRevision + 1;
+
+            DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $variantId)
+                ->update([
+                    'sku' => $sku,
+                    'barcode' => $barcode !== '' ? $barcode : null,
+                    'name' => $parent->name.' — '.$label,
+                    'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'revision' => $nextRevision,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordProductEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $variantId,
+                $actor,
+                'variant_updated',
+                $expectedRevision,
+                $nextRevision,
+                $key,
+                $payloadHash,
+                [
+                    'sku' => $sku,
+                    'barcode_present' => $barcode !== '',
+                ],
+            );
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.product.variant_updated', 'operations_product', $variantId, [
+                'parent_product_id' => (int) $parent->id,
+                'revision' => $nextRevision,
+            ]);
+        });
+    }
+
+    public function setVariantStatus(
+        int $workspaceId, int $variantId, User $actor, int $expectedRevision, string $status, string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $variantId, $actor, $expectedRevision, $status, $idempotencyKey): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->key($idempotencyKey);
             if (! in_array($status, ['active', 'inactive'], true)) {
                 throw ValidationException::withMessages(['status' => 'وضعیت تنوع معتبر نیست.']);
             }
@@ -742,13 +919,49 @@ class StoreCatalogExtensionService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $variantId)->whereNotNull('parent_product_id')->lockForUpdate()->first();
             abort_unless($variant, 404);
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'variant_id' => $variantId,
+                'expected_revision' => $expectedRevision,
+                'status' => $status,
+            ], JSON_THROW_ON_ERROR));
+
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای تغییر وضعیت تنوع دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
             if ((int) $variant->revision !== $expectedRevision) {
                 abort(409, 'تنوع کالا توسط کاربر دیگری تغییر کرده است.');
             }
+            $nextRevision = $expectedRevision + 1;
             DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $variantId)
-                ->update(['status' => $status, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+                ->update(['status' => $status, 'revision' => $nextRevision, 'updated_at' => now()]);
+            $this->recordProductEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $variantId,
+                $actor,
+                'variant_status_changed',
+                $expectedRevision,
+                $nextRevision,
+                $idempotencyKey,
+                $payloadHash,
+                ['from' => $variant->status, 'to' => $status],
+            );
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.product.variant_status_changed', 'operations_product', $variantId, [
                 'from' => $variant->status, 'to' => $status,
             ]);
