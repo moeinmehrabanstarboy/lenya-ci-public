@@ -117,7 +117,7 @@ class EntitlementService
             ]);
         }
 
-        $activeMembers = \\Illuminate\\Support\\Facades\\DB::table('workspace_user')
+        $activeMembers = \Illuminate\Support\Facades\DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
