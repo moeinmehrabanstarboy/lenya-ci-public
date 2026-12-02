@@ -77,6 +77,62 @@ class StoreCatalogExtensionController extends Controller
             ->with('created_variant_id', $id);
     }
 
+    public function updateVariant(
+        Request $request,
+        int $workspace,
+        int $variant,
+        StoreCatalogExtensionService $store,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'name' => ['required', 'string', 'max:120'],
+            'sku' => ['required', 'string', 'max:80'],
+            'barcode' => ['nullable', 'string', 'max:100'],
+            'attributes' => ['sometimes', 'array', 'max:20'],
+            'attributes.*' => ['required'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $store->updateVariant(
+            $workspace,
+            $variant,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data,
+        );
+
+        return back()->with('status', 'store-product-variant-updated');
+    }
+
+    public function updateProduct(
+        Request $request,
+        int $workspace,
+        int $product,
+        StoreCatalogExtensionService $store,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'name' => ['required', 'string', 'max:180'],
+            'sku' => ['required', 'string', 'max:80'],
+            'barcode' => ['nullable', 'string', 'max:100'],
+            'unit' => ['required', 'string', 'max:32'],
+            'category_id' => ['present', 'nullable', 'integer', 'min:1'],
+            'attributes' => ['sometimes', 'array', 'max:20'],
+            'attributes.*' => ['required'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $store->updateBaseProduct(
+            $workspace,
+            $product,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data,
+        );
+
+        return back()->with('status', 'store-product-updated');
+    }
+
     public function variantStatus(
         Request $request,
         int $workspace,
@@ -86,6 +142,7 @@ class StoreCatalogExtensionController extends Controller
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
         $store->setVariantStatus(
@@ -94,6 +151,7 @@ class StoreCatalogExtensionController extends Controller
             $request->user(),
             (int) $data['expected_revision'],
             $data['status'],
+            $data['idempotency_key'],
         );
 
         return back()->with('status', 'store-product-variant-status-updated');
