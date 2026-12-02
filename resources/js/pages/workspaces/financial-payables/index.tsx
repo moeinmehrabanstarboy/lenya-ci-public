@@ -165,8 +165,8 @@ export default function FinancialPayablesPage() {
                                                 {selectableAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
                                             </select>
                                         </label>
-                                        <label className="grid gap-1 text-sm"><span>نرخ پرداخت به ارز مبنا (در صورت تفاوت)</span>
-                                            <input inputMode="decimal" value={paymentRates[item.id] ?? ''}
+                                        <label className="grid gap-1 text-sm"><span>نرخ تبدیل پرداخت به ارز مبنا {item.currency === props.policy.currency ? '(ارز مبنا)' : '(الزامی برای ارز خارجی)'}</span>
+                                            <input required={item.currency !== props.policy.currency} inputMode="decimal" value={paymentRates[item.id] ?? ''}
                                                 onChange={(event) => setPaymentRates((current) => ({ ...current, [item.id]: event.target.value }))}
                                                 placeholder="در صورت نیاز" className="h-10 rounded-md border bg-background px-3" />
                                         </label>
