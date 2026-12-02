@@ -40,7 +40,7 @@ type Rate = {
     minimum_nights: number;
     max_occupancy: number;
 };
-type ReservationEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; occurredAt: string };
+type ReservationEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
 type Reservation = {
     id: number;
     room_id: number;
@@ -91,7 +91,7 @@ type Stay = {
     folio_revision: number | null;
     folioItems: FolioItem[];
 };
-type TaskEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; occurredAt: string };
+type TaskEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
 type HousekeepingTask = {
     id: number;
     room_id: number;
@@ -627,7 +627,7 @@ export default function HospitalityLiveOperations() {
                                     <Button type="button" size="sm" disabled={busy} onClick={() => checkIn(reservation)}><CheckCircle2 className="size-4" /> پذیرش مهمان</Button>
                                     <div className="flex min-w-[14rem] flex-1 gap-2"><input maxLength={500} aria-label={'دلیل لغو رزرو ' + reservation.id} value={cancelReasons[reservation.id] ?? ''} onChange={(event) => setCancelReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="دلیل لغو" className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(cancelReasons[reservation.id] ?? '').trim()} onClick={() => cancelReservation(reservation)}>لغو رزرو</Button></div>
                                 </div>}
-                                {reservation.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه رزرو ({reservation.events.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{reservation.events.map((event) => <li key={event.id}>{reservationStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
+                                {reservation.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه رزرو ({reservation.events.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{reservation.events.map((event) => <li key={event.id}>{reservationStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
                             </article>;
                         })}
                     </CardContent>
@@ -693,7 +693,7 @@ export default function HospitalityLiveOperations() {
                                         {next === 'completed' && <input maxLength={500} required value={taskReasons[task.id] ?? ''} onChange={(event) => setTaskReasons((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="نتیجه بازرسی" className="h-9 min-w-[12rem] flex-1 rounded-md border bg-background px-3 text-xs" />}
                                         <Button size="sm" disabled={busy || (next === 'completed' && !(taskReasons[task.id] ?? '').trim())} onClick={() => transitionTask(task, next)}>{next === 'in_progress' ? 'شروع کار' : next === 'inspection' ? 'ارجاع برای بازرسی' : 'تأیید بازرسی و آماده‌سازی'}</Button>
                                     </div>}
-                                    {task.events?.length > 0 && <details className="rounded-md bg-muted/30 p-2 text-xs"><summary className="cursor-pointer">تاریخچه ({task.events.length})</summary><ol className="mt-2 space-y-1">{task.events.map((event) => <li key={event.id}>{taskStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
+                                    {task.events?.length > 0 && <details className="rounded-md bg-muted/30 p-2 text-xs"><summary className="cursor-pointer">تاریخچه ({task.events.length})</summary><ol className="mt-2 space-y-1">{task.events.map((event) => <li key={event.id}>{taskStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
                                 </article>;
                             })}
                         </CardContent>
