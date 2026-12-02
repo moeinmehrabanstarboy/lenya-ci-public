@@ -315,7 +315,13 @@ class EntitlementService
             ->lockForUpdate()
             ->first();
 
-        $value = $subscription?->plan?->entitlements
+        if (! $subscription || ! $subscription->plan) {
+            throw ValidationException::withMessages([
+                'plan' => 'برای افزودن عضو، اشتراک فعال و معتبر لازم است.',
+            ]);
+        }
+
+        $value = $subscription->plan->entitlements
             ->firstWhere('feature_key', 'workspace_members')?->value;
 
         // The workspace_members entitlement was intentionally removed from
