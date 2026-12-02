@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Support\\Plans;
+namespace App\Support\Plans;
 
-use App\\Models\\Plan;
+use App\Models\Plan;
 
 /**
  * Resolve user-facing plan copy without mutating protected plan definitions.
