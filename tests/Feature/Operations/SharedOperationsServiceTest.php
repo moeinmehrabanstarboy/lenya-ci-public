@@ -687,7 +687,7 @@ class SharedOperationsServiceTest extends TestCase
             'type' => 'journal',
             'amount' => '4.0000',
             'currency' => 'USD',
-            'idempotency_key' => 'financial.sale.post:'.$order,
+            'idempotency_key' => hash('sha256', 'financial.sale.post:'.$order),
         ]);
         $this->assertDatabaseHas('financial_receivables', [
             'sale_order_id' => $order,
@@ -701,7 +701,7 @@ class SharedOperationsServiceTest extends TestCase
             DB::table('ledger_entries')
                 ->where('tenant_id', $workspace->tenant_id)
                 ->where('workspace_id', $workspace->id)
-                ->where('idempotency_key', 'financial.sale.post:'.$order)
+                ->where('idempotency_key', hash('sha256', 'financial.sale.post:'.$order))
                 ->count(),
         );
 
