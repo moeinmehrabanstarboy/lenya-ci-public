@@ -313,6 +313,7 @@ class SharedOperationsController extends Controller
             'payment_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['nullable', 'integer', 'required_with:payment_amount'],
             'category_id' => ['nullable', 'integer', 'required_with:payment_amount'],
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
         return back()->with('success', 'فروش نهایی شد.');
@@ -324,6 +325,7 @@ class SharedOperationsController extends Controller
             'payment_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['required', 'integer'],
             'category_id' => ['required', 'integer'],
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
         return back()->with('success', 'فروش POS و دریافت آن ثبت شد.');

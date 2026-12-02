@@ -71,6 +71,8 @@ class FinancialDocumentService
             'subject_id' => $subjectId,
             'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 

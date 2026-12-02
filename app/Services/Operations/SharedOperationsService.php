@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -20,6 +21,7 @@ class SharedOperationsService
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly FinancialDocumentService $financialDocuments,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
     ) {}
@@ -2032,6 +2034,12 @@ class SharedOperationsService
                 if (Decimal::compare((string) $receivedQty, (string) $orderedItem->quantity) < 0) $complete = false;
             }
             DB::table('operations_purchase_orders')->where('id', $orderId)->update(['status' => $complete ? 'received' : 'partially_received', 'updated_at' => now()]);
+            $this->financialDocuments->createDraftPayableForReceipt(
+                $workspace->getKey(),
+                $actor,
+                $orderId,
+                $receiptId,
+            );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.received', 'operations_purchase_order', $orderId);
         });
     }
@@ -2168,7 +2176,9 @@ class SharedOperationsService
             if (isset($data['payment_amount'])) {
                 $this->assertFinanceWritePermission($workspace->getKey(), $actor);
 
-                if (Decimal::compare((string) $data['payment_amount'], (string) $order->total_amount) !== 0) throw ValidationException::withMessages(['payment_amount' => 'برای فروش نقدی، مبلغ پرداخت باید برابر با جمع سفارش باشد.']);
+                if (Decimal::compare((string) $data['payment_amount'], (string) $order->total_amount) > 0) {
+                    throw ValidationException::withMessages(['payment_amount' => 'مبلغ دریافتی نمی‌تواند از جمع سفارش بیشتر باشد.']);
+                }
                 $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'] ?? null)->where('type', 'income')->where('is_active', true)->first();
                 if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
                 $ledger = $this->financialTransactions->execute($workspace, $actor, [
@@ -2178,7 +2188,15 @@ class SharedOperationsService
                     'idempotency_key' => hash('sha256', 'operations.sale:'.$orderId),
                 ]);
             }
-            DB::table('operations_sales_orders')->where('id', $orderId)->update(['status' => 'posted', 'posted_at' => now(), 'ledger_entry_id' => $ledger->id ?? null, 'updated_at' => now()]);
+            DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->update(['status' => 'posted', 'posted_at' => now(), 'ledger_entry_id' => $ledger->id ?? null, 'updated_at' => now()]);
+            $this->financialDocuments->recordSale(
+                $workspace->getKey(),
+                $orderId,
+                $actor,
+                isset($data['payment_amount']) ? (string) $data['payment_amount'] : null,
+                isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
+                isset($data['exchange_rate']) ? (string) $data['exchange_rate'] : null,
+            );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
         });
     }

@@ -117,6 +117,16 @@ class PostFinancialJournalEntry
                 throw ValidationException::withMessages(['lines' => 'یکی از حساب‌های سند غیرفعال یا خارج از فضای کاری است.']);
             }
 
+            $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            if ($branchId !== null && ! DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->exists()) {
+                throw ValidationException::withMessages(['branch_id' => 'شعبه سند فعال یا متعلق به همین فضای کاری نیست.']);
+            }
+
             $occurredAt = CarbonImmutable::parse(
                 (string) ($data['occurred_at'] ?? now($organization->timezone)),
                 (string) $organization->timezone,
@@ -162,7 +172,7 @@ class PostFinancialJournalEntry
             $entryId = (int) DB::table('financial_journal_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'journal_number' => $journalNumber,
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
