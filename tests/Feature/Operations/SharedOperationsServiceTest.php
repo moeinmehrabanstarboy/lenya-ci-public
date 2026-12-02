@@ -1907,6 +1907,17 @@ class SharedOperationsServiceTest extends TestCase
         $operations->setUnitStatus($workspace->id, $unitB, $owner, 'inactive');
         $operations->setCategoryStatus($workspace->id, $categoryB, $owner, 'inactive');
 
+        // Create operational history after the later update. A delayed exact
+        // retry must return its immutable event without re-running unit guards.
+        $warehouseId = $this->warehouse($owner, $workspace, 'STORE-BASE-REPLAY-WH');
+        $operations->adjustInventory($workspace->id, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'store-base-replay-stock',
+        ]);
+
         // Delayed exact replay must resolve against event metadata and must
         // not restore the older unit/category over the current product state.
         $storeCatalog->updateBaseProduct($workspace->id, $productId, $owner, 1, $firstUpdate);
