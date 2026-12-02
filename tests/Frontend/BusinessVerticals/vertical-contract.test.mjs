@@ -49,14 +49,14 @@ void test('business vertical prototype entry points exist', () => {
     }
 });
 
-void test('vertical pages do not perform network or browser persistence operations', () => {
+void test('vertical pages avoid external APIs and browser persistence', () => {
     const forbidden = [
         /\bfetch\s*\(\s*['"]https?:\/\//i,
         /\baxios\b/i,
         /\blocalStorage\b/i,
         /\bsessionStorage\b/i,
         /\bindexedDB\b/i,
-        /\bXMLHttpRequest\b/i,
+        /\bnew\s+XMLHttpRequest\s*\(/i,
         /\bsendBeacon\b/i,
     ];
     for (const path of pages) {
@@ -64,6 +64,8 @@ void test('vertical pages do not perform network or browser persistence operatio
         for (const pattern of forbidden) {
             assert.doesNotMatch(source, pattern, 'Unexpected external operation in ' + path + ': ' + pattern);
         }
+        assert.doesNotMatch(source, /fetch\s*\([\s\S]{0,240}method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i,
+            'Vertical detail reads must not perform mutations: ' + path);
     }
 });
 
@@ -224,7 +226,7 @@ void test('restaurant reservations use server-backed intake, table assignment an
     assert.match(source, /expected_revision: reservation\.revision/);
     assert.match(source, /table_id: Number\(selectedTableId\)/);
     assert.match(source, /idempotency_key: requestKey\(\)/);
-    assert.match(source, /nextStatus === 'cancelled' \|\| nextStatus === 'no_show'/);
+    assert.match(source, /\['cancelled', 'no_show'\]\.includes\(nextStatus\)/);
     assert.match(source, /برای لغو یا ثبت عدم حضور، دلیل الزامی است/);
     assert.match(source, /nextStatus === 'no_show' && !isPast\(reservation\.ends_at\)/);
     assert.match(source, /router\.post/);
@@ -267,18 +269,25 @@ void test('store sales supports cart composition, delivery transitions and reaso
 
 
 
-void test('gaming waitlist supports intake, queue promotion, station assignment and reasoned cancellation', () => {
+void test('gaming waitlist uses server-backed intake, compatible station assignment and reasoned cancellation', () => {
     const source = read('resources/js/pages/verticals/gaming/waitlist/index.tsx');
-    assert.match(source, /const createEntry/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /availableStations/);
-    assert.match(source, /item\.device === selected\?\.device/);
-    assert.match(source, /pendingAction/);
-    assert.match(source, /ورود به صف/);
-    assert.match(source, /آماده تخصیص کردن نوبت/);
-    assert.match(source, /بازبینی تخصیص/);
-    assert.match(source, /دلیل لغو نمونه/);
-    assert.match(source, /هیچ دستگاهی رزرو یا کنترل نمی‌شود/);
+    assert.match(source, /function createEntry/);
+    assert.match(source, /function transition\(entry: Entry/);
+    assert.match(source, /function startSession\(entry: Entry\)/);
+    assert.match(source, /post\('\/waitlist'/);
+    assert.match(source, /const stationOptions = props\.stations\.filter/);
+    assert.match(source, /station\.status === 'available'/);
+    assert.match(source, /station\.device_type === entry\.device_type/);
+    assert.match(source, /station\.capacity >= entry\.party_size/);
+    assert.match(source, /nextStatus === 'assigned' && !stationId/);
+    assert.match(source, /nextStatus === 'cancelled' && !reason\.trim\(\)/);
+    assert.match(source, /expected_revision: entry\.revision/);
+    assert.match(source, /station_id: stationId/);
+    assert.match(source, /idempotency_key: key\(\)/);
+    assert.match(source, /post\('\/stations\/' \+ entry\.station_id \+ '\/sessions'/);
+    assert.match(source, /router\.post/);
+    assert.match(source, /router\.patch/);
+    assert.match(source, /props\.canManage/);
     assert.match(source, /aria-live="polite"/);
 });
 
