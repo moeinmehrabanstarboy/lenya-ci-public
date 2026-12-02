@@ -76,11 +76,16 @@ class FinancialDocumentService
         ]);
     }
 
-    private function normalizeAmount(string|int $amount, string $currency): string
+    private function normalizeAmount(string|int $amount, string $currency, object $organization): string
     {
+        $isBaseCurrency = strtoupper($currency) === strtoupper((string) $organization->currency);
+
         return $this->currencyPolicy->normalize(
             (string) $amount,
-            $this->currencyPolicy->precision($currency),
+            $isBaseCurrency
+                ? (int) $organization->currency_precision
+                : $this->currencyPolicy->precision($currency),
+            $isBaseCurrency ? (string) $organization->rounding_mode : 'half_up',
         );
     }
 
@@ -505,7 +510,7 @@ class FinancialDocumentService
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $payable->currency;
-            $amount = $this->normalizeAmount((string) $data['amount'], $currency);
+            $amount = $this->normalizeAmount((string) $data['amount'], $currency, $organization);
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -671,8 +676,8 @@ class FinancialDocumentService
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = $this->currencyPolicy->assertCurrency((string) $order->currency);
             $rate = $this->fxRate($organization, $currency, $exchangeRate);
-            $total = $this->normalizeAmount((string) $order->total_amount, $currency);
-            $paid = $cashAmount === null ? '0.0000' : $this->normalizeAmount($cashAmount, $currency);
+            $total = $this->normalizeAmount((string) $order->total_amount, $currency, $organization);
+            $paid = $cashAmount === null ? '0.0000' : $this->normalizeAmount($cashAmount, $currency, $organization);
 
             if (Decimal::compare($paid, $total) > 0) {
                 throw ValidationException::withMessages(['payment_amount' => 'مبلغ دریافتی نمی‌تواند از مبلغ فروش بیشتر باشد.']);
@@ -888,7 +893,7 @@ class FinancialDocumentService
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $invoice->currency;
-            $amount = $this->normalizeAmount((string) $data['amount'], $currency);
+            $amount = $this->normalizeAmount((string) $data['amount'], $currency, $organization);
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1318,7 +1323,15 @@ class FinancialDocumentService
                         throw ValidationException::withMessages(['file' => 'تاریخ یکی از ردیف‌های CSV قابل تشخیص نیست.']);
                     }
 
-                    $amount = $this->currencyPolicy->normalize($rawAmount, $this->currencyPolicy->precision($currency));
+                    $amount = $this->currencyPolicy->normalize(
+                        $rawAmount,
+                        strtoupper($currency) === strtoupper((string) $organization->currency)
+                            ? (int) $organization->currency_precision
+                            : $this->currencyPolicy->precision($currency),
+                        strtoupper($currency) === strtoupper((string) $organization->currency)
+                            ? (string) $organization->rounding_mode
+                            : 'half_up',
+                    );
                     if (Decimal::compare($amount, '0') === 0) {
                         throw ValidationException::withMessages(['file' => 'مبلغ تراکنش بانکی نمی‌تواند صفر باشد.']);
                     }
