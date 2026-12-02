@@ -39,6 +39,7 @@ class SharedOperationsServiceTest extends TestCase
     private function product(User $owner, Workspace $workspace, string $sku = 'SKU-1'): int
     {
         return app(SharedOperationsService::class)->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'test-product-'.$sku,
             'sku' => $sku, 'name' => 'کالای آزمایشی', 'type' => 'product', 'unit' => 'عدد', 'track_inventory' => true,
         ]);
     }
@@ -453,6 +454,7 @@ class SharedOperationsServiceTest extends TestCase
     {
         [$owner, , $workspace] = $this->business();
         $service = app(SharedOperationsService::class)->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'inactive-service-product',
             'sku' => 'SERVICE-1',
             'name' => 'خدمت آزمایشی',
             'type' => 'service',
@@ -642,6 +644,7 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(SharedOperationsService::class)->storeProduct($workspaceA->id, $owner, [
+            'idempotency_key' => 'cross-workspace-product',
             'sku' => 'SKU-CROSS-WORKSPACE',
             'name' => 'کالای نامعتبر',
             'type' => 'product',
