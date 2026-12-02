@@ -5,6 +5,7 @@ namespace Tests\Feature\Plans;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -71,7 +72,7 @@ class PlansPageTest extends TestCase
             );
 
         // The request lifecycle clears tenant context; restore it before querying tenant-scoped models.
-        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        app(CurrentTenant::class)->set($tenant);
 
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $businessPlan->getKey(),
