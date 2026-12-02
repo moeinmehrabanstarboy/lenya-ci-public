@@ -5,8 +5,12 @@ namespace Tests\Feature\Workspaces;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -134,6 +138,119 @@ class WorkspaceRolesTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'email' => 'invited-admin@example.com',
             'role' => 'admin',
+        ]);
+    }
+
+    public function test_owner_can_create_and_assign_a_tenant_scoped_custom_role(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'انباردار',
+            ['operations.view', 'operations.manage', 'branches.view'],
+        );
+
+        $role = \Illuminate\Support\Facades\DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'انباردار')
+            ->first();
+
+        $this->assertNotNull($role);
+        $this->assertTrue(app(WorkspacePermission::class)->allows($role->role_key, 'operations.view'));
+        $this->assertTrue(app(WorkspacePermission::class)->allows($role->role_key, 'operations.manage'));
+        $this->assertFalse(app(WorkspacePermission::class)->allows($role->role_key, 'members.manage'));
+        $this->assertFalse(app(WorkspacePermission::class)->allows($role->role_key, 'subscription.manage'));
+
+        $member = $this->addMember($tenant, $workspace, 'custom-warehouse', 'member');
+        app(ManageWorkspaceMembers::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $member,
+            $role->role_key,
+            'active',
+        );
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_custom_role_permissions_and_assignment_are_isolated_to_their_workspace_and_tenant(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'گزارش‌خوان',
+            ['reports.view'],
+        );
+
+        $roleKey = (string) \Illuminate\Support\Facades\DB::table('workspace_roles')
+            ->where('workspace_id', $workspace->getKey())
+            ->value('role_key');
+
+        $anotherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای دوم'],
+            ['name' => 'سازمان دوم', 'business_type' => 'retail'],
+        );
+
+        $this->assertFalse(app(WorkspacePermission::class)->isAssignableRole($anotherWorkspace, $tenant, $roleKey));
+
+        $otherOwner = User::factory()->create();
+        $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
+        app(CurrentTenant::class)->set($otherTenant);
+
+        $this->assertFalse(app(WorkspacePermission::class)->allows($roleKey, 'reports.view'));
+    }
+
+    public function test_custom_role_cannot_be_deleted_while_members_still_use_it(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'گزارش‌خوان',
+            ['reports.view'],
+        );
+
+        $roleKey = (string) \Illuminate\Support\Facades\DB::table('workspace_roles')
+            ->where('workspace_id', $workspace->getKey())
+            ->value('role_key');
+        $member = $this->addMember($tenant, $workspace, 'custom-delete', $roleKey);
+
+        try {
+            app(ManageWorkspaceRoles::class)->delete($workspace, $tenant, $owner, $roleKey);
+            $this->fail('A role assigned to a member must not be deleted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $roleKey,
         ]);
     }
 
