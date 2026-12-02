@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Feature\\Security;
+namespace Tests\Feature\Security;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Tests\\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
 
 class CompositeForeignKeyParentKeyTest extends TestCase
 {
