@@ -101,7 +101,7 @@ class FinancialReportTest extends TestCase
             [
                 ...$this->transactionData('income', $account, $category, $branch),
                 'amount' => '10.0000',
-                'occurred_at' => '2026-01-14 23:30:00',
+                'occurred_at' => '2026-01-15 00:30:00',
             ],
         );
         app(RecordFinancialTransaction::class)->execute(
@@ -110,7 +110,7 @@ class FinancialReportTest extends TestCase
             [
                 ...$this->transactionData('income', $account, $category, $branch),
                 'amount' => '20.0000',
-                'occurred_at' => '2026-01-14 22:30:00',
+                'occurred_at' => '2026-01-14 23:30:00',
             ],
         );
 
