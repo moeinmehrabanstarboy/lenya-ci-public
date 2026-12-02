@@ -209,10 +209,10 @@ export default function WorkspaceBranches({ workspace, branches, replacementBran
                     </div>
                     <form onSubmit={submit} className="space-y-5">
                         <div className="grid gap-4 sm:grid-cols-2">
-                            {textFields.map(({ key, label, type, required }) => (
+                            {textFields.map(({ key, label, type, required, maxLength }) => (
                                 <div key={key} className="space-y-2">
                                     <Label htmlFor={'branch-' + key}>{label}{required ? ' *' : ''}</Label>
-                                    <Input id={'branch-' + key} type={type ?? 'text'} required={required} maxLength={textFields.find((field) => field.key === key)?.maxLength}
+                                    <Input id={'branch-' + key} type={type ?? 'text'} required={required} maxLength={maxLength}
                                         value={form.data[key]} onChange={(event) => form.setData(key, event.target.value)}
                                         aria-invalid={Boolean(form.errors[key])} />
                                     <InputError message={form.errors[key]} />
