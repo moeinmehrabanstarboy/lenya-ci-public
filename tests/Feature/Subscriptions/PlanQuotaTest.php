@@ -125,6 +125,39 @@ class PlanQuotaTest extends TestCase
         $this->assertDatabaseCount('branches', 3);
     }
 
+    public function test_growth_plan_rejects_an_eleventh_branch(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace('growth');
+
+        for ($index = 1; $index <= 10; $index++) {
+            app(CreateBranch::class)->execute($workspace, $owner, [
+                'name' => "شعبه رشد {$index}",
+                'code' => "GROWTH-{$index}",
+                'status' => 'active',
+            ]);
+        }
+
+        try {
+            app(CreateBranch::class)->execute($workspace, $owner, [
+                'name' => 'شعبه یازدهم',
+                'code' => 'GROWTH-11',
+                'status' => 'active',
+            ]);
+
+            $this->fail('The growth plan must reject an eleventh branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('plan', $exception->errors());
+        }
+
+        $this->assertSame(
+            10,
+            DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
+    }
+
     public function test_invitation_acceptance_rechecks_member_quota_after_pending_invitation_was_created(): void
     {
         Notification::fake();
