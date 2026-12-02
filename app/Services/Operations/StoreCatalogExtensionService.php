@@ -485,6 +485,166 @@ class StoreCatalogExtensionService
         ];
     }
 
+    public function productDetail(int $workspaceId, int $productId, User $actor): array
+    {
+        [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+
+        $product = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->first();
+
+        abort_unless($product, 404);
+
+        $parentId = $product->parent_product_id === null
+            ? (int) $product->id
+            : (int) $product->parent_product_id;
+
+        $parent = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $parentId)
+            ->first();
+
+        abort_unless($parent, 404);
+
+        $variants = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where(function ($query) use ($parentId, $product): void {
+                $query->where('id', $parentId)
+                    ->orWhere('parent_product_id', $parentId);
+                if ($product->parent_product_id !== null) {
+                    $query->orWhere('id', (int) $product->id);
+                }
+            })
+            ->orderBy('parent_product_id')
+            ->orderBy('name')
+            ->get([
+                'id', 'parent_product_id', 'category_id', 'sku', 'barcode', 'name',
+                'type', 'unit', 'attributes', 'track_inventory', 'status', 'revision',
+            ])
+            ->map(fn (object $variant): array => [
+                'id' => (int) $variant->id,
+                'parentProductId' => $variant->parent_product_id === null ? null : (int) $variant->parent_product_id,
+                'categoryId' => $variant->category_id === null ? null : (int) $variant->category_id,
+                'sku' => $variant->sku,
+                'barcode' => $variant->barcode,
+                'name' => $variant->name,
+                'type' => $variant->type,
+                'unit' => $variant->unit,
+                'attributes' => $variant->attributes === null ? [] : json_decode((string) $variant->attributes, true, 512, JSON_THROW_ON_ERROR),
+                'tracksInventory' => (bool) $variant->track_inventory,
+                'status' => $variant->status,
+                'revision' => (int) $variant->revision,
+            ])
+            ->values();
+
+        $productIds = $variants->pluck('id')->all();
+
+        $balances = DB::table('operations_stock_balances as balances')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'balances.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'balances.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'balances.workspace_id');
+            })
+            ->where('balances.tenant_id', $tenant->getKey())
+            ->where('balances.workspace_id', $workspace->getKey())
+            ->whereIn('balances.product_id', $productIds)
+            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $allowedBranchIds))
+            ->orderBy('warehouses.name')
+            ->get([
+                'balances.product_id', 'balances.warehouse_id', 'balances.quantity',
+                'balances.reserved_quantity', 'warehouses.branch_id', 'warehouses.name as warehouse_name',
+            ])
+            ->map(fn (object $balance): array => [
+                'productId' => (int) $balance->product_id,
+                'warehouseId' => (int) $balance->warehouse_id,
+                'branchId' => $balance->branch_id === null ? null : (int) $balance->branch_id,
+                'warehouseName' => $balance->warehouse_name,
+                'quantity' => (string) $balance->quantity,
+                'reservedQuantity' => (string) $balance->reserved_quantity,
+                'availableQuantity' => Decimal::subtract((string) $balance->quantity, (string) $balance->reserved_quantity),
+            ])
+            ->values();
+
+        $movements = DB::table('operations_inventory_movements as movements')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'movements.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'movements.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'movements.workspace_id');
+            })
+            ->where('movements.tenant_id', $tenant->getKey())
+            ->where('movements.workspace_id', $workspace->getKey())
+            ->whereIn('movements.product_id', $productIds)
+            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $allowedBranchIds))
+            ->orderByDesc('movements.id')
+            ->limit(100)
+            ->get([
+                'movements.id', 'movements.product_id', 'movements.warehouse_id',
+                'movements.type', 'movements.quantity', 'movements.reference_type',
+                'movements.reference_id', 'movements.created_at', 'warehouses.branch_id',
+                'warehouses.name as warehouse_name',
+            ])
+            ->map(fn (object $movement): array => [
+                'id' => (int) $movement->id,
+                'productId' => (int) $movement->product_id,
+                'warehouseId' => (int) $movement->warehouse_id,
+                'branchId' => $movement->branch_id === null ? null : (int) $movement->branch_id,
+                'warehouseName' => $movement->warehouse_name,
+                'type' => $movement->type,
+                'quantity' => (string) $movement->quantity,
+                'referenceType' => $movement->reference_type,
+                'referenceId' => $movement->reference_id === null ? null : (int) $movement->reference_id,
+                'createdAt' => $movement->created_at,
+            ])
+            ->values();
+
+        $priceLists = DB::table('operations_price_list_items as items')
+            ->join('operations_price_lists as lists', function ($join): void {
+                $join->on('lists.id', '=', 'items.price_list_id')
+                    ->on('lists.tenant_id', '=', 'items.tenant_id')
+                    ->on('lists.workspace_id', '=', 'items.workspace_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
+            ->whereIn('items.product_id', $productIds)
+            ->where('lists.status', 'active')
+            ->when($allowedBranchIds !== null, fn ($query) => $query->where(function ($nested) use ($allowedBranchIds): void {
+                $nested->whereNull('lists.branch_id')->orWhereIn('lists.branch_id', $allowedBranchIds);
+            }))
+            ->orderBy('lists.name')
+            ->get([
+                'items.product_id', 'items.unit_price', 'lists.id as price_list_id',
+                'lists.code', 'lists.name', 'lists.currency', 'lists.branch_id',
+                'lists.valid_from', 'lists.valid_until',
+            ])
+            ->map(fn (object $item): array => [
+                'productId' => (int) $item->product_id,
+                'priceListId' => (int) $item->price_list_id,
+                'priceListCode' => $item->code,
+                'priceListName' => $item->name,
+                'currency' => $item->currency,
+                'branchId' => $item->branch_id === null ? null : (int) $item->branch_id,
+                'validFrom' => $item->valid_from,
+                'validUntil' => $item->valid_until,
+                'unitPrice' => (string) $item->unit_price,
+            ])
+            ->values();
+
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'productId' => $productId,
+            'product' => $variants->firstWhere('id', $productId),
+            'parent' => $variants->firstWhere('id', $parentId),
+            'variants' => $variants->whereNotNull('parentProductId')->values(),
+            'balances' => $balances,
+            'movements' => $movements,
+            'priceLists' => $priceLists,
+        ];
+    }
+
     public function createVariant(int $workspaceId, int $parentProductId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $parentProductId, $actor, $data): int {
