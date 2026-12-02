@@ -11,6 +11,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
@@ -20,6 +21,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -521,6 +523,76 @@ class SharedOperationsServiceTest extends TestCase
             'ledger_entry_id' => null,
         ]);
         $this->assertDatabaseCount('operations_inventory_movements', 0);
+    }
+
+    public function test_foreign_currency_bank_payment_can_be_reconciled_using_account_currency_amount(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        \\Illuminate\\Support\\Facades\\DB::table('organizations')
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
+        $product = $this->product($owner, $workspace, 'FX-BANK-1');
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری بانکی ارزی',
+            'type' => 'customer',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یورویی',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'fx-bank-stock',
+        ]);
+        $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'EUR',
+            'idempotency_key' => 'fx-bank-order',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '4.0000']],
+        ]);
+        app(SharedOperationsService::class)->postSale($workspace->id, $order, $owner, [
+            'payment_amount' => '4.0000',
+            'financial_account_id' => $account->id,
+            'exchange_rate' => '1.1000',
+        ]);
+
+        $receivable = \\Illuminate\\Support\\Facades\\DB::table('financial_receivables')
+            ->where('sale_order_id', $order)
+            ->first();
+        $date = now('UTC')->toDateString();
+        $file = UploadedFile::fake()->createWithContent(
+            'bank.csv',
+            "date,amount,currency\\n".$date.",4.0000,EUR\\n",
+        );
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->id,
+            $owner,
+            $file,
+            $account->id,
+        );
+        $bankTransactionId = (int) \\Illuminate\\Support\\Facades\\DB::table('financial_bank_transactions')
+            ->where('workspace_id', $workspace->id)
+            ->value('id');
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            $workspace->id,
+            $bankTransactionId,
+            (int) $receivable->journal_entry_id,
+            $owner,
+        );
+
+        $this->assertSame(1, $import['imported']);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $receivable->journal_entry_id,
+        ]);
     }
 
     public function test_foreign_currency_sale_can_be_paid_into_a_base_currency_account(): void
