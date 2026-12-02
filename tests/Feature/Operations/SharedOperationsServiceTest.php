@@ -1257,6 +1257,28 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
             ->value('id');
+        $saleId = $service->createSale($workspace->id, $owner, [
+            'party_id' => null,
+            'warehouse_id' => $destinationId,
+            'currency' => 'USD',
+            'idempotency_key' => 'immutable-reservation-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $reservations = app(StoreCatalogExtensionService::class)->reserveSaleOrder(
+            $workspace->id,
+            $saleId,
+            $owner,
+            'immutable-reservation-request',
+        );
+        $reservationEventId = (int) \Illuminate\Support\Facades\DB::table('operations_stock_reservation_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('reservation_id', $reservations[0]['id'])
+            ->value('id');
 
         foreach ([
             static fn () => \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
@@ -1271,6 +1293,10 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('id', $catalogEventId)->update(['event_key' => 'tampered']),
             static fn () => \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
                 ->where('id', $catalogEventId)->delete(),
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_stock_reservation_events')
+                ->where('id', $reservationEventId)->update(['event_key' => 'tampered']),
+            static fn () => \Illuminate\Support\Facades\DB::table('operations_stock_reservation_events')
+                ->where('id', $reservationEventId)->delete(),
         ] as $mutation) {
             try {
                 $mutation();
@@ -1299,6 +1325,10 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseHas('operations_product_catalog_events', [
             'id' => $catalogEventId,
             'event_key' => 'product_created',
+        ]);
+        $this->assertDatabaseHas('operations_stock_reservation_events', [
+            'id' => $reservationEventId,
+            'event_key' => 'reserved',
         ]);
     }
 
