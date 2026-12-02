@@ -245,7 +245,12 @@ class HandleInertiaRequests extends Middleware
                 'pendingOwnershipTransfers' => $pendingOwnershipTransfers,
                 'subscription' => $subscription && ($subscription['plan'] ?? null)
                     ? [
+                        'id' => $subscription['id'],
                         'status' => $subscription['status'],
+                        'isEffective' => $subscription['is_effective'] ?? false,
+                        'startsAt' => $subscription['starts_at'] ?? null,
+                        'endsAt' => $subscription['ends_at'] ?? null,
+                        'cancelAtPeriodEnd' => $subscription['cancel_at_period_end'] ?? false,
                         'plan' => [
                             'code' => $subscription['plan']['code'],
                             'name' => $subscription['plan']['name'],
