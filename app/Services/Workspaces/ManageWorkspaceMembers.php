@@ -166,7 +166,7 @@ class ManageWorkspaceMembers
                 );
 
             if ($requiresWriteEntitlement) {
-                $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+                $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             }
 
             if ($status === 'active' && $membership->status !== 'active') {
@@ -202,7 +202,7 @@ class ManageWorkspaceMembers
     {
         DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
