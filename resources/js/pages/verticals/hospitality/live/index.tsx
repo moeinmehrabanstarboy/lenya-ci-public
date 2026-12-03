@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { BedDouble, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 
