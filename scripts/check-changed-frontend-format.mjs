@@ -93,7 +93,8 @@ if (files.length === 0) {
 }
 
 const command = process.platform === 'win32' ? 'vp.cmd' : 'vp';
-const result = spawnSync(command, ['fmt', '--check', ...files], {
+const formatArgs = process.argv.includes('--write') ? [] : ['--check'];
+const result = spawnSync(command, ['fmt', ...formatArgs, ...files], {
     cwd: root,
     stdio: 'inherit',
     shell: process.platform === 'win32',
