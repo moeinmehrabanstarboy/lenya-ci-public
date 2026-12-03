@@ -6,6 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
+type GamingBillItem = { id: number; type: string; description: string; quantity: string; unitPrice: string; totalAmount: string };
+type GamingBill = { id: number; totalAmount: string; paidAmount: string; remainingAmount: string; currency: string; status: string; items: GamingBillItem[] };
+type GamingPayment = { id: number; amount: string; currency: string; paidAt: string; ledgerEntryId: number };
+type GamingTimePackage = { id: number; tariff_id: number; code: string; name: string; device_type: string; included_minutes: number; package_price: string; currency: string };
+type GamingCatalogService = { id: number; code: string; name: string; category: string; unit_name: string; unit_price: string; currency: string };
 type GamingSession = {
     id: number;
     stationId: number;
@@ -18,7 +23,9 @@ type GamingSession = {
     tariffId: number | null;
     chargeAmount: string | null;
     currency: string | null;
-    payment: { amount: string; currency: string; paidAt: string; ledgerEntryId: number } | null;
+    payment: GamingPayment | null;
+    payments?: GamingPayment[];
+    bill?: GamingBill | null;
 };
 type GamingStation = {
     id: number;
@@ -41,6 +48,8 @@ type PageProps = {
     stationEvents: GamingEvent[];
     sessionEvents: GamingEvent[];
     tariffs: GamingTariff[];
+    timePackages: GamingTimePackage[];
+    catalogServices: GamingCatalogService[];
     canManage: boolean;
     canSettle: boolean;
     financialAccounts: FinancialAccount[];
@@ -65,7 +74,7 @@ const durationLabel = (seconds: number) => {
 
 export default function GamingLiveOperations() {
     const props = usePage().props as unknown as PageProps;
-    const { workspace, branch, stations, sessions, stationEvents, sessionEvents, tariffs } = props;
+    const { workspace, branch, stations, sessions, stationEvents, sessionEvents, tariffs, timePackages, catalogServices } = props;
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
 
     const [code, setCode] = useState('');
@@ -82,8 +91,22 @@ export default function GamingLiveOperations() {
     const [billingUnitMinutes, setBillingUnitMinutes] = useState('60');
     const [minimumUnits, setMinimumUnits] = useState('1');
     const [stationTariff, setStationTariff] = useState<Record<number, string>>({});
+    const [stationPackage, setStationPackage] = useState<Record<number, string>>({});
+    const [packageTariff, setPackageTariff] = useState('');
+    const [packageCode, setPackageCode] = useState('');
+    const [packageName, setPackageName] = useState('');
+    const [packageMinutes, setPackageMinutes] = useState('120');
+    const [packagePrice, setPackagePrice] = useState('');
+    const [serviceCode, setServiceCode] = useState('');
+    const [serviceName, setServiceName] = useState('');
+    const [serviceCategory, setServiceCategory] = useState('drink');
+    const [serviceUnitName, setServiceUnitName] = useState('عدد');
+    const [servicePrice, setServicePrice] = useState('');
+    const [sessionService, setSessionService] = useState<Record<number, string>>({});
+    const [sessionServiceQuantity, setSessionServiceQuantity] = useState<Record<number, string>>({});
     const [paymentAccounts, setPaymentAccounts] = useState<Record<number, string>>({});
     const [paymentCategories, setPaymentCategories] = useState<Record<number, string>>({});
+    const [paymentAmounts, setPaymentAmounts] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
@@ -118,6 +141,71 @@ export default function GamingLiveOperations() {
         });
     }
 
+    function createTimePackage(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!props.canManage || !packageTariff) return;
+        setSubmitting(true);
+        router.post(base + '/time-packages', {
+            tariff_id: Number(packageTariff),
+            code: packageCode,
+            name: packageName,
+            included_minutes: Number(packageMinutes),
+            package_price: packagePrice,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice('بسته زمانی برای این شعبه ثبت شد.');
+                setPackageCode('');
+                setPackageName('');
+                setPackagePrice('');
+            },
+            onError: () => setNotice('ثبت بسته زمانی انجام نشد؛ تعرفه و مبلغ را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function createCatalogService(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!props.canManage) return;
+        setSubmitting(true);
+        router.post(base + '/services', {
+            code: serviceCode,
+            name: serviceName,
+            category: serviceCategory,
+            unit_name: serviceUnitName,
+            unit_price: servicePrice,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice('خدمت جانبی ثبت شد و برای نشست‌های بعدی قابل افزودن است.');
+                setServiceCode('');
+                setServiceName('');
+                setServicePrice('');
+            },
+            onError: () => setNotice('ثبت خدمت جانبی انجام نشد؛ کد و قیمت را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function addSessionService(session: GamingSession) {
+        const serviceId = sessionService[session.id] ?? '';
+        const quantity = sessionServiceQuantity[session.id] ?? '1';
+        if (!props.canManage || !serviceId || Number(quantity) <= 0) return;
+        setSubmitting(true);
+        router.post(base + '/sessions/' + session.id + '/services', {
+            service_id: Number(serviceId),
+            quantity,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('خدمت جانبی به نشست افزوده شد؛ مبلغ در فاکتور تفصیلی ثبت می‌شود.'),
+            onError: () => setNotice('افزودن خدمت انجام نشد؛ وضعیت نشست و ارز خدمت را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
     function createStation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!props.canManage) return;
@@ -144,8 +232,10 @@ export default function GamingLiveOperations() {
     function startSession(station: GamingStation, tariffId: number) {
         if (!props.canManage) return;
         setSubmitting(true);
+        const packageId = stationPackage[station.id] ?? '';
         router.post(base + '/stations/' + station.id + '/sessions', {
             tariff_id: tariffId,
+            time_package_id: packageId ? Number(packageId) : null,
             idempotency_key: requestKey(),
         }, {
             preserveScroll: true,
@@ -169,22 +259,28 @@ export default function GamingLiveOperations() {
         });
     }
 
-    function settleSession(session: GamingSession) {
+    function payBill(session: GamingSession) {
+        const bill = session.bill;
         const accountId = paymentAccounts[session.id] ?? '';
         const categoryId = paymentCategories[session.id] ?? '';
-        if (!accountId || !categoryId || submitting) {
-            setNotice('حساب دریافت وجه و دسته درآمد را انتخاب کنید.');
+        const amount = paymentAmounts[session.id] ?? '';
+        if (!bill || !accountId || !categoryId || Number(amount) <= 0 || Number(amount) > Number(bill.remainingAmount) || submitting) {
+            setNotice('حساب، دسته درآمد و مبلغ معتبر حداکثر تا مانده فاکتور را انتخاب کنید.');
             return;
         }
         setSubmitting(true);
-        router.post(base + '/sessions/' + session.id + '/settlement', {
+        router.post(base + '/sessions/' + session.id + '/bills/' + bill.id + '/payments', {
             financial_account_id: Number(accountId),
             category_id: Number(categoryId),
+            amount,
             idempotency_key: requestKey(),
         }, {
             preserveScroll: true,
-            onSuccess: () => setNotice('تسویه نشست و ثبت درآمد در دفترکل انجام شد.'),
-            onError: () => setNotice('تسویه انجام نشد؛ وضعیت نشست و حساب مالی را بررسی کنید.'),
+            onSuccess: () => {
+                setNotice('پرداخت جزئی در دفترکل ثبت شد.');
+                setPaymentAmounts((current) => ({ ...current, [session.id]: '' }));
+            },
+            onError: () => setNotice('ثبت پرداخت انجام نشد؛ مانده فاکتور و حساب انتخاب‌شده را بررسی کنید.'),
             onFinish: () => setSubmitting(false),
         });
     }
@@ -222,6 +318,7 @@ export default function GamingLiveOperations() {
                     <div className="flex flex-wrap gap-2">
                         <Button type="button" variant="outline" asChild><Link href={base + '/reservations'}>رزرو ایستگاه</Link></Button>
                         <Button type="button" variant="outline" asChild><Link href={base + '/waitlist'}>صف انتظار</Link></Button>
+                        <Button type="button" variant="outline" asChild><Link href={base + '/reports'}>گزارش‌های گیم‌نت</Link></Button>
                         <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
                     </div>
                 </header>
@@ -246,9 +343,16 @@ export default function GamingLiveOperations() {
                                     <p className="mt-3 text-xs text-muted-foreground">ظرفیت: {station.capacity.toLocaleString('fa-IR')} · نسخه: {station.revision}</p>
                                     {station.activeSession ? <p className="mt-2 text-sm">نشست جاری #{station.activeSession.id.toLocaleString('fa-IR')} · {durationLabel(station.activeSession.elapsedSeconds)}</p> : <p className="mt-2 text-sm text-muted-foreground">نشست فعالی ندارد.</p>}
                                     <div className="mt-3 space-y-2">
-                                        <select aria-label={'تعرفه ایستگاه ' + station.name} value={stationTariff[station.id] ?? ''} onChange={(event) => setStationTariff((current) => ({ ...current, [station.id]: event.target.value }))} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                        <select aria-label={'تعرفه ایستگاه ' + station.name} value={stationTariff[station.id] ?? ''} onChange={(event) => {
+                                                setStationTariff((current) => ({ ...current, [station.id]: event.target.value }));
+                                                setStationPackage((current) => ({ ...current, [station.id]: '' }));
+                                            }} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
                                             <option value="">انتخاب تعرفه</option>
                                             {tariffs.filter((tariff) => tariff.device_type === station.deviceType).map((tariff) => <option key={tariff.id} value={tariff.id}>{tariff.name} · {tariff.rate_amount} {tariff.currency} / {tariff.billing_unit_minutes} دقیقه</option>)}
+                                        </select>
+                                        <select aria-label={'بسته زمانی ایستگاه ' + station.name} value={stationPackage[station.id] ?? ''} onChange={(event) => setStationPackage((current) => ({ ...current, [station.id]: event.target.value }))} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                            <option value="">بدون بسته ثابت</option>
+                                            {timePackages.filter((item) => item.tariff_id === Number(stationTariff[station.id]) && item.device_type === station.deviceType).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.included_minutes} دقیقه · {item.package_price} {item.currency}</option>)}
                                         </select>
                                         <Button className="w-full" size="sm" disabled={submitting || !props.canManage || station.status !== 'available' || !stationTariff[station.id]} onClick={() => startSession(station, Number(stationTariff[station.id]))}>شروع نشست</Button>
                                     </div>
@@ -291,6 +395,44 @@ export default function GamingLiveOperations() {
                         </div>
                     </CardContent>
                 </Card>
+                                <section className="grid gap-4 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader><CardTitle>بسته‌های زمانی</CardTitle><CardDescription>بسته به یک تعرفه متصل است؛ اضافه‌مصرف پس از پایان زمان بسته با همان تعرفه محاسبه و جداگانه درج می‌شود.</CardDescription></CardHeader>
+                        <CardContent className="grid gap-3 md:grid-cols-2">
+                            <form onSubmit={createTimePackage} className="space-y-3">
+                                <label className="grid gap-1 text-sm">تعرفه پایه<select required value={packageTariff} onChange={(event) => setPackageTariff(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب تعرفه</option>{tariffs.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.device_type}</option>)}</select></label>
+                                <label className="grid gap-1 text-sm">کد بسته<input required minLength={2} maxLength={40} pattern="[A-Za-z0-9._-]+" dir="ltr" value={packageCode} onChange={(event) => setPackageCode(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-left" /></label>
+                                <label className="grid gap-1 text-sm">نام بسته<input required maxLength={120} value={packageName} onChange={(event) => setPackageName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <label className="grid gap-1 text-sm">دقیقه<input required type="number" min={1} max={1440} value={packageMinutes} onChange={(event) => setPackageMinutes(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                    <label className="grid gap-1 text-sm">قیمت بسته<input required type="number" min="0.0001" step="0.0001" value={packagePrice} onChange={(event) => setPackagePrice(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                </div>
+                                <Button type="submit" className="w-full" disabled={submitting || !props.canManage || !packageTariff}>ثبت بسته</Button>
+                            </form>
+                            <div className="space-y-2">
+                                {timePackages.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">بسته زمانی ثبت نشده است.</p> : timePackages.map((item) => <div key={item.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.code} · {item.device_type}</p><p className="mt-1 tabular-nums">{item.included_minutes.toLocaleString('fa-IR')} دقیقه · {item.package_price} {item.currency}</p></div>)}
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader><CardTitle>خدمات جانبی</CardTitle><CardDescription>کاتالوگ خدمات این شعبه برای افزودن به نشست فعال</CardDescription></CardHeader>
+                        <CardContent className="grid gap-3 md:grid-cols-2">
+                            <form onSubmit={createCatalogService} className="space-y-3">
+                                <label className="grid gap-1 text-sm">کد خدمت<input required minLength={2} maxLength={40} pattern="[A-Za-z0-9._-]+" dir="ltr" value={serviceCode} onChange={(event) => setServiceCode(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-left" /></label>
+                                <label className="grid gap-1 text-sm">نام خدمت<input required maxLength={120} value={serviceName} onChange={(event) => setServiceName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <label className="grid gap-1 text-sm">گروه<select value={serviceCategory} onChange={(event) => setServiceCategory(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="drink">نوشیدنی</option><option value="food">خوراکی</option><option value="accessory">لوازم جانبی</option><option value="rental">اجاره</option><option value="other">سایر</option></select></label>
+                                    <label className="grid gap-1 text-sm">واحد<input required maxLength={24} value={serviceUnitName} onChange={(event) => setServiceUnitName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                </div>
+                                <label className="grid gap-1 text-sm">قیمت واحد<input required type="number" min="0.0001" step="0.0001" value={servicePrice} onChange={(event) => setServicePrice(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                <Button type="submit" className="w-full" disabled={submitting || !props.canManage}>ثبت خدمت</Button>
+                            </form>
+                            <div className="space-y-2">
+                                {catalogServices.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">خدمت جانبی ثبت نشده است.</p> : catalogServices.map((item) => <div key={item.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.code} · {item.category}</p><p className="mt-1 tabular-nums">{item.unit_price} {item.currency} / {item.unit_name}</p></div>)}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </section>
                 <Card>
                     <CardHeader><CardTitle>تغییر وضعیت ایستگاه</CardTitle><CardDescription>دلیل، نسخه مورد انتظار و کلید یکتا به سرور ارسال می‌شوند.</CardDescription></CardHeader>
                     <CardContent>
@@ -335,11 +477,24 @@ export default function GamingLiveOperations() {
                                     {session.chargeAmount !== null && <span className="text-sm font-semibold tabular-nums">مبلغ: {session.chargeAmount} {session.currency}</span>}
                                     {session.status === 'active' ? <Button size="sm" variant="outline" disabled={submitting || !props.canManage} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button> : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
                                 </div>
-                                {session.payment ? <p className="text-xs text-muted-foreground">تسویه: {session.payment.amount} {session.payment.currency} · سند دفترکل #{session.payment.ledgerEntryId}</p> : null}
-                                {session.status === 'completed' && session.chargeAmount !== null && !session.payment && props.canSettle && <div className="grid gap-2 sm:grid-cols-3">
-                                    <select aria-label={'حساب دریافت وجه نشست ' + session.id} value={paymentAccounts[session.id] ?? ''} onChange={(event) => setPaymentAccounts((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">حساب دریافت وجه</option>{props.financialAccounts.filter((account) => account.currency === session.currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select>
+                                {session.status === 'active' && props.canManage && catalogServices.length > 0 && <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
+                                    <select aria-label={'خدمت جانبی نشست ' + session.id} value={sessionService[session.id] ?? ''} onChange={(event) => setSessionService((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">افزودن خدمت جانبی</option>{catalogServices.filter((service) => service.currency === workspace.currency).map((service) => <option key={service.id} value={service.id}>{service.name} · {service.unit_price} {service.currency}</option>)}</select>
+                                    <input aria-label={'تعداد خدمت نشست ' + session.id} type="number" min="0.0001" step="0.0001" value={sessionServiceQuantity[session.id] ?? '1'} onChange={(event) => setSessionServiceQuantity((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm" />
+                                    <Button size="sm" variant="outline" disabled={submitting || !sessionService[session.id]} onClick={() => addSessionService(session)}>افزودن خدمت</Button>
+                                </div>}
+                                {session.bill && <div className="rounded-lg border p-3">
+                                    <p className="mb-2 font-medium">فاکتور تفصیلی #{session.bill.id.toLocaleString('fa-IR')}</p>
+                                    <div className="space-y-1 text-sm">{session.bill.items.map((item) => <div key={item.id} className="flex items-start justify-between gap-3"><span>{item.description} <span className="text-xs text-muted-foreground">× {item.quantity}</span></span><span className="shrink-0 tabular-nums">{item.totalAmount} {session.bill?.currency}</span></div>)}</div>
+                                    <div className="mt-3 flex flex-wrap justify-between gap-2 border-t pt-2 text-sm"><span>مجموع: {session.bill.totalAmount} {session.bill.currency}</span><span>پرداخت‌شده: {session.bill.paidAmount}</span><span>مانده: {session.bill.remainingAmount}</span></div>
+                                </div>}
+                                {(session.payments ?? []).length > 0 && <div className="space-y-1 text-xs text-muted-foreground">
+                                    {(session.payments ?? []).map((payment) => <p key={payment.id}>پرداخت {payment.amount} {payment.currency} · سند دفترکل #{payment.ledgerEntryId} · {new Date(payment.paidAt).toLocaleString('fa-IR')}</p>)}
+                                </div>}
+                                {session.status === 'completed' && session.bill && Number(session.bill.remainingAmount) > 0 && props.canSettle && <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                                    <select aria-label={'حساب دریافت وجه نشست ' + session.id} value={paymentAccounts[session.id] ?? ''} onChange={(event) => setPaymentAccounts((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">حساب دریافت وجه</option>{props.financialAccounts.filter((account) => account.currency === session.bill?.currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select>
                                     <select aria-label={'دسته درآمد نشست ' + session.id} value={paymentCategories[session.id] ?? ''} onChange={(event) => setPaymentCategories((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">دسته درآمد</option>{props.incomeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
-                                    <Button size="sm" disabled={submitting || !paymentAccounts[session.id] || !paymentCategories[session.id]} onClick={() => settleSession(session)}>تسویه و ثبت درآمد</Button>
+                                    <input aria-label={'مبلغ پرداخت نشست ' + session.id} type="number" min="0.0001" max={session.bill.remainingAmount} step="0.0001" value={paymentAmounts[session.id] ?? session.bill.remainingAmount} onChange={(event) => setPaymentAmounts((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm" />
+                                    <Button size="sm" disabled={submitting || !paymentAccounts[session.id] || !paymentCategories[session.id]} onClick={() => payBill(session)}>ثبت پرداخت</Button>
                                 </div>}
                             </div>;
                         })}
@@ -347,7 +502,7 @@ export default function GamingLiveOperations() {
                 </Card>
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                    رزرو و صف انتظار به گردش‌کار واقعی متصل‌اند؛ شروع نشست از روی رزرو یا نوبت صف، تعرفه را Snapshot می‌کند و پایان نشست مبلغ را در سرور محاسبه می‌کند. تسویه نشست از حساب مالی انتخاب‌شده به دفترکل مشترک ثبت می‌شود. بسته‌های زمانی، خدمات جانبی، مالیات، تخفیف و فاکتور تفصیلی در قرارداد فعلی این عمودی وجود ندارند.
+                    رزرو و صف انتظار به گردش‌کار واقعی متصل‌اند. بسته زمانی در شروع نشست ثبت می‌شود، اضافه‌مصرف با همان تعرفه محاسبه می‌گردد، خدمات جانبی با قیمت Snapshot به فاکتور تفصیلی افزوده می‌شوند و پرداخت‌های جزئی در دفترکل مشترک ثبت می‌گردند. اطلاعات این صفحه از Workspace و شعبه فعال محدودسازی شده است.
                 </div>
             </main>
         </>

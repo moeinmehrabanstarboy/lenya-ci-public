@@ -211,6 +211,7 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'tariff_id' => ['required', 'integer', 'min:1'],
+            'time_package_id' => ['nullable', 'integer', 'min:1'],
             'reservation_id' => ['nullable', 'integer', 'min:1'],
             'waitlist_entry_id' => ['nullable', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
@@ -225,6 +226,7 @@ class GamingCenterController extends Controller
             $data['idempotency_key'],
             isset($data['reservation_id']) ? (int) $data['reservation_id'] : null,
             isset($data['waitlist_entry_id']) ? (int) $data['waitlist_entry_id'] : null,
+            isset($data['time_package_id']) ? (int) $data['time_package_id'] : null,
         );
 
         return back()->with('status', 'gaming-session-started')->with('created_session_id', $sessionId);
@@ -380,6 +382,76 @@ class GamingCenterController extends Controller
             isset($data['station_id']) ? (int) $data['station_id'] : null,
             (string) ($data['reason'] ?? ''), $data['idempotency_key']);
         return back()->with('status', 'gaming-waitlist-entry-updated');
+    }
+
+
+    public function storeTimePackage(Request $request, int $workspace, int $branch, GamingCenterService $gaming): RedirectResponse
+    {
+        $data = $request->validate([
+            'tariff_id' => ['required', 'integer', 'min:1'],
+            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'name' => ['required', 'string', 'max:120'],
+            'included_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
+            'package_price' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $id = $gaming->createTimePackage($workspace, $branch, $request->user(), $data);
+        return back()->with('status', 'gaming-time-package-created')->with('created_time_package_id', $id);
+    }
+
+    public function storeCatalogService(Request $request, int $workspace, int $branch, GamingCenterService $gaming): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'name' => ['required', 'string', 'max:120'],
+            'category' => ['required', 'in:food,drink,accessory,rental,other'],
+            'unit_name' => ['required', 'string', 'max:24'],
+            'unit_price' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $id = $gaming->createCatalogService($workspace, $branch, $request->user(), $data);
+        return back()->with('status', 'gaming-service-created')->with('created_service_id', $id);
+    }
+
+    public function addSessionService(Request $request, int $workspace, int $branch, int $session, GamingCenterService $gaming): RedirectResponse
+    {
+        $data = $request->validate([
+            'service_id' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $id = $gaming->addSessionService(
+            $workspace,
+            $branch,
+            $session,
+            $request->user(),
+            (int) $data['service_id'],
+            (string) $data['quantity'],
+            $data['idempotency_key'],
+        );
+        return back()->with('status', 'gaming-session-service-added')->with('created_session_service_id', $id);
+    }
+
+    public function paySessionBill(Request $request, int $workspace, int $branch, int $session, int $bill, GamingCenterService $gaming): RedirectResponse
+    {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $entryId = $gaming->paySessionBill(
+            $workspace,
+            $branch,
+            $session,
+            $bill,
+            $request->user(),
+            (int) $data['financial_account_id'],
+            (int) $data['category_id'],
+            (string) $data['amount'],
+            $data['idempotency_key'],
+        );
+        return back()->with('status', 'gaming-session-payment-recorded')->with('ledger_entry_id', $entryId);
     }
 
 }
