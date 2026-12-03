@@ -497,7 +497,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_session_bill_items', 3);
 
         app(CurrentTenant::class)->set($tenant);
-        $account = app(\\App\\Services\\Financial\\CreateFinancialAccount::class)->execute($workspace, $owner, [
+        $account = app(\App\Services\Financial\CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق گیم‌نت',
             'type' => 'cash',
             'currency' => (string) $bill->currency,
