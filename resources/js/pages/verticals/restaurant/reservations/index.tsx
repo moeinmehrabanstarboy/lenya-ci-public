@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { CalendarClock, Clock3, Plus, RefreshCw, Search, Users } from 'lucide-react';
 
@@ -177,7 +178,7 @@ export default function RestaurantReservations() {
         ready: props.waitlistEntries.filter((item) => item.status === 'ready').length,
     };
 
-    function post(path: string, data: Record<string, unknown>, success: string, reset?: () => void) {
+    function post(path: string, data: Record<string, FormDataConvertible>, success: string, reset?: () => void) {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
@@ -191,7 +192,7 @@ export default function RestaurantReservations() {
         });
     }
 
-    function patch(path: string, data: Record<string, unknown>, success: string, error: string) {
+    function patch(path: string, data: Record<string, FormDataConvertible>, success: string, error: string) {
         if (busy) return;
         setBusy(true);
         router.patch(base + path, data, {
@@ -313,7 +314,7 @@ export default function RestaurantReservations() {
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · منطقه زمانی {timezone}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
+                    <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
