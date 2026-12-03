@@ -23,14 +23,23 @@ function runGit(args) {
     return result.stdout.trim();
 }
 
-const baseRef = (process.env.LENYA_BASE_REF || process.env.GITHUB_BASE_REF || '').trim();
+const baseRef = (
+    process.env.LENYA_BASE_REF ||
+    process.env.GITHUB_BASE_REF ||
+    ''
+).trim();
 const eventPath = (process.env.GITHUB_EVENT_PATH || '').trim();
 let eventBefore = '';
 
 if (eventPath) {
     try {
-        const event = JSON.parse(await (await import('node:fs/promises')).readFile(eventPath, 'utf8'));
-        eventBefore = typeof event.before === 'string' ? event.before.trim() : '';
+        const event = JSON.parse(
+            await (
+                await import('node:fs/promises')
+            ).readFile(eventPath, 'utf8'),
+        );
+        eventBefore =
+            typeof event.before === 'string' ? event.before.trim() : '';
     } catch {
         // Pull-request builds use GITHUB_BASE_REF; a missing event file is harmless.
     }
@@ -45,7 +54,9 @@ if (baseRef) {
     runGit(['fetch', '--no-tags', 'origin', eventBefore]);
     baseSha = eventBefore;
 } else {
-    console.log('Skipping changed-file frontend formatting outside a pull request or push event.');
+    console.log(
+        'Skipping changed-file frontend formatting outside a pull request or push event.',
+    );
     process.exit(0);
 }
 
@@ -55,13 +66,26 @@ const changedFiles = runGit([
     '--diff-filter=ACMR',
     baseSha,
     'HEAD',
-]).split('\n').filter(Boolean);
+])
+    .split('\n')
+    .filter(Boolean);
 
 const supportedExtensions = new Set([
-    '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.json', '.jsonc', '.css', '.html',
+    '.js',
+    '.jsx',
+    '.ts',
+    '.tsx',
+    '.mjs',
+    '.cjs',
+    '.json',
+    '.jsonc',
+    '.css',
+    '.html',
 ]);
 
-const files = changedFiles.filter((file) => supportedExtensions.has(path.extname(file).toLowerCase()));
+const files = changedFiles.filter((file) =>
+    supportedExtensions.has(path.extname(file).toLowerCase()),
+);
 
 if (files.length === 0) {
     console.log('No changed frontend/config files require Oxfmt verification.');
