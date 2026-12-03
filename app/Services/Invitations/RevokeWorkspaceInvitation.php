@@ -16,8 +16,7 @@ class RevokeWorkspaceInvitation
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
