@@ -122,6 +122,22 @@ return new class extends Migration
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'bill_id', 'paid_at'], 'gaming_session_payments_bill_date_index');
         });
 
+        $compareAmounts = static function (string $left, string $right): int {
+            [$leftWhole, $leftFraction] = array_pad(explode('.', $left, 2), 2, '');
+            [$rightWhole, $rightFraction] = array_pad(explode('.', $right, 2), 2, '');
+            $leftWhole = ltrim($leftWhole, '0') ?: '0';
+            $rightWhole = ltrim($rightWhole, '0') ?: '0';
+            if (strlen($leftWhole) !== strlen($rightWhole)) {
+                return strlen($leftWhole) <=> strlen($rightWhole);
+            }
+            $wholeComparison = strcmp($leftWhole, $rightWhole);
+            if ($wholeComparison !== 0) {
+                return $wholeComparison <=> 0;
+            }
+
+            return strcmp(str_pad($leftFraction, 4, '0'), str_pad($rightFraction, 4, '0')) <=> 0;
+        };
+
         DB::table('gaming_sessions')
             ->where('status', 'completed')
             ->whereNotNull('charge_amount')
@@ -148,7 +164,7 @@ return new class extends Migration
                         'services_amount' => '0.0000',
                         'total_amount' => $totalAmount,
                         'paid_amount' => $paidAmount,
-                        'status' => bccomp($paidAmount, $totalAmount, 4) >= 0 ? 'settled' : (bccomp($paidAmount, '0', 4) > 0 ? 'partial' : 'open'),
+                        'status' => $compareAmounts($paidAmount, $totalAmount) >= 0 ? 'settled' : ($compareAmounts($paidAmount, '0.0000') > 0 ? 'partial' : 'open'),
                         'revision' => 1,
                         'created_at' => $session->ended_at ?? $session->updated_at,
                         'updated_at' => $session->updated_at,
