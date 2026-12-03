@@ -26,6 +26,7 @@ class RecordFinancialTransaction
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ChartOfAccounts $chart,
     ) {
     }
 
@@ -317,6 +318,40 @@ class RecordFinancialTransaction
                 }
             }
 
+            $this->chart->ensure($lockedWorkspace, $actor);
+
+            $chartAccountIds = [];
+            foreach ($accountIds as $accountId) {
+                $chartAccountId = $this->chart->idForFinancialAccount(
+                    (int) $tenant->getKey(),
+                    (int) $lockedWorkspace->getKey(),
+                    (int) $accountId,
+                );
+
+                if ($chartAccountId < 1) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'نگاشت حساب مالی در کدینگ حسابداری آماده نیست.',
+                    ]);
+                }
+
+                $chartAccountIds[(int) $accountId] = $chartAccountId;
+            }
+
+            $categoryChartId = null;
+            if ($category !== null) {
+                $categoryChartId = $this->chart->idForFinancialCategory(
+                    (int) $tenant->getKey(),
+                    (int) $lockedWorkspace->getKey(),
+                    (int) $category->getKey(),
+                );
+
+                if ($categoryChartId < 1) {
+                    throw ValidationException::withMessages([
+                        'category_id' => 'نگاشت دسته‌بندی در کدینگ حسابداری آماده نیست.',
+                    ]);
+                }
+            }
+
             $timestamp = now();
             $entryId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -343,12 +378,14 @@ class RecordFinancialTransaction
                     [
                         'financial_account_id' => $sourceId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$sourceId],
                         'side' => 'debit',
                         'cost_center_id' => null,
                     ],
                     [
                         'financial_account_id' => null,
                         'category_id' => $category->getKey(),
+                        'chart_account_id' => $categoryChartId,
                         'side' => 'credit',
                         'cost_center_id' => $costCenter?->getKey(),
                     ],
@@ -357,12 +394,14 @@ class RecordFinancialTransaction
                     [
                         'financial_account_id' => null,
                         'category_id' => $category->getKey(),
+                        'chart_account_id' => $categoryChartId,
                         'side' => 'debit',
                         'cost_center_id' => $costCenter?->getKey(),
                     ],
                     [
                         'financial_account_id' => $sourceId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$sourceId],
                         'side' => 'credit',
                         'cost_center_id' => null,
                     ],
@@ -371,12 +410,14 @@ class RecordFinancialTransaction
                     [
                         'financial_account_id' => $destinationId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$destinationId],
                         'side' => 'debit',
                         'cost_center_id' => null,
                     ],
                     [
                         'financial_account_id' => $sourceId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$sourceId],
                         'side' => 'credit',
                         'cost_center_id' => null,
                     ],
