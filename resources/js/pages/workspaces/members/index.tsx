@@ -57,6 +57,7 @@ type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
 export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership }: Props) {
     const form = useForm({ email: '', role: 'member' });
+    const invitationErrors = form.errors as typeof form.errors & { plan?: string };
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
@@ -301,7 +302,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                 : ' سهمیه اعضا در حال حاضر قابل نمایش نیست.'}
                     </p>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
-                        <div className="md:col-span-3"><InputError message={Object.entries(form.errors).find(([field]) => field === 'plan')?.[1]} /></div>
+                        <div className="md:col-span-3"><InputError message={invitationErrors.plan} /></div>
                         <div className="space-y-2">
                             <Label htmlFor="member-email">ایمیل دعوت‌شونده</Label>
                             <Input
