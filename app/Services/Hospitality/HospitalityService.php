@@ -2185,12 +2185,14 @@ class HospitalityService
             $description = trim((string) $data['description']);
             $quantity = trim((string) $data['quantity']);
             $unitAmount = trim((string) $data['unit_amount']);
+            $taxRate = trim((string) ($data['tax_rate'] ?? '0.0000'));
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'stay_id' => $stayId,
                 'description' => $description,
                 'quantity' => $quantity,
                 'unit_amount' => $unitAmount,
+                'tax_rate' => $taxRate,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existingItem = DB::table('hospitality_folio_items')
@@ -2212,11 +2214,15 @@ class HospitalityService
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $quantity)
                 || ! preg_match('/[1-9]/', $quantity)
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $unitAmount)
-                || ! preg_match('/[1-9]/', $unitAmount)) {
+                || ! preg_match('/[1-9]/', $unitAmount)
+                || ! preg_match('/^(?:0|[1-9][0-9]{0,2})(?:\\.[0-9]{1,4})?$/', $taxRate)
+                || Decimal::compare($taxRate, '100.0000') > 0) {
                 throw ValidationException::withMessages(['item' => 'شرح، تعداد و مبلغ خدمت باید معتبر و بزرگ‌تر از صفر باشند.']);
             }
 
-            $totalAmount = Decimal::multiply($quantity, $unitAmount);
+            $subtotalAmount = Decimal::multiply($quantity, $unitAmount);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate);
+            $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
             $itemId = (int) DB::table('hospitality_folio_items')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -2226,6 +2232,9 @@ class HospitalityService
                 'description' => $description,
                 'quantity' => $quantity,
                 'unit_amount' => $unitAmount,
+                'subtotal_amount' => $subtotalAmount,
+                'tax_rate' => $taxRate,
+                'tax_amount' => $taxAmount,
                 'total_amount' => $totalAmount,
                 'currency' => $folio->currency,
                 'idempotency_key' => $idempotencyKey,
@@ -2241,6 +2250,8 @@ class HospitalityService
                 ->where('branch_id', $branch->id)
                 ->where('id', $folio->id)
                 ->update([
+                    'subtotal_amount' => Decimal::add((string) $folio->subtotal_amount, $subtotalAmount),
+                    'tax_amount' => Decimal::add((string) $folio->tax_amount, $taxAmount),
                     'total_amount' => Decimal::add((string) $folio->total_amount, $totalAmount),
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => now(),
