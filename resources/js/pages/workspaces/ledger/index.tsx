@@ -47,6 +47,7 @@ type Entry = {
 };
 
 type Props = {
+    canManage: boolean;
     workspace: { id: number; name: string; defaultCurrency: string | null; timezone: string };
     accounts: Account[];
     categories: Category[];
@@ -101,6 +102,7 @@ function localDateTime(timeZone: string): string {
 }
 
 export default function WorkspaceLedger({
+    canManage,
     workspace,
     accounts,
     categories,
@@ -294,13 +296,15 @@ export default function WorkspaceLedger({
                     >
                         مشاهده گزارش مالی
                     </Link>
-                    <nav aria-label="بخش‌های تکمیلی مالی" className="mt-4 flex flex-wrap gap-2 text-sm">
-                        <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-payables'}>پرداختنی‌ها و تأمین‌کنندگان</Link>
-                        <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-receivables'}>دریافتنی‌ها</Link>
-                        <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/bank-reconciliation'}>تطبیق بانکی</Link>
-                        <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-balances'}>دارایی‌ها و بدهی‌ها</Link>
-                        <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-analytics'}>تحلیل مالی</Link>
-                    </nav>
+                    {canManage && (
+                        <nav aria-label="بخش‌های تکمیلی مالی" className="mt-4 flex flex-wrap gap-2 text-sm">
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-payables'}>پرداختنی‌ها و تأمین‌کنندگان</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-receivables'}>دریافتنی‌ها</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/bank-reconciliation'}>تطبیق بانکی</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-balances'}>دارایی‌ها و بدهی‌ها</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-analytics'}>تحلیل مالی</Link>
+                        </nav>
+                    )}
                 </header>
                 {statusFeedback && (
                     <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
