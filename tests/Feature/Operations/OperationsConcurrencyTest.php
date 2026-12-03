@@ -166,7 +166,14 @@ class OperationsConcurrencyTest extends TestCase
             ],
         );
 
-        $this->assertCount(2, array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')));
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            "Concurrent cash movement workers did not both succeed:
+".implode("
+---
+", $logs),
+        );
         $this->assertSame(2, DB::table('operations_cash_movements')->where('shift_id', $shiftId)->count());
         $this->assertSame(2, DB::table('ledger_entries')->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(4, DB::table('ledger_lines')->where('workspace_id', $workspace->getKey())->count());
