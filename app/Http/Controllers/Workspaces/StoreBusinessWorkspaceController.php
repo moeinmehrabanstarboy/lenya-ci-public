@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Workspaces\OrganizationBusinessType;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -18,7 +20,7 @@ class StoreBusinessWorkspaceController extends Controller
 
             'organization.name' => ['required', 'string', 'max:150'],
             'organization.legal_name' => ['nullable', 'string', 'max:200'],
-            'organization.business_type' => ['required', 'string', 'max:50'],
+            'organization.business_type' => ['required', 'string', 'max:50', Rule::in(OrganizationBusinessType::acceptedValues())],
             'organization.registration_number' => ['nullable', 'string', 'max:100'],
             'organization.tax_id' => ['nullable', 'string', 'max:100'],
             'organization.email' => ['nullable', 'email', 'max:150'],
