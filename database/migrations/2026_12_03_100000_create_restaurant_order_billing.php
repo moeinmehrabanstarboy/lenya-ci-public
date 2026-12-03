@@ -121,7 +121,7 @@ return new class extends Migration
     {
         if (DB::table('restaurant_order_bill_batches')->exists()
             || DB::table('restaurant_order_settlements')->whereNotNull('bill_id')->exists()) {
-            throw new \\RuntimeException(
+            throw new \RuntimeException(
                 'Split restaurant bills or their payments exist; export and reconcile them before rolling back this migration.'
             );
         }
