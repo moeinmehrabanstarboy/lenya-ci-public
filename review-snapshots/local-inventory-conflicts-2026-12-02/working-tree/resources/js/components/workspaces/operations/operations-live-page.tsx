@@ -165,17 +165,15 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const categories = rows(records.categories), incomeCategories = rows(records.incomeCategories), expenseCategories = rows(records.expenseCategories);
     const [values, setValues] = useState<Record<string, string>>({});
     const [lineItems, setLineItems] = useState<DraftLine[]>([{ product_id: '', quantity: '1', unit_price: '' }]);
-<<<<<<< HEAD
+    // Preserve both price-list and stocktake state in this archived review snapshot.
     const [storePriceLists, setStorePriceLists] = useState<StorePriceList[]>([]);
     const [storePriceListsLoaded, setStorePriceListsLoaded] = useState(false);
     const [selectedPosPriceList, setSelectedPosPriceList] = useState('');
-=======
     const [stocktakeLines, setStocktakeLines] = useState<StocktakeLine[]>([{ product_id: '', counted_quantity: '', note: '' }]);
     const [editingProductId, setEditingProductId] = useState<number | null>(null);
     const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
     const [editingUnitId, setEditingUnitId] = useState<number | null>(null);
     const [editingWarehouseId, setEditingWarehouseId] = useState<number | null>(null);
->>>>>>> origin/ai-inventory-management
     const [query, setQuery] = useState('');
     const [feedback, setFeedback] = useState('');
     const [feedbackType, setFeedbackType] = useState<'status' | 'alert'>('status');
