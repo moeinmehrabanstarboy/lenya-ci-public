@@ -1932,9 +1932,15 @@ class SharedOperationsServiceTest extends TestCase
             'workspace_id' => $workspace->id,
             'unit_id' => $unitA,
             'category_id' => $categoryA,
-            'attributes' => json_encode(['finish' => 'gloss'], JSON_UNESCAPED_UNICODE),
             'revision' => 3,
         ]);
+        $storedAttributes = \Illuminate\Support\Facades\DB::table('operations_products')
+            ->where('id', $productId)
+            ->value('attributes');
+        $this->assertJsonStringEqualsJsonString(
+            json_encode(['finish' => 'gloss'], JSON_UNESCAPED_UNICODE),
+            (string) $storedAttributes,
+        );
         $this->assertSame(3, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
