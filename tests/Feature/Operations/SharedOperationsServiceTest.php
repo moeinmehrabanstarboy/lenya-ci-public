@@ -1934,7 +1934,7 @@ class SharedOperationsServiceTest extends TestCase
             'category_id' => $categoryA,
             'revision' => 3,
         ]);
-        $storedAttributes = \\Illuminate\\Support\\Facades\\DB::table('operations_products')
+        $storedAttributes = \Illuminate\Support\Facades\DB::table('operations_products')
             ->where('id', $productId)
             ->value('attributes');
         $this->assertJsonStringEqualsJsonString(
