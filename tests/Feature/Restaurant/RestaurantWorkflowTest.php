@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +21,7 @@ class RestaurantWorkflowTest extends TestCase
     public function test_order_can_be_split_into_taxed_discounted_bills_and_paid_in_multiple_ledger_payments(): void
     {
         [$owner, $tenant, $workspace, $branch, $order] = $this->createOrderFixture();
-        app(\\App\\Support\\Tenancy\\CurrentTenant::class)->set($tenant);
+        app(CurrentTenant::class)->set($tenant);
 
         $orderItem = DB::table('restaurant_order_items')
             ->where('tenant_id', $tenant->getKey())
