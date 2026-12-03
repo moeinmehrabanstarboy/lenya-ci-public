@@ -391,7 +391,7 @@ class GamingSessionWorkflowTest extends TestCase
             'code' => 'PACK-60',
             'name' => 'بسته یک‌ساعته',
             'included_minutes' => 60,
-            'package_price' => '15.0000',
+            'package_price' => '15.5000',
             'idempotency_key' => 'gaming-package-create-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -406,7 +406,7 @@ class GamingSessionWorkflowTest extends TestCase
             'name' => 'نوشیدنی',
             'category' => 'drink',
             'unit_name' => 'عدد',
-            'unit_price' => '5.0000',
+            'unit_price' => '5.2500',
             'idempotency_key' => 'gaming-service-create-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -466,12 +466,12 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('session_id', $session->id)
             ->firstOrFail();
 
-        $this->assertSame('35.0000', $bill->total_amount);
+        $this->assertSame('36.0000', $bill->total_amount);
         $this->assertSame('0.0000', $bill->paid_amount);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
             'line_type' => 'package',
-            'total_amount' => '15.0000',
+            'total_amount' => '16.0000',
         ]);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
@@ -524,13 +524,13 @@ class GamingSessionWorkflowTest extends TestCase
 
         $this->post($paymentRoute, [
             ...$paymentBase,
-            'amount' => '15.0000',
+            'amount' => '16.0000',
             'idempotency_key' => 'gaming-bill-payment-0002',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
-            'paid_amount' => '35.0000',
+            'paid_amount' => '36.0000',
             'status' => 'settled',
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);
