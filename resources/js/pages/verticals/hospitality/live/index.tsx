@@ -227,13 +227,14 @@ export default function HospitalityLiveOperations() {
         openTasks: props.tasks.filter((task) => ['pending', 'in_progress', 'inspection'].includes(task.status)).length,
     }), [props.rooms, props.reservations, props.stays, props.tasks]);
 
-    function post(path: string, data: Record<string, FormDataConvertible>, success: string, errorMessage = 'عملیات انجام نشد؛ وضعیت منابع و خطاهای سرور را بررسی کنید.') {
+    function post(path: string, data: Record<string, FormDataConvertible>, success: string, reset?: () => void, errorMessage = 'عملیات انجام نشد؛ وضعیت منابع و خطاهای سرور را بررسی کنید.') {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
             preserveScroll: true,
             onSuccess: () => {
                 setNotice(success);
+                reset?.();
             },
             onError: () => setNotice(errorMessage),
             onFinish: () => setBusy(false),
@@ -391,7 +392,7 @@ export default function HospitalityLiveOperations() {
             expected_revision: reservation.revision,
             reason,
             idempotency_key: requestKey(),
-        }, 'رزرو لغو شد.', 'لغو رزرو انجام نشد؛ وضعیت یا نسخه رزرو تغییر کرده است.');
+        }, 'رزرو لغو شد.', undefined, 'لغو رزرو انجام نشد؛ وضعیت یا نسخه رزرو تغییر کرده است.');
     }
 
     function checkIn(reservation: Reservation) {
