@@ -1202,6 +1202,17 @@ class RestaurantService
                 ]);
             }
 
+            if (DB::table('restaurant_order_bill_batches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('order_id', $orderId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'order' => 'این سفارش دارای فاکتور تفکیکی است؛ پرداخت باید به هر فاکتور اختصاص یابد.',
+                ]);
+            }
+
             $items = DB::table('restaurant_order_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
