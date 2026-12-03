@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { CalendarClock, RefreshCw, Search, Users } from 'lucide-react';
 
@@ -95,7 +96,7 @@ export default function GamingReservations() {
         active: props.reservations.filter((item) => item.status === 'in_session').length,
     };
 
-    function submit(path: string, data: Record<string, unknown>, success: string) {
+    function submit(path: string, data: Record<string, FormDataConvertible>, success: string) {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
@@ -106,7 +107,7 @@ export default function GamingReservations() {
         });
     }
 
-    function change(path: string, data: Record<string, unknown>, success: string) {
+    function change(path: string, data: Record<string, FormDataConvertible>, success: string) {
         if (busy) return;
         setBusy(true);
         router.patch(base + path, data, {
@@ -187,7 +188,7 @@ export default function GamingReservations() {
                         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">رزرو ایستگاه</h1><Badge variant="outline">متصل به سرور</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · منطقه زمانی {timezone}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی</Button>
+                    <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی</Button>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
