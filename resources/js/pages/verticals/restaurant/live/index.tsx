@@ -324,9 +324,6 @@ export default function RestaurantLiveOperations() {
                         <Button type="button" variant="outline" asChild>
                             <Link href={base + '/orders'}>صف آشپزخانه (KDS)</Link>
                         </Button>
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={base + '/reports'}>گزارش‌های رستوران</Link>
-                        </Button>
                     </div>
                 </header>
 
