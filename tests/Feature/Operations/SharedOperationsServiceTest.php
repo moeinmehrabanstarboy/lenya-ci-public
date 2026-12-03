@@ -4,25 +4,25 @@ namespace Tests\Feature\Operations;
 
 use App\Models\AuditEvent;
 use App\Models\Plan;
-use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Operations\SharedOperationsService;
-use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -381,7 +381,7 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->assertSame(
             '7.0000',
-            \App\Support\Operations\Decimal::add('0', (string) \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+            Decimal::add('0', (string) DB::table('operations_stock_balances')
                 ->where('warehouse_id', $source)
                 ->value('quantity')),
         );
@@ -398,7 +398,7 @@ class SharedOperationsServiceTest extends TestCase
             'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'purchase-order-1',
             'items' => [['product_id' => $product, 'quantity' => '5.0000', 'unit_price' => '2.0000']],
         ]);
-        $item = (int) \Illuminate\Support\Facades\DB::table('operations_purchase_order_items')->where('purchase_order_id', $orderId)->value('id');
+        $item = (int) DB::table('operations_purchase_order_items')->where('purchase_order_id', $orderId)->value('id');
 
         // A catalog deactivation must not block receipt of an already accepted purchase.
         app(SharedOperationsService::class)->setProductStatus($workspace->id, $product, $owner, 'inactive');
@@ -454,7 +454,7 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertArrayHasKey('order', $exception->errors());
         }
 
-        $item = (int) \Illuminate\Support\Facades\DB::table('operations_sales_order_items')->where('sale_order_id', $orderId)->value('id');
+        $item = (int) DB::table('operations_sales_order_items')->where('sale_order_id', $orderId)->value('id');
         // Historical returns must remain possible after the catalog item is deactivated.
         app(SharedOperationsService::class)->setProductStatus($workspace->id, $product, $owner, 'inactive');
         app(SharedOperationsService::class)->returnSale($workspace->id, $orderId, $owner, [
@@ -463,7 +463,6 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '4.0000']);
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
     }
-
 
     public function test_inactive_service_cannot_be_finalized_from_an_existing_sale_draft(): void
     {
@@ -633,7 +632,7 @@ class SharedOperationsServiceTest extends TestCase
             'idempotency_key' => 'purchase-return-rollback-order',
             'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '2.0000']],
         ]);
-        $itemId = (int) \Illuminate\Support\Facades\DB::table('operations_purchase_order_items')
+        $itemId = (int) DB::table('operations_purchase_order_items')
             ->where('purchase_order_id', $orderId)->value('id');
 
         app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, [
@@ -741,7 +740,7 @@ class SharedOperationsServiceTest extends TestCase
         ];
 
         $productId = $service->storeProduct($workspace->id, $owner, $payload);
-        $unitId = (int) \Illuminate\Support\Facades\DB::table('operations_products')
+        $unitId = (int) DB::table('operations_products')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('id', $productId)
@@ -819,7 +818,7 @@ class SharedOperationsServiceTest extends TestCase
             'description' => 'توضیح اصلاح‌شده',
             'revision' => 2,
         ]);
-        $this->assertSame(2, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+        $this->assertSame(2, (int) DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
@@ -850,7 +849,7 @@ class SharedOperationsServiceTest extends TestCase
             'idempotency_key' => 'transfer-initial-stock',
         ]);
 
-        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+        DB::table('operations_stock_balances')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
@@ -884,7 +883,7 @@ class SharedOperationsServiceTest extends TestCase
             'reserved_quantity' => '8.0000',
         ]);
 
-        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+        DB::table('operations_stock_balances')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
@@ -898,7 +897,7 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->assertSame($transferId, $replayedId);
         $this->assertDatabaseCount('operations_inventory_transfers', 1);
-        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+        $this->assertSame(2, DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('reference_type', 'warehouse_transfer')
@@ -933,7 +932,7 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertArrayHasKey('idempotency_key', $exception->errors());
         }
 
-        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+        DB::table('operations_stock_balances')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
@@ -959,7 +958,7 @@ class SharedOperationsServiceTest extends TestCase
         $transfer['quantity'] = '3';
         $this->assertSame($transferId, $service->transferInventory($workspace->id, $owner, $transfer));
         $this->assertDatabaseCount('operations_inventory_transfers', 1);
-        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+        $this->assertSame(2, DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('reference_type', 'warehouse_transfer')
@@ -1017,7 +1016,7 @@ class SharedOperationsServiceTest extends TestCase
             'warehouse_id' => $warehouseId,
             'quantity' => '7.0000',
         ]);
-        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+        $this->assertSame(2, DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->count());
@@ -1043,7 +1042,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($stocktakeId, $service->recordStocktake($workspace->id, $owner, $stocktake));
         $this->assertDatabaseCount('operations_stocktakes', 1);
         $this->assertDatabaseCount('operations_stocktake_items', 1);
-        $this->assertSame(3, \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+        $this->assertSame(3, DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->count());
@@ -1063,7 +1062,7 @@ class SharedOperationsServiceTest extends TestCase
             'quantity' => '10.0000',
             'idempotency_key' => 'stocktake-reserved-opening',
         ]);
-        \Illuminate\Support\Facades\DB::table('operations_stock_balances')
+        DB::table('operations_stock_balances')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
@@ -1184,7 +1183,6 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($stocktakeId, (int) $page['records']['stocktakeItems'][0]->stocktake_id);
     }
 
-
     public function test_product_can_retain_inactive_unit_and_category_for_historical_catalog_edits(): void
     {
         [$owner, $tenant, $workspace] = $this->business('حفظ وابستگی تاریخی کالا');
@@ -1242,7 +1240,6 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
-
     public function test_inventory_movements_transfers_and_stocktake_documents_are_immutable(): void
     {
         [$owner, $tenant, $workspace] = $this->business('اسناد تغییرناپذیر');
@@ -1276,17 +1273,17 @@ class SharedOperationsServiceTest extends TestCase
             ]],
         ]);
 
-        $movementId = (int) \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+        $movementId = (int) DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('type', 'adjustment')
             ->value('id');
-        $stocktakeItemId = (int) \Illuminate\Support\Facades\DB::table('operations_stocktake_items')
+        $stocktakeItemId = (int) DB::table('operations_stocktake_items')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('stocktake_id', $stocktakeId)
             ->value('id');
-        $catalogEventId = (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+        $catalogEventId = (int) DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
@@ -1308,28 +1305,28 @@ class SharedOperationsServiceTest extends TestCase
             $owner,
             'immutable-reservation-request',
         );
-        $reservationEventId = (int) \Illuminate\Support\Facades\DB::table('operations_stock_reservation_events')
+        $reservationEventId = (int) DB::table('operations_stock_reservation_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('reservation_id', $reservations[0]['id'])
             ->value('id');
 
         foreach ([
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_inventory_movements')
+            static fn () => DB::table('operations_inventory_movements')
                 ->where('id', $movementId)->update(['reason' => 'دستکاری‌شده']),
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_inventory_transfers')
+            static fn () => DB::table('operations_inventory_transfers')
                 ->where('id', $transferId)->update(['reason' => 'دستکاری‌شده']),
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_stocktakes')
+            static fn () => DB::table('operations_stocktakes')
                 ->where('id', $stocktakeId)->update(['reason' => 'دستکاری‌شده']),
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_stocktake_items')
+            static fn () => DB::table('operations_stocktake_items')
                 ->where('id', $stocktakeItemId)->delete(),
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            static fn () => DB::table('operations_product_catalog_events')
                 ->where('id', $catalogEventId)->update(['event_key' => 'tampered']),
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+            static fn () => DB::table('operations_product_catalog_events')
                 ->where('id', $catalogEventId)->delete(),
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_stock_reservation_events')
+            static fn () => DB::table('operations_stock_reservation_events')
                 ->where('id', $reservationEventId)->update(['event_key' => 'tampered']),
-            static fn () => \Illuminate\Support\Facades\DB::table('operations_stock_reservation_events')
+            static fn () => DB::table('operations_stock_reservation_events')
                 ->where('id', $reservationEventId)->delete(),
         ] as $mutation) {
             try {
@@ -1366,13 +1363,12 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
     public function test_store_catalog_requires_both_active_tenant_and_workspace_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->business('عضویت دوبل کاتالوگ');
         app(CurrentTenant::class)->set($tenant);
 
-        \Illuminate\Support\Facades\DB::table('tenant_user')
+        DB::table('tenant_user')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $owner->id)
             ->delete();
@@ -1384,7 +1380,6 @@ class SharedOperationsServiceTest extends TestCase
             $this->assertStringContainsString('عضویت فعال', $exception->getMessage());
         }
     }
-
 
     public function test_generic_catalog_edits_cannot_break_parent_product_variant_consistency(): void
     {
@@ -1399,7 +1394,7 @@ class SharedOperationsServiceTest extends TestCase
             'unit' => 'عدد',
             'track_inventory' => true,
         ]);
-        $unitId = (int) \Illuminate\Support\Facades\DB::table('operations_products')
+        $unitId = (int) DB::table('operations_products')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('id', $productId)
@@ -1448,7 +1443,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
     public function test_catalog_unit_and_product_update_http_routes_use_the_revisioned_contract(): void
     {
         [$owner, $tenant, $workspace] = $this->business('مسیرهای کاتالوگ');
@@ -1460,7 +1454,7 @@ class SharedOperationsServiceTest extends TestCase
                 'name' => 'بسته',
             ])->assertRedirect();
 
-        $unitId = (int) \Illuminate\Support\Facades\DB::table('operations_units')
+        $unitId = (int) DB::table('operations_units')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('code', 'PKG')
@@ -1480,7 +1474,7 @@ class SharedOperationsServiceTest extends TestCase
                 'track_inventory' => true,
             ])->assertRedirect();
 
-        $productId = (int) \Illuminate\Support\Facades\DB::table('operations_products')
+        $productId = (int) DB::table('operations_products')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('sku', 'CATALOG-HTTP-1')
@@ -1593,7 +1587,7 @@ class SharedOperationsServiceTest extends TestCase
         // leaking tenancy context in long-running workers. Query the audit
         // table directly here so this assertion verifies persisted events
         // rather than the model's intentionally fail-closed global scope.
-        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('audit_events')
+        $this->assertSame(2, DB::table('audit_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->whereIn('event_key', [
@@ -1602,7 +1596,6 @@ class SharedOperationsServiceTest extends TestCase
             ])
             ->count());
     }
-
 
     public function test_product_edit_revision_conflicts_are_rejected_without_breaking_idempotent_retries(): void
     {
@@ -1655,13 +1648,12 @@ class SharedOperationsServiceTest extends TestCase
             'description' => 'ویرایش موفق نسخه اول',
             'revision' => 2,
         ]);
-        $this->assertSame(2, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+        $this->assertSame(2, (int) DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
             ->count());
     }
-
 
     public function test_measurement_unit_names_cannot_exceed_legacy_product_unit_width(): void
     {
@@ -1685,7 +1677,6 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_units', 0);
         $this->assertDatabaseCount('operations_products', 0);
     }
-
 
     public function test_catalog_update_retry_uses_the_unit_reference_from_its_original_event(): void
     {
@@ -1739,13 +1730,12 @@ class SharedOperationsServiceTest extends TestCase
             'description' => 'ویرایش جدیدتر با واحد ب',
             'revision' => 3,
         ]);
-        $this->assertSame(3, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+        $this->assertSame(3, (int) DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
             ->count());
     }
-
 
     public function test_catalog_categories_and_product_assignments_remain_stable_after_operational_history(): void
     {
@@ -1830,7 +1820,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
     public function test_catalog_update_retries_keep_original_category_after_later_reassignment_and_deactivation(): void
     {
         [$owner, $tenant, $workspace] = $this->business('بازپخش دسته تاریخی');
@@ -1880,13 +1869,12 @@ class SharedOperationsServiceTest extends TestCase
             'description' => 'بازگشت به دسته اولیه',
             'revision' => 3,
         ]);
-        $this->assertSame(3, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+        $this->assertSame(3, (int) DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
             ->count());
     }
-
 
     public function test_store_catalog_base_product_retries_preserve_original_inactive_unit_and_category(): void
     {
@@ -1962,14 +1950,14 @@ class SharedOperationsServiceTest extends TestCase
             'category_id' => $categoryA,
             'revision' => 3,
         ]);
-        $storedAttributes = \Illuminate\Support\Facades\DB::table('operations_products')
+        $storedAttributes = DB::table('operations_products')
             ->where('id', $productId)
             ->value('attributes');
         $this->assertJsonStringEqualsJsonString(
             json_encode(['finish' => 'gloss'], JSON_UNESCAPED_UNICODE),
             (string) $storedAttributes,
         );
-        $this->assertSame(3, (int) \Illuminate\Support\Facades\DB::table('operations_product_catalog_events')
+        $this->assertSame(3, (int) DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->where('product_id', $productId)
@@ -1981,7 +1969,6 @@ class SharedOperationsServiceTest extends TestCase
             'idempotency_key' => 'store-base-replay-update-a',
         ]);
     }
-
 
     public function test_organization_manager_can_manage_price_lists_across_all_active_organization_branches(): void
     {
@@ -2084,7 +2071,6 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
-
     public function test_legacy_product_unit_contract_reuses_an_existing_active_catalog_unit(): void
     {
         [$owner, $tenant, $workspace] = $this->business('واحد یکسان سازگار');
@@ -2112,7 +2098,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
         $this->assertDatabaseCount('operations_units', 1);
     }
-
 
     public function test_store_catalog_base_and_variant_identity_cannot_change_after_variant_inventory_history(): void
     {
@@ -2189,7 +2174,6 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
-
     public function test_unauthorized_workspace_member_cannot_infer_sales_order_state_when_releasing_reservations(): void
     {
         [$owner, $tenant, $workspace] = $this->business('محدودیت افشای وضعیت رزرو');
@@ -2216,7 +2200,7 @@ class SharedOperationsServiceTest extends TestCase
             ]],
         ]);
 
-        \Illuminate\Support\Facades\DB::table('operations_sales_orders')
+        DB::table('operations_sales_orders')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $orderId)
@@ -2230,7 +2214,6 @@ class SharedOperationsServiceTest extends TestCase
             'release-auth-check-0001',
         );
     }
-
 
     public function test_foreign_currency_bank_payment_can_be_reconciled_using_account_currency_amount(): void
     {
@@ -2345,7 +2328,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('sale_order_id', $order)
             ->first();
         $this->assertSame('EUR', $receivable->currency);
-        $this->assertSame('4.4000', \App\Support\Operations\Decimal::add('0', (string) $receivable->base_total));
+        $this->assertSame('4.4000', Decimal::add('0', (string) $receivable->base_total));
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $receivable->journal_entry_id,
             'currency' => 'USD',
