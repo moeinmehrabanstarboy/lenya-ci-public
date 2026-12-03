@@ -600,3 +600,21 @@ void test('all native reservation form controls expose visible keyboard focus', 
     assert.equal(focusIndicators, controls, 'Every reservation form control must expose visible keyboard focus.');
 });
 
+
+
+void test('live restaurant billing uses server-issued split bills, immutable tax and partial ledger payments', () => {
+    const source = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    assert.match(source, /function createBills\(order: RestaurantOrder\)/);
+    assert.match(source, /function payBill\(order: RestaurantOrder, bill: RestaurantBill\)/);
+    assert.match(source, /billAllocationComplete/);
+    assert.match(source, /discount_type: draft\.discountType/);
+    assert.match(source, /tax_rate: draft\.taxRate/);
+    assert.match(source, /\/orders\/' \+ order\.id \+ '\/bills/);
+    assert.match(source, /\/bills\/' \+ bill\.id \+ '\/payments/);
+    assert.match(source, /preserveScroll: true/);
+    assert.match(source, /bill\.remainingAmount/);
+    assert.match(source, /bill\.payments/);
+    assert.match(source, /order\.bills\.length > 0/);
+    assert.match(source, /هیچ پرداختی/);
+    assert.match(source, /aria-live="polite"/);
+});
