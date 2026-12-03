@@ -23,7 +23,7 @@ function runGit(args) {
     return result.stdout.trim();
 }
 
-const baseRef = (process.env.GITHUB_BASE_REF || '').trim();
+const baseRef = (process.env.LENYA_BASE_REF || process.env.GITHUB_BASE_REF || '').trim();
 const eventPath = (process.env.GITHUB_EVENT_PATH || '').trim();
 let eventBefore = '';
 
