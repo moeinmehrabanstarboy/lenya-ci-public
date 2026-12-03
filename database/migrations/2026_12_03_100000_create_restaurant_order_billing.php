@@ -27,6 +27,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_bill_batches_scope_id_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'restaurant_bill_batches_scope_branch_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'order_id'], 'restaurant_bill_batches_order_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'restaurant_bill_batches_idempotency_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'order_id'], 'restaurant_bill_batches_order_fk')
@@ -60,6 +61,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_bills_scope_id_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'restaurant_bills_scope_branch_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'bill_number'], 'restaurant_bills_number_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'order_id'], 'restaurant_bills_order_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
@@ -73,9 +75,6 @@ return new class extends Migration
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'order_id', 'status'], 'restaurant_bills_order_status_index');
         });
 
-        Schema::table('restaurant_order_bill_batches', function (Blueprint $table): void {
-            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'restaurant_bill_batches_scope_branch_unique');
-        });
 
         Schema::create('restaurant_order_bill_items', function (Blueprint $table): void {
             $table->id();
