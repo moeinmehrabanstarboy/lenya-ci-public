@@ -19,8 +19,7 @@ class CreateFinancialAccount
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
         private readonly ChartOfAccounts $chart,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
