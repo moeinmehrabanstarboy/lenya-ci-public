@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 type AccountRow = { id: number; code: string; name: string; type: string; currency: string; debit: string; credit: string; balance: string };
