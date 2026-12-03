@@ -322,9 +322,12 @@ class StoreVerticalRoutesTest extends TestCase
             'id' => $postedOrder->ledger_entry_id,
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
-            'type' => 'income',
+            'type' => 'journal',
             'amount' => '20.0000',
-            'currency' => 'USD',
+            'currency' => (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->value('currency'),
         ]);
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->id,
