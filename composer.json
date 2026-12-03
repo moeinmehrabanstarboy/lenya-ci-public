@@ -98,10 +98,14 @@
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
         "ci:check:static": [
-            "Composer\\Config::disableProcessTimeout",
-            "@lint:check",
+            "Composer\\\\Config::disableProcessTimeout",
+            "@lint:check:changed",
             "npm run check",
             "npm run types:check"
+        ],
+        "lint:check:changed": [
+            "Composer\\\\Config::disableProcessTimeout",
+            "@php scripts/check-changed-php-format.php"
         ]
     },
     "extra": {
