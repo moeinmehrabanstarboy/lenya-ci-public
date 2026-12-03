@@ -4,6 +4,7 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
