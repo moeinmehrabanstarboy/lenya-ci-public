@@ -7,7 +7,6 @@ use App\Models\CostCenter;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
-use App\Models\LedgerLine;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
@@ -27,8 +26,7 @@ class RecordFinancialTransaction
         private readonly RecordAuditEvent $auditEvents,
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly ChartOfAccounts $chart,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): LedgerEntry
     {
