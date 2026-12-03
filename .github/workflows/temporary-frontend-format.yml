@@ -5,6 +5,7 @@ on:
     branches:
       - verify/development-final-ci-2026-12-03
     paths:
+      - '.github/workflows/temporary-frontend-format.yml'
       - 'package.json'
       - 'scripts/check-changed-frontend-format.mjs'
       - 'resources/js/pages/verticals/gaming/live/index.tsx'
