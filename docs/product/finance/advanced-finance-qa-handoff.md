@@ -36,3 +36,9 @@ Required checks:
 6. Confirm the accounting equation after opening balances, supplier bills/payments, sales/receipts, FX differences and reversals.
 
 Do not deploy until the database migration, test suite, frontend build and browser acceptance checks pass.
+
+## Addendum — 2026-12-03
+
+- Bank/cash account balances must be presented in the account's own currency. For advanced journal-backed payments, use the persisted payment amount when the account currency matches the document currency, or the base amount when the account currency is the organization's base currency; do not relabel a base-currency journal amount as a foreign-currency account balance.
+- The regression scenario now records a 10 USD customer receipt and a 4 USD supplier payment while the organization base currency is EUR at 0.9000, then expects a 6.0000 USD account balance.
+- Balance aggregation uses the domain Decimal helper for individual movements instead of relying on SQLite floating-point SUM precision. This test remains pending execution on SQLite and MySQL 8.4; no local or Actions test pass is claimed.
