@@ -155,6 +155,7 @@ class SharedOperationsServiceTest extends TestCase
                 'payment_amount' => '12.0000',
                 'financial_account_id' => $account->getKey(),
                 'category_id' => $incomeCategory->getKey(),
+                'exchange_rate' => '1.0000',
             ]);
 
             $this->fail('A branch manager without finance.manage must not post a financial payment.');
