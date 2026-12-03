@@ -27,6 +27,9 @@ return [
     | Drivers: "sync", "database", "beanstalkd", "sqs", "redis",
     |          "deferred", "background", "failover", "null"
     |
+    | Async jobs are released only after the surrounding database transaction
+    | commits. Keep this enabled so workers cannot observe uncommitted records.
+    |
     */
 
     'connections' => [
@@ -41,7 +44,7 @@ return [
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
-            'after_commit' => false,
+            'after_commit' => env('QUEUE_AFTER_COMMIT', true),
         ],
 
         'beanstalkd' => [
@@ -50,7 +53,7 @@ return [
             'queue' => env('BEANSTALKD_QUEUE', 'default'),
             'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 90),
             'block_for' => 0,
-            'after_commit' => false,
+            'after_commit' => env('QUEUE_AFTER_COMMIT', true),
         ],
 
         'sqs' => [
@@ -61,7 +64,7 @@ return [
             'queue' => env('SQS_QUEUE', 'default'),
             'suffix' => env('SQS_SUFFIX'),
             'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
-            'after_commit' => false,
+            'after_commit' => env('QUEUE_AFTER_COMMIT', true),
         ],
 
         'redis' => [
@@ -70,7 +73,7 @@ return [
             'queue' => env('REDIS_QUEUE', 'default'),
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
             'block_for' => null,
-            'after_commit' => false,
+            'after_commit' => env('QUEUE_AFTER_COMMIT', true),
         ],
 
         'deferred' => [
@@ -112,9 +115,9 @@ return [
     | Failed Queue Jobs
     |--------------------------------------------------------------------------
     |
-    | These options configure the behavior of failed queue job logging so you
-    | can control how and where failed jobs are stored. Laravel ships with
-    | support for storing failed jobs in a simple file or in a database.
+    | These options configure the behavior of failed job logging so you can
+    | control how and where failed jobs are stored. Laravel ships with support
+    | for storing failed jobs in a simple file or in a database.
     |
     | Supported drivers: "database-uuids", "dynamodb", "file", "null"
     |
