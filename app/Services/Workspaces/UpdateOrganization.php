@@ -61,7 +61,14 @@ class UpdateOrganization
         }
 
         if (array_key_exists('business_type', $updates)) {
-            $updates['business_type'] = OrganizationBusinessType::normalize((string) $updates['business_type']);
+            $submittedType = (string) $updates['business_type'];
+
+            if ($submittedType === (string) $organization->business_type
+                && ! in_array($submittedType, OrganizationBusinessType::acceptedValues(), true)) {
+                unset($updates['business_type']);
+            } else {
+                $updates['business_type'] = OrganizationBusinessType::normalize($submittedType);
+            }
         }
 
         if (array_key_exists('currency', $updates)) {
