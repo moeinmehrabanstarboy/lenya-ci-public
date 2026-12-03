@@ -2,6 +2,8 @@
 
 namespace App\Support\Workspaces;
 
+use Illuminate\Validation\ValidationException;
+
 final class OrganizationBusinessType
 {
     /** @var list<string> */
@@ -55,8 +57,15 @@ final class OrganizationBusinessType
     public static function normalize(string $value): string
     {
         $normalized = mb_strtolower(trim($value), 'UTF-8');
+        $canonical = self::LEGACY_ALIASES[$normalized] ?? $normalized;
 
-        return self::LEGACY_ALIASES[$normalized] ?? $normalized;
+        if (! in_array($canonical, self::CANONICAL, true)) {
+            throw ValidationException::withMessages([
+                'business_type' => 'نوع کسب‌وکار انتخاب‌شده پشتیبانی نمی‌شود.',
+            ]);
+        }
+
+        return $canonical;
     }
 
     /**
