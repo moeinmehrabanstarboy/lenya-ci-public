@@ -2856,12 +2856,11 @@ class HospitalityService
         });
     }
 
-    private function percentageAmount(
-        string $amount,
-        string $rate,
-        Tenant $tenant,
-        Workspace $workspace,
-    ): string {
+    /**
+     * @return array{currency: string, precision: int, rounding_mode: string}
+     */
+    private function currencySettings(Tenant $tenant, Workspace $workspace): array
+    {
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2873,25 +2872,131 @@ class HospitalityService
             ]);
         }
 
-        $product = Decimal::multiply($amount, $rate);
-        [$whole, $fraction] = array_pad(explode('.', $product, 2), 2, '0000');
-        $scaled = ltrim($whole.$fraction, '0') ?: '0';
-        $quotient = strlen($scaled) > 2 ? substr($scaled, 0, -2) : '0';
-        $remainder = (int) str_pad(substr($scaled, -2), 2, '0', STR_PAD_LEFT);
-        $digits = str_pad(ltrim($quotient, '0') ?: '0', 5, '0', STR_PAD_LEFT);
-        $unrounded = substr($digits, 0, -4).'.'.substr($digits, -4);
-        $amountAtFourDecimals = $remainder >= 50
-            ? Decimal::add($unrounded, '0.0001')
-            : $unrounded;
-
-        return $this->currencyPolicy->normalize(
-            $amountAtFourDecimals,
-            $this->currencyPolicy->precision(
+        return [
+            'currency' => strtoupper((string) $organization->currency),
+            'precision' => $this->currencyPolicy->precision(
                 (string) $organization->currency,
                 isset($organization->currency_precision) ? (int) $organization->currency_precision : null,
             ),
-            (string) ($organization->rounding_mode ?? 'half_up'),
+            'rounding_mode' => (string) ($organization->rounding_mode ?? 'half_up'),
+        ];
+    }
+
+    private function normalizeCurrencyAmount(string $amount, array $settings): string
+    {
+        return $this->currencyPolicy->normalize(
+            $amount,
+            $settings['precision'],
+            $settings['rounding_mode'],
         );
+    }
+
+    private function multiplyIntegerStrings(string $left, string $right): string
+    {
+        $left = ltrim($left, '0') ?: '0';
+        $right = ltrim($right, '0') ?: '0';
+        if ($left === '0' || $right === '0') {
+            return '0';
+        }
+
+        $leftDigits = str_split($left);
+        $rightDigits = str_split($right);
+        $product = array_fill(0, count($leftDigits) + count($rightDigits), 0);
+
+        for ($i = count($leftDigits) - 1; $i >= 0; $i--) {
+            for ($j = count($rightDigits) - 1; $j >= 0; $j--) {
+                $product[$i + $j + 1] += (int) $leftDigits[$i] * (int) $rightDigits[$j];
+            }
+        }
+
+        for ($i = count($product) - 1; $i > 0; $i--) {
+            $product[$i - 1] += intdiv($product[$i], 10);
+            $product[$i] %= 10;
+        }
+
+        return ltrim(implode('', $product), '0') ?: '0';
+    }
+
+    private function roundedProductAmount(string $left, string $right, array $settings, int $scaleDigits): string
+    {
+        foreach ([$left, $right] as $input) {
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $input)) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ واردشده معتبر نیست.']);
+            }
+        }
+
+        [$leftWhole, $leftFraction] = array_pad(explode('.', $left, 2), 2, '');
+        [$rightWhole, $rightFraction] = array_pad(explode('.', $right, 2), 2, '');
+        $leftDigits = ltrim($leftWhole.str_pad($leftFraction, 4, '0'), '0') ?: '0';
+        $rightDigits = ltrim($rightWhole.str_pad($rightFraction, 4, '0'), '0') ?: '0';
+        $digits = $this->multiplyIntegerStrings($leftDigits, $rightDigits);
+        $precision = $settings['precision'];
+        $discardedDigits = $scaleDigits - $precision;
+
+        $quotient = strlen($digits) > $discardedDigits
+            ? substr($digits, 0, -$discardedDigits)
+            : '0';
+        $remainder = str_pad(
+            strlen($digits) > $discardedDigits ? substr($digits, -$discardedDigits) : $digits,
+            $discardedDigits,
+            '0',
+            STR_PAD_LEFT,
+        );
+
+        $firstDiscarded = (int) $remainder[0];
+        $tailNonZero = trim(substr($remainder, 1), '0') !== '';
+        $lastKept = (int) substr($quotient, -1);
+        $hasRemainder = trim($remainder, '0') !== '';
+        $increment = match ($settings['rounding_mode']) {
+            'down' => false,
+            'up' => $hasRemainder,
+            'half_even' => $firstDiscarded > 5
+                || ($firstDiscarded === 5 && ($tailNonZero || ($lastKept % 2) === 1)),
+            default => $firstDiscarded >= 5,
+        };
+
+        if ($increment) {
+            $quotient = $this->incrementIntegerString($quotient);
+        }
+
+        $scaled = str_pad(
+            $quotient.str_repeat('0', 4 - $precision),
+            5,
+            '0',
+            STR_PAD_LEFT,
+        );
+        if (strlen($scaled) > 20) {
+            throw new \\InvalidArgumentException('Hospitality amount exceeds DECIMAL(20,4) range.');
+        }
+
+        return substr($scaled, 0, -4).'.'.substr($scaled, -4);
+    }
+
+    private function incrementIntegerString(string $value): string
+    {
+        $digits = str_split($value);
+        for ($index = count($digits) - 1; $index >= 0; $index--) {
+            if ($digits[$index] !== '9') {
+                $digits[$index] = (string) ((int) $digits[$index] + 1);
+
+                return implode('', $digits);
+            }
+            $digits[$index] = '0';
+        }
+
+        return '1'.implode('', $digits);
+    }
+
+    private function multiplyCurrencyAmounts(string $left, string $right, array $settings): string
+    {
+        return $this->roundedProductAmount($left, $right, $settings, 8);
+    }
+
+    private function percentageAmount(string $amount, string $rate, array $settings): string
+    {
+        // Inputs have four decimal places; dividing the exact product by 100
+        // adds two more discarded digits before currency rounding.
+        return $this->roundedProductAmount($amount, $rate, $settings, 10);
     }
 
     private function chartAccountId(Tenant $tenant, Workspace $workspace, User $actor, string $code): int
