@@ -28,7 +28,7 @@ class QueueAfterCommitDispatchTest extends TestCase
             $this->assertDatabaseCount('jobs', 0);
 
             DB::transaction(function (): void {
-                dispatch(new QueueAfterCommitProbeJob());
+                dispatch(new QueueAfterCommitProbeJob);
 
                 $this->assertDatabaseCount('jobs', 0);
             });
@@ -37,7 +37,7 @@ class QueueAfterCommitDispatchTest extends TestCase
 
             try {
                 DB::transaction(function (): void {
-                    dispatch(new QueueAfterCommitProbeJob());
+                    dispatch(new QueueAfterCommitProbeJob);
 
                     $this->assertDatabaseCount('jobs', 1);
 
