@@ -90,7 +90,7 @@ export default function FinancialPayablesPage() {
                             <Link className="underline underline-offset-4" href={'/workspaces/' + props.workspace.id + '/financial-balances'}>دارایی و بدهی</Link>
                         </nav>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                    <Button type="button" variant="outline" onClick={() => router.reload()}>
                         <RefreshCw className="size-4" /> تازه‌سازی
                     </Button>
                 </header>
