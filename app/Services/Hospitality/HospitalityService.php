@@ -1104,6 +1104,12 @@ class HospitalityService
                 throw ValidationException::withMessages(['rate' => 'نرخ یا محدودیت‌های تعرفه معتبر نیست.']);
             }
 
+            $currencySettings = $this->currencySettings($tenant, $workspace);
+            $nightlyRate = $this->normalizeCurrencyAmount($nightlyRate, $currencySettings);
+            if (Decimal::compare($nightlyRate, '0') <= 0) {
+                throw ValidationException::withMessages(['nightly_rate' => 'نرخ هر شب پس از گردکردن ارز باید مثبت باشد.']);
+            }
+
             if ($validUntil !== null && $validUntil < $validFrom) {
                 throw ValidationException::withMessages(['valid_until' => 'پایان اعتبار تعرفه نباید قبل از شروع آن باشد.']);
             }
@@ -1165,6 +1171,7 @@ class HospitalityService
     ): int {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
             [$tenant, $workspace, $organization, $branch, $currency] = $this->context($workspaceId, $branchId, $actor, true);
+            $currencySettings = $this->currencySettings($tenant, $workspace);
             $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
 
             $idempotencyKey = trim((string) $data['idempotency_key']);
@@ -1199,6 +1206,11 @@ class HospitalityService
             }
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $depositAmount)) {
                 throw ValidationException::withMessages(['deposit_amount' => 'مبلغ پیش‌پرداخت معتبر نیست.']);
+            }
+            $rawDepositAmount = $depositAmount;
+            $depositAmount = $this->normalizeCurrencyAmount($depositAmount, $currencySettings);
+            if (Decimal::compare($rawDepositAmount, '0') > 0 && Decimal::compare($depositAmount, '0') <= 0) {
+                throw ValidationException::withMessages(['deposit_amount' => 'پیش‌پرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.']);
             }
             if (Decimal::compare($depositAmount, '0') > 0) {
                 if ($depositFinancialAccountId === null) {
@@ -1291,9 +1303,10 @@ class HospitalityService
                 throw ValidationException::withMessages(['room_id' => 'این اتاق در بازه انتخاب‌شده قبلاً رزرو شده است.']);
             }
 
-            $subtotalAmount = Decimal::multiply((string) $rate->nightly_rate, (string) $nights);
-            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $tenant, $workspace);
-            $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
+            $nightlyRate = $this->normalizeCurrencyAmount((string) $rate->nightly_rate, $currencySettings);
+            $subtotalAmount = $this->multiplyCurrencyAmounts($nightlyRate, (string) $nights, $currencySettings);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $currencySettings);
+            $totalAmount = $this->normalizeCurrencyAmount(Decimal::add($subtotalAmount, $taxAmount), $currencySettings);
             if (Decimal::compare($depositAmount, $totalAmount) > 0) {
                 throw ValidationException::withMessages(['deposit_amount' => 'پیش‌پرداخت نمی‌تواند از مبلغ کل رزرو بیشتر باشد.']);
             }
@@ -1313,7 +1326,7 @@ class HospitalityService
                 'departure_date' => $departure,
                 'status' => 'confirmed',
                 'revision' => 1,
-                'nightly_rate_snapshot' => $rate->nightly_rate,
+                'nightly_rate_snapshot' => $nightlyRate,
                 'minimum_nights_snapshot' => $rate->minimum_nights,
                 'total_amount' => $totalAmount,
                 'subtotal_amount' => $subtotalAmount,
