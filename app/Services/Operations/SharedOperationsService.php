@@ -1346,7 +1346,7 @@ class SharedOperationsService
                     ->where('user_id', $actor->id)
                     ->where('status', 'active')
                     ->value('role');
-                if (! $this->permissions->allows($workspaceRole, 'operations.manage')) {
+                if (! $this->permissions->allows($workspaceRole, (in_array(DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('business_type'), ['retail', 'store', 'shop', 'market'], true) ? 'store' : 'operations').'.manage')) {
                     throw new AuthorizationException('تغییر محدوده سازمانی انبار فقط با مجوز مدیریت عملیات کل فضای کاری مجاز است.');
                 }
             }

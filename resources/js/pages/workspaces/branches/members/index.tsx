@@ -30,6 +30,8 @@ type Props = {
     members: Page<Member>;
     availableMembers: { id: number; name: string; email: string }[];
     availableBranches: { id: number; name: string }[];
+    canManage: boolean;
+    canAssignElevatedRoles: boolean;
     filters: { search: string; status: 'active' | 'inactive' | 'all' };
 };
 
@@ -46,6 +48,8 @@ export default function BranchMembersPage({
     members,
     availableMembers,
     availableBranches,
+    canManage,
+    canAssignElevatedRoles,
     filters,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
@@ -53,6 +57,13 @@ export default function BranchMembersPage({
     const [notice, setNotice] = useState('');
     const [destinationBranchId, setDestinationBranchId] = useState('');
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
+    const assignableRoles = canAssignElevatedRoles
+        ? roles
+        : roles.filter((item) => !['organization_manager', 'branch_manager'].includes(item.value));
+    const canManageMember = (member: Member) => canManage && (
+        canAssignElevatedRoles
+        || !['organization_manager', 'branch_manager'].includes(member.role)
+    );
 
     function applyFilters() {
         router.get('/branches/' + branch.id + '/members', {
@@ -149,6 +160,7 @@ export default function BranchMembersPage({
                     </Button>
                 </header>
 
+                {canManage && (
                 <section className="rounded-xl border bg-card p-4 sm:p-6">
                     <h2 className="font-semibold">افزودن کارمند به شعبه</h2>
                     <p className="mt-1 text-sm text-muted-foreground">فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند.</p>
@@ -177,7 +189,7 @@ export default function BranchMembersPage({
                                 onChange={(event) => addForm.setData('role', event.target.value as Role)}
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             >
-                                {roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                                {assignableRoles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                             </select>
                         </div>
                         <Button type="submit" disabled={addForm.processing || addForm.data.user_id === 0}>
@@ -192,6 +204,7 @@ export default function BranchMembersPage({
                         </p>
                     )}
                 </section>
+                )}
 
                 <section className="space-y-4">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -213,6 +226,7 @@ export default function BranchMembersPage({
                         </div>
                     </div>
 
+                    {canManage && availableBranches.length > 0 && (
                     <div className="rounded-xl border bg-card p-4 sm:p-5">
                         <Label htmlFor="staff-transfer-destination">شعبه مقصد برای انتقال کارکنان</Label>
                         <select
@@ -225,6 +239,7 @@ export default function BranchMembersPage({
                             {availableBranches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                         </select>
                     </div>
+                    )}
 
                     {members.data.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-8 text-center">
@@ -246,10 +261,12 @@ export default function BranchMembersPage({
                                             <p dir="ltr" className="mt-1 text-right text-sm text-muted-foreground">{member.email}</p>
                                         </div>
                                         <div className="flex flex-wrap items-end gap-2">
+                                            {canManageMember(member) ? (
+                                            <>
                                             <div className="space-y-1">
                                                 <Label htmlFor={'role-' + member.user_id}>نقش</Label>
                                                 <select id={'role-' + member.user_id} value={member.role} onChange={(event) => updateMember(member, event.target.value as Role)} className="h-10 rounded-md border bg-background px-3 text-sm">
-                                                    {roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                                                    {assignableRoles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                                                 </select>
                                             </div>
                                             {member.status === 'active' ? (
@@ -268,6 +285,10 @@ export default function BranchMembersPage({
                                                 </>
                                             ) : (
                                                 <Button type="button" variant="outline" onClick={() => setMemberStatus(member, 'active')}>فعال‌سازی</Button>
+                                            )}
+                                            </>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">برای تغییر این عضویت، دسترسی مدیر سازمان یا مدیر Workspace لازم است.</span>
                                             )}
                                         </div>
                                     </div>

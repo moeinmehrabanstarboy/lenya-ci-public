@@ -265,8 +265,13 @@ class RestaurantService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManage = $canManage && $isWorkspaceWritable;
         $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view');
-        $canSettle = $this->permissions->allows($workspaceRole, 'finance.manage');
+        $canSettle = $isWorkspaceWritable
+            && $this->permissions->allows($workspaceRole, 'finance.manage');
         $reservationNow = now()->utc();
 
         $orders = $scope(DB::table('restaurant_orders'))
