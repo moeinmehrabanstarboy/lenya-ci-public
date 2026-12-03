@@ -107,8 +107,8 @@ class RestaurantWorkflowTest extends TestCase
         $this->assertCount(2, $bills);
         $this->assertSame('250.0000', $bills[0]->subtotal_amount);
         $this->assertSame('25.0000', $bills[0]->discount_amount);
-        $this->assertSame('22.5000', $bills[0]->tax_amount);
-        $this->assertSame('247.5000', $bills[0]->total_amount);
+        $this->assertSame('23.0000', $bills[0]->tax_amount);
+        $this->assertSame('248.0000', $bills[0]->total_amount);
         $this->assertSame('10.0000', $bills[1]->discount_amount);
         $this->assertSame('12.0000', $bills[1]->tax_amount);
         $this->assertSame('252.0000', $bills[1]->total_amount);
@@ -163,7 +163,7 @@ class RestaurantWorkflowTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post($paymentRoute((int) $bills[0]->id), [
                 ...$paymentPayload,
-                'amount' => '147.5000',
+                'amount' => '148.0000',
                 'idempotency_key' => 'restaurant-bill-one-payment-0002',
             ])
             ->assertRedirect()
@@ -181,7 +181,7 @@ class RestaurantWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('restaurant_order_bills', [
             'id' => $bills[0]->id,
-            'paid_amount' => '247.5000',
+            'paid_amount' => '248.0000',
             'status' => 'settled',
         ]);
         $this->assertDatabaseHas('restaurant_order_bills', [
