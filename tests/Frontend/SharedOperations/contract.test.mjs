@@ -202,7 +202,7 @@ void test('POS loads active price lists and enforces branch, currency and date c
     assert.match(component, /branchId: number \| null/);
     assert.match(component, /validFrom: string \| null/);
     assert.match(component, /validUntil: string \| null/);
-    assert.match(component, /fetch\(\`\/workspaces\/\$\{workspaceId\}\/store-catalog\/data\`/);
+    assert.match(component, /fetch\(`\/workspaces\/\$\{workspaceId\}\/store-catalog\/data`/);
     assert.match(component, /setStorePriceLists\(Array\.isArray\(payload\.priceLists\) \? payload\.priceLists : \[\]\)/);
     assert.match(component, /list\.status === 'active'/);
     assert.match(component, /list\.currency === val\('currency', props\.workspace\.currency\)\.toUpperCase\(\)/);
