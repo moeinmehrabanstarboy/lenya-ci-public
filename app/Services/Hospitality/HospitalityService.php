@@ -773,7 +773,13 @@ class HospitalityService
             'reservations' => $reservations->map(fn (object $reservation): array => [
                 ...(array) $reservation,
                 'nightly_rate_snapshot' => $canManageFinance ? (string) $reservation->nightly_rate_snapshot : null,
+                'subtotal_amount' => $canManageFinance ? (string) $reservation->subtotal_amount : null,
+                'tax_rate' => $canManageFinance ? (string) $reservation->tax_rate : null,
+                'tax_amount' => $canManageFinance ? (string) $reservation->tax_amount : null,
                 'total_amount' => $canManageFinance ? (string) $reservation->total_amount : null,
+                'deposit_amount' => $canManageFinance ? (string) $reservation->deposit_amount : null,
+                'penalty_amount' => $canManageFinance ? (string) $reservation->penalty_amount : null,
+                'deposit_refundable_amount' => $canManageFinance ? (string) $reservation->deposit_refundable_amount : null,
                 'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
                     'id' => (int) $event->id,
                     'fromStatus' => $event->from_status,
@@ -789,6 +795,9 @@ class HospitalityService
                 'folio_tax' => $canManageFinance ? (string) $stay->folio_tax : null,
                 'folio_paid' => $canManageFinance ? (string) $stay->folio_paid : null,
                 'folio_deposit_applied' => $canManageFinance ? (string) $stay->folio_deposit_applied : null,
+                'folio_remaining' => $canManageFinance && $stay->folio_total !== null
+                    ? Decimal::subtract((string) $stay->folio_total, (string) $stay->folio_paid)
+                    : null,
                 'folio_recognized_at' => $canManageFinance ? $stay->folio_recognized_at : null,
                 'folioItems' => $canManageFinance
                     ? $folioItems->get($stay->folio_id, collect())->map(fn (object $item): array => (array) $item)->values()
