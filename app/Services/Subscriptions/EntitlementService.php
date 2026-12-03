@@ -5,6 +5,7 @@ namespace App\Services\Subscriptions;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\Workspace;
+use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -14,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 class EntitlementService
 {
     public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
+
     public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
 
     /**
@@ -63,6 +65,10 @@ class EntitlementService
             ? $businessWorkspaceIds
             : $businessWorkspaceIds->take($limit ?? 0)->values();
 
+        $planPresentation = $subscription?->plan
+            ? PlanPresentation::resolve($subscription->plan)
+            : null;
+
         return [
             'tenant_id' => (int) $tenant->getKey(),
             'subscription' => $subscription ? [
@@ -72,8 +78,8 @@ class EntitlementService
                 'plan' => $subscription->plan ? [
                     'id' => (int) $subscription->plan->getKey(),
                     'code' => $subscription->plan->code,
-                    'name' => $subscription->plan->name,
-                    'tagline' => $subscription->plan->tagline,
+                    'name' => $planPresentation['name'],
+                    'tagline' => $planPresentation['tagline'],
                     'level' => (int) $subscription->plan->level,
                 ] : null,
                 'starts_at' => $subscription->starts_at?->toIso8601String(),
@@ -102,8 +108,7 @@ class EntitlementService
         string $featureKey,
         ?Workspace $workspace = null,
         bool $forWrite = false,
-    ): bool
-    {
+    ): bool {
         $this->assertActiveTenant($tenant);
 
         if ($workspace && (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -281,13 +286,6 @@ class EntitlementService
         ];
     }
 
-    /**
-     * Enforce the active plan's per-workspace member limit.
-     *
-     * Call inside the caller's transaction after locking the workspace.
-     * The owner is included in the active membership count. Pending invitations
-     * are not counted; acceptance rechecks the limit under the same lock order.
-     */
     /**
      * Enforce a workspace member limit only when the plan explicitly defines one.
      * Plans without the workspace_members entitlement have unmetered membership.
