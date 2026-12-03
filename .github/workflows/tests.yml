@@ -90,7 +90,9 @@ jobs:
         run: composer ci:check:static
 
       - name: Run frontend contract tests
+        if: always()
         run: npm run test:frontend:contracts
 
       - name: Build frontend
+        if: always()
         run: npm run build
