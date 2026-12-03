@@ -2093,15 +2093,20 @@ class SharedOperationsServiceTest extends TestCase
         // not restore the older unit/category over the current product state.
         $storeCatalog->updateBaseProduct($workspace->id, $productId, $owner, 1, $firstUpdate);
 
-        $this->assertDatabaseHas('operations_products', [
-            'id' => $productId,
-            'tenant_id' => $tenant->id,
-            'workspace_id' => $workspace->id,
-            'unit_id' => $unitA,
-            'category_id' => $categoryA,
-            'attributes' => json_encode(['finish' => 'gloss'], JSON_UNESCAPED_UNICODE),
-            'revision' => 3,
-        ]);
+        $currentProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('id', $productId)
+            ->first();
+
+        $this->assertNotNull($currentProduct);
+        $this->assertSame($unitA, (int) $currentProduct->unit_id);
+        $this->assertSame($categoryA, (int) $currentProduct->category_id);
+        $this->assertSame(
+            ['finish' => 'gloss'],
+            json_decode((string) $currentProduct->attributes, true, 512, JSON_THROW_ON_ERROR),
+        );
+        $this->assertSame(3, (int) $currentProduct->revision);
         $this->assertSame(3, (int) DB::table('operations_product_catalog_events')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
