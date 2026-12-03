@@ -127,9 +127,9 @@ class HospitalityService
 
         $role = (string) $membership->role;
         $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
-            || (! $hasAnyBranchMembership && $this->permissions->allows($role, 'operations.view'));
+            || (! $hasAnyBranchMembership && $this->permissions->allows($role, 'hospitality.view'));
 
-        $canManage = $this->permissions->allows($role, 'operations.manage')
+        $canManage = $this->permissions->allows($role, 'hospitality.manage')
             || $organizationManager
             || ($branchMembership && $branchMembership->role === 'branch_manager');
 
@@ -194,7 +194,7 @@ class HospitalityService
         $role = (string) $membership->role;
         $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
             || ($branchMemberships->isEmpty()
-                && $this->permissions->allows($role, 'operations.view'));
+                && $this->permissions->allows($role, 'hospitality.view'));
 
         $organizationManager = DB::table('branch_memberships as membership')
             ->join('branches', function ($join): void {
@@ -504,6 +504,11 @@ class HospitalityService
     {
         [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance] =
             $this->context($workspaceId, $branchId, $actor);
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManage = $canManage && $isWorkspaceWritable;
+        $canManageFinance = $canManageFinance && $isWorkspaceWritable;
 
         $availableBranches = $this->accessibleBranches($workspaceId, $actor)
             ->map(fn (object $item): array => [
