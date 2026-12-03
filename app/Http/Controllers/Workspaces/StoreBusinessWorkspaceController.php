@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Workspaces\OrganizationBusinessType;
-use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class StoreBusinessWorkspaceController extends Controller
 {
