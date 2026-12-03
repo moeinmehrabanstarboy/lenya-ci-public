@@ -308,6 +308,37 @@ class RestaurantService
             ->get()
             ->keyBy('order_id');
 
+        $billRows = $canViewFinance
+            ? DB::table('restaurant_order_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('order_id', $orders->pluck('id'))
+                ->orderBy('id')
+                ->get()
+            : collect();
+        $billItems = $billRows->isNotEmpty()
+            ? DB::table('restaurant_order_bill_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('bill_id', $billRows->pluck('id'))
+                ->orderBy('id')
+                ->get()
+                ->groupBy('bill_id')
+            : collect();
+        $billPayments = $billRows->isNotEmpty()
+            ? DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('bill_id', $billRows->pluck('id'))
+                ->orderBy('settled_at')
+                ->get()
+                ->groupBy('bill_id')
+            : collect();
+        $billsByOrder = $billRows->groupBy('order_id');
+
         $configurationEvents = DB::table('restaurant_configuration_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
             ->where('events.tenant_id', $tenant->getKey())
@@ -515,6 +546,40 @@ class RestaurantService
                         'ledgerEntryId' => (int) $settlements[$order->id]->ledger_entry_id,
                     ]
                     : null,
+                'bills' => $canViewFinance
+                    ? $billsByOrder->get($order->id, collect())->map(fn (object $bill): array => [
+                        'id' => (int) $bill->id,
+                        'billNumber' => $bill->bill_number,
+                        'label' => $bill->label,
+                        'currency' => $bill->currency,
+                        'subtotalAmount' => (string) $bill->subtotal_amount,
+                        'discountType' => $bill->discount_type,
+                        'discountValue' => (string) $bill->discount_value,
+                        'discountAmount' => (string) $bill->discount_amount,
+                        'taxRate' => (string) $bill->tax_rate,
+                        'taxAmount' => (string) $bill->tax_amount,
+                        'totalAmount' => (string) $bill->total_amount,
+                        'paidAmount' => (string) $bill->paid_amount,
+                        'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
+                        'status' => $bill->status,
+                        'revision' => (int) $bill->revision,
+                        'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
+                            'id' => (int) $item->id,
+                            'orderItemId' => (int) $item->order_item_id,
+                            'itemName' => $item->item_name,
+                            'quantity' => (string) $item->quantity,
+                            'unitAmount' => (string) $item->unit_amount,
+                            'lineTotal' => (string) $item->line_total,
+                            'currency' => $item->currency,
+                        ])->values()->all(),
+                        'payments' => $billPayments->get($bill->id, collect())->map(fn (object $payment): array => [
+                            'amount' => (string) $payment->amount,
+                            'currency' => $payment->currency,
+                            'settledAt' => $payment->settled_at,
+                            'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                        ])->values()->all(),
+                    ])->values()->all()
+                    : [],
                 'events' => $orderEvents->get($order->id, collect())
                     ->map(fn (object $event): array => [
                         'id' => (int) $event->id,
