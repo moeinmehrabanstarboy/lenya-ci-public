@@ -20,6 +20,7 @@ class WorkspacePermissionTest extends TestCase
             'operations.manage',
             'restaurant.manage',
             'gaming.manage',
+            'audit.view',
             'subscription.manage',
         ] as $permission) {
             $this->assertTrue($permissions->allows('owner', $permission), $permission);
