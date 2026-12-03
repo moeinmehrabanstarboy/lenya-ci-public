@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
-use App\Models\FinancialCategory;
 use App\Models\FinancialBudget;
+use App\Models\FinancialCategory;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialBudgetStatus;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,8 +25,11 @@ class WorkspaceBudgetController extends Controller
         Request $request,
         Workspace $workspace,
         ListWorkspaceBudgets $listBudgets,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
     ): Response {
         return Inertia::render('workspaces/budgets/index', [
+            'canManage' => $authorization->canManage($workspace, $currentTenant->require(), $request->user()),
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,

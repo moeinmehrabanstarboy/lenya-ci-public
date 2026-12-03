@@ -6,6 +6,7 @@ export type CoreBranch = {
     id: number; name: string; code: string; phone: string | null; email: string | null;
     country_code: string; province: string | null; city: string | null; address: string | null;
     postal_code: string | null; is_main: boolean; status: string;
+    can_view_staff: boolean; can_view_transfers: boolean; can_view_operations: boolean;
 };
 
 type BranchNavigationProps = {
@@ -17,9 +18,9 @@ type BranchNavigationProps = {
     };
 };
 
-type Props = { branch: CoreBranch; onEdit: (branch: CoreBranch) => void; onDelete: (branch: CoreBranch) => void };
+type Props = { branch: CoreBranch; canManageBranches?: boolean; onEdit: (branch: CoreBranch) => void; onDelete: (branch: CoreBranch) => void };
 
-export default function BranchCard({ branch, onEdit, onDelete }: Props) {
+export default function BranchCard({ branch, canManageBranches = true, onEdit, onDelete }: Props) {
     const page = usePage();
     const pageProps = page.props as unknown as BranchNavigationProps;
     const workspaceId = Number(page.url.match(/^\/workspaces\/(\d+)\/branches(?:\/|\?|$)/)?.[1] ?? 0);
@@ -49,23 +50,31 @@ export default function BranchCard({ branch, onEdit, onDelete }: Props) {
                     {branch.postal_code && <p className="text-xs text-muted-foreground">کد پستی: {branch.postal_code}</p>}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button type="button" size="sm" variant="outline" asChild>
-                        <Link href={'/branches/' + branch.id + '/members'} aria-label={'مدیریت کارکنان شعبه ' + branch.name}>
-                            <Users aria-hidden="true" className="ml-1 size-4" />کارکنان
-                        </Link>
-                    </Button>
-                    <Button type="button" size="sm" variant="outline" asChild>
-                        <Link href={'/branches/' + branch.id + '/transfers'} aria-label={'انتقال عملیات شعبه ' + branch.name}>
-                            <ArrowLeftRight aria-hidden="true" className="ml-1 size-4" />انتقال
-                        </Link>
-                    </Button>
-                    {branch.status === 'active' && restaurantEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/restaurant'}>عملیات رستوران</Link></Button>}
-                    {branch.status === 'active' && gamingEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/gaming'}>عملیات گیم‌نت</Link></Button>}
-                    {branch.status === 'active' && hospitalityEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/hospitality'}>عملیات هتل</Link></Button>}
-                    <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
-                    <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'حذف شعبه اصلی نیازمند تعیین شعبه جایگزین است' : undefined}>
-                        <Trash2 aria-hidden="true" className="ml-1 size-4" />حذف
-                    </Button>
+                    {branch.can_view_staff && (
+                        <Button type="button" size="sm" variant="outline" asChild>
+                            <Link href={'/branches/' + branch.id + '/members'} aria-label={'فهرست کارکنان شعبه ' + branch.name}>
+                                <Users aria-hidden="true" className="ml-1 size-4" />کارکنان
+                            </Link>
+                        </Button>
+                    )}
+                    {branch.can_view_transfers && (
+                        <Button type="button" size="sm" variant="outline" asChild>
+                            <Link href={'/branches/' + branch.id + '/transfers'} aria-label={'انتقال عملیات شعبه ' + branch.name}>
+                                <ArrowLeftRight aria-hidden="true" className="ml-1 size-4" />انتقال
+                            </Link>
+                        </Button>
+                    )}
+                    {branch.status === 'active' && branch.can_view_operations && restaurantEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/restaurant'}>عملیات رستوران</Link></Button>}
+                    {branch.status === 'active' && branch.can_view_operations && gamingEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/gaming'}>عملیات گیم‌نت</Link></Button>}
+                    {branch.status === 'active' && branch.can_view_operations && hospitalityEnabled && <Button type="button" size="sm" variant="outline" asChild><Link href={operationsBase + '/hospitality'}>عملیات هتل</Link></Button>}
+                    {canManageBranches && (
+                        <>
+                            <Button type="button" size="sm" variant="outline" onClick={() => onEdit(branch)} aria-label={'ویرایش شعبه ' + branch.name}><Pencil aria-hidden="true" className="ml-1 size-4" />ویرایش</Button>
+                            <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(branch)} aria-label={'حذف شعبه ' + branch.name} title={branch.is_main ? 'حذف شعبه اصلی نیازمند تعیین شعبه جایگزین است' : undefined}>
+                                <Trash2 aria-hidden="true" className="ml-1 size-4" />حذف
+                            </Button>
+                        </>
+                    )}
                 </div>
             </div>
         </article>

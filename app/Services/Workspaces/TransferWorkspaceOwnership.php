@@ -38,7 +38,7 @@ class TransferWorkspaceOwnership
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())

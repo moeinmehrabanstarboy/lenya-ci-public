@@ -7,9 +7,9 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Gaming\GamingCenterService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
-use App\Services\Gaming\GamingCenterService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -243,9 +243,21 @@ class WorkspacePermissionEnforcementTest extends TestCase
             'role' => 'member',
         ]);
 
+        $roleKey = 'legacy-empty-'.$user->getKey();
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'Legacy role '.$user->getKey(),
+            'permissions' => json_encode([], JSON_THROW_ON_ERROR),
+            'created_by' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $workspace->users()->attach($user->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'custom',
+            'role' => $roleKey,
             'status' => 'active',
         ]);
 

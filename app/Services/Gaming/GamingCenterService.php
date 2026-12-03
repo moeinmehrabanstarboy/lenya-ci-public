@@ -387,6 +387,10 @@ class GamingCenterService
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
         [$tenant, $workspace, $branch, $canManage] = $this->context($workspaceId, $branchId, $actor);
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManage = $canManage && $isWorkspaceWritable;
         $availableBranches = $this->accessibleBranches($workspaceId, $actor)
             ->map(fn (object $item): array => [
                 'id' => (int) $item->id,
@@ -464,7 +468,8 @@ class GamingCenterService
             ->where('status', 'active')
             ->value('role');
         $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view');
-        $canSettle = $this->permissions->allows($workspaceRole, 'finance.manage');
+        $canSettle = $isWorkspaceWritable
+            && $this->permissions->allows($workspaceRole, 'finance.manage');
 
         $tariffs = DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
@@ -483,7 +488,8 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canManageWorkspaceTariffs = $this->permissions->allows((string) $workspaceRole, 'gaming.manage');
+        $canManageWorkspaceTariffs = $isWorkspaceWritable
+            && $this->permissions->allows((string) $workspaceRole, 'gaming.manage');
         $managedTariffs = $canManage
             ? DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())

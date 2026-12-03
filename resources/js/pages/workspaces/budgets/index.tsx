@@ -30,6 +30,7 @@ type Props = {
     categories: Option[];
     branches: Option[];
     currencies: string[];
+    canManage: boolean;
 };
 
 type BudgetForm = {
@@ -56,6 +57,7 @@ export default function WorkspaceBudgets({
     categories,
     branches,
     currencies,
+    canManage,
 }: Props) {
     const today = localDateString();
     const statusMutationRef = useRef(false);
@@ -141,6 +143,7 @@ export default function WorkspaceBudgets({
                         {statusFeedback.message}
                     </p>
                 )}
+                {canManage && (
                 <section className="rounded-xl border p-5">
                     <h2 className="mb-4 font-semibold">تعریف بودجه جدید</h2>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -270,6 +273,8 @@ export default function WorkspaceBudgets({
                     )}
                 </section>
 
+                )}
+
                 <section className="space-y-3">
                     <h2 className="font-semibold">بودجه‌ها ({budgets.length})</h2>
                     {budgets.length === 0 ? (
@@ -317,6 +322,7 @@ export default function WorkspaceBudgets({
                                     <p className="mt-3 text-xs text-muted-foreground">
                                         {budget.startsOn} تا {budget.endsOn}
                                     </p>
+                                    {canManage && (
                                     <div className="mt-3 flex justify-end">
                                         <Button
                                             type="button"
@@ -329,7 +335,9 @@ export default function WorkspaceBudgets({
                                                 ? 'در حال ذخیره...'
                                                 : budget.isActive ? 'بایگانی بودجه' : 'فعال‌سازی بودجه'}
                                         </Button>
-                                    </div>
+      
+                                    )}
+                             </div>
                                 </article>
                             ))}
                         </div>

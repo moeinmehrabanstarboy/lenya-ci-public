@@ -11,9 +11,9 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WorkspaceFinancialReportController extends Controller
 {
@@ -25,7 +25,7 @@ class WorkspaceFinancialReportController extends Controller
         BuildFinancialReport $buildReport,
     ): Response {
         $tenant = $currentTenant->require();
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanView($workspace, $tenant, $request->user(), 'reports.view');
 
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -84,7 +84,7 @@ class WorkspaceFinancialReportController extends Controller
         BuildFinancialReport $buildReport,
     ): StreamedResponse {
         $tenant = $currentTenant->require();
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanView($workspace, $tenant, $request->user(), 'reports.view');
 
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
