@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -15,8 +16,15 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
     public function test_recurring_reminder_can_be_previewed_paused_resumed_and_reviewed_without_posting_a_transaction(): void
     {
+        Carbon::setTestNow('2026-12-03 12:00:00');
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -63,6 +71,33 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession($session)
+            ->put(route('personal-finance.recurring.update', ['rule' => $rule->id]), [
+                'expected_revision' => 1,
+                'title' => 'هزینه اشتراک ماهانه به‌روزشده',
+                'type' => 'expense',
+                'amount' => '13.5000',
+                'currency' => 'USD',
+                'cadence' => 'monthly',
+                'start_date' => '2026-12-03',
+                'end_date' => '2027-02-03',
+                'timezone' => 'Europe/Berlin',
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $category->getKey(),
+                'description' => 'مبلغ جدید برای بررسی دستی',
+                'idempotency_key' => 'personal-recurring-update-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('personal_finance_recurring_rules', [
+            'id' => $rule->id,
+            'title' => 'هزینه اشتراک ماهانه به‌روزشده',
+            'amount' => '13.5000',
+            'revision' => 2,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession($session)
             ->get(route('personal-finance.recurring.preview', ['rule' => $rule->id]))
             ->assertOk()
             ->assertJsonPath('mode', 'reminder_only')
@@ -74,7 +109,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession($session)
             ->patch(route('personal-finance.recurring.status', ['rule' => $rule->id]), [
-                'expected_revision' => 1,
+                'expected_revision' => 2,
                 'action' => 'pause',
                 'reason' => 'توقف موقت برای بازبینی بودجه',
                 'idempotency_key' => 'personal-recurring-pause-0001',
@@ -85,13 +120,13 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
         $this->assertDatabaseHas('personal_finance_recurring_rules', [
             'id' => $rule->id,
             'status' => 'paused',
-            'revision' => 2,
+            'revision' => 3,
         ]);
 
         $this->actingAs($owner)
             ->withSession($session)
             ->patch(route('personal-finance.recurring.status', ['rule' => $rule->id]), [
-                'expected_revision' => 2,
+                'expected_revision' => 3,
                 'action' => 'resume',
                 'idempotency_key' => 'personal-recurring-resume-0001',
             ])
@@ -112,7 +147,7 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
         $this->assertDatabaseHas('personal_finance_recurring_rules', [
             'id' => $rule->id,
             'status' => 'active',
-            'revision' => 4,
+            'revision' => 5,
             'next_due_date' => '2027-01-03',
         ]);
         $this->assertDatabaseHas('personal_finance_recurring_occurrences', [
