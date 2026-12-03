@@ -301,7 +301,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                 : ' سهمیه اعضا در حال حاضر قابل نمایش نیست.'}
                     </p>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
-                        <div className="md:col-span-3"><InputError message={form.errors.plan} /></div>
+                        <div className="md:col-span-3"><InputError message={Object.entries(form.errors).find(([field]) => field === 'plan')?.[1]} /></div>
                         <div className="space-y-2">
                             <Label htmlFor="member-email">ایمیل دعوت‌شونده</Label>
                             <Input
