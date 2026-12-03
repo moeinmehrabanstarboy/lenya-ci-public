@@ -217,6 +217,8 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
         $this->get(route('branches.members.index', $branch))
             ->assertForbidden();
 
+        app(CurrentTenant::class)->set($tenant);
+
         $staffViewerRole = $this->createRole(
             $owner,
             $tenant,
@@ -297,6 +299,8 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
                         static fn (array $member): bool => (int) $member['id'] === (int) $target->getKey(),
                     );
                 }));
+
+        app(CurrentTenant::class)->set($tenant);
 
         try {
             app(ManageBranchMembers::class)->add(
