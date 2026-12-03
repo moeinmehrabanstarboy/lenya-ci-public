@@ -1323,6 +1323,237 @@ class GamingCenterService
         });
     }
 
+    public function createCatalogService(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        array $data,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $name = trim((string) ($data['name'] ?? ''));
+            $category = strtolower(trim((string) ($data['category'] ?? 'other')));
+            $unitName = trim((string) ($data['unit_name'] ?? 'عدد'));
+            $unitPrice = trim((string) ($data['unit_price'] ?? ''));
+            $currency = strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'));
+
+            if (preg_match('/^[A-Z0-9._-]{2,40}$/', $code) !== 1
+                || $name === '' || mb_strlen($name) > 120
+                || ! in_array($category, ['food', 'drink', 'accessory', 'rental', 'other'], true)
+                || $unitName === '' || mb_strlen($unitName) > 24
+                || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $unitPrice)
+                || Decimal::compare($unitPrice, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'service' => 'مشخصات خدمت جانبی و قیمت واحد معتبر نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'branch_id' => (int) $branch->id,
+                'code' => $code,
+                'name' => $name,
+                'category' => $category,
+                'unit_name' => $unitName,
+                'unit_price' => $unitPrice,
+                'currency' => $currency,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            if ($this->assertConfigurationIdempotency(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $idempotencyKey,
+                $payloadHash,
+            )) {
+                $existing = DB::table('gaming_configuration_events')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+
+                return (int) $existing->subject_id;
+            }
+
+            $duplicate = DB::table('gaming_catalog_services')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('code', $code)
+                ->exists();
+
+            if ($duplicate) {
+                throw ValidationException::withMessages([
+                    'code' => 'کد خدمت در این شعبه قبلاً ثبت شده است.',
+                ]);
+            }
+
+            $serviceId = (int) DB::table('gaming_catalog_services')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'code' => $code,
+                'name' => $name,
+                'category' => $category,
+                'unit_name' => $unitName,
+                'unit_price' => $unitPrice,
+                'currency' => $currency,
+                'is_active' => true,
+                'revision' => 1,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->recordConfigurationEvent(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $branch->id,
+                'service',
+                $serviceId,
+                'created',
+                null,
+                1,
+                $idempotencyKey,
+                $payloadHash,
+                $actor,
+                ['category' => $category, 'currency' => $currency],
+            );
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.service.created', $serviceId, [
+                'branch_id' => $branch->id,
+                'category' => $category,
+                'currency' => $currency,
+            ]);
+
+            return $serviceId;
+        });
+    }
+
+    public function addSessionService(
+        int $workspaceId,
+        int $branchId,
+        int $sessionId,
+        User $actor,
+        int $serviceId,
+        string $quantity,
+        string $idempotencyKey,
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $sessionId,
+            $actor,
+            $serviceId,
+            $quantity,
+            $idempotencyKey,
+        ): int {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,4})?$/', $quantity)
+                || Decimal::compare($quantity, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'تعداد خدمت باید مثبت و حداکثر چهار رقم اعشار داشته باشد.',
+                ]);
+            }
+
+            $session = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($session, 404);
+
+            if ($session->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'session' => 'خدمت جانبی فقط در زمان فعال بودن نشست قابل افزودن است.',
+                ]);
+            }
+
+            $service = DB::table('gaming_catalog_services')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $serviceId)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($service, 404);
+
+            if ($service->currency !== $session->currency_snapshot) {
+                throw ValidationException::withMessages([
+                    'service_id' => 'واحد پول خدمت با تعرفه نشست یکسان نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'session_id' => $sessionId,
+                'service_id' => $serviceId,
+                'quantity' => $quantity,
+                'unit_price' => (string) $service->unit_price,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('gaming_session_services')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals($existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای خدمت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $serviceLineId = (int) DB::table('gaming_session_services')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'session_id' => $sessionId,
+                'service_id' => $serviceId,
+                'service_name_snapshot' => $service->name,
+                'category_snapshot' => $service->category,
+                'unit_name_snapshot' => $service->unit_name,
+                'quantity' => $quantity,
+                'unit_price' => $service->unit_price,
+                'total_amount' => Decimal::multiply((string) $service->unit_price, $quantity),
+                'currency' => $service->currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'added_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.session.service_added', $sessionId, [
+                'branch_id' => $branch->id,
+                'service_line_id' => $serviceLineId,
+                'service_id' => $serviceId,
+                'quantity' => $quantity,
+                'total_amount' => Decimal::multiply((string) $service->unit_price, $quantity),
+                'currency' => $service->currency,
+            ]);
+
+            return $serviceLineId;
+        });
+    }
+
     public function startSession(
         int $workspaceId,
         int $branchId,
@@ -1645,6 +1876,88 @@ class GamingCenterService
         });
     }
 
+    private function createSessionBill(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        object $session,
+        ?string $timeAmount,
+    ): int {
+        $serviceLines = DB::table('gaming_session_services')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('branch_id', $branchId)
+            ->where('session_id', $session->id)
+            ->orderBy('id')
+            ->get();
+
+        $servicesAmount = '0.0000';
+        foreach ($serviceLines as $serviceLine) {
+            $servicesAmount = Decimal::add($servicesAmount, (string) $serviceLine->total_amount);
+        }
+
+        $timeAmount = $timeAmount ?? '0.0000';
+        $totalAmount = Decimal::add($timeAmount, $servicesAmount);
+        $currency = (string) ($session->currency_snapshot ?? $serviceLines->first()?->currency ?? 'XXX');
+
+        $billId = (int) DB::table('gaming_session_bills')->insertGetId([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'branch_id' => $branchId,
+            'session_id' => $session->id,
+            'bill_number' => 'GS-'.$session->id,
+            'currency' => $currency,
+            'time_amount' => $timeAmount,
+            'services_amount' => $servicesAmount,
+            'total_amount' => $totalAmount,
+            'paid_amount' => '0.0000',
+            'status' => Decimal::compare($totalAmount, '0') > 0 ? 'open' : 'settled',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if (Decimal::compare($timeAmount, '0') > 0) {
+            DB::table('gaming_session_bill_items')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'branch_id' => $branchId,
+                'session_id' => $session->id,
+                'bill_id' => $billId,
+                'service_item_id' => null,
+                'line_type' => 'time',
+                'description' => 'بسته زمانی نشست',
+                'quantity' => '1.0000',
+                'unit_price' => $timeAmount,
+                'total_amount' => $timeAmount,
+                'currency' => $currency,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        foreach ($serviceLines as $serviceLine) {
+            DB::table('gaming_session_bill_items')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'branch_id' => $branchId,
+                'session_id' => $session->id,
+                'bill_id' => $billId,
+                'service_item_id' => $serviceLine->id,
+                'line_type' => 'service',
+                'description' => $serviceLine->service_name_snapshot.' · '.$serviceLine->unit_name_snapshot,
+                'quantity' => $serviceLine->quantity,
+                'unit_price' => $serviceLine->unit_price,
+                'total_amount' => $serviceLine->total_amount,
+                'currency' => $serviceLine->currency,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return $billId;
+    }
+
     public function endSession(
         int $workspaceId,
         int $branchId,
@@ -1755,6 +2068,14 @@ class GamingCenterService
                     'charge_amount' => $chargeAmount,
                     'updated_at' => $endedAt,
                 ]);
+
+            $this->createSessionBill(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $branch->id,
+                $session,
+                $chargeAmount,
+            );
 
             DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
@@ -1876,18 +2197,62 @@ class GamingCenterService
         int $incomeCategoryId,
         string $idempotencyKey,
     ): int {
+        $tenant = $this->currentTenant->require();
+        $bill = DB::table('gaming_session_bills')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('branch_id', $branchId)
+            ->where('session_id', $sessionId)
+            ->first();
+
+        abort_unless($bill, 404);
+        $remaining = Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount);
+
+        return $this->paySessionBill(
+            $workspaceId,
+            $branchId,
+            $sessionId,
+            (int) $bill->id,
+            $actor,
+            $financialAccountId,
+            $incomeCategoryId,
+            $remaining,
+            $idempotencyKey,
+        );
+    }
+
+    public function paySessionBill(
+        int $workspaceId,
+        int $branchId,
+        int $sessionId,
+        int $billId,
+        User $actor,
+        int $financialAccountId,
+        int $incomeCategoryId,
+        string $amount,
+        string $idempotencyKey,
+    ): int {
         return DB::transaction(function () use (
             $workspaceId,
             $branchId,
             $sessionId,
+            $billId,
             $actor,
             $financialAccountId,
             $incomeCategoryId,
+            $amount,
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
             $this->assertIdempotencyKey($idempotencyKey);
+
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)
+                || Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ پرداخت باید مثبت باشد.',
+                ]);
+            }
 
             $session = DB::table('gaming_sessions')
                 ->where('tenant_id', $tenant->getKey())
@@ -1896,63 +2261,89 @@ class GamingCenterService
                 ->where('id', $sessionId)
                 ->lockForUpdate()
                 ->first();
-
             abort_unless($session, 404);
-            if ($session->status !== 'completed' || $session->charge_amount === null) {
+
+            if ($session->status !== 'completed') {
                 throw ValidationException::withMessages([
-                    'session' => 'برای تسویه، نشست پایان‌یافته با تعرفه معتبر لازم است.',
+                    'session' => 'فقط نشست پایان‌یافته قابل پرداخت است.',
                 ]);
             }
 
-            $existing = DB::table('gaming_session_payments')
+            $bill = DB::table('gaming_session_bills')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
                 ->where('session_id', $sessionId)
+                ->where('id', $billId)
                 ->lockForUpdate()
                 ->first();
+            abort_unless($bill, 404);
 
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'session_id' => $sessionId,
-                'amount' => (string) $session->charge_amount,
-                'currency' => (string) $session->currency_snapshot,
+                'bill_id' => $billId,
+                'amount' => $amount,
+                'currency' => $bill->currency,
                 'financial_account_id' => $financialAccountId,
                 'category_id' => $incomeCategoryId,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
+            $existing = DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
             if ($existing) {
                 if (! hash_equals($existing->payload_hash, $payloadHash)
-                    || $existing->idempotency_key !== $idempotencyKey) {
+                    || (int) $existing->session_id !== $sessionId
+                    || (int) $existing->bill_id !== $billId) {
                     throw ValidationException::withMessages([
-                        'session' => 'این نشست قبلاً با اطلاعات مالی دیگری تسویه شده است.',
+                        'idempotency_key' => 'این کلید برای پرداخت دیگری استفاده شده است.',
                     ]);
                 }
 
                 return (int) $existing->ledger_entry_id;
             }
 
+            if (! in_array($bill->status, ['open', 'partial'], true)) {
+                throw ValidationException::withMessages([
+                    'bill' => 'این فاکتور مانده قابل پرداخت ندارد.',
+                ]);
+            }
+
+            $remaining = Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount);
+            if (Decimal::compare($amount, $remaining) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ پرداخت نمی‌تواند از مانده فاکتور بیشتر باشد.',
+                ]);
+            }
+
             $entry = $this->financialTransactions->execute($workspace, $actor, [
                 'type' => 'income',
-                'amount' => (string) $session->charge_amount,
-                'currency' => (string) $session->currency_snapshot,
+                'amount' => $amount,
+                'currency' => $bill->currency,
                 'financial_account_id' => $financialAccountId,
                 'category_id' => $incomeCategoryId,
                 'branch_id' => $branch->id,
-                'description' => 'تسویه نشست گیم‌نت #'.$session->id,
+                'description' => 'پرداخت فاکتور گیم‌نت '.$bill->bill_number,
                 'occurred_at' => now(),
-                'idempotency_key' => hash('sha256', 'gaming.session.settlement:'.$tenant->getKey().':'.$workspace->getKey().':'.$session->id),
+                'idempotency_key' => hash('sha256', 'gaming.session.bill.payment:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey),
             ]);
 
             DB::table('gaming_session_payments')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branch->id,
-                'session_id' => $session->id,
+                'session_id' => $sessionId,
+                'bill_id' => $billId,
                 'financial_account_id' => $financialAccountId,
                 'category_id' => $incomeCategoryId,
                 'ledger_entry_id' => $entry->getKey(),
-                'amount' => $session->charge_amount,
-                'currency' => $session->currency_snapshot,
+                'amount' => $amount,
+                'currency' => $bill->currency,
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
                 'created_by' => $actor->getKey(),
@@ -1961,19 +2352,30 @@ class GamingCenterService
                 'updated_at' => now(),
             ]);
 
-            AuditEvent::query()->create([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'actor_user_id' => $actor->getKey(),
-                'event_key' => 'gaming.session.settled',
-                'subject_type' => 'gaming_session',
-                'subject_id' => $session->id,
-                'metadata' => [
-                    'ledger_entry_id' => $entry->getKey(),
-                    'amount' => (string) $session->charge_amount,
-                    'currency' => (string) $session->currency_snapshot,
-                ],
-                'occurred_at' => now(),
+            $paidAmount = Decimal::add((string) $bill->paid_amount, $amount);
+            $newStatus = Decimal::compare($paidAmount, (string) $bill->total_amount) === 0
+                ? 'settled'
+                : 'partial';
+
+            DB::table('gaming_session_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $sessionId)
+                ->where('id', $billId)
+                ->update([
+                    'paid_amount' => $paidAmount,
+                    'status' => $newStatus,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.session.bill_paid', $billId, [
+                'session_id' => $sessionId,
+                'ledger_entry_id' => $entry->getKey(),
+                'amount' => $amount,
+                'currency' => $bill->currency,
+                'status' => $newStatus,
             ]);
 
             return (int) $entry->getKey();
