@@ -32,7 +32,7 @@ if ($eventPath !== '' && is_file($eventPath)) {
 
 if ($baseRef !== '') {
     $run(['git', 'fetch', '--no-tags', 'origin', $baseRef]);
-    $baseSha = $run(['git', 'merge-base', 'HEAD', 'FETCH_HEAD']);
+    $baseSha = $run(['git', 'rev-parse', 'FETCH_HEAD']);
 } elseif ($eventBefore !== '' && preg_match('/^0+$/', $eventBefore) !== 1) {
     $run(['git', 'fetch', '--no-tags', 'origin', $eventBefore]);
     $baseSha = $eventBefore;
