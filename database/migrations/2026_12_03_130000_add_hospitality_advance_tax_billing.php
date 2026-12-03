@@ -96,11 +96,38 @@ return new class extends Migration
 
     public function down(): void
     {
+        $reservationFinancialHistory = DB::table('hospitality_reservations')
+            ->where(function ($query): void {
+                $query->where('tax_rate', '>', 0)
+                    ->orWhere('tax_amount', '>', 0)
+                    ->orWhere('deposit_amount', '>', 0)
+                    ->orWhere('penalty_amount', '>', 0)
+                    ->orWhereNotNull('deposit_ledger_entry_id')
+                    ->orWhereNotNull('penalty_ledger_entry_id');
+            })
+            ->exists();
+
+        $folioFinancialHistory = DB::table('hospitality_folios')
+            ->where(function ($query): void {
+                $query->where('tax_amount', '>', 0)
+                    ->orWhere('deposit_applied', '>', 0)
+                    ->orWhereNotNull('recognition_ledger_entry_id');
+            })
+            ->exists();
+
+        $folioItemTaxHistory = DB::table('hospitality_folio_items')
+            ->where(function ($query): void {
+                $query->where('tax_rate', '>', 0)
+                    ->orWhere('tax_amount', '>', 0);
+            })
+            ->exists();
+
         if (DB::table('hospitality_folio_payments')->exists()
-            || DB::table('hospitality_reservations')->where('deposit_amount', '>', 0)->exists()
-            || DB::table('hospitality_folios')->whereNotNull('recognition_ledger_entry_id')->exists()) {
-            throw new \RuntimeException(
-                'Hospitality deposit, tax and payment records exist; export and reconcile them before rollback.'
+            || $reservationFinancialHistory
+            || $folioFinancialHistory
+            || $folioItemTaxHistory) {
+            throw new \\RuntimeException(
+                'Hospitality deposit, tax, penalty or payment history exists; export and reconcile it before rollback.'
             );
         }
 
