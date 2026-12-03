@@ -477,6 +477,25 @@ class GamingCenterService
             ->orderBy('name')
             ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active']);
 
+        $timePackages = DB::table('gaming_time_packages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('is_active', true)
+            ->orderBy('device_type')
+            ->orderBy('included_minutes')
+            ->orderBy('name')
+            ->get(['id', 'tariff_id', 'code', 'name', 'device_type', 'included_minutes', 'package_price', 'currency', 'revision']);
+
+        $catalogServices = DB::table('gaming_catalog_services')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('is_active', true)
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'category', 'unit_name', 'unit_price', 'currency']);
+
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -518,8 +537,26 @@ class GamingCenterService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('session_id', $sessions->pluck('id'))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('session_id');
+
+        $sessionBills = DB::table('gaming_session_bills')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->whereIn('session_id', $sessions->pluck('id'))
             ->get()
             ->keyBy('session_id');
+
+        $billItems = DB::table('gaming_session_bill_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->whereIn('bill_id', $sessionBills->pluck('id'))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('bill_id');
 
         $accounts = $canViewFinance
             ? DB::table('financial_accounts')
@@ -555,6 +592,8 @@ class GamingCenterService
             'canManage' => $canManage,
             'tariffs' => $tariffs->values(),
             'managedTariffs' => $managedTariffs,
+            'timePackages' => $timePackages,
+            'catalogServices' => $catalogServices,
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
@@ -572,14 +611,34 @@ class GamingCenterService
                     ? $this->sessionPayload($activeByStation[$station->id], $now)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments): array {
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems): array {
                 $payload = $this->sessionPayload($session, $now);
-                $payment = $sessionPayments->get($session->id);
-                $payload['payment'] = $payment ? [
+                $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
+                    'id' => (int) $payment->id,
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
                     'paidAt' => $payment->paid_at,
                     'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                ])->values();
+                $payload['payments'] = $payments;
+                $payload['payment'] = $payments->first();
+
+                $bill = $sessionBills->get($session->id);
+                $payload['bill'] = $bill ? [
+                    'id' => (int) $bill->id,
+                    'totalAmount' => (string) $bill->total_amount,
+                    'paidAmount' => (string) $bill->paid_amount,
+                    'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
+                    'currency' => $bill->currency,
+                    'status' => $bill->status,
+                    'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
+                        'id' => (int) $item->id,
+                        'type' => $item->line_type,
+                        'description' => $item->description,
+                        'quantity' => (string) $item->quantity,
+                        'unitPrice' => (string) $item->unit_price,
+                        'totalAmount' => (string) $item->total_amount,
+                    ])->values(),
                 ] : null;
 
                 return $payload;
@@ -1436,6 +1495,125 @@ class GamingCenterService
         });
     }
 
+    public function createTimePackage(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        array $data,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            $this->assertIdempotencyKey($idempotencyKey);
+            $tariffId = (int) ($data['tariff_id'] ?? 0);
+            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $name = trim((string) ($data['name'] ?? ''));
+            $includedMinutes = (int) ($data['included_minutes'] ?? 0);
+            $packagePrice = trim((string) ($data['package_price'] ?? ''));
+
+            if (preg_match('/^[A-Z0-9._-]{2,40}$/', $code) !== 1
+                || $name === '' || mb_strlen($name) > 120
+                || $includedMinutes < 1 || $includedMinutes > 1440
+                || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $packagePrice)
+                || Decimal::compare($packagePrice, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'time_package' => 'مشخصات بسته زمانی و مبلغ آن معتبر نیست.',
+                ]);
+            }
+
+            $tariff = DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $tariffId)
+                ->where('is_active', true)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($tariff, 404);
+            $organizationCurrency = strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'));
+            if ($tariff->currency !== $organizationCurrency) {
+                throw ValidationException::withMessages([
+                    'tariff_id' => 'واحد پول تعرفه با واحد پول سازمان یکسان نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'branch_id' => (int) $branch->id,
+                'tariff_id' => $tariffId,
+                'code' => $code,
+                'name' => $name,
+                'included_minutes' => $includedMinutes,
+                'package_price' => $packagePrice,
+                'currency' => $organizationCurrency,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('gaming_time_packages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای بسته زمانی دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $duplicate = DB::table('gaming_time_packages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('code', $code)
+                ->exists();
+            if ($duplicate) {
+                throw ValidationException::withMessages([
+                    'code' => 'کد بسته زمانی در این شعبه قبلاً ثبت شده است.',
+                ]);
+            }
+
+            $id = (int) DB::table('gaming_time_packages')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'tariff_id' => $tariffId,
+                'code' => $code,
+                'name' => $name,
+                'device_type' => $tariff->device_type,
+                'included_minutes' => $includedMinutes,
+                'package_price' => $packagePrice,
+                'currency' => $organizationCurrency,
+                'is_active' => true,
+                'revision' => 1,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.time_package.created', $id, [
+                'branch_id' => (int) $branch->id,
+                'tariff_id' => $tariffId,
+                'included_minutes' => $includedMinutes,
+                'currency' => $organizationCurrency,
+            ]);
+
+            return $id;
+        });
+    }
+
     public function addSessionService(
         int $workspaceId,
         int $branchId,
@@ -1563,6 +1741,7 @@ class GamingCenterService
         string $idempotencyKey,
         ?int $reservationId = null,
         ?int $waitlistEntryId = null,
+        ?int $timePackageId = null,
     ): int {
         return DB::transaction(function () use (
             $workspaceId,
@@ -1573,17 +1752,22 @@ class GamingCenterService
             $idempotencyKey,
             $reservationId,
             $waitlistEntryId,
+            $timePackageId,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
 
             $this->assertIdempotencyKey($idempotencyKey);
-            $payloadHash = hash('sha256', json_encode([
+            $startPayload = [
                 'actor_id' => $actor->getKey(),
                 'station_id' => $stationId,
                 'tariff_id' => $tariffId,
                 'reservation_id' => $reservationId,
                 'waitlist_entry_id' => $waitlistEntryId,
-            ], JSON_THROW_ON_ERROR));
+            ];
+            if ($timePackageId !== null) {
+                $startPayload['time_package_id'] = $timePackageId;
+            }
+            $payloadHash = hash('sha256', json_encode($startPayload, JSON_THROW_ON_ERROR));
 
             $existing = DB::table('gaming_sessions')
                 ->where('tenant_id', $tenant->getKey())
@@ -1639,6 +1823,26 @@ class GamingCenterService
                 throw ValidationException::withMessages([
                     'tariff_id' => 'تعرفه فعال و سازگار با نوع ایستگاه انتخاب کنید.',
                 ]);
+            }
+
+            $timePackage = null;
+            if ($timePackageId !== null) {
+                $timePackage = DB::table('gaming_time_packages')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $timePackageId)
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $timePackage
+                    || (int) $timePackage->tariff_id !== (int) $tariff->id
+                    || $timePackage->device_type !== $station->device_type) {
+                    throw ValidationException::withMessages([
+                        'time_package_id' => 'بسته زمانی فعال و سازگار با تعرفه و ایستگاه انتخاب کنید.',
+                    ]);
+                }
             }
 
             $organizationCurrency = strtoupper((string) DB::table('organizations')
@@ -1759,6 +1963,10 @@ class GamingCenterService
                 'reservation_id' => $reservation?->id,
                 'waitlist_entry_id' => $waitlistEntry?->id,
                 'tariff_id' => $tariff->id,
+                'time_package_id' => $timePackage?->id,
+                'time_package_name_snapshot' => $timePackage?->name,
+                'time_package_minutes_snapshot' => $timePackage?->included_minutes,
+                'time_package_price_snapshot' => $timePackage?->package_price,
                 'rate_snapshot' => $tariff->rate_amount,
                 'currency_snapshot' => $tariff->currency,
                 'billing_unit_minutes_snapshot' => $tariff->billing_unit_minutes,
@@ -1918,22 +2126,65 @@ class GamingCenterService
         ]);
 
         if (Decimal::compare($timeAmount, '0') > 0) {
-            DB::table('gaming_session_bill_items')->insert([
-                'tenant_id' => $tenantId,
-                'workspace_id' => $workspaceId,
-                'branch_id' => $branchId,
-                'session_id' => $session->id,
-                'bill_id' => $billId,
-                'service_item_id' => null,
-                'line_type' => 'time',
-                'description' => 'بسته زمانی نشست',
-                'quantity' => '1.0000',
-                'unit_price' => $timeAmount,
-                'total_amount' => $timeAmount,
-                'currency' => $currency,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $packagePrice = $session->time_package_price_snapshot === null
+                ? null
+                : (string) $session->time_package_price_snapshot;
+
+            if ($packagePrice !== null) {
+                DB::table('gaming_session_bill_items')->insert([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'branch_id' => $branchId,
+                    'session_id' => $session->id,
+                    'bill_id' => $billId,
+                    'service_item_id' => null,
+                    'line_type' => 'package',
+                    'description' => 'بسته زمانی: '.(string) $session->time_package_name_snapshot,
+                    'quantity' => '1.0000',
+                    'unit_price' => $packagePrice,
+                    'total_amount' => $packagePrice,
+                    'currency' => $currency,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $overtime = Decimal::subtract($timeAmount, $packagePrice);
+                if (Decimal::compare($overtime, '0') > 0) {
+                    DB::table('gaming_session_bill_items')->insert([
+                        'tenant_id' => $tenantId,
+                        'workspace_id' => $workspaceId,
+                        'branch_id' => $branchId,
+                        'session_id' => $session->id,
+                        'bill_id' => $billId,
+                        'service_item_id' => null,
+                        'line_type' => 'overtime',
+                        'description' => 'مصرف مازاد بر بسته زمانی',
+                        'quantity' => '1.0000',
+                        'unit_price' => $overtime,
+                        'total_amount' => $overtime,
+                        'currency' => $currency,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            } else {
+                DB::table('gaming_session_bill_items')->insert([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'branch_id' => $branchId,
+                    'session_id' => $session->id,
+                    'bill_id' => $billId,
+                    'service_item_id' => null,
+                    'line_type' => 'time',
+                    'description' => 'محاسبه زمان نشست',
+                    'quantity' => '1.0000',
+                    'unit_price' => $timeAmount,
+                    'total_amount' => $timeAmount,
+                    'currency' => $currency,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         }
 
         foreach ($serviceLines as $serviceLine) {
@@ -2041,7 +2292,20 @@ class GamingCenterService
             $startedAt = CarbonImmutable::parse((string) $session->started_at, config('app.timezone'));
             $duration = max(0, $endedAt->getTimestamp() - $startedAt->getTimestamp());
             $chargeAmount = null;
-            if ($session->rate_snapshot !== null
+            if ($session->time_package_id !== null
+                && $session->time_package_minutes_snapshot !== null
+                && $session->time_package_price_snapshot !== null) {
+                $includedSeconds = max(60, (int) $session->time_package_minutes_snapshot * 60);
+                $chargeAmount = (string) $session->time_package_price_snapshot;
+                $overtimeSeconds = max(0, $duration - $includedSeconds);
+
+                if ($overtimeSeconds > 0) {
+                    $unitSeconds = max(60, (int) $session->billing_unit_minutes_snapshot * 60);
+                    $overtimeUnits = (int) ceil($overtimeSeconds / $unitSeconds);
+                    $overtimeAmount = Decimal::multiply((string) $session->rate_snapshot, (string) $overtimeUnits);
+                    $chargeAmount = Decimal::add($chargeAmount, $overtimeAmount);
+                }
+            } elseif ($session->rate_snapshot !== null
                 && $session->billing_unit_minutes_snapshot !== null
                 && $session->minimum_units_snapshot !== null) {
                 $unitSeconds = max(60, (int) $session->billing_unit_minutes_snapshot * 60);
