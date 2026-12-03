@@ -1192,6 +1192,9 @@ class HospitalityService
                 || Decimal::compare($taxRate, '100.0000') > 0) {
                 throw ValidationException::withMessages(['tax_rate' => 'نرخ مالیات باید بین صفر تا صد درصد باشد.']);
             }
+            if (Decimal::compare($taxRate, '0') > 0) {
+                $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            }
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $depositAmount)) {
                 throw ValidationException::withMessages(['deposit_amount' => 'مبلغ پیش‌پرداخت معتبر نیست.']);
             }
@@ -2278,6 +2281,10 @@ class HospitalityService
                 || ! preg_match('/^(?:0|[1-9][0-9]{0,2})(?:\\.[0-9]{1,4})?$/', $taxRate)
                 || Decimal::compare($taxRate, '100.0000') > 0) {
                 throw ValidationException::withMessages(['item' => 'شرح، تعداد و مبلغ خدمت باید معتبر و بزرگ‌تر از صفر باشند.']);
+            }
+
+            if (Decimal::compare($taxRate, '0') > 0) {
+                $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
             }
 
             $subtotalAmount = Decimal::multiply($quantity, $unitAmount);
