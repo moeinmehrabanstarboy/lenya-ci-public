@@ -425,5 +425,4 @@ class HospitalityBillingWorkflowTest extends TestCase
                     ->where('canManage', true));
         }
     }
-
 }

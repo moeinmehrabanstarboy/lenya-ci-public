@@ -3,6 +3,7 @@
 namespace Tests\Feature\Gaming;
 
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -737,7 +738,7 @@ class GamingSessionWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace, $branch, $station, $session];
     }
 
-    private function createTariff(\App\Models\User $owner, \App\Models\Tenant $tenant, int $workspaceId, int $branchId): int
+    private function createTariff(User $owner, Tenant $tenant, int $workspaceId, int $branchId): int
     {
         app(CurrentTenant::class)->set($tenant);
 

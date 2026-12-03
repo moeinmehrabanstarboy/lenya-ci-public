@@ -49,3 +49,4 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operati
 });
 
 require __DIR__.'/vertical-reports.php';
+
