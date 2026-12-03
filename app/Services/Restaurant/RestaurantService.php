@@ -12,6 +12,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class RestaurantService
@@ -310,8 +311,40 @@ class RestaurantService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('order_id', $orders->pluck('id'))
+            ->whereNull('bill_id')
             ->get()
             ->keyBy('order_id');
+
+        $billRows = $canViewFinance
+            ? DB::table('restaurant_order_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('order_id', $orders->pluck('id'))
+                ->orderBy('id')
+                ->get()
+            : collect();
+        $billItems = $billRows->isNotEmpty()
+            ? DB::table('restaurant_order_bill_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('bill_id', $billRows->pluck('id'))
+                ->orderBy('id')
+                ->get()
+                ->groupBy('bill_id')
+            : collect();
+        $billPayments = $billRows->isNotEmpty()
+            ? DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('bill_id', $billRows->pluck('id'))
+                ->orderBy('settled_at')
+                ->get()
+                ->groupBy('bill_id')
+            : collect();
+        $billsByOrder = $billRows->groupBy('order_id');
 
         $configurationEvents = DB::table('restaurant_configuration_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
@@ -520,6 +553,40 @@ class RestaurantService
                         'ledgerEntryId' => (int) $settlements[$order->id]->ledger_entry_id,
                     ]
                     : null,
+                'bills' => $canViewFinance
+                    ? $billsByOrder->get($order->id, collect())->map(fn (object $bill): array => [
+                        'id' => (int) $bill->id,
+                        'billNumber' => $bill->bill_number,
+                        'label' => $bill->label,
+                        'currency' => $bill->currency,
+                        'subtotalAmount' => (string) $bill->subtotal_amount,
+                        'discountType' => $bill->discount_type,
+                        'discountValue' => (string) $bill->discount_value,
+                        'discountAmount' => (string) $bill->discount_amount,
+                        'taxRate' => (string) $bill->tax_rate,
+                        'taxAmount' => (string) $bill->tax_amount,
+                        'totalAmount' => (string) $bill->total_amount,
+                        'paidAmount' => (string) $bill->paid_amount,
+                        'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
+                        'status' => $bill->status,
+                        'revision' => (int) $bill->revision,
+                        'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
+                            'id' => (int) $item->id,
+                            'orderItemId' => (int) $item->order_item_id,
+                            'itemName' => $item->item_name,
+                            'quantity' => (string) $item->quantity,
+                            'unitAmount' => (string) $item->unit_amount,
+                            'lineTotal' => (string) $item->line_total,
+                            'currency' => $item->currency,
+                        ])->values()->all(),
+                        'payments' => $billPayments->get($bill->id, collect())->map(fn (object $payment): array => [
+                            'amount' => (string) $payment->amount,
+                            'currency' => $payment->currency,
+                            'settledAt' => $payment->settled_at,
+                            'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                        ])->values()->all(),
+                    ])->values()->all()
+                    : [],
                 'events' => $orderEvents->get($order->id, collect())
                     ->map(fn (object $event): array => [
                         'id' => (int) $event->id,
@@ -550,6 +617,542 @@ class RestaurantService
         }
 
         return $total;
+    }
+
+    public function createBillBatch(
+        int $workspaceId,
+        int $branchId,
+        int $orderId,
+        User $actor,
+        array $data,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $branchId, $orderId, $actor, $data): int {
+            [$tenant, $workspace, $branch, $currency] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $currencySettings = $this->currencySettings($tenant, $workspace, $currency);
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای صدور فاکتور معتبر نیست.',
+                ]);
+            }
+
+            $normalizedBills = [];
+            foreach (($data['bills'] ?? []) as $bill) {
+                $normalizedItems = [];
+                foreach (($bill['items'] ?? []) as $item) {
+                    $normalizedItems[] = [
+                        'order_item_id' => (int) ($item['order_item_id'] ?? 0),
+                        'quantity' => (string) ($item['quantity'] ?? ''),
+                    ];
+                }
+
+                $normalizedBills[] = [
+                    'label' => trim((string) ($bill['label'] ?? '')),
+                    'discount_type' => (string) ($bill['discount_type'] ?? 'none'),
+                    'discount_value' => (string) ($bill['discount_value'] ?? '0'),
+                    'tax_rate' => (string) ($bill['tax_rate'] ?? '0'),
+                    'items' => $normalizedItems,
+                ];
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'order_id' => $orderId,
+                'bills' => $normalizedBills,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $order = DB::table('restaurant_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($order, 404);
+
+            $existingByKey = DB::table('restaurant_order_bill_batches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingByKey) {
+                if (! hash_equals($existingByKey->payload_hash, $payloadHash)
+                    || (int) $existingByKey->order_id !== $orderId
+                    || (int) $existingByKey->branch_id !== (int) $branch->id) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای صدور فاکتور دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingByKey->id;
+            }
+
+            if ($order->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'order' => 'فقط سفارش تکمیل‌شده قابل صدور فاکتور است.',
+                ]);
+            }
+
+            if (DB::table('restaurant_order_bill_batches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('order_id', $orderId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'order' => 'برای این سفارش قبلاً فاکتور صادر شده است.',
+                ]);
+            }
+
+            if (DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('order_id', $orderId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'order' => 'سفارش دارای تسویه قبلی است و امکان تبدیل آن به فاکتور تفکیکی وجود ندارد.',
+                ]);
+            }
+
+            if ($normalizedBills === [] || count($normalizedBills) > 50) {
+                throw ValidationException::withMessages([
+                    'bills' => 'برای صدور فاکتور، حداقل یک و حداکثر پنجاه بخش لازم است.',
+                ]);
+            }
+
+            $orderItems = DB::table('restaurant_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('order_id', $orderId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($orderItems->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'order' => 'سفارش بدون قلم قابل صدور فاکتور نیست.',
+                ]);
+            }
+
+            $modifiers = DB::table('restaurant_order_item_modifiers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('order_item_id', $orderItems->keys())
+                ->orderBy('id')
+                ->get()
+                ->groupBy('order_item_id');
+
+            $allocated = [];
+            $preparedBills = [];
+
+            foreach ($normalizedBills as $billIndex => $bill) {
+                $label = trim($bill['label']);
+                if ($label === '' || mb_strlen($label) > 100) {
+                    throw ValidationException::withMessages([
+                        'bills.'.$billIndex.'.label' => 'عنوان فاکتور باید بین یک تا صد نویسه باشد.',
+                    ]);
+                }
+
+                if (! in_array($bill['discount_type'], ['none', 'fixed', 'percent'], true)) {
+                    throw ValidationException::withMessages([
+                        'bills.'.$billIndex.'.discount_type' => 'نوع تخفیف معتبر نیست.',
+                    ]);
+                }
+
+                if ($bill['items'] === [] || count($bill['items']) > 100) {
+                    throw ValidationException::withMessages([
+                        'bills.'.$billIndex.'.items' => 'هر فاکتور باید حداقل یک قلم داشته باشد.',
+                    ]);
+                }
+
+                $subtotal = '0.0000';
+                $preparedItems = [];
+                $seenItemIds = [];
+
+                foreach ($bill['items'] as $itemIndex => $line) {
+                    $orderItemId = $line['order_item_id'];
+                    $quantity = $line['quantity'];
+
+                    if ($orderItemId < 1 || ! isset($orderItems[$orderItemId])) {
+                        throw ValidationException::withMessages([
+                            'bills.'.$billIndex.'.items.'.$itemIndex.'.order_item_id' => 'قلم انتخاب‌شده متعلق به این سفارش نیست.',
+                        ]);
+                    }
+
+                    if (isset($seenItemIds[$orderItemId])
+                        || Decimal::compare($quantity, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            'bills.'.$billIndex.'.items.'.$itemIndex.'.quantity' => 'قلم تکراری یا مقدار نامعتبر است.',
+                        ]);
+                    }
+                    $seenItemIds[$orderItemId] = true;
+
+                    $allocated[$orderItemId] = Decimal::add($allocated[$orderItemId] ?? '0.0000', $quantity);
+                    if (Decimal::compare($allocated[$orderItemId], (string) $orderItems[$orderItemId]->quantity) > 0) {
+                        throw ValidationException::withMessages([
+                            'bills.'.$billIndex.'.items.'.$itemIndex.'.quantity' => 'تعداد تخصیص‌یافته از تعداد سفارش بیشتر است.',
+                        ]);
+                    }
+
+                    $modifierTotal = '0.0000';
+                    foreach ($modifiers->get($orderItemId, collect()) as $modifier) {
+                        $modifierTotal = Decimal::add($modifierTotal, (string) $modifier->price_delta);
+                    }
+
+                    $unitAmount = $this->normalizeCurrencyAmount(
+                        Decimal::add((string) $orderItems[$orderItemId]->unit_price, $modifierTotal),
+                        $currencySettings,
+                    );
+                    $lineTotal = $this->normalizeCurrencyAmount(
+                        Decimal::multiply($unitAmount, $quantity),
+                        $currencySettings,
+                    );
+                    $subtotal = $this->normalizeCurrencyAmount(
+                        Decimal::add($subtotal, $lineTotal),
+                        $currencySettings,
+                    );
+                    $preparedItems[] = [
+                        'order_item_id' => $orderItemId,
+                        'item_name' => (string) $orderItems[$orderItemId]->item_name,
+                        'quantity' => $quantity,
+                        'unit_amount' => $unitAmount,
+                        'line_total' => $lineTotal,
+                    ];
+                }
+
+                $discountValue = $bill['discount_type'] === 'none'
+                    ? '0.0000'
+                    : $bill['discount_value'];
+                if ($bill['discount_type'] === 'fixed') {
+                    $discountValue = $this->normalizeCurrencyAmount($discountValue, $currencySettings);
+                }
+                $taxRate = $bill['tax_rate'];
+
+                if (Decimal::compare($discountValue, '0') < 0
+                    || Decimal::compare($taxRate, '0') < 0
+                    || Decimal::compare($taxRate, '100') > 0) {
+                    throw ValidationException::withMessages([
+                        'bills.'.$billIndex => 'مقدار تخفیف یا نرخ مالیات خارج از محدوده است.',
+                    ]);
+                }
+
+                $discountAmount = match ($bill['discount_type']) {
+                    'fixed' => $discountValue,
+                    'percent' => $this->percentageAmount($subtotal, $discountValue, $currencySettings),
+                    default => '0.0000',
+                };
+
+                if (Decimal::compare($discountAmount, $subtotal) > 0) {
+                    throw ValidationException::withMessages([
+                        'bills.'.$billIndex.'.discount_value' => 'تخفیف نمی‌تواند از مبلغ پایه فاکتور بیشتر باشد.',
+                    ]);
+                }
+
+                $taxableAmount = $this->normalizeCurrencyAmount(
+                    Decimal::subtract($subtotal, $discountAmount),
+                    $currencySettings,
+                );
+                $taxAmount = $this->percentageAmount($taxableAmount, $taxRate, $currencySettings);
+                $totalAmount = $this->normalizeCurrencyAmount(
+                    Decimal::add($taxableAmount, $taxAmount),
+                    $currencySettings,
+                );
+
+                if (Decimal::compare($totalAmount, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'bills.'.$billIndex => 'مبلغ نهایی فاکتور باید بیشتر از صفر باشد.',
+                    ]);
+                }
+
+                $preparedBills[] = [
+                    'label' => $label,
+                    'discount_type' => $bill['discount_type'],
+                    'discount_value' => $discountValue,
+                    'discount_amount' => $discountAmount,
+                    'tax_rate' => $taxRate,
+                    'tax_amount' => $taxAmount,
+                    'subtotal_amount' => $subtotal,
+                    'total_amount' => $totalAmount,
+                    'items' => $preparedItems,
+                ];
+            }
+
+            foreach ($orderItems as $orderItemId => $orderItem) {
+                if (! isset($allocated[$orderItemId])
+                    || Decimal::compare($allocated[$orderItemId], (string) $orderItem->quantity) !== 0) {
+                    throw ValidationException::withMessages([
+                        'bills' => 'مقدار هر قلم باید دقیقاً یک‌بار بین فاکتورها تخصیص پیدا کند.',
+                    ]);
+                }
+            }
+
+            $batchId = (int) DB::table('restaurant_order_bill_batches')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'order_id' => $orderId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($preparedBills as $index => $bill) {
+                $billId = (int) DB::table('restaurant_order_bills')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->id,
+                    'order_id' => $orderId,
+                    'batch_id' => $batchId,
+                    'bill_number' => 'RB-'.$orderId.'-'.($index + 1),
+                    'label' => $bill['label'],
+                    'currency' => $currency,
+                    'subtotal_amount' => $bill['subtotal_amount'],
+                    'discount_type' => $bill['discount_type'],
+                    'discount_value' => $bill['discount_value'],
+                    'discount_amount' => $bill['discount_amount'],
+                    'tax_rate' => $bill['tax_rate'],
+                    'tax_amount' => $bill['tax_amount'],
+                    'total_amount' => $bill['total_amount'],
+                    'paid_amount' => '0.0000',
+                    'status' => 'open',
+                    'revision' => 1,
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                foreach ($bill['items'] as $line) {
+                    DB::table('restaurant_order_bill_items')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'branch_id' => $branch->id,
+                        'order_id' => $orderId,
+                        'bill_id' => $billId,
+                        'order_item_id' => $line['order_item_id'],
+                        'item_name' => $line['item_name'],
+                        'quantity' => $line['quantity'],
+                        'unit_amount' => $line['unit_amount'],
+                        'line_total' => $line['line_total'],
+                        'currency' => $currency,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            return $batchId;
+        });
+    }
+
+    public function settleBill(
+        int $workspaceId,
+        int $branchId,
+        int $orderId,
+        int $billId,
+        User $actor,
+        int $financialAccountId,
+        int $incomeCategoryId,
+        string $amount,
+        string $idempotencyKey,
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $orderId,
+            $billId,
+            $actor,
+            $financialAccountId,
+            $incomeCategoryId,
+            $amount,
+            $idempotencyKey,
+        ): int {
+            [$tenant, $workspace, $branch, $currency] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $currencySettings = $this->currencySettings($tenant, $workspace, $currency);
+
+            if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1
+                || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
+                throw ValidationException::withMessages([
+                    'payment' => 'مبلغ یا شناسه یکتای پرداخت معتبر نیست.',
+                ]);
+            }
+
+            $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ پرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $order = DB::table('restaurant_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($order, 404);
+
+            $bill = DB::table('restaurant_order_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('order_id', $orderId)
+                ->where('id', $billId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($bill, 404);
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'order_id' => $orderId,
+                'bill_id' => $billId,
+                'amount' => $amount,
+                'currency' => $bill->currency,
+                'financial_account_id' => $financialAccountId,
+                'category_id' => $incomeCategoryId,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingByKey = DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingByKey) {
+                if (! hash_equals($existingByKey->payload_hash, $payloadHash)
+                    || (int) $existingByKey->order_id !== $orderId
+                    || (int) $existingByKey->bill_id !== $billId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای پرداخت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingByKey->ledger_entry_id;
+            }
+
+            if (! in_array($bill->status, ['open', 'partial'], true)) {
+                throw ValidationException::withMessages([
+                    'bill' => 'این فاکتور دیگر مانده قابل پرداخت ندارد.',
+                ]);
+            }
+
+            $remaining = Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount);
+            if (Decimal::compare($amount, $remaining) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ پرداخت نمی‌تواند از مانده فاکتور بیشتر باشد.',
+                ]);
+            }
+
+            $entry = $this->financialTransactions->execute($workspace, $actor, [
+                'type' => 'income',
+                'amount' => $amount,
+                'currency' => $bill->currency,
+                'financial_account_id' => $financialAccountId,
+                'category_id' => $incomeCategoryId,
+                'branch_id' => $branch->id,
+                'description' => 'پرداخت فاکتور '.$bill->bill_number.' رستوران',
+                'occurred_at' => now(),
+                'idempotency_key' => hash('sha256', 'restaurant.bill.payment:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey),
+            ]);
+
+            DB::table('restaurant_order_settlements')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'order_id' => $orderId,
+                'bill_id' => $billId,
+                'financial_account_id' => $financialAccountId,
+                'category_id' => $incomeCategoryId,
+                'ledger_entry_id' => $entry->getKey(),
+                'amount' => $amount,
+                'currency' => $bill->currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'settled_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $newPaidAmount = Decimal::add((string) $bill->paid_amount, $amount);
+            $newStatus = Decimal::compare($newPaidAmount, (string) $bill->total_amount) === 0
+                ? 'settled'
+                : 'partial';
+
+            DB::table('restaurant_order_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('order_id', $orderId)
+                ->where('id', $billId)
+                ->update([
+                    'paid_amount' => $newPaidAmount,
+                    'status' => $newStatus,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            $unpaidBills = DB::table('restaurant_order_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('order_id', $orderId)
+                ->whereIn('status', ['open', 'partial'])
+                ->exists();
+
+            if (! $unpaidBills) {
+                if ($order->table_id !== null) {
+                    DB::table('restaurant_dining_tables')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('branch_id', $branch->id)
+                        ->where('id', $order->table_id)
+                        ->where('status', 'awaiting_payment')
+                        ->lockForUpdate()
+                        ->update([
+                            'status' => 'available',
+                            'revision' => DB::raw('revision + 1'),
+                            'updated_at' => now(),
+                        ]);
+                }
+
+                if ($order->reservation_id !== null) {
+                    DB::table('restaurant_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('branch_id', $branch->id)
+                        ->where('id', $order->reservation_id)
+                        ->where('status', 'seated')
+                        ->update([
+                            'status' => 'completed',
+                            'revision' => DB::raw('revision + 1'),
+                            'updated_at' => now(),
+                        ]);
+                }
+            }
+
+            return (int) $entry->getKey();
+        });
     }
 
     public function settleOrder(
@@ -736,6 +1339,192 @@ class RestaurantService
             return (int) $entry->getKey();
         });
     }
+
+    private function currencySettings(object $tenant, Workspace $workspace, string $currency): array
+    {
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency']);
+
+        if (! $organization || strtoupper((string) $organization->currency) !== strtoupper($currency)) {
+            throw ValidationException::withMessages([
+                'currency' => 'واحد پول فاکتور با ارز مبنای سازمان یکسان نیست.',
+            ]);
+        }
+
+        $precision = match (strtoupper($currency)) {
+            'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'IRR', 'JPY', 'KMF', 'KRW', 'PYG',
+            'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF' => 0,
+            'BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND' => 3,
+            'CLF', 'UYW' => 4,
+            default => 2,
+        };
+        $roundingMode = 'half_up';
+
+        if (Schema::hasColumn('organizations', 'currency_precision')) {
+            $configured = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency_precision', 'rounding_mode']);
+
+            if ($configured) {
+                $precision = max(0, min(4, (int) $configured->currency_precision));
+                $roundingMode = (string) ($configured->rounding_mode ?? 'half_up');
+            }
+        }
+
+        if (! in_array($roundingMode, ['half_up', 'half_even', 'down', 'up'], true)) {
+            throw ValidationException::withMessages([
+                'rounding_mode' => 'سیاست گردکردن ارز سازمان معتبر نیست.',
+            ]);
+        }
+
+        return ['precision' => $precision, 'rounding_mode' => $roundingMode];
+    }
+
+    private function normalizeCurrencyAmount(string $amount, array $settings): string
+    {
+        if (! preg_match('/^(-?)(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/', trim($amount), $matches)) {
+            throw ValidationException::withMessages([
+                'amount' => 'مبلغ باید عدد دقیق و حداکثر با چهار رقم اعشار باشد.',
+            ]);
+        }
+
+        $negative = ($matches[1] ?? '') === '-';
+        $whole = $matches[2];
+        $fraction = str_pad($matches[3] ?? '', 4, '0');
+        $precision = $settings['precision'];
+        $kept = substr($fraction, 0, $precision);
+        $discarded = substr($fraction, $precision);
+        $lastKept = $precision > 0 ? (int) substr($kept, -1) : (int) substr($whole, -1);
+        $hasRemainder = trim($discarded, '0') !== '';
+        $firstDiscarded = $discarded === '' ? 0 : (int) $discarded[0];
+        $discardedTailNonZero = $discarded !== '' && trim(substr($discarded, 1), '0') !== '';
+
+        $increment = match ($settings['rounding_mode']) {
+            'down' => false,
+            'up' => $hasRemainder,
+            'half_even' => $firstDiscarded > 5
+                || ($firstDiscarded === 5 && ($discardedTailNonZero || ($lastKept % 2) === 1)),
+            default => $firstDiscarded >= 5,
+        };
+
+        $base = $whole.'.'.str_pad($kept, $precision, '0').str_repeat('0', 4 - $precision);
+        if ($increment) {
+            $step = match ($precision) {
+                0 => '1.0000',
+                1 => '0.1000',
+                2 => '0.0100',
+                3 => '0.0010',
+                default => '0.0001',
+            };
+            $base = Decimal::add($base, $step);
+        }
+
+        return $negative && Decimal::compare($base, '0.0000') !== 0 ? '-'.$base : $base;
+    }
+
+    private function incrementIntegerString(string $value): string
+    {
+        $digits = str_split($value);
+        for ($index = count($digits) - 1; $index >= 0; $index--) {
+            if ($digits[$index] !== '9') {
+                $digits[$index] = (string) ((int) $digits[$index] + 1);
+
+                return implode('', $digits);
+            }
+            $digits[$index] = '0';
+        }
+
+        return '1'.implode('', $digits);
+    }
+
+    /**
+     * Resolve organization currency rounding without requiring the advanced
+     * finance migration. When that migration is present, honor its explicit
+     * organization precision and rounding mode.
+     *
+     * @return array{precision: int, rounding_mode: string}
+     */
+
+    private function multiplyIntegerStrings(string $left, string $right): string
+    {
+        $left = ltrim($left, '0') ?: '0';
+        $right = ltrim($right, '0') ?: '0';
+        if ($left === '0' || $right === '0') {
+            return '0';
+        }
+
+        $leftDigits = str_split($left);
+        $rightDigits = str_split($right);
+        $result = array_fill(0, count($leftDigits) + count($rightDigits), 0);
+
+        for ($i = count($leftDigits) - 1; $i >= 0; $i--) {
+            for ($j = count($rightDigits) - 1; $j >= 0; $j--) {
+                $result[$i + $j + 1] += (int) $leftDigits[$i] * (int) $rightDigits[$j];
+            }
+        }
+
+        for ($i = count($result) - 1; $i > 0; $i--) {
+            $result[$i - 1] += intdiv($result[$i], 10);
+            $result[$i] %= 10;
+        }
+
+        return ltrim(implode('', $result), '0') ?: '0';
+    }
+
+    private function percentageAmount(string $amount, string $percentage, array $settings): string
+    {
+        [$amountWhole, $amountFraction] = array_pad(explode('.', $amount, 2), 2, '');
+        [$rateWhole, $rateFraction] = array_pad(explode('.', $percentage, 2), 2, '');
+        $amountDigits = ltrim($amountWhole.str_pad($amountFraction, 4, '0'), '0') ?: '0';
+        $rateDigits = ltrim($rateWhole.str_pad($rateFraction, 4, '0'), '0') ?: '0';
+
+        // Inputs are scaled by 10^4. Divide their exact product by 100,
+        // then round once to the configured currency precision.
+        $product = $this->multiplyIntegerStrings($amountDigits, $rateDigits);
+        $precision = $settings['precision'];
+        $discardedDigits = 10 - $precision;
+        $quotient = strlen($product) > $discardedDigits
+            ? substr($product, 0, -$discardedDigits)
+            : '0';
+        $remainder = str_pad(
+            strlen($product) > $discardedDigits ? substr($product, -$discardedDigits) : $product,
+            $discardedDigits,
+            '0',
+            STR_PAD_LEFT,
+        );
+
+        $firstDiscarded = (int) $remainder[0];
+        $tailNonZero = trim(substr($remainder, 1), '0') !== '';
+        $lastKept = (int) substr($quotient, -1);
+        $hasRemainder = trim($remainder, '0') !== '';
+        $increment = match ($settings['rounding_mode']) {
+            'down' => false,
+            'up' => $hasRemainder,
+            'half_even' => $firstDiscarded > 5
+                || ($firstDiscarded === 5 && ($tailNonZero || ($lastKept % 2) === 1)),
+            default => $firstDiscarded >= 5,
+        };
+
+        if ($increment) {
+            $quotient = $this->incrementIntegerString($quotient);
+        }
+
+        $scaled = str_pad($quotient.str_repeat('0', 4 - $precision), 5, '0', STR_PAD_LEFT);
+        if (strlen($scaled) > 20) {
+            throw new \InvalidArgumentException('Percentage amount exceeds DECIMAL(20,4) range.');
+        }
+
+        return substr($scaled, 0, -4).'.'.substr($scaled, -4);
+    }
+
+    /**
+     * Create an immutable batch of split bills for a completed order.
+     *
+     * @param array{ idempotency_key: string, bills: array<int, array{label: string, discount_type?: string, discount_value?: string, tax_rate?: string, items: array<int, array{order_item_id: int, quantity: string}>}> } $data
+     */
 
     private function assertFinancePermission(int $workspaceId, int $tenantId, User $actor): void
     {
