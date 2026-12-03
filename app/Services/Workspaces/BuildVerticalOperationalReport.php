@@ -4,6 +4,7 @@ namespace App\Services\Workspaces;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Carbon\CarbonImmutable;
@@ -600,18 +601,93 @@ final class BuildVerticalOperationalReport
             ->map(fn ($row): array => ['label' => $row->label, 'count' => (int) $row->count])
             ->all();
 
-        $financialTotals = $canViewFinance
-            ? (clone $settledFolios)
-                ->where('status', 'settled')
-                ->select('currency')
-                ->selectRaw('SUM(paid_amount) AS amount')
-                ->selectRaw('COUNT(*) AS count')
-                ->groupBy('currency')
-                ->orderBy('currency')
-                ->get()
-                ->map(fn ($row): array => ['currency' => $row->currency, 'amount' => (string) $row->amount, 'count' => (int) $row->count])
-                ->all()
-            : [];
+        $financialTotals = [];
+        if ($canViewFinance) {
+            $totalsByCurrency = [];
+            $appendTotals = static function ($rows) use (&$totalsByCurrency): void {
+                foreach ($rows as $row) {
+                    $currency = strtoupper((string) $row->currency);
+                    $current = $totalsByCurrency[$currency] ?? [
+                        'currency' => $currency,
+                        'amount' => '0.0000',
+                        'count' => 0,
+                    ];
+                    $current['amount'] = Decimal::add($current['amount'], (string) $row->amount);
+                    $current['count'] += (int) $row->count;
+                    $totalsByCurrency[$currency] = $current;
+                }
+            };
+
+            if (Schema::hasTable('hospitality_folio_payments')) {
+                if (Schema::hasColumn('hospitality_reservations', 'deposit_amount')) {
+                    $deposits = (clone $reservations)
+                        ->where('deposit_amount', '>', 0);
+                    $this->applyDates($deposits, 'created_at', $fromUtc, $toExclusiveUtc);
+                    $appendTotals(
+                        $deposits
+                            ->select('currency')
+                            ->selectRaw('SUM(deposit_amount) AS amount')
+                            ->selectRaw('COUNT(*) AS count')
+                            ->groupBy('currency')
+                            ->orderBy('currency')
+                            ->get(),
+                    );
+                }
+
+                $cashPayments = DB::table('hospitality_folio_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('branch_id', $branchId)
+                    ->where('payment_type', 'payment');
+                $this->applyDates($cashPayments, 'created_at', $fromUtc, $toExclusiveUtc);
+                $appendTotals(
+                    $cashPayments
+                        ->select('currency')
+                        ->selectRaw('SUM(amount) AS amount')
+                        ->selectRaw('COUNT(*) AS count')
+                        ->groupBy('currency')
+                        ->orderBy('currency')
+                        ->get(),
+                );
+
+                // Preserve totals for historical folios settled before payment
+                // records were introduced. New deposit applications are excluded
+                // because their original cash receipt is counted at reservation.
+                $legacySettlements = (clone $settledFolios)
+                    ->where('status', 'settled')
+                    ->whereNotExists(function ($query) use ($tenantId, $workspaceId, $branchId): void {
+                        $query->selectRaw('1')
+                            ->from('hospitality_folio_payments as payments')
+                            ->whereColumn('payments.tenant_id', 'hospitality_folios.tenant_id')
+                            ->whereColumn('payments.workspace_id', 'hospitality_folios.workspace_id')
+                            ->whereColumn('payments.branch_id', 'hospitality_folios.branch_id')
+                            ->whereColumn('payments.folio_id', 'hospitality_folios.id');
+                    });
+                $appendTotals(
+                    $legacySettlements
+                        ->select('currency')
+                        ->selectRaw('SUM(paid_amount) AS amount')
+                        ->selectRaw('COUNT(*) AS count')
+                        ->groupBy('currency')
+                        ->orderBy('currency')
+                        ->get(),
+                );
+            } else {
+                // Older installations retain the original one-shot settlement model.
+                $appendTotals(
+                    (clone $settledFolios)
+                        ->where('status', 'settled')
+                        ->select('currency')
+                        ->selectRaw('SUM(paid_amount) AS amount')
+                        ->selectRaw('COUNT(*) AS count')
+                        ->groupBy('currency')
+                        ->orderBy('currency')
+                        ->get(),
+                );
+            }
+
+            $financialTotals = array_values($totalsByCurrency);
+        }
 
         return [
             'metrics' => [
