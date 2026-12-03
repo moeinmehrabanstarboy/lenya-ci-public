@@ -305,6 +305,7 @@ class RestaurantService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('order_id', $orders->pluck('id'))
+            ->whereNull('bill_id')
             ->get()
             ->keyBy('order_id');
 
