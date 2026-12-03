@@ -853,6 +853,7 @@ class FinancialDocumentService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'policy' => [
                 'currency' => $organization->currency,
                 'timezone' => $organization->timezone,
@@ -1837,7 +1838,6 @@ class FinancialDocumentService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'policy' => [
                 'currency' => $organization->currency,
                 'timezone' => $organization->timezone,
