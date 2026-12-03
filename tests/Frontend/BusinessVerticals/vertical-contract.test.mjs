@@ -624,3 +624,20 @@ void test('store, restaurant, gaming and hospitality reports use the shared live
     assert.match(shared, /overflow-x-auto/);
     assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
+
+void test('live restaurant billing uses server-issued split bills, immutable tax and partial ledger payments', () => {
+    const source = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    assert.match(source, /function createBills\(order: RestaurantOrder\)/);
+    assert.match(source, /function payBill\(order: RestaurantOrder, bill: RestaurantBill\)/);
+    assert.match(source, /billAllocationComplete/);
+    assert.match(source, /discount_type: draft\.discountType/);
+    assert.match(source, /tax_rate: draft\.taxRate/);
+    assert.match(source, /\/orders\/' \+ order\.id \+ '\/bills/);
+    assert.match(source, /\/bills\/' \+ bill\.id \+ '\/payments/);
+    assert.match(source, /preserveScroll: true/);
+    assert.match(source, /bill\.remainingAmount/);
+    assert.match(source, /bill\.payments/);
+    assert.match(source, /order\.bills\.length > 0/);
+    assert.match(source, /مبالغ و مالیات در هر فاکتور ثابت شده‌اند/);
+    assert.match(source, /aria-live="polite"/);
+});
