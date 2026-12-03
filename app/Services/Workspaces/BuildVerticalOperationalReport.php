@@ -41,7 +41,7 @@ final class BuildVerticalOperationalReport
             'store' => $this->store($tenantId, $workspaceId, $branchIds, $canViewWorkspace, $canViewFinance, $fromUtc, $toExclusiveUtc),
             'restaurant' => $this->restaurant($tenantId, $workspaceId, (int) $branchId, $fromUtc, $toExclusiveUtc, $canViewFinance),
             'gaming' => $this->gaming($tenantId, $workspaceId, (int) $branchId, $fromUtc, $toExclusiveUtc, $canViewFinance),
-            'hospitality' => $this->hospitality($tenantId, $workspaceId, (int) $branchId, $filters, $canViewFinance),
+            'hospitality' => $this->hospitality($tenantId, $workspaceId, (int) $branchId, $fromUtc, $toExclusiveUtc, $filters, $canViewFinance),
             default => abort(404),
         };
 
@@ -60,6 +60,7 @@ final class BuildVerticalOperationalReport
             'filters' => ['from' => $filters['from'] ?? '', 'to' => $filters['to'] ?? ''],
             'reportUrl' => $reportUrl,
             'canViewFinancials' => $canViewFinance,
+            'financialNote' => $vertical === 'store' ? 'فروش ناخالص ثبت‌شده؛ مبالغ برگشت از این شاخص کسر نشده‌اند.' : 'فقط پرداخت‌ها و تسویه‌های ثبت‌شده در دفتر مالی نمایش داده می‌شوند.',
             ...$payload,
         ];
     }
@@ -112,6 +113,8 @@ final class BuildVerticalOperationalReport
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values();
+
+        $canViewWorkspace = $canViewWorkspace || ($memberBranchIds->isEmpty() && $hasVerticalPermission);
 
         if (! $canViewWorkspace && ! $hasVerticalPermission && $memberBranchIds->isEmpty()) {
             throw new AuthorizationException('مجوز مشاهده گزارش این بخش را ندارید.');
@@ -491,6 +494,8 @@ final class BuildVerticalOperationalReport
         int $tenantId,
         int $workspaceId,
         int $branchId,
+        ?string $fromUtc,
+        ?string $toExclusiveUtc,
         array $filters,
         bool $canViewFinance,
     ): array {
@@ -510,12 +515,7 @@ final class BuildVerticalOperationalReport
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('branch_id', $branchId);
-        if (! empty($filters['from'])) {
-            $folios->where('settled_at', '>=', $filters['from'].' 00:00:00');
-        }
-        if (! empty($filters['to'])) {
-            $folios->where('settled_at', '<', $filters['to'].' 23:59:59');
-        }
+        $this->applyDates($folios, 'settled_at', $fromUtc, $toExclusiveUtc);
 
         $stays = DB::table('hospitality_stays')
             ->where('tenant_id', $tenantId)
