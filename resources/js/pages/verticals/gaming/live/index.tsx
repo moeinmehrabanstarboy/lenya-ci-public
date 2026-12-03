@@ -259,26 +259,6 @@ export default function GamingLiveOperations() {
         });
     }
 
-    function settleSession(session: GamingSession) {
-        const accountId = paymentAccounts[session.id] ?? '';
-        const categoryId = paymentCategories[session.id] ?? '';
-        if (!accountId || !categoryId || submitting) {
-            setNotice('حساب دریافت وجه و دسته درآمد را انتخاب کنید.');
-            return;
-        }
-        setSubmitting(true);
-        router.post(base + '/sessions/' + session.id + '/settlement', {
-            financial_account_id: Number(accountId),
-            category_id: Number(categoryId),
-            idempotency_key: requestKey(),
-        }, {
-            preserveScroll: true,
-            onSuccess: () => setNotice('تسویه نشست و ثبت درآمد در دفترکل انجام شد.'),
-            onError: () => setNotice('تسویه انجام نشد؛ وضعیت نشست و حساب مالی را بررسی کنید.'),
-            onFinish: () => setSubmitting(false),
-        });
-    }
-
     function payBill(session: GamingSession) {
         const bill = session.bill;
         const accountId = paymentAccounts[session.id] ?? '';
@@ -362,7 +342,10 @@ export default function GamingLiveOperations() {
                                     <p className="mt-3 text-xs text-muted-foreground">ظرفیت: {station.capacity.toLocaleString('fa-IR')} · نسخه: {station.revision}</p>
                                     {station.activeSession ? <p className="mt-2 text-sm">نشست جاری #{station.activeSession.id.toLocaleString('fa-IR')} · {durationLabel(station.activeSession.elapsedSeconds)}</p> : <p className="mt-2 text-sm text-muted-foreground">نشست فعالی ندارد.</p>}
                                     <div className="mt-3 space-y-2">
-                                        <select aria-label={'تعرفه ایستگاه ' + station.name} value={stationTariff[station.id] ?? ''} onChange={(event) => setStationTariff((current) => ({ ...current, [station.id]: event.target.value }))} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                        <select aria-label={'تعرفه ایستگاه ' + station.name} value={stationTariff[station.id] ?? ''} onChange={(event) => {
+                                                setStationTariff((current) => ({ ...current, [station.id]: event.target.value }));
+                                                setStationPackage((current) => ({ ...current, [station.id]: '' }));
+                                            }} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
                                             <option value="">انتخاب تعرفه</option>
                                             {tariffs.filter((tariff) => tariff.device_type === station.deviceType).map((tariff) => <option key={tariff.id} value={tariff.id}>{tariff.name} · {tariff.rate_amount} {tariff.currency} / {tariff.billing_unit_minutes} دقیقه</option>)}
                                         </select>
