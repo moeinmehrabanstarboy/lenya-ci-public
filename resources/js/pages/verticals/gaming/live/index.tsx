@@ -222,7 +222,7 @@ export default function GamingLiveOperations() {
                     <div className="flex flex-wrap gap-2">
                         <Button type="button" variant="outline" asChild><Link href={base + '/reservations'}>رزرو ایستگاه</Link></Button>
                         <Button type="button" variant="outline" asChild><Link href={base + '/waitlist'}>صف انتظار</Link></Button>
-                        <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
+                        <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی اطلاعات</Button>
                     </div>
                 </header>
 
