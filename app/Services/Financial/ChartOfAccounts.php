@@ -130,4 +130,14 @@ class ChartOfAccounts
             ->where('is_active', true)
             ->value('id');
     }
+
+    public function idForFinancialCategory(int $tenantId, int $workspaceId, int $financialCategoryId): int
+    {
+        return (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('financial_category_id', $financialCategoryId)
+            ->where('is_active', true)
+            ->value('id');
+    }
 }
