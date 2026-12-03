@@ -57,6 +57,9 @@ class RestaurantWorkflowTest extends TestCase
             $revision++;
         }
 
+        // HTTP middleware restores the previous tenant context after each request.
+        app(CurrentTenant::class)->set($tenant);
+
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق صورت‌حساب',
             'type' => 'cash',
