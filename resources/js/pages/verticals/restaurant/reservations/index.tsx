@@ -95,11 +95,6 @@ const sourceLabels: Record<string, string> = {
     walk_in: 'حضوری',
     online: 'آنلاین',
 };
-const tableStatus: Record<string, string> = {
-    available: 'آزاد',
-    occupied: 'اشغال',
-    awaiting_payment: 'منتظر تسویه',
-};
 
 function formatDateTime(value: string, timezone: string): string {
     const normalized = value.includes('T') ? value : value.replace(' ', 'T');
