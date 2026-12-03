@@ -1589,15 +1589,20 @@ class HospitalityService
         User $actor,
         int $expectedRevision,
         string $reason,
+        string $penaltyAmount,
         string $idempotencyKey,
     ): void {
-        DB::transaction(function () use ($workspaceId, $branchId, $reservationId, $actor, $expectedRevision, $reason, $idempotencyKey): void {
+        DB::transaction(function () use ($workspaceId, $branchId, $reservationId, $actor, $expectedRevision, $reason, $penaltyAmount, $idempotencyKey): void {
             [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $this->assertIdempotencyKey($idempotencyKey);
             $reason = trim($reason);
+            $penaltyAmount = trim($penaltyAmount);
 
             if ($reason === '' || mb_strlen($reason) > 500) {
                 throw ValidationException::withMessages(['reason' => 'برای لغو رزرو، دلیل معتبر الزامی است.']);
+            }
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $penaltyAmount)) {
+                throw ValidationException::withMessages(['penalty_amount' => 'مبلغ جریمه لغو معتبر نیست.']);
             }
 
             $payloadHash = hash('sha256', json_encode([
@@ -1605,6 +1610,7 @@ class HospitalityService
                 'reservation_id' => $reservationId,
                 'expected_revision' => $expectedRevision,
                 'reason' => $reason,
+                'penalty_amount' => $penaltyAmount,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('hospitality_reservation_events')
@@ -1635,6 +1641,38 @@ class HospitalityService
                 abort(409, 'فقط رزرو تأییدشده با نسخه فعلی قابل لغو است.');
             }
 
+            $depositAmount = (string) $reservation->deposit_amount;
+            if (Decimal::compare($penaltyAmount, $depositAmount) > 0) {
+                throw ValidationException::withMessages([
+                    'penalty_amount' => 'جریمه نمی‌تواند از پیش‌پرداخت دریافت‌شده بیشتر باشد.',
+                ]);
+            }
+
+            $penaltyLedgerId = null;
+            if (Decimal::compare($penaltyAmount, '0') > 0) {
+                if ($reservation->deposit_ledger_entry_id === null) {
+                    throw ValidationException::withMessages(['penalty_amount' => 'برای ثبت جریمه، پیش‌پرداخت ثبت‌شده لازم است.']);
+                }
+
+                $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+                $advanceChartId = $this->chartAccountId($tenant, $workspace, $actor, '2200');
+                $penaltyIncomeChartId = $this->chartAccountId($tenant, $workspace, $actor, '4100');
+                $penaltyLedgerId = $this->postJournal(
+                    $workspace,
+                    $actor,
+                    (int) $branch->id,
+                    (string) $reservation->currency,
+                    'ثبت جریمه لغو رزرو #'.$reservationId,
+                    hash('sha256', 'hospitality.reservation.penalty:'.$tenant->getKey().':'.$workspace->getKey().':'.$reservationId),
+                    $reservationId,
+                    [
+                        ['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $penaltyAmount],
+                        ['chart_account_id' => $penaltyIncomeChartId, 'side' => 'credit', 'amount' => $penaltyAmount],
+                    ],
+                );
+            }
+
+            $refundableAmount = Decimal::subtract($depositAmount, $penaltyAmount);
             DB::table('hospitality_reservations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1642,6 +1680,9 @@ class HospitalityService
                 ->where('id', $reservationId)
                 ->update([
                     'status' => 'cancelled',
+                    'penalty_amount' => $penaltyAmount,
+                    'penalty_ledger_entry_id' => $penaltyLedgerId,
+                    'deposit_refundable_amount' => $refundableAmount,
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => now(),
                 ]);
@@ -1661,6 +1702,9 @@ class HospitalityService
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.reservation.cancelled', 'hospitality_reservation', $reservationId, [
                 'has_reason' => true,
+                'penalty_amount' => $penaltyAmount,
+                'deposit_refundable_amount' => $refundableAmount,
+                'penalty_ledger_entry_id' => $penaltyLedgerId,
             ]);
         });
     }
