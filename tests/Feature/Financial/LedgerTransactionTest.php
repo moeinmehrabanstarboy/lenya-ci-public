@@ -322,7 +322,7 @@ class LedgerTransactionTest extends TestCase
         $this->assertSame('2026-12-01 09:00:00', $stored->occurred_at);
     }
 
-    public function test_chart_of_accounts_backfills_legacy_financial_lines_idempotently(): void
+    public function test_chart_of_accounts_resolves_legacy_lines_without_mutating_the_append_only_ledger(): void
     {
         [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
         $category = app(CreateFinancialCategory::class)->execute(
@@ -332,40 +332,81 @@ class LedgerTransactionTest extends TestCase
             'درآمد قدیمی',
         );
 
-        $entry = app(RecordFinancialTransaction::class)->execute(
-            $workspace,
-            $owner,
-            $this->transactionData('income', $cash, $category, $branch),
-        );
+        $timestamp = now();
+        $entryId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'income',
+            'amount' => '25.0000',
+            'currency' => $cash->currency,
+            'description' => 'Legacy immutable ledger entry',
+            'occurred_at' => $timestamp,
+            'created_by' => $owner->getKey(),
+            'reversal_of_id' => null,
+            'idempotency_key' => 'legacy-chart-'.bin2hex(random_bytes(8)),
+            'idempotency_hash' => hash('sha256', 'legacy-chart-entry'),
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ]);
 
-        $this->assertDatabaseHas('ledger_lines', [
-            'ledger_entry_id' => $entry->getKey(),
-            'chart_account_id' => null,
+        DB::table('ledger_lines')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => $cash->getKey(),
+                'category_id' => null,
+                'cost_center_id' => null,
+                'chart_account_id' => null,
+                'line_number' => 1,
+                'side' => 'debit',
+                'amount' => '25.0000',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'chart_account_id' => null,
+                'line_number' => 2,
+                'side' => 'credit',
+                'amount' => '25.0000',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
         ]);
 
         app(ChartOfAccounts::class)->ensure($workspace, $owner);
 
-        $accountLine = DB::table('ledger_lines')
+        $legacyLines = DB::table('ledger_lines')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('ledger_entry_id', $entry->getKey())
+            ->where('ledger_entry_id', $entryId)
+            ->orderBy('line_number')
+            ->get();
+
+        $this->assertCount(2, $legacyLines);
+        $this->assertNull($legacyLines[0]->chart_account_id);
+        $this->assertNull($legacyLines[1]->chart_account_id);
+
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('financial_account_id', $cash->getKey())
             ->first();
-
-        $categoryLine = DB::table('ledger_lines')
+        $categoryChart = DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('ledger_entry_id', $entry->getKey())
-            ->where('category_id', $category->getKey())
+            ->where('financial_category_id', $category->getKey())
             ->first();
 
-        $this->assertNotNull($accountLine?->chart_account_id);
-        $this->assertNotNull($categoryLine?->chart_account_id);
-        $this->assertDatabaseHas('financial_chart_accounts', [
-            'id' => $categoryLine->chart_account_id,
-            'financial_category_id' => $category->getKey(),
-            'account_type' => 'income',
-        ]);
+        $this->assertNotNull($cashChart);
+        $this->assertNotNull($categoryChart);
 
         $chartCount = DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
@@ -378,6 +419,26 @@ class LedgerTransactionTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->count());
+
+        $report = app(FinancialDocumentService::class)->analytics($workspace->getKey(), $owner);
+        $trialBalance = collect($report['trialBalance'])->keyBy('code');
+        $cashCode = '10'.str_pad((string) $cash->getKey(), 8, '0', STR_PAD_LEFT);
+        $categoryCode = 'I-'.$category->getKey();
+
+        $this->assertTrue($trialBalance->has($cashCode));
+        $this->assertTrue($trialBalance->has($categoryCode));
+        $this->assertSame(
+            0,
+            \\App\\Support\\Operations\\Decimal::compare((string) $trialBalance[$cashCode]['debit'], '25.0000'),
+        );
+        $this->assertSame(
+            0,
+            \\App\\Support\\Operations\\Decimal::compare((string) $trialBalance[$categoryCode]['credit'], '25.0000'),
+        );
+        $this->assertSame(
+            0,
+            \\App\\Support\\Operations\\Decimal::compare((string) $report['profitLoss']['income'], '25.0000'),
+        );
     }
 
     public function test_income_creates_balanced_debit_and_credit_lines(): void
