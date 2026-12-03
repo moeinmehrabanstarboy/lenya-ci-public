@@ -114,9 +114,35 @@ final class BuildVerticalOperationalReport
             ->unique()
             ->values();
 
-        $canViewWorkspace = $canViewWorkspace || ($memberBranchIds->isEmpty() && $hasVerticalPermission);
+        $managedBranchIds = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('role', 'branch_manager')
+            ->where('status', 'active')
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
 
-        if (! $canViewWorkspace && ! $hasVerticalPermission && $memberBranchIds->isEmpty()) {
+        $isOrganizationManager = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.role', 'organization_manager')
+            ->where('memberships.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
+
+        $canViewWorkspace = $canViewWorkspace || $isOrganizationManager
+            || ($memberBranchIds->isEmpty() && $hasVerticalPermission);
+
+        if (! $canViewWorkspace && ! $hasVerticalPermission && $managedBranchIds->isEmpty()) {
             throw new AuthorizationException('مجوز مشاهده گزارش این بخش را ندارید.');
         }
 
@@ -126,10 +152,11 @@ final class BuildVerticalOperationalReport
             ->where('organization_id', $organization->id);
 
         if (! $canViewWorkspace) {
-            if ($memberBranchIds->isEmpty()) {
-                throw new AuthorizationException('برای مشاهده گزارش، عضویت فعال در شعبه لازم است.');
+            $restrictedBranchIds = $hasVerticalPermission ? $memberBranchIds : $managedBranchIds;
+            if ($restrictedBranchIds->isEmpty()) {
+                throw new AuthorizationException('برای مشاهده گزارش، عضویت و مجوز فعال در شعبه لازم است.');
             }
-            $allowedBranches->whereIn('id', $memberBranchIds);
+            $allowedBranches->whereIn('id', $restrictedBranchIds);
         }
 
         $allowedBranchIds = $allowedBranches
@@ -241,7 +268,7 @@ final class BuildVerticalOperationalReport
         $this->applyDates($topItems, 'orders.posted_at', $fromUtc, $toExclusiveUtc);
         $topItems = $topItems
             ->select('products.name')
-            ->selectRaw('SUM(GREATEST(items.quantity - items.returned_quantity, 0)) AS quantity')
+            ->selectRaw('SUM(items.quantity - items.returned_quantity) AS quantity')
             ->groupBy('products.id', 'products.name')
             ->orderByDesc('quantity')
             ->limit(8)
@@ -253,9 +280,11 @@ final class BuildVerticalOperationalReport
             ->selectRaw('DATE(orders.posted_at) AS label')
             ->selectRaw('COUNT(*) AS count')
             ->groupByRaw('DATE(orders.posted_at)')
-            ->orderByRaw('DATE(orders.posted_at)')
+            ->orderByRaw('DATE(orders.posted_at) DESC')
             ->limit(31)
             ->get()
+            ->reverse()
+            ->values()
             ->map(fn ($row): array => ['label' => $row->label, 'count' => (int) $row->count])
             ->all();
 
@@ -347,9 +376,11 @@ final class BuildVerticalOperationalReport
             ->selectRaw('DATE(created_at) AS label')
             ->selectRaw('COUNT(*) AS count')
             ->groupByRaw('DATE(created_at)')
-            ->orderByRaw('DATE(created_at)')
+            ->orderByRaw('DATE(created_at) DESC')
             ->limit(31)
             ->get()
+            ->reverse()
+            ->values()
             ->map(fn ($row): array => ['label' => $row->label, 'count' => (int) $row->count])
             ->all();
 
@@ -448,9 +479,11 @@ final class BuildVerticalOperationalReport
             ->selectRaw('DATE(started_at) AS label')
             ->selectRaw('COUNT(*) AS count')
             ->groupByRaw('DATE(started_at)')
-            ->orderByRaw('DATE(started_at)')
+            ->orderByRaw('DATE(started_at) DESC')
             ->limit(31)
             ->get()
+            ->reverse()
+            ->values()
             ->map(fn ($row): array => ['label' => $row->label, 'count' => (int) $row->count])
             ->all();
 
@@ -552,9 +585,11 @@ final class BuildVerticalOperationalReport
             ->selectRaw('arrival_date AS label')
             ->selectRaw('COUNT(*) AS count')
             ->groupBy('arrival_date')
-            ->orderBy('arrival_date')
+            ->orderByDesc('arrival_date')
             ->limit(31)
             ->get()
+            ->reverse()
+            ->values()
             ->map(fn ($row): array => ['label' => $row->label, 'count' => (int) $row->count])
             ->all();
 
