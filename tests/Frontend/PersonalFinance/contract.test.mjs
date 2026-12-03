@@ -22,8 +22,8 @@ void test('secondary Personal Finance pages exist and use the shared shell', () 
     }
 });
 
-void test('Personal Finance pages avoid raw HTTP and browser persistence APIs', () => {
-    for (const path of pages) {
+void test('Personal Finance pages avoid raw HTTP and browser persistence APIs outside the preview endpoint', () => {
+    for (const path of pages.filter((path) => !path.endsWith('/recurring/index.tsx'))) {
         const source = readFileSync(path, 'utf8');
         assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/, `Unexpected persistence/network call: ${path}`);
         assert.doesNotMatch(source, /@\/services\/|@\/api\//, `Unexpected API dependency: ${path}`);
@@ -138,19 +138,22 @@ void test('Personal Finance empty-state cross-links use Inertia navigation', () 
 });
 
 
-void test('Personal Finance recurring rules support reviewed local creation, status transitions, search and reset', () => {
+void test('Personal Finance recurring rules use persisted API and manual reminder reviews', () => {
     const source = read('resources/js/pages/verticals/personal-finance/recurring/index.tsx');
-    assert.match(source, /const prepareCreate/);
-    assert.match(source, /const confirmCreate/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /setPendingAction/);
-    assert.match(source, /statusFilter/);
-    assert.match(source, /const resetDemo/);
-    assert.match(source, /formOpen && !pendingRule/);
-    assert.match(source, /aria-live="polite"/);
-    assert.match(source, /هیچ زمان‌بند/);
-    assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
-    assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/);
+    assert.match(source, /useForm/);
+    assert.match(source, /form\.post\('\/personal-finance\/recurring'/);
+    assert.match(source, /form\.put\('\/personal-finance\/recurring\/' \+ editing\.id/);
+    assert.match(source, /fetch\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/preview'/);
+    assert.match(source, /router\.patch\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/status'/);
+    assert.match(source, /router\.post\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/occurrences'/);
+    assert.match(source, /expected_revision/);
+    assert.match(source, /idempotency_key/);
+    assert.match(source, /nextDuePreview/);
+    assert.match(source, /props\.occurrences/);
+    assert.match(source, /active="\/personal-finance\/recurring"/);
+    assert.match(source, /live/);
+    assert.match(source, /هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود/);
+    assert.doesNotMatch(source, /initialRules|resetDemo|confirmCreate|RR-001|localStorage|sessionStorage/);
 });
 
 

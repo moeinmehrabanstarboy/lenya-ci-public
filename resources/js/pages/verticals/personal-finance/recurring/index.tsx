@@ -1,220 +1,527 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { CalendarClock, CirclePause, CirclePlay, Plus, RotateCcw, Search } from 'lucide-react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { router, useForm } from '@inertiajs/react';
+import { CalendarClock, CirclePause, CirclePlay, Eye, Pencil, Plus, Search, SkipForward, XCircle } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatCurrencyAmount } from '@/lib/finance';
 import { FinanceShell, SectionCard } from '@/components/verticals/personal-finance/finance-kit';
 
-type RuleKind = 'هزینه' | 'درآمد' | 'انتقال';
-type Cadence = 'هفتگی' | 'هر دو هفته' | 'ماهانه' | 'سالانه';
-type RuleStatus = 'فعال' | 'مکث‌شده' | 'نیازمند بررسی';
-type Rule = { id: string; title: string; kind: RuleKind; cadence: Cadence; amount: string; next: string; status: RuleStatus };
-type PendingAction = { ruleId: string; action: 'pause' | 'resume' | 'review' };
-
-const initialRules: Rule[] = [
-    { id: 'RR-001', title: 'اشتراک اینترنت', kind: 'هزینه', cadence: 'ماهانه', amount: '۶۵۰٬۰۰۰', next: '۰۳ آذر', status: 'فعال' },
-    { id: 'RR-002', title: 'واریز پس‌انداز', kind: 'انتقال', cadence: 'ماهانه', amount: '۲٬۰۰۰٬۰۰۰', next: '۰۵ آذر', status: 'مکث‌شده' },
-    { id: 'RR-003', title: 'دریافت درآمد پروژه', kind: 'درآمد', cadence: 'هر دو هفته', amount: '۱۲٬۰۰۰٬۰۰۰', next: '۰۸ آذر', status: 'نیازمند بررسی' },
-];
-const statusVariant: Record<RuleStatus, 'secondary' | 'outline' | 'destructive'> = {
-    فعال: 'secondary', 'مکث‌شده': 'outline', 'نیازمند بررسی': 'destructive',
+type RuleType = 'income' | 'expense' | 'transfer';
+type Cadence = 'weekly' | 'biweekly' | 'monthly' | 'yearly';
+type RuleStatus = 'active' | 'paused' | 'cancelled' | 'completed';
+type OccurrenceStatus = 'reviewed' | 'skipped' | 'pending';
+type Account = { id: number; name: string; currency: string; type: string };
+type Category = { id: number; name: string; type: 'income' | 'expense' };
+type Rule = {
+    id: number;
+    title: string;
+    type: RuleType;
+    amount: string;
+    currency: string;
+    cadence: Cadence;
+    startDate: string;
+    nextDueDate: string;
+    nextDuePreview: string | null;
+    endDate: string | null;
+    timezone: string;
+    financialAccountId: number | null;
+    destinationAccountId: number | null;
+    categoryId: number | null;
+    description: string | null;
+    status: RuleStatus;
+    revision: number;
+    createdAt: string;
 };
-const emptyDraft = { title: '', kind: 'هزینه' as RuleKind, cadence: 'ماهانه' as Cadence, amount: '', next: '' };
+type Occurrence = {
+    id: number;
+    ruleId: number;
+    title: string;
+    type: RuleType;
+    amount: string;
+    currency: string;
+    dueDate: string;
+    status: OccurrenceStatus;
+    revision: number;
+    reviewedAt: string | null;
+    note: string | null;
+};
+type Props = {
+    workspace: { id: number; name: string; type: string };
+    timezoneDefault: string;
+    rules: Rule[];
+    occurrences: Occurrence[];
+    financialAccounts: Account[];
+    categories: Category[];
+    cadences: Cadence[];
+    types: RuleType[];
+    automaticPostingEnabled: false;
+};
+type RuleForm = {
+    title: string;
+    type: RuleType;
+    amount: string;
+    currency: string;
+    cadence: Cadence;
+    start_date: string;
+    end_date: string;
+    timezone: string;
+    financial_account_id: string;
+    destination_account_id: string;
+    category_id: string;
+    description: string;
+};
+type Preview = {
+    rule: Rule;
+    nextOccurrence: string | null;
+    followingOccurrence: string | null;
+    timezone: string;
+    mode: 'reminder_only';
+    ledgerEntryCreated: false;
+    automaticPaymentEnabled: false;
+};
 
-export default function PersonalFinanceRecurring() {
-    const [rules, setRules] = useState(initialRules);
+const cadenceLabels: Record<Cadence, string> = {
+    weekly: 'هفتگی',
+    biweekly: 'هر دو هفته',
+    monthly: 'ماهانه',
+    yearly: 'سالانه',
+};
+const typeLabels: Record<RuleType, string> = {
+    income: 'درآمد',
+    expense: 'هزینه',
+    transfer: 'انتقال بین حساب‌ها',
+};
+const statusLabels: Record<RuleStatus, string> = {
+    active: 'فعال',
+    paused: 'متوقف',
+    cancelled: 'لغوشده',
+    completed: 'تکمیل‌شده',
+};
+const occurrenceLabels: Record<OccurrenceStatus, string> = {
+    reviewed: 'بازبینی شد',
+    skipped: 'رد شد',
+    pending: 'در انتظار',
+};
+const statusVariant: Record<RuleStatus, 'secondary' | 'outline' | 'destructive'> = {
+    active: 'secondary',
+    paused: 'outline',
+    cancelled: 'destructive',
+    completed: 'outline',
+};
+
+function today(timezone?: string): string {
+    const now = new Date();
+    if (timezone) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: timezone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).formatToParts(now);
+        const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+        return part('year') + '-' + part('month') + '-' + part('day');
+    }
+
+    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 10);
+}
+
+function displayDate(value: string | null, timezone?: string): string {
+    if (!value) return '—';
+    const isCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const date = new Date(isCalendarDate ? value + 'T12:00:00Z' : value);
+    return new Intl.DateTimeFormat('fa-IR', {
+        dateStyle: 'medium',
+        ...(isCalendarDate ? { timeZone: 'UTC' } : timezone ? { timeZone: timezone } : {}),
+    }).format(date);
+}
+
+function emptyForm(timezone: string): RuleForm {
+    return {
+        title: '',
+        type: 'expense',
+        amount: '',
+        currency: '',
+        cadence: 'monthly',
+        start_date: today(timezone),
+        end_date: '',
+        timezone,
+        financial_account_id: '',
+        destination_account_id: '',
+        category_id: '',
+        description: '',
+    };
+}
+
+export default function PersonalFinanceRecurring(props: Props) {
     const [query, setQuery] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'همه' | RuleStatus>('همه');
+    const [statusFilter, setStatusFilter] = useState<'all' | RuleStatus>('all');
     const [formOpen, setFormOpen] = useState(false);
-    const [draft, setDraft] = useState(emptyDraft);
-    const [pendingRule, setPendingRule] = useState<Rule | null>(null);
-    const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-    const [notice, setNotice] = useState('این صفحه فقط سناریوی محلی را نمایش می‌دهد؛ هیچ پرداخت یا انتقالی زمان‌بندی یا اجرا نمی‌شود.');
-    const [nextId, setNextId] = useState(4);
+    const [editing, setEditing] = useState<Rule | null>(null);
+    const [preview, setPreview] = useState<Preview | null>(null);
+    const [previewingId, setPreviewingId] = useState<number | null>(null);
+    const [busyRuleId, setBusyRuleId] = useState<number | null>(null);
+    const [notice, setNotice] = useState('');
+    const [noticeIsError, setNoticeIsError] = useState(false);
+    const previewAbort = useRef<AbortController | null>(null);
+    const actionLock = useRef(false);
+    const form = useForm<RuleForm>(emptyForm(props.timezoneDefault));
 
     const visibleRules = useMemo(() => {
         const normalized = query.trim().toLocaleLowerCase();
-        return rules.filter((rule) => {
-            const matchesQuery = !normalized || [rule.id, rule.title, rule.kind, rule.cadence]
-                .some((value) => value.toLocaleLowerCase().includes(normalized));
-            return matchesQuery && (statusFilter === 'همه' || rule.status === statusFilter);
+
+        return props.rules.filter((rule) => {
+            const values = [rule.title, rule.type, rule.currency, cadenceLabels[rule.cadence]];
+            const matchesQuery = !normalized || values.some((value) => value.toLocaleLowerCase().includes(normalized));
+
+            return matchesQuery && (statusFilter === 'all' || rule.status === statusFilter);
         });
-    }, [query, rules, statusFilter]);
+    }, [props.rules, query, statusFilter]);
 
-    const activeCount = rules.filter((rule) => rule.status === 'فعال').length;
-    const reviewCount = rules.filter((rule) => rule.status === 'نیازمند بررسی').length;
-    const nextExpense = rules.find((rule) => rule.kind === 'هزینه' && rule.status === 'فعال');
-    const actionRule = pendingAction ? rules.find((rule) => rule.id === pendingAction.ruleId) : undefined;
+    const activeCount = props.rules.filter((rule) => rule.status === 'active').length;
+    const reviewCount = props.rules.filter((rule) =>
+        rule.status === 'active' && rule.nextDuePreview !== null && rule.nextDuePreview <= today(rule.timezone)
+    ).length;
+    const nextDue = props.rules
+        .filter((rule) => rule.status === 'active' && rule.nextDuePreview)
+        .sort((a, b) => String(a.nextDuePreview).localeCompare(String(b.nextDuePreview)))[0] ?? null;
+    const categories = props.categories.filter((category) => category.type === form.data.type);
+    const sourceAccount = props.financialAccounts.find((account) => String(account.id) === form.data.financial_account_id);
+    const destinationAccounts = props.financialAccounts.filter((account) =>
+        account.id !== sourceAccount?.id && account.currency === (sourceAccount?.currency ?? form.data.currency)
+    );
 
-    const prepareCreate = (event: FormEvent<HTMLFormElement>) => {
+    const openCreate = () => {
+        setEditing(null);
+        setPreview(null);
+        form.clearErrors();
+        form.setData(emptyForm(props.timezoneDefault));
+        setFormOpen(true);
+    };
+
+    const openEdit = (rule: Rule) => {
+        setEditing(rule);
+        setPreview(null);
+        form.clearErrors();
+        form.setData({
+            title: rule.title,
+            type: rule.type,
+            amount: rule.amount,
+            currency: rule.currency,
+            cadence: rule.cadence,
+            start_date: rule.startDate,
+            end_date: rule.endDate ?? '',
+            timezone: rule.timezone,
+            financial_account_id: rule.financialAccountId ? String(rule.financialAccountId) : '',
+            destination_account_id: rule.destinationAccountId ? String(rule.destinationAccountId) : '',
+            category_id: rule.categoryId ? String(rule.categoryId) : '',
+            description: rule.description ?? '',
+        });
+        setFormOpen(true);
+    };
+
+    const closeForm = () => {
+        setFormOpen(false);
+        setEditing(null);
+        form.reset();
+        form.clearErrors();
+    };
+
+    const submitRule = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const value = Number(draft.amount);
-        if (!draft.title.trim() || !Number.isFinite(value) || value <= 0 || !draft.next) {
-            setNotice('عنوان، مقدار مثبت و تاریخ رویداد بعدی را کامل کنید.');
-            return;
-        }
-        setPendingRule({
-            id: 'RR-' + String(nextId).padStart(3, '0'),
-            title: draft.title.trim(),
-            kind: draft.kind,
-            cadence: draft.cadence,
-            amount: new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(value),
-            next: new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(draft.next + 'T12:00:00')),
-            status: 'مکث‌شده',
-        });
-        setNotice('پیش‌نویس قانون نمونه آماده بازبینی است؛ هنوز به فهرست اضافه نشده است.');
-    };
+        if (form.processing) return;
 
-    const confirmCreate = () => {
-        if (!pendingRule) return;
-        setRules((current) => [pendingRule, ...current]);
-        setNextId((current) => current + 1);
-        setPendingRule(null);
-        setDraft(emptyDraft);
-        setFormOpen(false);
-        setStatusFilter('همه');
-        setQuery('');
-        setNotice('قانون نمونه به همین صفحه اضافه شد و در وضعیت مکث قرار گرفت؛ هیچ پرداخت یا انتقالی ثبت نشد.');
-    };
-
-    const confirmAction = () => {
-        if (!pendingAction) return;
-        setRules((current) => current.map((rule) => {
-            if (rule.id !== pendingAction.ruleId) return rule;
-            if (pendingAction.action === 'pause') return { ...rule, status: 'مکث‌شده' };
-            if (pendingAction.action === 'resume') return { ...rule, status: 'فعال' };
-            return { ...rule, status: 'مکث‌شده' };
+        form.transform((data) => ({
+            ...data,
+            end_date: data.end_date || null,
+            financial_account_id: data.financial_account_id || null,
+            destination_account_id: data.type === 'transfer' ? data.destination_account_id || null : null,
+            category_id: data.type === 'transfer' ? null : data.category_id || null,
+            description: data.description.trim() || null,
+            ...(editing ? { expected_revision: editing.revision } : {}),
+            idempotency_key: crypto.randomUUID(),
         }));
-        setNotice(pendingAction.action === 'pause'
-            ? 'قانون نمونه مکث شد؛ زمان‌بندی واقعی وجود ندارد.'
-            : pendingAction.action === 'resume'
-                ? 'قانون نمونه در فهرست فعال شد؛ این کار هیچ پرداختی را اجرا نمی‌کند.'
-                : 'بازبینی نمونه انجام شد و قانون در وضعیت مکث باقی ماند.');
-        setPendingAction(null);
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice(editing ? 'قاعده تکرارشونده به‌روزرسانی شد.' : 'قاعده جدید ذخیره شد؛ موعدها فقط یادآوری هستند.');
+                setNoticeIsError(false);
+                setFormOpen(false);
+                setEditing(null);
+                form.reset();
+            },
+            onError: () => {
+                setNotice('ذخیره انجام نشد؛ خطاهای فرم یا مجوز دسترسی را بررسی کنید.');
+                setNoticeIsError(true);
+            },
+        };
+
+        if (editing) {
+            form.put('/personal-finance/recurring/' + editing.id, options);
+        } else {
+            form.post('/personal-finance/recurring', options);
+        }
     };
 
-    const resetDemo = () => {
-        setRules(initialRules);
-        setQuery('');
-        setStatusFilter('همه');
-        setFormOpen(false);
-        setDraft(emptyDraft);
-        setPendingRule(null);
-        setPendingAction(null);
-        setNextId(4);
-        setNotice('سناریوی محلی به داده‌های نمونه اولیه بازگشت.');
+    const showPreview = async (rule: Rule) => {
+        previewAbort.current?.abort();
+        const controller = new AbortController();
+        previewAbort.current = controller;
+        setPreviewingId(rule.id);
+        setPreview(null);
+        setNotice('');
+
+        try {
+            const response = await fetch('/personal-finance/recurring/' + rule.id + '/preview', {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                signal: controller.signal,
+            });
+
+            if (!response.ok) throw new Error('preview_failed');
+            setPreview(await response.json() as Preview);
+        } catch (error) {
+            if (!(error instanceof DOMException && error.name === 'AbortError')) {
+                setNotice('پیش‌نمایش موعد دریافت نشد؛ اتصال و دسترسی را بررسی کنید.');
+                setNoticeIsError(true);
+            }
+        } finally {
+            if (!controller.signal.aborted) setPreviewingId(null);
+        }
+    };
+
+    const changeStatus = (rule: Rule, action: 'pause' | 'resume' | 'cancel') => {
+        if (actionLock.current || busyRuleId !== null) return;
+
+        let reason = '';
+        if (action === 'cancel') {
+            reason = window.prompt('دلیل لغو این قاعده را وارد کنید:')?.trim() ?? '';
+            if (!reason || !window.confirm('قاعده «' + rule.title + '» لغو شود؟ این تغییر قابل بازگشت نیست.')) return;
+        } else {
+            const label = action === 'pause' ? 'مکث' : 'فعال‌سازی دوباره';
+            if (!window.confirm('قاعده «' + rule.title + '» ' + label + ' شود؟')) return;
+        }
+
+        actionLock.current = true;
+        setBusyRuleId(rule.id);
+
+        router.patch('/personal-finance/recurring/' + rule.id + '/status', {
+            expected_revision: rule.revision,
+            action,
+            reason,
+            idempotency_key: crypto.randomUUID(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice(action === 'cancel'
+                    ? 'قاعده لغو شد.'
+                    : action === 'pause'
+                        ? 'یادآوری متوقف شد.'
+                        : 'یادآوری دوباره فعال شد.');
+                setNoticeIsError(false);
+            },
+            onError: () => {
+                setNotice('تغییر وضعیت انجام نشد؛ ممکن است قاعده در نشست دیگری تغییر کرده باشد.');
+                setNoticeIsError(true);
+            },
+            onFinish: () => {
+                actionLock.current = false;
+                setBusyRuleId(null);
+            },
+        });
+    };
+
+    const reviewNextOccurrence = (rule: Rule, action: 'reviewed' | 'skipped') => {
+        if (actionLock.current || busyRuleId !== null || !rule.nextDuePreview) return;
+
+        const label = action === 'reviewed' ? 'بازبینی و تأیید' : 'ردکردن';
+        if (!window.confirm('موعد ' + displayDate(rule.nextDuePreview, rule.timezone) + ' برای «' + rule.title + '» ' + label + ' شود؟ هیچ تراکنش مالی ثبت نمی‌شود.')) return;
+        const note = window.prompt('یادداشت اختیاری برای سابقه بازبینی:') ?? '';
+
+        actionLock.current = true;
+        setBusyRuleId(rule.id);
+
+        router.post('/personal-finance/recurring/' + rule.id + '/occurrences', {
+            due_date: rule.nextDuePreview,
+            action,
+            note,
+            idempotency_key: crypto.randomUUID(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice(action === 'reviewed'
+                    ? 'موعد بازبینی شد؛ موعد بعدی به‌روزرسانی شد و پرداختی انجام نشد.'
+                    : 'موعد رد شد؛ موعد بعدی به‌روزرسانی شد و پرداختی انجام نشد.');
+                setNoticeIsError(false);
+            },
+            onError: () => {
+                setNotice('ثبت بازبینی انجام نشد؛ وضعیت قاعده و موعد بعدی را بررسی کنید.');
+                setNoticeIsError(true);
+            },
+            onFinish: () => {
+                actionLock.current = false;
+                setBusyRuleId(null);
+            },
+        });
     };
 
     return (
         <FinanceShell
             title="تراکنش‌های تکرارشونده"
-            subtitle="تعهدات دوره‌ای را مرور کنید و وضعیت نمونه آن‌ها را مدیریت کنید."
+            subtitle={'مدیریت یادآوری‌های دوره‌ای فضای شخصی «' + props.workspace.name + '»؛ هر موعد به تأیید دستی شما نیاز دارد.'}
             active="/personal-finance/recurring"
-            actions={<>
-                <Button variant="outline" onClick={resetDemo}><RotateCcw className="size-4" /> بازنشانی نمونه</Button>
-                <Button onClick={() => { setFormOpen((value) => !value); setPendingRule(null); setPendingAction(null); }}>
-                    <Plus className="size-4" /> قانون جدید
-                </Button>
-            </>}
+            live
+            actions={<Button onClick={openCreate}><Plus className="size-4" /> قانون جدید</Button>}
         >
             <div role="note" className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
-                <strong className="font-semibold text-foreground">محیط نمونه:</strong> قوانین فقط در حافظه همین صفحه تغییر می‌کنند. فعال‌کردن یک قانون به معنی پرداخت خودکار نیست؛ هیچ زمان‌بند، درخواست بانکی، انتقال، ثبت دفترکل یا ذخیره دائمی در این صفحه وجود ندارد.
+                <strong className="font-semibold text-foreground">حالت یادآوری دستی:</strong> قواعد و موعدها در پایگاه داده ذخیره می‌شوند، اما هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود. ثبت هر موعد فقط سابقه بازبینی شما را نگه می‌دارد.
             </div>
-            <div role="status" aria-live="polite" className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{notice}</div>
+            {notice && <div role={noticeIsError ? 'alert' : 'status'} aria-live={noticeIsError ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border px-4 py-3 text-sm">{notice}</div>}
 
-            <section className="grid gap-3 sm:grid-cols-3" aria-label="خلاصه قوانین تکرارشونده">
-                <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">قوانین فعال نمونه</p><p className="mt-2 text-2xl font-bold tabular-nums">{activeCount}</p><p className="mt-1 text-xs text-muted-foreground">بدون اجرای خودکار</p></div>
-                <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">هزینه دوره‌ای بعدی</p><p className="mt-2 text-xl font-bold tabular-nums">{nextExpense ? nextExpense.amount : '—'}</p><p className="mt-1 text-xs text-muted-foreground">{nextExpense ? nextExpense.next + ' · مقدار نمونه' : 'هزینه فعالی وجود ندارد'}</p></div>
-                <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">نیازمند بررسی</p><p className="mt-2 text-2xl font-bold tabular-nums">{reviewCount}</p><p className="mt-1 text-xs text-muted-foreground">پیش از هر تصمیم کاربر</p></div>
+            <section className="grid gap-3 sm:grid-cols-3" aria-label="خلاصه قواعد تکرارشونده">
+                <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">قواعد فعال</p><p className="mt-2 text-2xl font-bold tabular-nums">{activeCount}</p><p className="mt-1 text-xs text-muted-foreground">یادآوری بدون پرداخت خودکار</p></div>
+                <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">موعد فعال بعدی</p><p className="mt-2 text-xl font-bold">{nextDue ? displayDate(nextDue.nextDuePreview, nextDue.timezone) : '—'}</p><p className="mt-1 text-xs text-muted-foreground">{nextDue?.title ?? 'موعد فعالی ثبت نشده است'}</p></div>
+                <div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">موعدهای رسیده برای بازبینی</p><p className="mt-2 text-2xl font-bold tabular-nums">{reviewCount}</p><p className="mt-1 text-xs text-muted-foreground">نیازمند تصمیم دستی</p></div>
             </section>
 
-            {formOpen && !pendingRule && (
-                <SectionCard title="تعریف قانون نمونه" description="قانون جدید ابتدا در حالت مکث ایجاد می‌شود؛ حساب، مجوز و زمان‌بندی واقعی در این نمونه وجود ندارد.">
-                    <form onSubmit={prepareCreate} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        <label className="grid gap-1.5 text-sm font-medium">عنوان
-                            <Input value={draft.title} maxLength={120} required onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="مثلاً اشتراک ماهانه" />
-                        </label>
-                        <label className="grid gap-1.5 text-sm font-medium">نوع
-                            <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={draft.kind} onChange={(event) => setDraft((current) => ({ ...current, kind: event.target.value as RuleKind }))}>
-                                <option value="هزینه">هزینه</option><option value="درآمد">درآمد</option><option value="انتقال">انتقال</option>
+            {formOpen && <SectionCard title={editing ? 'ویرایش قاعده تکرارشونده' : 'تعریف قاعده تکرارشونده'} description="این قاعده فقط یادآوری ایجاد می‌کند؛ ثبت هر تراکنش مالی به‌صورت مستقل و دستی انجام می‌شود.">
+                <form onSubmit={submitRule} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <label className="grid gap-1.5 text-sm font-medium">عنوان
+                        <Input value={form.data.title} maxLength={180} required onChange={(event) => form.setData('title', event.target.value)} placeholder="مثلاً اجاره ماهانه" />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">نوع
+                        <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.type} onChange={(event) => form.setData((current) => ({ ...current, type: event.target.value as RuleType, category_id: '', destination_account_id: '' }))}>
+                            {props.types.map((type) => <option key={type} value={type}>{typeLabels[type]}</option>)}
+                        </select>
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">مبلغ
+                        <Input inputMode="decimal" value={form.data.amount} maxLength={21} required onChange={(event) => form.setData('amount', event.target.value)} placeholder="مثلاً 2500000" />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">ارز
+                        <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.currency} required onChange={(event) => form.setData('currency', event.target.value)}>
+                            <option value="">انتخاب ارز</option>
+                            {[...new Set(props.financialAccounts.map((account) => account.currency))].sort().map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                        </select>
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">تناوب
+                        <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.cadence} onChange={(event) => form.setData('cadence', event.target.value as Cadence)}>
+                            {props.cadences.map((cadence) => <option key={cadence} value={cadence}>{cadenceLabels[cadence]}</option>)}
+                        </select>
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">تاریخ شروع
+                        <Input type="date" value={form.data.start_date} required disabled={Boolean(editing)} onChange={(event) => form.setData('start_date', event.target.value)} />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">تاریخ پایان (اختیاری)
+                        <Input type="date" value={form.data.end_date} min={form.data.start_date} onChange={(event) => form.setData('end_date', event.target.value)} />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">منطقه زمانی
+                        <Input value={form.data.timezone} maxLength={64} required onChange={(event) => form.setData('timezone', event.target.value)} placeholder="Europe/Berlin" />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium">حساب مبدا
+                        <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.financial_account_id} required onChange={(event) => {
+                            const account = props.financialAccounts.find((item) => String(item.id) === event.target.value);
+                            form.setData((current) => ({ ...current, financial_account_id: event.target.value, currency: account?.currency ?? current.currency, destination_account_id: '' }));
+                        }}>
+                            <option value="">انتخاب حساب</option>
+                            {props.financialAccounts.filter((account) => account.currency === form.data.currency || !form.data.currency).map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
+                        </select>
+                    </label>
+                    {form.data.type === 'transfer' ? (
+                        <label className="grid gap-1.5 text-sm font-medium">حساب مقصد
+                            <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.destination_account_id} required onChange={(event) => form.setData('destination_account_id', event.target.value)}>
+                                <option value="">انتخاب حساب مقصد</option>
+                                {destinationAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
                             </select>
                         </label>
-                        <label className="grid gap-1.5 text-sm font-medium">تناوب
-                            <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={draft.cadence} onChange={(event) => setDraft((current) => ({ ...current, cadence: event.target.value as Cadence }))}>
-                                <option value="هفتگی">هفتگی</option><option value="هر دو هفته">هر دو هفته</option><option value="ماهانه">ماهانه</option><option value="سالانه">سالانه</option>
+                    ) : (
+                        <label className="grid gap-1.5 text-sm font-medium">دسته‌بندی
+                            <select className="h-10 rounded-md border bg-background px-3 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.data.category_id} required onChange={(event) => form.setData('category_id', event.target.value)}>
+                                <option value="">انتخاب دسته‌بندی</option>
+                                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                             </select>
                         </label>
-                        <label className="grid gap-1.5 text-sm font-medium">مقدار نمونه
-                            <Input type="number" inputMode="decimal" min="0.01" step="0.01" required value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} placeholder="0.00" />
-                        </label>
-                        <label className="grid gap-1.5 text-sm font-medium">تاریخ بعدی
-                            <Input type="date" required value={draft.next} onChange={(event) => setDraft((current) => ({ ...current, next: event.target.value }))} />
-                        </label>
-                        <div className="flex items-end gap-2"><Button type="submit">بازبینی قانون</Button><Button type="button" variant="outline" onClick={() => { setFormOpen(false); setPendingRule(null); }}>انصراف</Button></div>
-                    </form>
-                </SectionCard>
-            )}
+                    )}
+                    <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-3">توضیحات
+                        <Input value={form.data.description} maxLength={255} onChange={(event) => form.setData('description', event.target.value)} placeholder="توضیح اختیاری" />
+                    </label>
+                    {Object.keys(form.errors).length > 0 && <p role="alert" className="text-sm text-destructive sm:col-span-2 xl:col-span-3">{Object.values(form.errors).join(' · ')}</p>}
+                    <div className="flex flex-wrap items-end gap-2 sm:col-span-2 xl:col-span-3">
+                        <Button type="submit" disabled={form.processing}>{form.processing ? 'در حال ذخیره…' : editing ? 'ذخیره تغییرات' : 'ثبت قاعده'}</Button>
+                        <Button type="button" variant="outline" onClick={closeForm}>انصراف</Button>
+                    </div>
+                </form>
+            </SectionCard>}
 
-            {pendingRule && (
-                <SectionCard title="بازبینی قانون جدید" description="قانون پس از تأیید فقط به فهرست محلی اضافه می‌شود و مکث می‌ماند.">
-                    <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
-                        <div><dt className="text-muted-foreground">عنوان</dt><dd className="mt-1 font-semibold">{pendingRule.title}</dd></div>
-                        <div><dt className="text-muted-foreground">نوع و تناوب</dt><dd className="mt-1 font-semibold">{pendingRule.kind} · {pendingRule.cadence}</dd></div>
-                        <div><dt className="text-muted-foreground">مقدار</dt><dd className="mt-1 font-semibold tabular-nums">{pendingRule.amount} · واحد نامشخص</dd></div>
-                        <div><dt className="text-muted-foreground">موعد بعدی</dt><dd className="mt-1 font-semibold">{pendingRule.next}</dd></div>
-                        <div><dt className="text-muted-foreground">وضعیت اولیه</dt><dd className="mt-1"><Badge variant="outline">مکث‌شده</Badge></dd></div>
-                    </dl>
-                    <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setPendingRule(null)}>بازگشت به فرم</Button><Button onClick={confirmCreate}>تأیید افزودن نمونه</Button></div>
-                </SectionCard>
-            )}
+            {preview && <SectionCard title="پیش‌نمایش موعدها" description="تاریخ‌ها بر اساس منطقه زمانی قاعده محاسبه شده‌اند؛ پیش‌نمایش هیچ سند مالی نمی‌سازد.">
+                <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">قاعده</p><p className="mt-1 font-semibold">{preview.rule.title}</p></div>
+                    <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">موعد بعدی</p><p className="mt-1 font-semibold">{displayDate(preview.nextOccurrence, preview.timezone)}</p></div>
+                    <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">موعد پس از آن</p><p className="mt-1 font-semibold">{displayDate(preview.followingOccurrence, preview.timezone)}</p></div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                    <span>حالت یادآوری دستی · بدون ثبت دفترکل</span>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setPreview(null)}><XCircle className="size-4" /> بستن پیش‌نمایش</Button>
+                </div>
+            </SectionCard>}
 
-            {pendingAction && actionRule && (
-                <SectionCard title="تأیید تغییر وضعیت نمونه" description="این تأیید فقط وضعیت محلی را عوض می‌کند و هیچ عملیات مالی انجام نمی‌دهد.">
-                    <p className="text-sm">
-                        {pendingAction.action === 'pause'
-                            ? 'قانون «' + actionRule.title + '» در نمونه مکث شود؟'
-                            : pendingAction.action === 'resume'
-                                ? 'قانون «' + actionRule.title + '» در فهرست نمونه فعال شود؟'
-                                : 'قانون «' + actionRule.title + '» بازبینی‌شده علامت‌گذاری شود؟ وضعیت آن مکث باقی می‌ماند.'}
-                    </p>
-                    <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setPendingAction(null)}>انصراف</Button><Button onClick={confirmAction}>تأیید تغییر نمونه</Button></div>
-                </SectionCard>
-            )}
-
-            <SectionCard title="قواعد دوره‌ای" description="جست‌وجو و فیلتر فقط روی داده‌های نمونه همین صفحه اعمال می‌شود.">
+            <SectionCard title="قواعد دوره‌ای" description="جست‌وجو، فیلتر و تغییر وضعیت روی قواعد ذخیره‌شده انجام می‌شود.">
                 <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-                    <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="جست‌وجوی قانون تکرارشونده" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="عنوان، شناسه، نوع یا تناوب..." className="pr-9" /></div>
-                    <select aria-label="فیلتر وضعیت قانون" className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'همه' | RuleStatus)}>
-                        <option value="همه">همه وضعیت‌ها</option><option value="فعال">فعال</option><option value="مکث‌شده">مکث‌شده</option><option value="نیازمند بررسی">نیازمند بررسی</option>
+                    <div className="relative"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="جست‌وجوی قانون تکرارشونده" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="عنوان، نوع، ارز یا تناوب..." className="pr-9 focus-visible:ring-2" /></div>
+                    <select aria-label="فیلتر وضعیت قانون" className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | RuleStatus)}>
+                        <option value="all">همه وضعیت‌ها</option><option value="active">فعال</option><option value="paused">متوقف</option><option value="cancelled">لغوشده</option><option value="completed">تکمیل‌شده</option>
                     </select>
                 </div>
-                {visibleRules.length ? (
-                    <div className="grid gap-3 lg:grid-cols-2">
-                        {visibleRules.map((rule) => (
-                            <article key={rule.id} className="min-w-0 rounded-xl border p-4">
-                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{rule.title}</h3><Badge variant={statusVariant[rule.status]}>{rule.status}</Badge></div><p className="mt-1 text-xs text-muted-foreground"><span dir="ltr">{rule.id}</span> · {rule.kind} · {rule.cadence}</p></div>
-                                    <CalendarClock className="size-5 shrink-0 text-muted-foreground" />
-                                </div>
-                                <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-sm">
-                                    <div><p className="text-xs text-muted-foreground">مقدار</p><p className="mt-1 font-semibold tabular-nums">{rule.amount}</p></div>
-                                    <div><p className="text-xs text-muted-foreground">موعد بعدی نمونه</p><p className="mt-1 font-semibold">{rule.next}</p></div>
-                                </div>
-                                <div className="mt-4 flex flex-wrap justify-end gap-2">
-                                    {rule.status === 'فعال' && <Button size="sm" variant="outline" disabled={Boolean(pendingAction)} onClick={() => setPendingAction({ ruleId: rule.id, action: 'pause' })}><CirclePause className="size-4" /> مکث</Button>}
-                                    {rule.status === 'مکث‌شده' && <Button size="sm" variant="outline" disabled={Boolean(pendingAction)} onClick={() => setPendingAction({ ruleId: rule.id, action: 'resume' })}><CirclePlay className="size-4" /> فعال‌سازی در نمونه</Button>}
-                                    {rule.status === 'نیازمند بررسی' && <Button size="sm" variant="outline" disabled={Boolean(pendingAction)} onClick={() => setPendingAction({ ruleId: rule.id, action: 'review' })}>بازبینی نمونه</Button>}
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-                ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center">
-                        <p className="font-medium">قانونی مطابق جست‌وجو پیدا نشد</p><p className="mt-1 text-sm text-muted-foreground">عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.</p>
-                        <Button className="mt-4" size="sm" variant="outline" onClick={() => { setQuery(''); setStatusFilter('همه'); }}>پاک‌کردن فیلترها</Button>
-                    </div>
-                )}
+                {visibleRules.length ? <div className="grid gap-3 lg:grid-cols-2">
+                    {visibleRules.map((rule) => <article key={rule.id} className="min-w-0 rounded-xl border p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{rule.title}</h3><Badge variant={statusVariant[rule.status]}>{statusLabels[rule.status]}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{typeLabels[rule.type]} · {cadenceLabels[rule.cadence]} · {rule.currency}</p></div>
+                            <CalendarClock className="size-5 shrink-0 text-muted-foreground" />
+                        </div>
+                        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-sm">
+                            <div><p className="text-xs text-muted-foreground">مبلغ</p><p className="mt-1 font-semibold tabular-nums">{formatCurrencyAmount(rule.amount, rule.currency)}</p></div>
+                            <div><p className="text-xs text-muted-foreground">موعد بعدی</p><p className="mt-1 font-semibold">{rule.status === 'active' ? displayDate(rule.nextDuePreview, rule.timezone) : '—'}</p></div>
+                        </div>
+                        {rule.status === 'active' && rule.nextDuePreview && <div className="mt-3 rounded-lg border border-dashed p-3">
+                            <p className="text-sm">موعد یادآوری: <strong>{displayDate(rule.nextDuePreview, rule.timezone)}</strong></p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                <Button type="button" size="sm" onClick={() => reviewNextOccurrence(rule, 'reviewed')} disabled={busyRuleId !== null}><CalendarClock className="size-4" /> بازبینی موعد</Button>
+                                <Button type="button" size="sm" variant="outline" onClick={() => reviewNextOccurrence(rule, 'skipped')} disabled={busyRuleId !== null}><SkipForward className="size-4" /> رد موعد</Button>
+                            </div>
+                        </div>}
+                        <div className="mt-4 flex flex-wrap justify-end gap-2">
+                            <Button type="button" size="sm" variant="outline" onClick={() => showPreview(rule)} disabled={previewingId !== null}><Eye className="size-4" /> {previewingId === rule.id ? 'در حال دریافت…' : 'پیش‌نمایش'}</Button>
+                            {['active', 'paused'].includes(rule.status) && <Button type="button" size="sm" variant="outline" onClick={() => openEdit(rule)} disabled={busyRuleId !== null}><Pencil className="size-4" /> ویرایش</Button>}
+                            {rule.status === 'active' && <Button type="button" size="sm" variant="outline" onClick={() => changeStatus(rule, 'pause')} disabled={busyRuleId !== null}><CirclePause className="size-4" /> مکث</Button>}
+                            {rule.status === 'paused' && <Button type="button" size="sm" variant="outline" onClick={() => changeStatus(rule, 'resume')} disabled={busyRuleId !== null}><CirclePlay className="size-4" /> فعال‌سازی</Button>}
+                            {['active', 'paused'].includes(rule.status) && <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => changeStatus(rule, 'cancel')} disabled={busyRuleId !== null}><XCircle className="size-4" /> لغو</Button>}
+                        </div>
+                    </article>)}
+                </div> : <div className="rounded-xl border border-dashed p-8 text-center">
+                    <p className="font-medium">قاعده‌ای پیدا نشد</p>
+                    <p className="mt-1 text-sm text-muted-foreground">برای شروع یک یادآوری جدید بسازید یا فیلترها را تغییر دهید.</p>
+                    <Button className="mt-4" size="sm" variant="outline" onClick={() => { setQuery(''); setStatusFilter('all'); }}>پاک‌کردن فیلترها</Button>
+                </div>}
+            </SectionCard>
+
+            <SectionCard title="سوابق بازبینی موعدها" description="تاریخچه فقط تأیید یا رد یادآوری را ثبت می‌کند؛ هیچ ردیف آن تراکنش مالی نیست.">
+                {props.occurrences.length ? <div className="overflow-x-auto rounded-xl border">
+                    <table className="w-full min-w-[680px] text-right text-sm">
+                        <thead className="bg-muted/60 text-muted-foreground"><tr><th scope="col" className="px-4 py-3 font-medium">قاعده</th><th scope="col" className="px-4 py-3 font-medium">موعد</th><th scope="col" className="px-4 py-3 font-medium">مبلغ</th><th scope="col" className="px-4 py-3 font-medium">نتیجه</th><th scope="col" className="px-4 py-3 font-medium">یادداشت</th></tr></thead>
+                        <tbody className="divide-y">
+                            {props.occurrences.map((item) => <tr key={item.id}>
+                                <td className="px-4 py-3">{item.title}</td>
+                                <td className="px-4 py-3">{displayDate(item.dueDate)}</td>
+                                <td className="px-4 py-3 tabular-nums">{formatCurrencyAmount(item.amount, item.currency)}</td>
+                                <td className="px-4 py-3"><Badge variant={item.status === 'reviewed' ? 'secondary' : 'outline'}>{occurrenceLabels[item.status]}</Badge></td>
+                                <td className="px-4 py-3 text-muted-foreground">{item.note || '—'}</td>
+                            </tr>)}
+                        </tbody>
+                    </table>
+                </div> : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">هنوز موعدی بازبینی نشده است.</div>}
             </SectionCard>
         </FinanceShell>
     );
