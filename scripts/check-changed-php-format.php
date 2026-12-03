@@ -2,26 +2,33 @@
 
 declare(strict_types=1);
 
-use Symfony\Component\Process\Process;
-
 $root = dirname(__DIR__);
 
 $run = static function (array $command) use ($root): string {
-    $process = new Process($command, $root);
-    $process->run();
+    $escaped = implode(' ', array_map('escapeshellarg', $command));
+    $output = [];
+    exec($escaped.' 2>&1', $output, $exitCode);
 
-    if (! $process->isSuccessful()) {
-        fwrite(STDERR, $process->getOutput());
-        fwrite(STDERR, $process->getErrorOutput());
-
-        exit($process->getExitCode() ?? 1);
+    $result = implode(PHP_EOL, $output);
+    if ($result !== '') {
+        fwrite($exitCode === 0 ? STDOUT : STDERR, $result.PHP_EOL);
     }
 
-    return trim($process->getOutput());
+    if ($exitCode !== 0) {
+        exit($exitCode);
+    }
+
+    return trim($result);
 };
 
 $baseRef = trim((string) getenv('GITHUB_BASE_REF'));
-$eventBefore = trim((string) getenv('GITHUB_EVENT_BEFORE'));
+$eventPath = trim((string) getenv('GITHUB_EVENT_PATH'));
+$eventBefore = '';
+
+if ($eventPath !== '' && is_file($eventPath)) {
+    $event = json_decode((string) file_get_contents($eventPath), true);
+    $eventBefore = is_array($event) ? trim((string) ($event['before'] ?? '')) : '';
+}
 
 if ($baseRef !== '') {
     $run(['git', 'fetch', '--no-tags', 'origin', $baseRef]);
@@ -58,13 +65,4 @@ if ($files === []) {
     exit(0);
 }
 
-$process = new Process(
-    array_merge([PHP_BINARY, $root.'/vendor/bin/pint', '--test'], $files),
-    $root,
-);
-$process->run();
-
-fwrite(STDOUT, $process->getOutput());
-fwrite(STDERR, $process->getErrorOutput());
-
-exit($process->getExitCode() ?? 1);
+$run(array_merge([PHP_BINARY, $root.'/vendor/bin/pint', '--test'], $files));
