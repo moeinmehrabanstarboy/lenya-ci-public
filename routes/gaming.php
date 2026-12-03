@@ -17,6 +17,13 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.tariffs.store');
 
+        Route::post('/time-packages', [GamingCenterController::class, 'storeTimePackage'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.time-packages.store');
+        Route::post('/services', [GamingCenterController::class, 'storeCatalogService'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.services.store');
+        Route::post('/sessions/{session}/services', [GamingCenterController::class, 'addSessionService'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.sessions.services.store');
+
         Route::put('/tariffs/{tariff}', [GamingCenterController::class, 'updateTariff'])
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.tariffs.update');
@@ -67,6 +74,8 @@ Route::middleware($dashboardMiddleware)
         Route::post('/sessions/{session}/settlement', [GamingCenterController::class, 'settleSession'])
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.sessions.settlement');
+        Route::post('/sessions/{session}/bills/{bill}/payments', [GamingCenterController::class, 'paySessionBill'])
+            ->middleware('throttle:20,1')->name('workspaces.gaming.sessions.bills.payments.store');
 
         Route::patch('/sessions/{session}/end', [GamingCenterController::class, 'endSession'])
             ->middleware('throttle:20,1')
