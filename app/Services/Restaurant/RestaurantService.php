@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
-use App\Support\Financial\CurrencyPolicy;
+use Illuminate\Support\Facades\Schema;
 use App\Support\Operations\Decimal;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
@@ -32,7 +32,6 @@ class RestaurantService
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $permissions,
         private readonly RecordFinancialTransaction $financialTransactions,
-        private readonly CurrencyPolicy $currencyPolicy,
     ) {
     }
 
@@ -631,6 +630,10 @@ class RestaurantService
     }
 
     /**
+     * Resolve organization currency rounding without requiring the advanced
+     * finance migration. When that migration is present, honor its explicit
+     * organization precision and rounding mode.
+     *
      * @return array{precision: int, rounding_mode: string}
      */
     private function currencySettings(object $tenant, Workspace $workspace, string $currency): array
@@ -638,7 +641,7 @@ class RestaurantService
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->first(['currency', 'currency_precision', 'rounding_mode']);
+            ->first(['currency']);
 
         if (! $organization || strtoupper((string) $organization->currency) !== strtoupper($currency)) {
             throw ValidationException::withMessages([
@@ -646,22 +649,76 @@ class RestaurantService
             ]);
         }
 
-        return [
-            'precision' => $this->currencyPolicy->precision(
-                $currency,
-                isset($organization->currency_precision) ? (int) $organization->currency_precision : null,
-            ),
-            'rounding_mode' => (string) ($organization->rounding_mode ?? 'half_up'),
-        ];
+        $precision = match (strtoupper($currency)) {
+            'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'IRR', 'JPY', 'KMF', 'KRW', 'PYG',
+            'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF' => 0,
+            'BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND' => 3,
+            'CLF', 'UYW' => 4,
+            default => 2,
+        };
+        $roundingMode = 'half_up';
+
+        if (Schema::hasColumn('organizations', 'currency_precision')) {
+            $configured = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency_precision', 'rounding_mode']);
+
+            if ($configured) {
+                $precision = max(0, min(4, (int) $configured->currency_precision));
+                $roundingMode = (string) ($configured->rounding_mode ?? 'half_up');
+            }
+        }
+
+        if (! in_array($roundingMode, ['half_up', 'half_even', 'down', 'up'], true)) {
+            throw ValidationException::withMessages([
+                'rounding_mode' => 'سیاست گردکردن ارز سازمان معتبر نیست.',
+            ]);
+        }
+
+        return ['precision' => $precision, 'rounding_mode' => $roundingMode];
     }
 
     private function normalizeCurrencyAmount(string $amount, array $settings): string
     {
-        return $this->currencyPolicy->normalize(
-            $amount,
-            $settings['precision'],
-            $settings['rounding_mode'],
-        );
+        if (! preg_match('/^(-?)(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/', trim($amount), $matches)) {
+            throw ValidationException::withMessages([
+                'amount' => 'مبلغ باید عدد دقیق و حداکثر با چهار رقم اعشار باشد.',
+            ]);
+        }
+
+        $negative = ($matches[1] ?? '') === '-';
+        $whole = $matches[2];
+        $fraction = str_pad($matches[3] ?? '', 4, '0');
+        $precision = $settings['precision'];
+        $kept = substr($fraction, 0, $precision);
+        $discarded = substr($fraction, $precision);
+        $lastKept = $precision > 0 ? (int) substr($kept, -1) : (int) substr($whole, -1);
+        $hasRemainder = trim($discarded, '0') !== '';
+        $firstDiscarded = $discarded === '' ? 0 : (int) $discarded[0];
+        $discardedTailNonZero = $discarded !== '' && trim(substr($discarded, 1), '0') !== '';
+
+        $increment = match ($settings['rounding_mode']) {
+            'down' => false,
+            'up' => $hasRemainder,
+            'half_even' => $firstDiscarded > 5
+                || ($firstDiscarded === 5 && ($discardedTailNonZero || ($lastKept % 2) === 1)),
+            default => $firstDiscarded >= 5,
+        };
+
+        $base = $whole.'.'.str_pad($kept, $precision, '0').str_repeat('0', 4 - $precision);
+        if ($increment) {
+            $step = match ($precision) {
+                0 => '1.0000',
+                1 => '0.1000',
+                2 => '0.0100',
+                3 => '0.0010',
+                default => '0.0001',
+            };
+            $base = Decimal::add($base, $step);
+        }
+
+        return $negative && Decimal::compare($base, '0.0000') !== 0 ? '-'.$base : $base;
     }
 
     private function percentageAmount(string $amount, string $percentage, array $settings): string
