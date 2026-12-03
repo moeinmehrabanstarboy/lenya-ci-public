@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
@@ -31,6 +32,7 @@ class RestaurantService
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $permissions,
         private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly CurrencyPolicy $currencyPolicy,
     ) {
     }
 
@@ -628,7 +630,41 @@ class RestaurantService
         return '1'.implode('', $digits);
     }
 
-    private function percentageAmount(string $amount, string $percentage): string
+    /**
+     * @return array{precision: int, rounding_mode: string}
+     */
+    private function currencySettings(object $tenant, Workspace $workspace, string $currency): array
+    {
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+        if (! $organization || strtoupper((string) $organization->currency) !== strtoupper($currency)) {
+            throw ValidationException::withMessages([
+                'currency' => 'واحد پول فاکتور با ارز مبنای سازمان یکسان نیست.',
+            ]);
+        }
+
+        return [
+            'precision' => $this->currencyPolicy->precision(
+                $currency,
+                isset($organization->currency_precision) ? (int) $organization->currency_precision : null,
+            ),
+            'rounding_mode' => (string) ($organization->rounding_mode ?? 'half_up'),
+        ];
+    }
+
+    private function normalizeCurrencyAmount(string $amount, array $settings): string
+    {
+        return $this->currencyPolicy->normalize(
+            $amount,
+            $settings['precision'],
+            $settings['rounding_mode'],
+        );
+    }
+
+    private function percentageAmount(string $amount, string $percentage, array $settings): string
     {
         $product = Decimal::multiply($amount, $percentage);
         [$whole, $fraction] = explode('.', $product, 2);
@@ -652,7 +688,9 @@ class RestaurantService
             throw new \InvalidArgumentException('Percentage amount exceeds DECIMAL(20,4) range.');
         }
 
-        return substr($scaled, 0, -4).'.'.substr($scaled, -4);
+        $unrounded = substr($scaled, 0, -4).'.'.substr($scaled, -4);
+
+        return $this->normalizeCurrencyAmount($unrounded, $settings);
     }
 
     /**
@@ -675,6 +713,7 @@ class RestaurantService
                 true,
             );
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $currencySettings = $this->currencySettings($tenant, $workspace, $currency);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
@@ -850,9 +889,18 @@ class RestaurantService
                         $modifierTotal = Decimal::add($modifierTotal, (string) $modifier->price_delta);
                     }
 
-                    $unitAmount = Decimal::add((string) $orderItems[$orderItemId]->unit_price, $modifierTotal);
-                    $lineTotal = Decimal::multiply($unitAmount, $quantity);
-                    $subtotal = Decimal::add($subtotal, $lineTotal);
+                    $unitAmount = $this->normalizeCurrencyAmount(
+                        Decimal::add((string) $orderItems[$orderItemId]->unit_price, $modifierTotal),
+                        $currencySettings,
+                    );
+                    $lineTotal = $this->normalizeCurrencyAmount(
+                        Decimal::multiply($unitAmount, $quantity),
+                        $currencySettings,
+                    );
+                    $subtotal = $this->normalizeCurrencyAmount(
+                        Decimal::add($subtotal, $lineTotal),
+                        $currencySettings,
+                    );
                     $preparedItems[] = [
                         'order_item_id' => $orderItemId,
                         'item_name' => (string) $orderItems[$orderItemId]->item_name,
@@ -862,7 +910,12 @@ class RestaurantService
                     ];
                 }
 
-                $discountValue = $bill['discount_type'] === 'none' ? '0.0000' : $bill['discount_value'];
+                $discountValue = $bill['discount_type'] === 'none'
+                    ? '0.0000'
+                    : $bill['discount_value'];
+                if ($bill['discount_type'] === 'fixed') {
+                    $discountValue = $this->normalizeCurrencyAmount($discountValue, $currencySettings);
+                }
                 $taxRate = $bill['tax_rate'];
 
                 if (Decimal::compare($discountValue, '0') < 0
@@ -875,7 +928,7 @@ class RestaurantService
 
                 $discountAmount = match ($bill['discount_type']) {
                     'fixed' => $discountValue,
-                    'percent' => $this->percentageAmount($subtotal, $discountValue),
+                    'percent' => $this->percentageAmount($subtotal, $discountValue, $currencySettings),
                     default => '0.0000',
                 };
 
@@ -885,9 +938,15 @@ class RestaurantService
                     ]);
                 }
 
-                $taxableAmount = Decimal::subtract($subtotal, $discountAmount);
-                $taxAmount = $this->percentageAmount($taxableAmount, $taxRate);
-                $totalAmount = Decimal::add($taxableAmount, $taxAmount);
+                $taxableAmount = $this->normalizeCurrencyAmount(
+                    Decimal::subtract($subtotal, $discountAmount),
+                    $currencySettings,
+                );
+                $taxAmount = $this->percentageAmount($taxableAmount, $taxRate, $currencySettings);
+                $totalAmount = $this->normalizeCurrencyAmount(
+                    Decimal::add($taxableAmount, $taxAmount),
+                    $currencySettings,
+                );
 
                 if (Decimal::compare($totalAmount, '0') <= 0) {
                     throw ValidationException::withMessages([
@@ -1006,11 +1065,19 @@ class RestaurantService
                 true,
             );
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $currencySettings = $this->currencySettings($tenant, $workspace, $currency);
 
             if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1
-                || Decimal::compare($amount, '0') <= 0) {
+                || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
                 throw ValidationException::withMessages([
                     'payment' => 'مبلغ یا شناسه یکتای پرداخت معتبر نیست.',
+                ]);
+            }
+
+            $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ پرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
                 ]);
             }
 
