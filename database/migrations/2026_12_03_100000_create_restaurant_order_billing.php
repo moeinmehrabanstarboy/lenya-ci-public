@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -118,6 +119,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::table('restaurant_order_bill_batches')->exists()
+            || DB::table('restaurant_order_settlements')->whereNotNull('bill_id')->exists()) {
+            throw new \\RuntimeException(
+                'Split restaurant bills or their payments exist; export and reconcile them before rolling back this migration.'
+            );
+        }
+
         Schema::table('restaurant_order_settlements', function (Blueprint $table): void {
             $table->dropForeign('restaurant_settlements_bill_fk');
             $table->dropIndex('restaurant_settlements_order_date_index');
