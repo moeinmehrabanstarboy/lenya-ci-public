@@ -367,7 +367,7 @@ class FinancialAccountTest extends TestCase
         );
     }
 
-    public function test_advanced_foreign_currency_receipts_use_the_bank_account_currency_in_balances(): void
+    public function test_advanced_foreign_currency_receipts_and_payments_use_bank_account_currency(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('گزارش مانده ارزی');
 
