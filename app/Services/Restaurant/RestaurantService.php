@@ -3635,7 +3635,6 @@ class RestaurantService
         });
     }
 
-
     public function waitlistData(int $workspaceId, int $branchId, User $actor): array
     {
         [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
