@@ -105,6 +105,16 @@ class RestaurantWorkflowTest extends TestCase
             ->get();
 
         $this->assertCount(2, $bills);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.restaurant.orders.settlement', $routeParameters), [
+                ...$paymentPayload,
+                'idempotency_key' => 'restaurant-legacy-settlement-blocked-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('order');
+
         $this->assertSame('250.0000', $bills[0]->subtotal_amount);
         $this->assertSame('25.0000', $bills[0]->discount_amount);
         $this->assertSame('23.0000', $bills[0]->tax_amount);
