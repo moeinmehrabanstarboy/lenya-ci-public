@@ -69,6 +69,7 @@ type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
 export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, canCancelOwnershipTransfers, customRoles, permissionGroups, canManageRoles, canCreateRoles, canManageMembers, canInviteMembers, isReadOnly }: Props) {
     const form = useForm({ email: '', role: 'member' });
+    const invitationErrors = form.errors as typeof form.errors & { plan?: string };
     const roleForm = useForm({ name: '', permissions: [] as string[] });
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
@@ -352,7 +353,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                             : ' ظرفیت باقی‌مانده: ' + memberQuota.remaining.toLocaleString('fa-IR') + ' عضو.'}
                     </p>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
-                        <div className="md:col-span-3"><InputError message={form.errors.plan} /></div>
+                        <div className="md:col-span-3"><InputError message={invitationErrors.plan} /></div>
                         <div className="space-y-2">
                             <Label htmlFor="member-email">ایمیل دعوت‌شونده</Label>
                             <Input
