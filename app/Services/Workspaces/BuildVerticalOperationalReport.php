@@ -273,7 +273,7 @@ final class BuildVerticalOperationalReport
 
         $salesCount = (clone $sales)->count();
         $purchaseCount = (clone $purchases)->count();
-        $positiveStock = (clone $stock)->where('balances.quantity', '>', 0)->count();
+        $positiveStock = (clone $stock)->where('balances.quantity', '>', 0)->distinct()->count('balances.product_id');
         $zeroStock = (clone $stock)->where('balances.quantity', '<=', 0)->count();
         $activeProducts = DB::table('operations_products')
             ->where('tenant_id', $tenantId)
@@ -515,7 +515,8 @@ final class BuildVerticalOperationalReport
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('branch_id', $branchId);
-        $this->applyDates($folios, 'settled_at', $fromUtc, $toExclusiveUtc);
+        $settledFolios = (clone $folios)->whereNotNull('settled_at');
+        $this->applyDates($settledFolios, 'settled_at', $fromUtc, $toExclusiveUtc);
 
         $stays = DB::table('hospitality_stays')
             ->where('tenant_id', $tenantId)
@@ -558,7 +559,7 @@ final class BuildVerticalOperationalReport
             ->all();
 
         $financialTotals = $canViewFinance
-            ? (clone $folios)
+            ? (clone $settledFolios)
                 ->where('status', 'settled')
                 ->select('currency')
                 ->selectRaw('SUM(paid_amount) AS amount')
