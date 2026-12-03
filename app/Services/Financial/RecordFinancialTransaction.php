@@ -41,12 +41,25 @@ class RecordFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
+            $currency = $this->currencyPolicy->assertCurrency((string) ($data['currency'] ?? ''));
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+
+            // Personal workspaces deliberately have no Organization row. Their
+            // transactions use their own account currency and the application
+            // timezone; business workspaces continue using organization policy.
+            if (! $organization && $lockedWorkspace->isPersonal()) {
+                $organization = (object) [
+                    'currency' => $currency,
+                    'timezone' => (string) config('app.timezone', 'UTC'),
+                    'currency_precision' => $this->currencyPolicy->precision($currency),
+                    'rounding_mode' => 'half_up',
+                ];
+            }
 
             if (! $organization) {
                 throw ValidationException::withMessages(['workspace' => 'تنظیمات مالی سازمان یافت نشد.']);
@@ -62,7 +75,6 @@ class RecordFinancialTransaction
             }
 
             $amount = trim((string) $amountInput);
-            $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
 
             if (! in_array($type, LedgerEntry::POSTABLE_TYPES, true)) {
