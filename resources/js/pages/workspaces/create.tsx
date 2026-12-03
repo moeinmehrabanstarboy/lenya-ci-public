@@ -45,9 +45,26 @@ const businessTypeOptions = [
     { value: 'hotel', label: 'هتل' },
     { value: 'guest_house', label: 'اقامتگاه' },
 ];
+const legacyBusinessTypeAliases: Record<string, string> = {
+    gaming: 'gaming_center',
+    game_net: 'gaming_center',
+    'game-net': 'gaming_center',
+    'گیم نت': 'gaming_center',
+    'گیم‌نت': 'gaming_center',
+    hospitality: 'hotel',
+    accommodation: 'hotel',
+    lodging: 'hotel',
+    resort: 'hotel',
+    hotel_guesthouse: 'hotel',
+    guesthouse: 'guest_house',
+    هتل: 'hotel',
+    اقامتگاه: 'guest_house',
+    'هتل و اقامتگاه': 'hotel',
+};
 
 function businessTypeLabel(value: string): string {
-    return businessTypeOptions.find((option) => option.value === value)?.label ?? value;
+    const canonical = legacyBusinessTypeAliases[value] ?? value;
+    return businessTypeOptions.find((option) => option.value === canonical)?.label ?? value;
 }
 const emptyOrganization: BusinessForm['organization'] = {
     name: '',
