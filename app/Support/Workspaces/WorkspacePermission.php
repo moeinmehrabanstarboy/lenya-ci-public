@@ -17,7 +17,7 @@ final class WorkspacePermission
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'operations.view', 'operations.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view', 'subscription.manage',
+            'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view', 'audit.view', 'subscription.manage',
         ],
         'admin' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
