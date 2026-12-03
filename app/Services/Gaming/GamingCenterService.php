@@ -1879,6 +1879,14 @@ class GamingCenterService
                 ]);
             }
 
+            $currencySettings = $this->currencySettings($tenant, $workspace, (string) $session->currency_snapshot);
+            $lineTotal = $this->multiplyCurrencyAmounts((string) $service->unit_price, $quantity, $currencySettings);
+            if (Decimal::compare($lineTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'مبلغ خدمت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'session_id' => $sessionId,
@@ -1916,7 +1924,7 @@ class GamingCenterService
                 'unit_name_snapshot' => $service->unit_name,
                 'quantity' => $quantity,
                 'unit_price' => $service->unit_price,
-                'total_amount' => Decimal::multiply((string) $service->unit_price, $quantity),
+                'total_amount' => $lineTotal,
                 'currency' => $service->currency,
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
@@ -1930,7 +1938,7 @@ class GamingCenterService
                 'service_line_id' => $serviceLineId,
                 'service_id' => $serviceId,
                 'quantity' => $quantity,
-                'total_amount' => Decimal::multiply((string) $service->unit_price, $quantity),
+                'total_amount' => $lineTotal,
                 'currency' => $service->currency,
             ]);
 
@@ -2495,6 +2503,7 @@ class GamingCenterService
             }
 
             $endedAt = now();
+            $currencySettings = $this->currencySettings($tenant, $workspace, (string) $session->currency_snapshot);
             $startedAt = CarbonImmutable::parse((string) $session->started_at, config('app.timezone'));
             $duration = max(0, $endedAt->getTimestamp() - $startedAt->getTimestamp());
             $chargeAmount = null;
@@ -2508,7 +2517,7 @@ class GamingCenterService
                 if ($overtimeSeconds > 0) {
                     $unitSeconds = max(60, (int) $session->billing_unit_minutes_snapshot * 60);
                     $overtimeUnits = (int) ceil($overtimeSeconds / $unitSeconds);
-                    $overtimeAmount = Decimal::multiply((string) $session->rate_snapshot, (string) $overtimeUnits);
+                    $overtimeAmount = $this->multiplyCurrencyAmounts((string) $session->rate_snapshot, (string) $overtimeUnits, $currencySettings);
                     $chargeAmount = Decimal::add($chargeAmount, $overtimeAmount);
                 }
             } elseif ($session->rate_snapshot !== null
@@ -2519,7 +2528,11 @@ class GamingCenterService
                     (int) $session->minimum_units_snapshot,
                     (int) ceil($duration / $unitSeconds),
                 );
-                $chargeAmount = Decimal::multiply((string) $session->rate_snapshot, (string) $billableUnits);
+                $chargeAmount = $this->multiplyCurrencyAmounts((string) $session->rate_snapshot, (string) $billableUnits, $currencySettings);
+            }
+
+            if ($chargeAmount !== null) {
+                $chargeAmount = $this->normalizeCurrencyAmount($chargeAmount, $currencySettings);
             }
 
             DB::table('gaming_sessions')
@@ -2717,10 +2730,9 @@ class GamingCenterService
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
             $this->assertIdempotencyKey($idempotencyKey);
 
-            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)
-                || Decimal::compare($amount, '0') <= 0) {
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
                 throw ValidationException::withMessages([
-                    'amount' => 'مبلغ پرداخت باید مثبت باشد.',
+                    'amount' => 'مبلغ پرداخت باید معتبر باشد.',
                 ]);
             }
 
@@ -2748,6 +2760,14 @@ class GamingCenterService
                 ->lockForUpdate()
                 ->first();
             abort_unless($bill, 404);
+
+            $currencySettings = $this->currencySettings($tenant, $workspace, (string) $bill->currency);
+            $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ پرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
 
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
