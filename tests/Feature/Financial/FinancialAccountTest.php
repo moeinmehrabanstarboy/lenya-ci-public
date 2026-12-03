@@ -425,7 +425,55 @@ class FinancialAccountTest extends TestCase
             'exchange_rate' => '0.9000',
         ]);
 
-        $report = app(FinancialDocumentService::class)->analytics(
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده گزارش ارزی',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'fx-bank-balance-purchase-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $purchaseOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'fx-bank-balance-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $this->assertGreaterThan(0, $payableId);
+
+        $documents->postPayable($workspace->getKey(), $payableId, $owner, [
+            'exchange_rate' => '0.9000',
+        ]);
+        $documents->payPayable($workspace->getKey(), $payableId, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'exchange_rate' => '0.9000',
+            'idempotency_key' => 'fx-bank-balance-payment-0001',
+        ]);
+
+        $report = $documents->analytics(
             $workspace->getKey(),
             $owner,
         );
@@ -433,7 +481,7 @@ class FinancialAccountTest extends TestCase
 
         $this->assertNotNull($balance);
         $this->assertSame('USD', $balance['currency']);
-        $this->assertSame('10.0000', $balance['balance']);
+        $this->assertSame('6.0000', $balance['balance']);
     }
 
     /**
