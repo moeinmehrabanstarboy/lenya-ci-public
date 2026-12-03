@@ -218,6 +218,7 @@ class OperationalReportsTest extends TestCase
                 ->where('branch.id', $branchId)
                 ->where('metrics.0.value', '1')
                 ->where('metrics.1.value', '0')
+                ->where('financialTotals', [])
                 ->where('canViewFinancials', true)
                 ->where('breakdown.0.name', 'اتاق گزارش')
             );
