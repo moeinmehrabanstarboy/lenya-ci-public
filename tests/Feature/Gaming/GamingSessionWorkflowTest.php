@@ -503,7 +503,7 @@ class GamingSessionWorkflowTest extends TestCase
             'currency' => (string) $bill->currency,
             'branch_id' => $branch->id,
         ]);
-        $category = app(\\App\\Services\\Financial\\CreateFinancialCategory::class)->execute(
+        $category = app(\App\Services\Financial\CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
             'income',
