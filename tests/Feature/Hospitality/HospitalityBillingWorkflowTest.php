@@ -1,0 +1,383 @@
+<?php
+
+namespace Tests\Feature\Hospitality;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class HospitalityBillingWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_hospitality_deposits_cancellation_tax_and_partial_folio_payments_post_balanced_ledger_entries(): void
+    {
+        Carbon::setTestNow('2026-12-03 13:00:00');
+
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $plan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'هتل آزمایشی گردش مالی'],
+            ['name' => 'هتل آزمایشی', 'business_type' => 'hotel', 'currency' => 'USD'],
+        );
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی هتل',
+            'code' => 'HOTEL-01',
+            'status' => 'active',
+        ]);
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق پذیرش هتل',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $base = [$workspace->getKey(), $branch->getKey()];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.room-types.store', $base), [
+                'code' => 'STD',
+                'name' => 'اتاق استاندارد',
+                'capacity' => 3,
+                'description' => 'اتاق استاندارد آزمون مالی',
+                'amenities' => [],
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $roomTypeId = (int) DB::table('hospitality_room_types')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('code', 'STD')
+            ->value('id');
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.rooms.store', $base), [
+                'room_type_id' => $roomTypeId,
+                'room_number' => '101',
+                'floor' => '1',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.rooms.store', $base), [
+                'room_type_id' => $roomTypeId,
+                'room_number' => '102',
+                'floor' => '1',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $rooms = DB::table('hospitality_rooms')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->orderBy('room_number')
+            ->get()
+            ->keyBy('room_number');
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.rates.store', $base), [
+                'room_type_id' => $roomTypeId,
+                'name' => 'نرخ پایه',
+                'nightly_rate' => '200.0000',
+                'valid_from' => '2026-12-03',
+                'valid_until' => '2026-12-10',
+                'minimum_nights' => 1,
+                'max_occupancy' => 3,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $rateId = (int) DB::table('hospitality_room_rates')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->value('id');
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-03',
+                'departure_date' => '2026-12-04',
+                'guest_count' => 2,
+                'room_id' => $rooms['101']->id,
+                'rate_id' => $rateId,
+                'guest_name' => 'مهمان اول',
+                'tax_rate' => '10.0000',
+                'deposit_amount' => '50.0000',
+                'deposit_financial_account_id' => $cashAccount->getKey(),
+                'idempotency_key' => 'hotel-reservation-deposit-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $reservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('room_id', $rooms['101']->id)
+            ->firstOrFail();
+
+        $this->assertSame('200.0000', $reservation->subtotal_amount);
+        $this->assertSame('20.0000', $reservation->tax_amount);
+        $this->assertSame('220.0000', $reservation->total_amount);
+        $this->assertSame('50.0000', $reservation->deposit_amount);
+
+        $cashChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cashAccount->getKey())
+            ->value('id');
+        $advanceChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '2200')
+            ->value('id');
+
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $reservation->deposit_ledger_entry_id,
+            'chart_account_id' => $cashChartId,
+            'side' => 'debit',
+            'amount' => '50.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $reservation->deposit_ledger_entry_id,
+            'chart_account_id' => $advanceChartId,
+            'side' => 'credit',
+            'amount' => '50.0000',
+        ]);
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.check-in', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'hotel-checkin-first-room-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $stay = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('reservation_id', $reservation->id)
+            ->firstOrFail();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.folio-items.store', [
+                ...$base,
+                $stay->id,
+            ]), [
+                'description' => 'خدمت صبحانه',
+                'quantity' => '2.0000',
+                'unit_amount' => '10.0000',
+                'tax_rate' => '5.0000',
+                'idempotency_key' => 'hotel-breakfast-folio-item-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        Carbon::setTestNow('2026-12-04 11:00:00');
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.stays.check-out', [
+                ...$base,
+                $stay->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'hotel-checkout-first-room-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+
+        $this->assertSame('220.0000', $folio->subtotal_amount);
+        $this->assertSame('21.0000', $folio->tax_amount);
+        $this->assertSame('241.0000', $folio->total_amount);
+        $this->assertSame('50.0000', $folio->paid_amount);
+        $this->assertSame('partial', $folio->status);
+        $this->assertNotNull($folio->recognition_ledger_entry_id);
+
+        $receivableChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '1100')
+            ->value('id');
+        $revenueChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '4000')
+            ->value('id');
+        $taxChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '2300')
+            ->value('id');
+
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $folio->recognition_ledger_entry_id,
+            'chart_account_id' => $receivableChartId,
+            'side' => 'debit',
+            'amount' => '191.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $folio->recognition_ledger_entry_id,
+            'chart_account_id' => $revenueChartId,
+            'side' => 'credit',
+            'amount' => '220.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $folio->recognition_ledger_entry_id,
+            'chart_account_id' => $taxChartId,
+            'side' => 'credit',
+            'amount' => '21.0000',
+        ]);
+
+        $paymentUrl = route('workspaces.hospitality.folios.settlement', [
+            ...$base,
+            $folio->id,
+        ]);
+        $paymentPayload = [
+            'financial_account_id' => $cashAccount->getKey(),
+            'amount' => '100.0000',
+            'idempotency_key' => 'hotel-folio-partial-payment-0001',
+        ];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post($paymentUrl, $paymentPayload)
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $firstPayment = DB::table('hospitality_folio_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('folio_id', $folio->id)
+            ->where('payment_type', 'payment')
+            ->firstOrFail();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post($paymentUrl, $paymentPayload)
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            1,
+            DB::table('hospitality_folio_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('folio_id', $folio->id)
+                ->where('payment_type', 'payment')
+                ->count(),
+        );
+        $this->assertSame(
+            2,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', [$folio->recognition_ledger_entry_id, $firstPayment->ledger_entry_id])
+                ->count(),
+        );
+
+        $this->actingAs($owner)->withSession($session)
+            ->post($paymentUrl, [
+                'financial_account_id' => $cashAccount->getKey(),
+                'amount' => '91.0000',
+                'idempotency_key' => 'hotel-folio-partial-payment-0002',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hospitality_folios', [
+            'id' => $folio->id,
+            'paid_amount' => '241.0000',
+            'status' => 'settled',
+        ]);
+        $this->assertDatabaseCount('hospitality_folio_payments', 3);
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-05',
+                'departure_date' => '2026-12-06',
+                'guest_count' => 1,
+                'room_id' => $rooms['102']->id,
+                'rate_id' => $rateId,
+                'guest_name' => 'مهمان دارای جریمه',
+                'deposit_amount' => '40.0000',
+                'deposit_financial_account_id' => $cashAccount->getKey(),
+                'idempotency_key' => 'hotel-reservation-cancel-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $cancelledReservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('room_id', $rooms['102']->id)
+            ->firstOrFail();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.cancel', [
+                ...$base,
+                $cancelledReservation->id,
+            ]), [
+                'expected_revision' => 1,
+                'reason' => 'لغو با جریمه قراردادی',
+                'penalty_amount' => '60.0000',
+                'idempotency_key' => 'hotel-cancellation-penalty-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $cancelledReservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $cancelledReservation->id)
+            ->firstOrFail();
+
+        $penaltyReceivableLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $cancelledReservation->penalty_ledger_entry_id)
+            ->where('chart_account_id', $receivableChartId)
+            ->where('side', 'debit')
+            ->where('amount', '20.0000')
+            ->count();
+
+        $this->assertSame(1, $penaltyReceivableLines);
+        $this->assertSame('60.0000', $cancelledReservation->penalty_amount);
+        $this->assertSame('0.0000', $cancelledReservation->deposit_refundable_amount);
+        $this->assertSame('cancelled', $cancelledReservation->status);
+
+        $this->actingAs($owner)->withSession($session)
+            ->get(route('workspaces.hospitality.show', $base))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/hospitality/live/index')
+                ->where('canSettle', true)
+                ->has('financialAccounts')
+                ->has('reservations', 2)
+                ->has('stays', 1)
+            );
+    }
+}
