@@ -17,8 +17,35 @@ type OrderItem = { id: number; item_name: string; quantity: number; unit_price: 
 type OrderEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
 type ConfigurationEvent = { id: number; branchId: number | null; subjectType: string; subjectId: number; fromState: string | null; toState: string; reason: string | null; actorName: string | null; occurredAt: string };
 type OrderSettlement = { amount: string; currency: string; settledAt: string; ledgerEntryId: number };
+type RestaurantBill = {
+    id: number;
+    billNumber: string;
+    label: string;
+    currency: string;
+    subtotalAmount: string;
+    discountType: 'none' | 'fixed' | 'percent';
+    discountValue: string;
+    discountAmount: string;
+    taxRate: string;
+    taxAmount: string;
+    totalAmount: string;
+    paidAmount: string;
+    remainingAmount: string;
+    status: 'open' | 'partial' | 'settled';
+    revision: number;
+    items: { id: number; orderItemId: number; itemName: string; quantity: string; unitAmount: string; lineTotal: string; currency: string }[];
+    payments: { amount: string; currency: string; settledAt: string; ledgerEntryId: number }[];
+};
+type BillDraft = {
+    key: string;
+    label: string;
+    discountType: 'none' | 'fixed' | 'percent';
+    discountValue: string;
+    taxRate: string;
+    quantities: Record<number, string>;
+};
 type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
-type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; totalAmount: string; settlement: OrderSettlement | null; items: OrderItem[]; events: OrderEvent[] };
+type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; totalAmount: string | null; settlement: OrderSettlement | null; bills: RestaurantBill[]; items: OrderItem[]; events: OrderEvent[] };
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
@@ -90,6 +117,10 @@ export default function RestaurantLiveOperations() {
     const [cancelReason, setCancelReason] = useState<Record<number, string>>({});
     const [settlementAccounts, setSettlementAccounts] = useState<Record<number, string>>({});
     const [settlementCategories, setSettlementCategories] = useState<Record<number, string>>({});
+    const [billDrafts, setBillDrafts] = useState<Record<number, BillDraft[]>>({});
+    const [billPaymentAmounts, setBillPaymentAmounts] = useState<Record<number, string>>({});
+    const [billPaymentAccounts, setBillPaymentAccounts] = useState<Record<number, string>>({});
+    const [billPaymentCategories, setBillPaymentCategories] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -274,6 +305,142 @@ export default function RestaurantLiveOperations() {
             preserveScroll: true,
             onSuccess: () => setNotice('تسویه کامل سفارش و ثبت درآمد در دفترکل انجام شد.'),
             onError: () => setNotice('تسویه انجام نشد؛ وضعیت سفارش، حساب مالی و دسترسی را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function startBillDraft(order: RestaurantOrder) {
+        if (!props.canSettle || order.status !== 'completed' || order.settlement || order.bills.length > 0) return;
+        setBillDrafts((current) => {
+            if (current[order.id]) return current;
+            const quantities = Object.fromEntries(order.items.map((item) => [item.id, String(item.quantity)]));
+            return {
+                ...current,
+                [order.id]: [{
+                    key: requestKey(),
+                    label: 'فاکتور ۱',
+                    discountType: 'none',
+                    discountValue: '0',
+                    taxRate: '0',
+                    quantities,
+                }],
+            };
+        });
+    }
+
+    function addBillDraft(order: RestaurantOrder) {
+        setBillDrafts((current) => ({
+            ...current,
+            [order.id]: [
+                ...(current[order.id] ?? []),
+                {
+                    key: requestKey(),
+                    label: 'فاکتور ' + ((current[order.id]?.length ?? 0) + 1),
+                    discountType: 'none',
+                    discountValue: '0',
+                    taxRate: '0',
+                    quantities: {},
+                },
+            ],
+        }));
+    }
+
+    function updateBillDraft(orderId: number, draftKey: string, patch: Partial<BillDraft>) {
+        setBillDrafts((current) => ({
+            ...current,
+            [orderId]: (current[orderId] ?? []).map((draft) =>
+                draft.key === draftKey ? { ...draft, ...patch } : draft
+            ),
+        }));
+    }
+
+    function updateBillQuantity(orderId: number, draftKey: string, itemId: number, value: string) {
+        setBillDrafts((current) => ({
+            ...current,
+            [orderId]: (current[orderId] ?? []).map((draft) =>
+                draft.key === draftKey
+                    ? { ...draft, quantities: { ...draft.quantities, [itemId]: value } }
+                    : draft
+            ),
+        }));
+    }
+
+    function billAllocationComplete(order: RestaurantOrder): boolean {
+        const drafts = billDrafts[order.id] ?? [];
+        if (drafts.length === 0) return false;
+
+        return order.items.every((item) => {
+            const allocated = drafts.reduce((sum, draft) => sum + Number(draft.quantities[item.id] || 0), 0);
+            return Number.isFinite(allocated) && Math.abs(allocated - Number(item.quantity)) < 0.0001;
+        }) && drafts.every((draft) => Object.values(draft.quantities).some((quantity) => Number(quantity) > 0));
+    }
+
+    function createBills(order: RestaurantOrder) {
+        const drafts = billDrafts[order.id] ?? [];
+        if (!props.canSettle || submitting || !billAllocationComplete(order)) {
+            setNotice('تعداد هر قلم باید دقیقاً و بدون کمبود یا اضافه بین فاکتورها تقسیم شود.');
+            return;
+        }
+
+        const bills = drafts.map((draft) => ({
+            label: draft.label,
+            discount_type: draft.discountType,
+            discount_value: draft.discountType === 'none' ? '0' : draft.discountValue || '0',
+            tax_rate: draft.taxRate || '0',
+            items: Object.entries(draft.quantities)
+                .filter(([, quantity]) => Number(quantity) > 0)
+                .map(([orderItemId, quantity]) => ({
+                    order_item_id: Number(orderItemId),
+                    quantity,
+                })),
+        }));
+
+        setSubmitting(true);
+        router.post(base + '/orders/' + order.id + '/bills', {
+            idempotency_key: requestKey(),
+            bills,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice('فاکتورهای تفکیکی صادر شدند؛ مبالغ و مالیات در هر فاکتور ثابت شده‌اند.');
+                setBillDrafts((current) => {
+                    const next = { ...current };
+                    delete next[order.id];
+                    return next;
+                });
+            },
+            onError: () => setNotice('صدور فاکتور انجام نشد؛ تقسیم تعداد اقلام و مبالغ تخفیف را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function payBill(order: RestaurantOrder, bill: RestaurantBill) {
+        const accountId = billPaymentAccounts[bill.id] ?? '';
+        const categoryId = billPaymentCategories[bill.id] ?? '';
+        const amount = billPaymentAmounts[bill.id] ?? '';
+
+        if (!accountId || !categoryId || !amount || submitting) {
+            setNotice('مبلغ پرداخت، حساب دریافت وجه و دسته درآمد را مشخص کنید.');
+            return;
+        }
+        if (Number(amount) <= 0 || Number(amount) > Number(bill.remainingAmount)) {
+            setNotice('مبلغ پرداخت باید بیشتر از صفر و حداکثر برابر با مانده فاکتور باشد.');
+            return;
+        }
+
+        setSubmitting(true);
+        router.post(base + '/orders/' + order.id + '/bills/' + bill.id + '/payments', {
+            amount,
+            financial_account_id: Number(accountId),
+            category_id: Number(categoryId),
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNotice('پرداخت فاکتور ثبت شد و مانده آن از دفترکل به‌روزرسانی شد.');
+                setBillPaymentAmounts((current) => ({ ...current, [bill.id]: '' }));
+            },
+            onError: () => setNotice('پرداخت ثبت نشد؛ مانده فاکتور، حساب مالی و دسترسی را بررسی کنید.'),
             onFinish: () => setSubmitting(false),
         });
     }
@@ -495,11 +662,64 @@ export default function RestaurantLiveOperations() {
                                     <span className="text-muted-foreground">جمع سفارش · بدون مالیات/تخفیف</span>
                                     <span className="font-semibold tabular-nums">{money(order.totalAmount, order.currency)}</span>
                                 </div>
-                                {order.settlement && <div className="rounded-lg border border-emerald-500/30 p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><Badge>تسویه‌شده</Badge><span className="font-semibold tabular-nums">{money(order.settlement.amount, order.settlement.currency)}</span></div><p className="mt-1 text-xs text-muted-foreground">{new Date(order.settlement.settledAt).toLocaleString('fa-IR')} · سند دفترکل #{order.settlement.ledgerEntryId}</p></div>}
-                                {props.canSettle && order.status === 'completed' && !order.settlement && <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto]">
-                                    <label className="grid gap-1 text-xs"><span>حساب دریافت وجه</span><select required value={settlementAccounts[order.id] ?? ''} onChange={(event) => setSettlementAccounts((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب حساب</option>{props.financialAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}</select></label>
+                                {order.settlement && <div className="rounded-lg border border-emerald-500/30 p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><Badge>تسویه قدیمی کامل</Badge><span className="font-semibold tabular-nums">{money(order.settlement.amount, order.settlement.currency)}</span></div><p className="mt-1 text-xs text-muted-foreground">{new Date(order.settlement.settledAt).toLocaleString('fa-IR')} · سند دفترکل #{order.settlement.ledgerEntryId}</p></div>}
+                                {order.bills.length > 0 && <section className="space-y-3 rounded-xl border p-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">صورت‌حساب‌های تفکیکی</h3><p className="text-xs text-muted-foreground">تخفیف و مالیات هر فاکتور Snapshot شده‌اند؛ هر فاکتور می‌تواند چند پرداخت داشته باشد.</p></div><Badge variant="outline">{order.bills.filter((bill) => bill.status === 'settled').length} از {order.bills.length} تسویه</Badge></div>
+                                    {order.bills.map((bill) => <article key={bill.id} className="space-y-3 rounded-lg bg-muted/20 p-3">
+                                        <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{bill.label} · {bill.billNumber}</p><p className="text-xs text-muted-foreground">{bill.status === 'settled' ? 'تسویه‌شده' : bill.status === 'partial' ? 'پرداخت جزئی' : 'در انتظار پرداخت'}</p></div><Badge variant={bill.status === 'settled' ? 'secondary' : 'outline'}>{bill.status === 'settled' ? 'تسویه کامل' : bill.status === 'partial' ? 'بخشی پرداخت شده' : 'باز'}</Badge></div>
+                                        <div className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
+                                            <div><p className="text-xs text-muted-foreground">جمع اقلام</p><p className="font-semibold tabular-nums">{money(bill.subtotalAmount, bill.currency)}</p></div>
+                                            <div><p className="text-xs text-muted-foreground">تخفیف</p><p className="font-semibold tabular-nums">{money(bill.discountAmount, bill.currency)}</p></div>
+                                            <div><p className="text-xs text-muted-foreground">مالیات ({bill.taxRate}٪)</p><p className="font-semibold tabular-nums">{money(bill.taxAmount, bill.currency)}</p></div>
+                                            <div><p className="text-xs text-muted-foreground">مبلغ نهایی</p><p className="font-semibold tabular-nums">{money(bill.totalAmount, bill.currency)}</p></div>
+                                        </div>
+                                        <div className="overflow-x-auto rounded-md border">
+                                            <table className="w-full min-w-[440px] text-right text-xs">
+                                                <thead className="bg-muted/50"><tr><th className="px-3 py-2">قلم</th><th className="px-3 py-2">تعداد</th><th className="px-3 py-2">مبلغ واحد</th><th className="px-3 py-2">جمع</th></tr></thead>
+                                                <tbody className="divide-y">{bill.items.map((item) => <tr key={item.id}><td className="px-3 py-2">{item.itemName}</td><td className="px-3 py-2 tabular-nums">{item.quantity}</td><td className="px-3 py-2 tabular-nums">{money(item.unitAmount, item.currency)}</td><td className="px-3 py-2 tabular-nums">{money(item.lineTotal, item.currency)}</td></tr>)}</tbody>
+                                            </table>
+                                        </div>
+                                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"><span>پرداخت‌شده: <strong>{money(bill.paidAmount, bill.currency)}</strong></span><span>مانده: <strong>{money(bill.remainingAmount, bill.currency)}</strong></span></div>
+                                        {bill.payments.length > 0 && <details className="rounded-md border p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه پرداخت‌ها ({bill.payments.length})</summary><ol className="mt-2 space-y-2">{bill.payments.map((payment, index) => <li key={payment.ledgerEntryId + '-' + index} className="flex flex-wrap justify-between gap-2"><span>{new Date(payment.settledAt).toLocaleString('fa-IR')} · دفترکل #{payment.ledgerEntryId}</span><strong>{money(payment.amount, payment.currency)}</strong></li>)}</ol></details>}
+                                        {props.canSettle && ['open', 'partial'].includes(bill.status) && <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                                            <label className="grid gap-1 text-xs"><span>مبلغ این پرداخت</span><input type="number" min="0.0001" max={bill.remainingAmount} step="0.0001" inputMode="decimal" value={billPaymentAmounts[bill.id] ?? ''} onChange={(event) => setBillPaymentAmounts((current) => ({ ...current, [bill.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm" placeholder={bill.remainingAmount} /></label>
+                                            <label className="grid gap-1 text-xs"><span>حساب دریافت وجه</span><select value={billPaymentAccounts[bill.id] ?? ''} onChange={(event) => setBillPaymentAccounts((current) => ({ ...current, [bill.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب حساب</option>{props.financialAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}</select></label>
+                                            <label className="grid gap-1 text-xs"><span>دسته درآمد</span><select value={billPaymentCategories[bill.id] ?? ''} onChange={(event) => setBillPaymentCategories((current) => ({ ...current, [bill.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب دسته</option>{props.incomeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+                                            <Button type="button" className="self-end" disabled={submitting || props.financialAccounts.length === 0 || props.incomeCategories.length === 0} onClick={() => payBill(order, bill)}>ثبت پرداخت</Button>
+                                        </div>}
+                                    </article>)}
+                                </section>}
+                                {props.canSettle && order.status === 'completed' && !order.settlement && order.bills.length === 0 && !billDrafts[order.id] && <Button type="button" variant="outline" disabled={submitting} onClick={() => startBillDraft(order)}>صدور فاکتور تفکیکی</Button>}
+                                {props.canSettle && order.status === 'completed' && !order.settlement && order.bills.length === 0 && billDrafts[order.id] && <section className="space-y-3 rounded-xl border border-dashed p-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">تقسیم سفارش به فاکتور</h3><p className="text-xs text-muted-foreground">مجموع تعداد تخصیص‌یافته در فاکتورها باید دقیقاً با تعداد سفارش برابر باشد.</p></div><Button type="button" size="sm" variant="outline" onClick={() => addBillDraft(order)} disabled={submitting || billDrafts[order.id].length >= 50}><Plus className="size-4" /> فاکتور جدید</Button></div>
+                                    <div className="rounded-lg border bg-background p-3 text-xs">
+                                        {order.items.map((item) => {
+                                            const allocated = billDrafts[order.id].reduce((sum, draft) => sum + Number(draft.quantities[item.id] || 0), 0);
+                                            const remaining = Number(item.quantity) - allocated;
+                                            return <p key={item.id} className="flex flex-wrap justify-between gap-2 border-b py-1 last:border-0"><span>{item.item_name} · سفارش {item.quantity}</span><strong className={Math.abs(remaining) < 0.0001 ? 'text-emerald-600' : remaining < 0 ? 'text-destructive' : 'text-amber-600'}>{Math.abs(remaining) < 0.0001 ? 'تخصیص کامل' : remaining > 0 ? 'باقی‌مانده ' + remaining : 'اضافه تخصیص ' + Math.abs(remaining)}</strong></p>;
+                                        })}
+                                    </div>
+                                    {billDrafts[order.id].map((draft, index) => <article key={draft.key} className="space-y-3 rounded-lg border p-3">
+                                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                                            <label className="grid gap-1 text-xs"><span>عنوان فاکتور</span><input required maxLength={100} value={draft.label} onChange={(event) => updateBillDraft(order.id, draft.key, { label: event.target.value })} className="h-10 rounded-md border bg-background px-3 text-sm" /></label>
+                                            <label className="grid gap-1 text-xs"><span>نوع تخفیف</span><select value={draft.discountType} onChange={(event) => updateBillDraft(order.id, draft.key, { discountType: event.target.value as BillDraft['discountType'] })} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="none">بدون تخفیف</option><option value="fixed">مبلغ ثابت</option><option value="percent">درصدی</option></select></label>
+                                            <label className="grid gap-1 text-xs"><span>{draft.discountType === 'percent' ? 'درصد تخفیف' : 'مبلغ تخفیف'}</span><input type="number" min="0" max={draft.discountType === 'percent' ? '100' : undefined} step="0.0001" value={draft.discountValue} disabled={draft.discountType === 'none'} onChange={(event) => updateBillDraft(order.id, draft.key, { discountValue: event.target.value })} className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-50" /></label>
+                                            <label className="grid gap-1 text-xs"><span>نرخ مالیات (درصد)</span><input type="number" min="0" max="100" step="0.0001" value={draft.taxRate} onChange={(event) => updateBillDraft(order.id, draft.key, { taxRate: event.target.value })} className="h-10 rounded-md border bg-background px-3 text-sm" /></label>
+                                        </div>
+                                        <div className="space-y-2">
+                                            {order.items.map((item) => <label key={item.id} className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-3 text-sm">
+                                                <span className="min-w-0">{item.item_name} <span className="text-xs text-muted-foreground">/ {item.quantity} عدد</span></span>
+                                                <input type="number" min="0" max={item.quantity} step="0.0001" inputMode="decimal" value={draft.quantities[item.id] ?? ''} onChange={(event) => updateBillQuantity(order.id, draft.key, item.id, event.target.value)} className="h-9 w-full rounded-md border bg-background px-2 text-sm" placeholder="۰" />
+                                            </label>)}
+                                        </div>
+                                        {index > 0 && <div className="flex justify-end"><Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => setBillDrafts((current) => ({ ...current, [order.id]: current[order.id].filter((item) => item.key !== draft.key) }))}>حذف فاکتور</Button></div>}
+                                    </article>)}
+                                    <div className="flex flex-wrap gap-2"><Button type="button" disabled={submitting || !billAllocationComplete(order)} onClick={() => createBills(order)}>صدور فاکتورها</Button><Button type="button" variant="outline" disabled={submitting} onClick={() => setBillDrafts((current) => { const next = { ...current }; delete next[order.id]; return next; })}>انصراف</Button></div>
+                                </section>}
+                                {props.canSettle && order.status === 'completed' && !order.settlement && order.bills.length === 0 && !billDrafts[order.id] && <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto]">
+                                    <label className="grid gap-1 text-xs"><span>حساب دریافت وجه</span><select required value={settlementAccounts[order.id] ?? ''} onChange={(event) => setSettlementAccounts((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب حساب (تسویه کامل قدیمی)</option>{props.financialAccounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}</select></label>
                                     <label className="grid gap-1 text-xs"><span>دسته درآمد</span><select required value={settlementCategories[order.id] ?? ''} onChange={(event) => setSettlementCategories((current) => ({ ...current, [order.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">انتخاب دسته</option>{props.incomeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-                                    <Button type="button" className="self-end" disabled={submitting || props.financialAccounts.length === 0 || props.incomeCategories.length === 0} onClick={() => settleOrder(order)}>تسویه و ثبت درآمد</Button>
+                                    <Button type="button" className="self-end" disabled={submitting || props.financialAccounts.length === 0 || props.incomeCategories.length === 0} onClick={() => settleOrder(order)}>تسویه کامل قدیمی</Button>
                                 </div>}
                                 {order.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه سفارش ({order.events.length})</summary><ol className="mt-2 space-y-2 border-r pr-3">{order.events.map((event) => <li key={event.id}><p>{orderStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{event.reason && <p className="mt-0.5 text-muted-foreground">دلیل: {event.reason}</p>}</li>)}</ol></details>}
                                 <div className="flex flex-wrap items-end gap-2 border-t pt-3">
@@ -512,7 +732,7 @@ export default function RestaurantLiveOperations() {
                 </Card>
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                    چرخه سفارش، رزرو میز، صف انتظار، صف آشپزخانه و تسویه کامل از مسیر دفترکل مشترک متصل‌اند. مقصد سفارش ارسال، فاکتور مستقل، مالیات و تخفیف تا تعیین قرارداد و سیاست محصول فعال نیستند؛ هیچ مبلغ یا قاعده تجاری در مرورگر حدس زده نمی‌شود.
+                    چرخه سفارش، رزرو میز، صف انتظار، صف آشپزخانه و تسویه کامل از مسیر دفترکل مشترک متصل‌اند. صورتحساب‌های تفکیکی، تخفیف و مالیات هر فاکتور و پرداخت‌های جزئی از مسیر سرور و دفترکل ثبت می‌شوند؛ مبلغ‌ها در لحظه صدور فاکتور ثابت می‌مانند.
                 </div>
             </main>
         </>
