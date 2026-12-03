@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -56,6 +57,17 @@ class UpdateOrganization
         foreach (['business_type', 'country_code', 'timezone', 'currency'] as $requiredField) {
             if (array_key_exists($requiredField, $updates) && $updates[$requiredField] === null) {
                 unset($updates[$requiredField]);
+            }
+        }
+
+        if (array_key_exists('business_type', $updates)) {
+            $submittedType = (string) $updates['business_type'];
+
+            if ($submittedType === (string) $organization->business_type
+                && ! in_array($submittedType, OrganizationBusinessType::acceptedValues(), true)) {
+                unset($updates['business_type']);
+            } else {
+                $updates['business_type'] = OrganizationBusinessType::normalize($submittedType);
             }
         }
 

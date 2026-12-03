@@ -63,6 +63,66 @@ class OrganizationAuthorizationTest extends TestCase
         $this->assertStringNotContainsString('Berlin', $metadata);
     }
 
+    public function test_existing_unknown_business_type_does_not_block_other_organization_edits(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        DB::table('organizations')
+            ->where('id', $workspace->organization->getKey())
+            ->update(['business_type' => 'legacy_custom_vertical']);
+
+        $this->actingAs($owner)
+            ->from(route('workspaces.organization.edit', $workspace))
+            ->put(route('organizations.update', $workspace->organization), [
+                'name' => 'سازمان با نوع قدیمی',
+                'business_type' => 'legacy_custom_vertical',
+            ])
+            ->assertRedirect(route('workspaces.organization.edit', $workspace))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'name' => 'سازمان با نوع قدیمی',
+            'business_type' => 'legacy_custom_vertical',
+        ]);
+    }
+
+    public function test_organization_business_type_updates_are_normalized_to_canonical_values(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->from(route('workspaces.organization.edit', $workspace))
+            ->put(route('organizations.update', $workspace->organization), [
+                'business_type' => 'game_net',
+            ])
+            ->assertRedirect(route('workspaces.organization.edit', $workspace))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'business_type' => 'gaming_center',
+        ]);
+    }
+
+    public function test_organization_business_type_update_rejects_unknown_values(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->from(route('workspaces.organization.edit', $workspace))
+            ->put(route('organizations.update', $workspace->organization), [
+                'business_type' => 'unregistered_vertical',
+            ])
+            ->assertRedirect(route('workspaces.organization.edit', $workspace))
+            ->assertSessionHasErrors('business_type');
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'business_type' => 'retail',
+        ]);
+    }
+
     public function test_null_organization_locale_fields_use_database_defaults_when_creating_workspace(): void
     {
         [$owner] = $this->createBusinessWorkspaceWithTenant();

@@ -54,6 +54,59 @@ class BusinessWorkspaceCreationTest extends TestCase
         ]);
     }
 
+    public function test_workspace_creation_normalizes_legacy_gaming_type_aliases(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'مرکز بازی مرکزی',
+                'organization' => [
+                    'name' => 'سازمان مرکز بازی مرکزی',
+                    'business_type' => 'game-net',
+                ],
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHasNoErrors();
+
+        $workspaceId = session('created_workspace_id');
+
+        $this->assertDatabaseHas('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'business_type' => 'gaming_center',
+        ]);
+    }
+
+    public function test_workspace_creation_rejects_unregistered_business_types(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فضای فعالیت ناشناخته',
+                'organization' => [
+                    'name' => 'سازمان فعالیت ناشناخته',
+                    'business_type' => 'unregistered_vertical',
+                ],
+            ])
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('organization.business_type');
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'فضای فعالیت ناشناخته',
+        ]);
+        $this->assertDatabaseMissing('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'سازمان فعالیت ناشناخته',
+        ]);
+    }
+
     public function test_non_owner_tenant_member_cannot_open_or_create_a_business_workspace(): void
     {
         [, $tenant] = $this->createOwnerTenant();

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\OrganizationBusinessType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -90,6 +91,12 @@ class CreateBusinessWorkspace
                 $organizationData,
                 static fn (mixed $value): bool => $value !== null,
             );
+
+            if (isset($organizationAttributes['business_type'])) {
+                $organizationAttributes['business_type'] = OrganizationBusinessType::normalize(
+                    (string) $organizationAttributes['business_type'],
+                );
+            }
 
             Organization::create([
                 ...$organizationAttributes,
