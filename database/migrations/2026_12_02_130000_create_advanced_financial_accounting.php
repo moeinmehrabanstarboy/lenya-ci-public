@@ -37,6 +37,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 
+            $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_chart_scope_id_unique');
             $table->foreign(['tenant_id', 'workspace_id'], 'fin_chart_workspace_fk')
                 ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'parent_account_id'], 'fin_chart_parent_fk')
@@ -45,7 +46,6 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_accounts')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'financial_category_id'], 'fin_chart_category_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('financial_categories')->restrictOnDelete();
-            $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_chart_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'code'], 'fin_chart_code_unique');
             $table->unique(['tenant_id', 'workspace_id', 'financial_account_id'], 'fin_chart_cash_mapping_unique');
             $table->unique(['tenant_id', 'workspace_id', 'financial_category_id'], 'fin_chart_category_mapping_unique');
