@@ -103,4 +103,3 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.orders.status');
     });
-
