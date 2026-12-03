@@ -333,7 +333,11 @@ class OperationsConcurrencyTest extends TestCase
     ): array {
         $barrierPath = tempnam(sys_get_temp_dir(), 'lenya-operations-race-');
         $this->assertNotFalse($barrierPath);
-        file_put_contents($barrierPath, '0');
+        @unlink($barrierPath);
+        $this->assertTrue(
+            @mkdir($barrierPath, 0700),
+            'Could not create the operations concurrency barrier directory.',
+        );
 
         $processes = [];
         $workerLogPaths = [];
@@ -392,7 +396,11 @@ class OperationsConcurrencyTest extends TestCase
                 }
             }
 
-            @unlink($barrierPath);
+            foreach (glob($barrierPath.DIRECTORY_SEPARATOR.'*.ready') ?: [] as $readyPath) {
+                @unlink($readyPath);
+            }
+
+            @rmdir($barrierPath);
 
             foreach ($workerLogPaths as $workerLogPath) {
                 @unlink($workerLogPath);
