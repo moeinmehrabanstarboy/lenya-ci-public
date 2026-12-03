@@ -13,7 +13,7 @@ Branch: \`feature/finance-system-completion\`
 - Organization settings include timezone, currency precision and rounding mode. Existing ledger timestamps remain stored in UTC and payment history is presented in the organization timezone.
 - Trial balance and profit/loss preserve separate currency totals. The balance sheet is shown in the organization's base currency; foreign-currency legacy entries are not silently summed without conversion. The base currency is locked after the first ledger entry to protect historical balances.
 - The balance sheet also exposes separate asset, liability, equity and current-earnings totals per currency; unlike-currency values are never combined. Foreign-currency supplier/customer settlements use the payment-date exchange rate and record the actual cash-account currency. Foreign-currency sales may be settled into either a same-currency or base-currency account.
-- Legacy ledger lines are mapped to chart accounts when the chart is initialized, preserving historical reporting for existing income, expense, transfer and reversal records.
+- New ledger lines receive their tenant/workspace-scoped chart account at insert time. Historical posted lines remain immutable; analytics resolves their chart mapping from the original financial-account/category references without rewriting the ledger.
 
 ## Important implementation notes
 
