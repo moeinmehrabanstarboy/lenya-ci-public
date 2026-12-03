@@ -466,6 +466,8 @@ class LedgerTransactionTest extends TestCase
         $this->assertCount(2, $lines);
         $this->assertSame($cash->id, $lines['debit']->financial_account_id);
         $this->assertSame($category->id, $lines['credit']->category_id);
+        $this->assertGreaterThan(0, (int) $lines['debit']->chart_account_id);
+        $this->assertGreaterThan(0, (int) $lines['credit']->chart_account_id);
         $this->assertSame('125.5000', $lines['debit']->amount);
         $this->assertSame($lines['debit']->amount, $lines['credit']->amount);
         $this->assertSame($tenant->id, $entry->tenant_id);
