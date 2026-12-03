@@ -31,7 +31,7 @@ final class VerticalOperationalReportController extends Controller
     {
         return Inertia::render(
             'verticals/store/reports/index',
-            $reports->execute('store', $workspace, null, $request->user(), $this->filters($request), route('workspaces.store.reports')),
+            $reports->execute('store', $workspace, null, $request->user(), $this->filters($request), route('workspaces.store.reports', ['workspace' => $workspace])),
         );
     }
 
