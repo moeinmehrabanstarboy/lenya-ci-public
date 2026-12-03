@@ -5,6 +5,9 @@ namespace Tests\Feature\Gaming;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Gaming\GamingCenterService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -498,13 +501,13 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_session_bill_items', 3);
 
         app(CurrentTenant::class)->set($tenant);
-        $account = app(\App\Services\Financial\CreateFinancialAccount::class)->execute($workspace, $owner, [
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق گیم‌نت',
             'type' => 'cash',
             'currency' => (string) $bill->currency,
             'branch_id' => $branch->id,
         ]);
-        $category = app(\App\Services\Financial\CreateFinancialCategory::class)->execute(
+        $category = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
             'income',
@@ -720,7 +723,7 @@ class GamingSessionWorkflowTest extends TestCase
 
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
 
-        app(\App\Services\Gaming\GamingCenterService::class)->startSession(
+        app(GamingCenterService::class)->startSession(
             $workspace->getKey(),
             $branch->id,
             $station->id,
@@ -747,7 +750,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('workspace_id', $workspaceId)
             ->value('currency');
 
-        return app(\App\Services\Gaming\GamingCenterService::class)->createTariff(
+        return app(GamingCenterService::class)->createTariff(
             $workspaceId,
             $branchId,
             $owner,
