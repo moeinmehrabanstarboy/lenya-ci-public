@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { BedDouble, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 
@@ -226,21 +227,20 @@ export default function HospitalityLiveOperations() {
         openTasks: props.tasks.filter((task) => ['pending', 'in_progress', 'inspection'].includes(task.status)).length,
     }), [props.rooms, props.reservations, props.stays, props.tasks]);
 
-    function post(path: string, data: Record<string, unknown>, success: string, reset?: () => void) {
+    function post(path: string, data: Record<string, FormDataConvertible>, success: string, errorMessage = 'عملیات انجام نشد؛ وضعیت منابع و خطاهای سرور را بررسی کنید.') {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
             preserveScroll: true,
             onSuccess: () => {
                 setNotice(success);
-                reset?.();
             },
-            onError: () => setNotice('عملیات انجام نشد؛ وضعیت منابع و خطاهای سرور را بررسی کنید.'),
+            onError: () => setNotice(errorMessage),
             onFinish: () => setBusy(false),
         });
     }
 
-    function patch(path: string, data: Record<string, unknown>, success: string, error: string) {
+    function patch(path: string, data: Record<string, FormDataConvertible>, success: string, error: string) {
         if (busy) return;
         setBusy(true);
         router.patch(base + path, data, {
@@ -505,7 +505,7 @@ export default function HospitalityLiveOperations() {
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · منطقه زمانی {workspace.timezone}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                    <Button type="button" variant="outline" onClick={() => router.reload()}>
                         <RefreshCw className="size-4" /> تازه‌سازی
                     </Button>
                 </header>
