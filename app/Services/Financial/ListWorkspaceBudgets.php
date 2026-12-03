@@ -22,7 +22,7 @@ class ListWorkspaceBudgets
     public function execute(Workspace $workspace, User $actor): array
     {
         $tenant = $this->currentTenant->require();
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $this->authorization->assertCanView($workspace, $tenant, $actor);
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())

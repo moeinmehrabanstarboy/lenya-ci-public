@@ -18,6 +18,8 @@ class RecordAuditEvent
         'workspace.archived' => 'workspace',
         'workspace.restored' => 'workspace',
         'workspace.organization.updated' => 'organization',
+        'workspace.role.created' => 'workspace_role',
+        'workspace.role.deleted' => 'workspace_role',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.reactivated' => 'user',
@@ -97,6 +99,8 @@ class RecordAuditEvent
         'workspace.archived' => [],
         'workspace.restored' => [],
         'workspace.organization.updated' => ['changed_fields'],
+        'workspace.role.created' => ['name', 'permission_count'],
+        'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.reactivated' => ['before', 'after'],
@@ -230,6 +234,11 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('id', $workspace->getKey())
                 ->where('tenant_id', $tenant->getKey())
+                ->exists(),
+            'workspace_role' => DB::table('workspace_roles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'organization' => DB::table('organizations')
                 ->where('id', $subjectId)
@@ -438,7 +447,7 @@ class RecordAuditEvent
             throw new AuthorizationException('The transit warehouse does not belong to this workspace.');
         }
 
-        $safeMetadata = $this->normalizeMetadata($eventKey, $metadata);
+        $safeMetadata = $this->normalizeMetadata($eventKey, $metadata, $tenant, $workspace);
         $encodedMetadata = json_encode(
             $safeMetadata,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
@@ -468,10 +477,35 @@ class RecordAuditEvent
      * @param array<string, mixed> $metadata
      * @return array<string, mixed>
      */
-    private function normalizeMetadata(string $eventKey, array $metadata): array
+    private function normalizeMetadata(
+        string $eventKey,
+        array $metadata,
+        Tenant $tenant,
+        Workspace $workspace,
+    ): array
     {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+        if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
+            $name = $metadata['name'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                throw new InvalidArgumentException('Invalid Workspace role audit name.');
+            }
+
+            $normalized = ['name' => trim($name)];
+
+            if ($eventKey === 'workspace.role.created') {
+                $normalized['permission_count'] = $this->boundedCount(
+                    $metadata['permission_count'] ?? null,
+                    1,
+                    100,
+                );
+            }
+
+            return $normalized;
         }
 
         if ($eventKey === 'workspace.updated') {
@@ -491,7 +525,7 @@ class RecordAuditEvent
             'workspace.member.removed',
         ], true)) {
             return [
-                'role' => $this->role($metadata['role'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
                 'status' => $this->status($metadata['status'] ?? null),
             ];
         }
@@ -509,8 +543,8 @@ class RecordAuditEvent
 
         if (in_array($eventKey, ['workspace.member.updated', 'workspace.member.reactivated'], true)) {
             return [
-                'before' => $this->accessState($metadata['before'] ?? null),
-                'after' => $this->accessState($metadata['after'] ?? null),
+                'before' => $this->accessState($metadata['before'] ?? null, $tenant, $workspace),
+                'after' => $this->accessState($metadata['after'] ?? null, $tenant, $workspace),
             ];
         }
 
@@ -987,7 +1021,7 @@ class RecordAuditEvent
         }
 
         $normalized = [
-            'role' => $this->role($metadata['role'] ?? null),
+            'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
         ];
 
         if (array_key_exists('email', $metadata)) {
@@ -1108,14 +1142,14 @@ class RecordAuditEvent
     /**
      * @return array{role: string, status: string}
      */
-    private function accessState(mixed $state): array
+    private function accessState(mixed $state, Tenant $tenant, Workspace $workspace): array
     {
         if (! is_array($state)) {
             throw new InvalidArgumentException('Invalid access state metadata.');
         }
 
         return [
-            'role' => $this->role($state['role'] ?? null),
+            'role' => $this->workspaceMembershipRole($state['role'] ?? null, $tenant, $workspace),
             'status' => $this->status($state['status'] ?? null),
         ];
     }
@@ -1350,6 +1384,29 @@ class RecordAuditEvent
         }
 
         return $currency;
+    }
+
+    private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string
+    {
+        if (! is_string($role) || trim($role) === '' || strlen($role) > 64) {
+            throw new InvalidArgumentException('Invalid audit role metadata.');
+        }
+
+        if (in_array($role, ['owner', 'admin', 'manager', 'member'], true)) {
+            return $role;
+        }
+
+        $belongsToWorkspace = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', $role)
+            ->exists();
+
+        if (! $belongsToWorkspace) {
+            throw new InvalidArgumentException('Invalid audit role metadata.');
+        }
+
+        return $role;
     }
 
     private function role(mixed $role): string

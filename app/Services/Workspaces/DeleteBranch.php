@@ -38,6 +38,7 @@ class DeleteBranch
                 $tenant,
                 $user,
                 true,
+                'branches.manage',
             );
 
             $organization = Organization::query()
