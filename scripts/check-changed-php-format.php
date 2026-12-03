@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 
-$run = static function (array $command) use ($root): string {
+$run = static function (array $command): string {
     $escaped = implode(' ', array_map('escapeshellarg', $command));
     $output = [];
     exec($escaped.' 2>&1', $output, $exitCode);
@@ -65,4 +65,4 @@ if ($files === []) {
     exit(0);
 }
 
-$run(array_merge([PHP_BINARY, $root.'/vendor/bin/pint', '--test'], $files));
+$run(array_merge([PHP_BINARY, $root.'/vendor/bin/pint', '--test', '-v'], $files));
