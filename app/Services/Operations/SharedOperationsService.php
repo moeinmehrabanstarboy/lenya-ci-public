@@ -2323,7 +2323,18 @@ class SharedOperationsService
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
             if (! $shift || $shift->status !== 'open') throw ValidationException::withMessages(['shift' => 'شیفت صندوق باز و معتبر نیست.']);
-            if (DB::table('operations_cash_movements')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این پرداخت قبلاً ثبت شده است.']);
+            $existingMovement = DB::table('operations_cash_movements')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('idempotency_key', $data['idempotency_key'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingMovement) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این پرداخت قبلاً ثبت شده است.',
+                ]);
+            }
             $isIncome = $data['direction'] === 'in';
             $ledger = $this->financialTransactions->execute($workspace, $actor, [
                 'type' => $isIncome ? 'income' : 'expense', 'amount' => $data['amount'],
@@ -2332,11 +2343,25 @@ class SharedOperationsService
                 'description' => $data['reason'] ?? null, 'occurred_at' => now(),
                 'idempotency_key' => hash('sha256', 'operations.cash-movement:'.$data['idempotency_key']),
             ]);
-            DB::table('operations_cash_movements')->insert([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'shift_id' => $shiftId,
-                'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $data['amount'], 'reason' => $data['reason'] ?? null,
-                'idempotency_key' => $data['idempotency_key'], 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            try {
+                DB::table('operations_cash_movements')->insert([
+                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'shift_id' => $shiftId,
+                    'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $data['amount'], 'reason' => $data['reason'] ?? null,
+                    'idempotency_key' => $data['idempotency_key'], 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            } catch (QueryException $exception) {
+                $duplicateCashMovementKey = $exception->getCode() === '23000'
+                    && (int) ($exception->errorInfo[1] ?? 0) === 1062
+                    && str_contains($exception->getMessage(), 'ops_cash_movements_idempotency_unique');
+
+                if (! $duplicateCashMovementKey) {
+                    throw $exception;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این پرداخت قبلاً ثبت شده است.',
+                ]);
+            }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_movement.recorded', 'operations_cash_shift', $shiftId, ['direction' => $data['direction']]);
         });
     }
