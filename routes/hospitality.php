@@ -51,4 +51,3 @@ Route::middleware($dashboardMiddleware)
         Route::patch('/housekeeping/tasks/{task}/status', [HospitalityController::class, 'transitionHousekeepingTask'])
             ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.status');
     });
-
