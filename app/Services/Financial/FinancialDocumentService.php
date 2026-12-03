@@ -1755,16 +1755,20 @@ class FinancialDocumentService
         // base currency. Their payment records retain the actual account-currency
         // amount, which must be used when presenting a foreign-currency cash account.
         $payableAccountMovements = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
-                'SUM(CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE base_amount END) AS account_amount',
+                'SUM(CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
             )
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
         $receivableAccountMovements = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
-                'SUM(CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE base_amount END) AS account_amount',
+                'SUM(CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
             )
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
