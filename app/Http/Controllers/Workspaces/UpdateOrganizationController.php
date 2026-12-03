@@ -8,9 +8,9 @@ use App\Services\Workspaces\UpdateOrganization;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceAuthorization;
-use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class UpdateOrganizationController extends Controller
 {
