@@ -2274,6 +2274,11 @@ class HospitalityService
             $quantity = trim((string) $data['quantity']);
             $unitAmount = trim((string) $data['unit_amount']);
             $taxRate = trim((string) ($data['tax_rate'] ?? '0.0000'));
+            $currencySettings = $this->currencySettings($tenant, $workspace);
+            $unitAmount = $this->normalizeCurrencyAmount($unitAmount, $currencySettings);
+            if (Decimal::compare($unitAmount, '0') <= 0) {
+                throw ValidationException::withMessages(['unit_amount' => 'قیمت خدمت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.']);
+            }
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'stay_id' => $stayId,
@@ -2312,9 +2317,9 @@ class HospitalityService
                 $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
             }
 
-            $subtotalAmount = Decimal::multiply($quantity, $unitAmount);
-            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $tenant, $workspace);
-            $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
+            $subtotalAmount = $this->multiplyCurrencyAmounts($quantity, $unitAmount, $currencySettings);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $currencySettings);
+            $totalAmount = $this->normalizeCurrencyAmount(Decimal::add($subtotalAmount, $taxAmount), $currencySettings);
             $itemId = (int) DB::table('hospitality_folio_items')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -2388,6 +2393,13 @@ class HospitalityService
                 ->first();
 
             abort_unless($folio, 404);
+
+            $currencySettings = $this->currencySettings($tenant, $workspace);
+            $rawAmount = $amount;
+            $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
+            if (Decimal::compare($rawAmount, '0') > 0 && Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ پرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.']);
+            }
 
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
