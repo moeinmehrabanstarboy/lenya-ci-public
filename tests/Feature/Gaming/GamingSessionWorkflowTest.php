@@ -669,6 +669,32 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_station_events', 0);
     }
 
+    public function test_sessions_stations_and_tariffs_pages_render_the_persisted_gaming_payload(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $parameters = [$workspace->getKey(), $branch->id];
+
+        $pages = [
+            ['workspaces.gaming.sessions', 'verticals/gaming/sessions/index'],
+            ['workspaces.gaming.stations', 'verticals/gaming/stations/index'],
+            ['workspaces.gaming.tariffs', 'verticals/gaming/tariffs/index'],
+        ];
+
+        foreach ($pages as [$routeName, $component]) {
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route($routeName, $parameters))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->component($component)
+                    ->where('workspace.id', $workspace->getKey())
+                    ->where('branch.id', $branch->id)
+                    ->has('stations')
+                    ->has('sessions')
+                    ->has('tariffs'));
+        }
+    }
+
     private function activeSessionFixture(): array
     {
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();

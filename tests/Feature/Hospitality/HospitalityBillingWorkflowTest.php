@@ -386,4 +386,44 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->has('stays', 1)
             );
     }
+    public function test_reservations_folio_and_housekeeping_pages_render_live_hospitality_data(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'هتل صفحات متصل'],
+            ['name' => 'هتل صفحات متصل', 'business_type' => 'hotel'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی',
+            'code' => 'MAIN',
+            'is_main' => true,
+        ]);
+        $parameters = [$workspace->getKey(), $branch->getKey()];
+
+        $pages = [
+            ['workspaces.hospitality.reservations', 'verticals/hospitality/reservations/index'],
+            ['workspaces.hospitality.folio', 'verticals/hospitality/folio/index'],
+            ['workspaces.hospitality.housekeeping', 'verticals/hospitality/housekeeping/index'],
+        ];
+
+        foreach ($pages as [$routeName, $component]) {
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route($routeName, $parameters))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component($component)
+                    ->where('workspace.id', $workspace->getKey())
+                    ->where('branch.id', $branch->getKey())
+                    ->where('canManage', true));
+        }
+    }
+
 }

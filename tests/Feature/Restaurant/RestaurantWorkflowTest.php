@@ -552,6 +552,32 @@ class RestaurantWorkflowTest extends TestCase
         $this->assertDatabaseCount('restaurant_menu_categories', 0);
     }
 
+    public function test_menu_and_billing_routes_render_the_persisted_restaurant_operations_page(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->restaurant();
+        $parameters = [$workspace->getKey(), $branch->id];
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.restaurant.menu', $parameters))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('verticals/restaurant/menu/index')
+                ->where('workspace.id', $workspace->getKey())
+                ->has('menuItems')
+                ->has('orders'));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.restaurant.billing', $parameters))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('verticals/restaurant/billing/index')
+                ->where('branch.id', $branch->id)
+                ->has('orders')
+                ->has('financialAccounts'));
+    }
+
     private function restaurant(string $name = 'رستوران آزمایشی'): array
     {
         $owner = User::factory()->create();

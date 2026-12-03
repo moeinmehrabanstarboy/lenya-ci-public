@@ -14,8 +14,15 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [HospitalityController::class, 'data'])->name('workspaces.hospitality.data');
         Route::get('/availability', [HospitalityController::class, 'availability'])->name('workspaces.hospitality.availability');
 
-        // Legacy vertical entry points resolve to the same branch-scoped live operations contract.
-        foreach (['reservations', 'rooms', 'room-types', 'rates', 'check-in', 'housekeeping', 'folio'] as $section) {
+        // Dedicated legacy routes render the same persisted, branch-scoped domain data.
+        Route::get('/reservations', [HospitalityController::class, 'reservationsPage'])
+            ->name('workspaces.hospitality.reservations');
+        Route::get('/folio', [HospitalityController::class, 'folioPage'])
+            ->name('workspaces.hospitality.folio');
+        Route::get('/housekeeping', [HospitalityController::class, 'housekeepingPage'])
+            ->name('workspaces.hospitality.housekeeping');
+
+        foreach (['rooms', 'room-types', 'rates', 'check-in'] as $section) {
             Route::get('/'.$section, [HospitalityController::class, 'show'])
                 ->name('workspaces.hospitality.'.$section);
         }
