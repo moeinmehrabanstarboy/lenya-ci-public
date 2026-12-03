@@ -31,6 +31,8 @@ class Organization extends Model
         'postal_code',
         'timezone',
         'currency',
+        'currency_precision',
+        'rounding_mode',
         'status',
     ];
 

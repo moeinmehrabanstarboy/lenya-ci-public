@@ -11,14 +11,17 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Operations\Decimal;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -362,6 +365,123 @@ class FinancialAccountTest extends TestCase
                 'currency' => 'USD',
             ],
         );
+    }
+
+    public function test_advanced_foreign_currency_receipts_and_payments_use_bank_account_currency(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('گزارش مانده ارزی');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'EUR',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق دلاری',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'fx-bank-balance-product-0001',
+            'sku' => 'FX-BALANCE-001',
+            'name' => 'خدمت آزمایشی ارزی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'FX-BALANCE-WH',
+            'name' => 'انبار گزارش ارزی',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'fx-bank-balance-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, [
+            'payment_amount' => '10.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'exchange_rate' => '0.9000',
+        ]);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده گزارش ارزی',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'fx-bank-balance-purchase-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $purchaseOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'fx-bank-balance-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $this->assertGreaterThan(0, $payableId);
+
+        $documents->postPayable($workspace->getKey(), $payableId, $owner, [
+            'exchange_rate' => '0.9000',
+        ]);
+        $documents->payPayable($workspace->getKey(), $payableId, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'exchange_rate' => '0.9000',
+            'idempotency_key' => 'fx-bank-balance-payment-0001',
+        ]);
+
+        $report = $documents->analytics(
+            $workspace->getKey(),
+            $owner,
+        );
+        $balance = collect($report['bankBalances'])->firstWhere('accountId', $cashAccount->getKey());
+
+        $this->assertNotNull($balance);
+        $this->assertSame('USD', $balance['currency']);
+        $this->assertSame('6.0000', $balance['balance']);
     }
 
     /**

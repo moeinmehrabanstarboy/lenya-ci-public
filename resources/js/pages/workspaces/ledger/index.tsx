@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
-type EntryType = 'income' | 'expense' | 'transfer' | 'reversal';
+type EntryType = 'income' | 'expense' | 'transfer' | 'journal' | 'reversal';
 type PostableEntryType = Exclude<EntryType, 'reversal'>;
 
 type LedgerFilters = {
@@ -31,6 +31,7 @@ type LedgerLine = {
     financialAccount: string | null;
     category: string | null;
     costCenter: string | null;
+    chartAccount: string | null;
 };
 
 type Entry = {
@@ -84,12 +85,21 @@ const typeLabels: Record<EntryType, string> = {
     expense: 'هزینه',
     transfer: 'انتقال وجه',
     reversal: 'ثبت معکوس',
+    journal: 'سند حسابداری',
 };
 
-function localDateTime(): string {
-    const date = new Date();
-    const offset = date.getTimezoneOffset();
-    return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 16);
+function localDateTime(timeZone: string): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+    return values.year + '-' + values.month + '-' + values.day + 'T' + values.hour + ':' + values.minute;
 }
 
 export default function WorkspaceLedger({
@@ -215,7 +225,7 @@ export default function WorkspaceLedger({
         cost_center_id: '',
         branch_id: '',
         description: '',
-        occurred_at: localDateTime(),
+        occurred_at: localDateTime(workspace.timezone),
         idempotency_key: crypto.randomUUID(),
     });
     const category = useForm({ type: 'expense' as 'income' | 'expense', name: '' });
@@ -290,6 +300,13 @@ export default function WorkspaceLedger({
                             مشاهده گزارش مالی
                         </Link>
                     )}
+                    <nav aria-label="بخش‌های تکمیلی مالی" className="mt-4 flex flex-wrap gap-2 text-sm">
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-payables'}>پرداختنی‌ها و تأمین‌کنندگان</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-receivables'}>دریافتنی‌ها</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/bank-reconciliation'}>تطبیق بانکی</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-balances'}>دارایی‌ها و بدهی‌ها</Link>
+                            {canViewReports && <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-analytics'}>تحلیل مالی</Link>}
+                    </nav>
                 </header>
                 {statusFeedback && (
                     <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
@@ -615,6 +632,7 @@ export default function WorkspaceLedger({
                     </div>
                 </section>
 
+
                     </>
                 )}
                 <section className="space-y-3">
@@ -725,8 +743,8 @@ export default function WorkspaceLedger({
                                     </div>
                                     <p className="mt-3 text-sm leading-6">{entry.description || '—'}</p>
                                     <dl className="mt-3 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
-                                        <div><dt className="text-xs text-muted-foreground">بدهکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</dd></div>
-                                        <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
+                                        <div><dt className="text-xs text-muted-foreground">بدهکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'debit')?.chartAccount || entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</dd></div>
+                                        <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
                                     </dl>
                                     <div className="mt-3">
                                         {canManage && entry.type !== 'reversal' && !entry.reversedById ? (
@@ -761,8 +779,8 @@ export default function WorkspaceLedger({
                                             <td className="whitespace-nowrap p-3">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: workspace.timezone }).format(new Date(entry.occurredAt))}</td>
                                             <td className="p-3">{typeLabels[entry.type]}</td>
                                             <td className="p-3">{entry.description || '—'}</td>
-                                            <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>
-                                            <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
+                                            <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.chartAccount || entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>
+                                            <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
                                             <td className="whitespace-nowrap p-3 font-medium tabular-nums">{formatCurrencyAmount(entry.amount, entry.currency)}</td>
                                             <td className="whitespace-nowrap p-3">
                                                 {canManage && entry.type !== 'reversal' && !entry.reversedById ? (

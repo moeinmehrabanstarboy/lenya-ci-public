@@ -1,0 +1,41 @@
+<?php
+
+use App\Http\Controllers\Workspaces\AdvancedFinancialController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware($dashboardMiddleware)
+    ->prefix('/workspaces/{workspace}')
+    ->group(function (): void {
+        Route::get('/financial-payables', [AdvancedFinancialController::class, 'payables'])
+            ->name('workspaces.financial-payables.index');
+        Route::post('/financial-payables/{payable}/post', [AdvancedFinancialController::class, 'postPayable'])
+            ->whereNumber('payable')->middleware('throttle:20,1')
+            ->name('workspaces.financial-payables.post');
+        Route::post('/financial-payables/{payable}/payments', [AdvancedFinancialController::class, 'payPayable'])
+            ->whereNumber('payable')->middleware('throttle:20,1')
+            ->name('workspaces.financial-payables.payments.store');
+
+        Route::get('/financial-receivables', [AdvancedFinancialController::class, 'receivables'])
+            ->name('workspaces.financial-receivables.index');
+        Route::post('/financial-receivables/{receivable}/payments', [AdvancedFinancialController::class, 'receiveReceivable'])
+            ->whereNumber('receivable')->middleware('throttle:20,1')
+            ->name('workspaces.financial-receivables.payments.store');
+
+        Route::get('/bank-reconciliation', [AdvancedFinancialController::class, 'bankReconciliation'])
+            ->name('workspaces.bank-reconciliation.index');
+        Route::post('/bank-reconciliation/import', [AdvancedFinancialController::class, 'importBankTransactions'])
+            ->middleware('throttle:5,1')
+            ->name('workspaces.bank-reconciliation.import');
+        Route::post('/bank-reconciliation/{transaction}/match', [AdvancedFinancialController::class, 'matchBankTransaction'])
+            ->whereNumber('transaction')->middleware('throttle:30,1')
+            ->name('workspaces.bank-reconciliation.match');
+
+        Route::get('/financial-balances', [AdvancedFinancialController::class, 'balances'])
+            ->name('workspaces.financial-balances.index');
+        Route::post('/financial-balances', [AdvancedFinancialController::class, 'storeBalance'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.financial-balances.store');
+
+        Route::get('/financial-analytics', [AdvancedFinancialController::class, 'analytics'])
+            ->name('workspaces.financial-analytics.index');
+    });

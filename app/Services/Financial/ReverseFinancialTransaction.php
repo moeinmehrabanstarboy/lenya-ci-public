@@ -9,6 +9,7 @@ use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Operations\Decimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -75,14 +76,20 @@ class ReverseFinancialTransaction
                 ->orderBy('line_number')
                 ->lockForUpdate()
                 ->get();
-            $debit = $lines->firstWhere('side', 'debit');
-            $credit = $lines->firstWhere('side', 'credit');
+            $debitTotal = '0.0000';
+            $creditTotal = '0.0000';
+            foreach ($lines as $line) {
+                if ($line->side === 'debit') {
+                    $debitTotal = Decimal::add($debitTotal, (string) $line->amount);
+                } elseif ($line->side === 'credit') {
+                    $creditTotal = Decimal::add($creditTotal, (string) $line->amount);
+                }
+            }
 
             if (
-                $lines->count() !== 2
-                || ! $debit
-                || ! $credit
-                || $debit->amount !== $credit->amount
+                $lines->count() < 2
+                || Decimal::compare($debitTotal, $creditTotal) !== 0
+                || Decimal::compare($debitTotal, '0') <= 0
             ) {
                 throw ValidationException::withMessages([
                     'entry' => 'ساختار ثبت اصلی متوازن نیست و امکان برگشت امن آن وجود ندارد.',
@@ -126,6 +133,7 @@ class ReverseFinancialTransaction
                     'financial_account_id' => $line->financial_account_id,
                     'category_id' => $line->category_id,
                     'cost_center_id' => $line->cost_center_id,
+                    'chart_account_id' => $line->chart_account_id,
                     'line_number' => $index + 1,
                     'side' => $line->side === 'debit' ? 'credit' : 'debit',
                     'amount' => $line->amount,

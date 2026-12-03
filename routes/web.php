@@ -174,6 +174,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.destroy');
+    Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.store');
+    Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.destroy');
     Route::delete('/workspaces/{workspace}/invitations/{invitation}', [WorkspaceMembersController::class, 'revokeInvitation'])
         ->middleware('throttle:10,1')
         ->name('workspaces.invitations.destroy');
@@ -200,6 +206,8 @@ Route::middleware($dashboardMiddleware)->group(function () {
 require __DIR__.'/operations.php';
 
 require __DIR__.'/business-finance.php';
+
+require __DIR__.'/advanced-finance.php';
 
 require __DIR__.'/store-catalog.php';
 

@@ -11,9 +11,11 @@ use App\Models\LedgerLine;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +25,8 @@ class RecordFinancialTransaction
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ChartOfAccounts $chart,
     ) {
     }
 
@@ -38,6 +42,15 @@ class RecordFinancialTransaction
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages(['workspace' => 'تنظیمات مالی سازمان یافت نشد.']);
+            }
 
             $type = $data['type'] ?? '';
             $amountInput = $data['amount'] ?? null;
@@ -88,7 +101,10 @@ class RecordFinancialTransaction
             $description = isset($data['description'])
                 ? trim((string) $data['description'])
                 : null;
-            $occurredAt = (string) ($data['occurred_at'] ?? '');
+            $occurredAtInput = $data['occurred_at'] ?? '';
+            $occurredAt = (string) $occurredAtInput;
+            $requestOccurredAt = $occurredAt;
+            $isDateTimeInput = $occurredAtInput instanceof \DateTimeInterface;
             $idempotencyKey = $data['idempotency_key'] ?? null;
 
             if (! is_string($idempotencyKey)
@@ -99,7 +115,20 @@ class RecordFinancialTransaction
             }
 
             $legacyAmount = $amount;
-            $amount = DecimalAmount::format($amount);
+            $legacyCanonicalAmount = DecimalAmount::format($amount);
+            $isBaseCurrency = $currency === strtoupper((string) $organization->currency);
+            $amount = $this->currencyPolicy->normalize(
+                $amount,
+                $isBaseCurrency
+                    ? (int) $organization->currency_precision
+                    : $this->currencyPolicy->precision($currency),
+                $isBaseCurrency ? (string) $organization->rounding_mode : 'half_up',
+            );
+            $occurredAt = $isDateTimeInput
+                ? CarbonImmutable::instance($occurredAtInput)->utc()->toDateTimeString()
+                : CarbonImmutable::parse($requestOccurredAt, (string) $organization->timezone)
+                    ->utc()
+                    ->toDateTimeString();
 
             $canonicalHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
@@ -112,7 +141,7 @@ class RecordFinancialTransaction
                 'category_id' => $categoryId,
                 'cost_center_id' => $costCenterId,
                 'description' => $description,
-                'occurred_at' => $occurredAt,
+                'occurred_at' => $requestOccurredAt,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             // Accept hashes written before amount canonicalization during safe retries.
@@ -127,7 +156,21 @@ class RecordFinancialTransaction
                 'category_id' => $categoryId,
                 'cost_center_id' => $costCenterId,
                 'description' => $description,
-                'occurred_at' => $occurredAt,
+                'occurred_at' => $requestOccurredAt,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $previousCanonicalHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'type' => $type,
+                'amount' => $legacyCanonicalAmount,
+                'currency' => $currency,
+                'branch_id' => $branchId,
+                'source_account_id' => $sourceId,
+                'destination_account_id' => $destinationId,
+                'category_id' => $categoryId,
+                'cost_center_id' => $costCenterId,
+                'description' => $description,
+                'occurred_at' => $requestOccurredAt,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existingEntry = LedgerEntry::query()
@@ -142,7 +185,8 @@ class RecordFinancialTransaction
 
                 if (! is_string($existingHash)
                     || (! hash_equals($existingHash, $canonicalHash)
-                        && ! hash_equals($existingHash, $legacyHash))) {
+                        && ! hash_equals($existingHash, $legacyHash)
+                        && ! hash_equals($existingHash, $previousCanonicalHash))) {
                     throw ValidationException::withMessages([
                         'idempotency_key' => 'این شناسه قبلاً برای درخواست مالی متفاوتی استفاده شده است.',
                     ]);
@@ -274,6 +318,40 @@ class RecordFinancialTransaction
                 }
             }
 
+            $this->chart->ensure($lockedWorkspace, $actor);
+
+            $chartAccountIds = [];
+            foreach ($accountIds as $accountId) {
+                $chartAccountId = $this->chart->idForFinancialAccount(
+                    (int) $tenant->getKey(),
+                    (int) $lockedWorkspace->getKey(),
+                    (int) $accountId,
+                );
+
+                if ($chartAccountId < 1) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'نگاشت حساب مالی در کدینگ حسابداری آماده نیست.',
+                    ]);
+                }
+
+                $chartAccountIds[(int) $accountId] = $chartAccountId;
+            }
+
+            $categoryChartId = null;
+            if ($category !== null) {
+                $categoryChartId = $this->chart->idForFinancialCategory(
+                    (int) $tenant->getKey(),
+                    (int) $lockedWorkspace->getKey(),
+                    (int) $category->getKey(),
+                );
+
+                if ($categoryChartId < 1) {
+                    throw ValidationException::withMessages([
+                        'category_id' => 'نگاشت دسته‌بندی در کدینگ حسابداری آماده نیست.',
+                    ]);
+                }
+            }
+
             $timestamp = now();
             $entryId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -300,12 +378,14 @@ class RecordFinancialTransaction
                     [
                         'financial_account_id' => $sourceId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$sourceId],
                         'side' => 'debit',
                         'cost_center_id' => null,
                     ],
                     [
                         'financial_account_id' => null,
                         'category_id' => $category->getKey(),
+                        'chart_account_id' => $categoryChartId,
                         'side' => 'credit',
                         'cost_center_id' => $costCenter?->getKey(),
                     ],
@@ -314,12 +394,14 @@ class RecordFinancialTransaction
                     [
                         'financial_account_id' => null,
                         'category_id' => $category->getKey(),
+                        'chart_account_id' => $categoryChartId,
                         'side' => 'debit',
                         'cost_center_id' => $costCenter?->getKey(),
                     ],
                     [
                         'financial_account_id' => $sourceId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$sourceId],
                         'side' => 'credit',
                         'cost_center_id' => null,
                     ],
@@ -328,12 +410,14 @@ class RecordFinancialTransaction
                     [
                         'financial_account_id' => $destinationId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$destinationId],
                         'side' => 'debit',
                         'cost_center_id' => null,
                     ],
                     [
                         'financial_account_id' => $sourceId,
                         'category_id' => null,
+                        'chart_account_id' => $chartAccountIds[$sourceId],
                         'side' => 'credit',
                         'cost_center_id' => null,
                     ],
