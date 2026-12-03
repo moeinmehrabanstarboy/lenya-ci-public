@@ -787,7 +787,7 @@ class RestaurantService
 
         $scaled = str_pad($quotient.str_repeat('0', 4 - $precision), 5, '0', STR_PAD_LEFT);
         if (strlen($scaled) > 20) {
-            throw new \\InvalidArgumentException('Percentage amount exceeds DECIMAL(20,4) range.');
+            throw new \InvalidArgumentException('Percentage amount exceeds DECIMAL(20,4) range.');
         }
 
         return substr($scaled, 0, -4).'.'.substr($scaled, -4);
