@@ -1513,7 +1513,10 @@ class HospitalityService
                 throw ValidationException::withMessages(['departure_date' => 'این بازه با رزرو دیگری هم‌پوشانی دارد.']);
             }
 
-            $totalAmount = Decimal::multiply((string) $reservation->nightly_rate_snapshot, (string) $nights);
+            $subtotalAmount = Decimal::multiply((string) $reservation->nightly_rate_snapshot, (string) $nights);
+            $taxRate = (string) $reservation->tax_rate;
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate);
+            $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
 
             if ($reservation->status === 'checked_in') {
                 $folio = DB::table('hospitality_folios')
@@ -1554,19 +1557,26 @@ class HospitalityService
                     ->where('id', $lodgingItem->id)
                     ->update([
                         'quantity' => (string) $nights,
+                        'subtotal_amount' => $subtotalAmount,
+                        'tax_rate' => $taxRate,
+                        'tax_amount' => $taxAmount,
                         'total_amount' => $totalAmount,
                         'updated_at' => now(),
                     ]);
 
                 $folioTotal = '0.0000';
+                $folioSubtotal = '0.0000';
+                $folioTax = '0.0000';
                 $folioItems = DB::table('hospitality_folio_items')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('branch_id', $branch->id)
                     ->where('folio_id', $folio->id)
-                    ->get(['total_amount']);
+                    ->get(['total_amount', 'subtotal_amount', 'tax_amount']);
                 foreach ($folioItems as $folioItem) {
                     $folioTotal = Decimal::add($folioTotal, (string) $folioItem->total_amount);
+                    $folioSubtotal = Decimal::add($folioSubtotal, (string) $folioItem->subtotal_amount);
+                    $folioTax = Decimal::add($folioTax, (string) $folioItem->tax_amount);
                 }
 
                 DB::table('hospitality_folios')
@@ -1575,6 +1585,8 @@ class HospitalityService
                     ->where('branch_id', $branch->id)
                     ->where('id', $folio->id)
                     ->update([
+                        'subtotal_amount' => $folioSubtotal,
+                        'tax_amount' => $folioTax,
                         'total_amount' => $folioTotal,
                         'revision' => DB::raw('revision + 1'),
                         'updated_at' => now(),
@@ -1589,6 +1601,9 @@ class HospitalityService
                 ->update([
                     'arrival_date' => $arrival,
                     'departure_date' => $departure,
+                    'subtotal_amount' => $subtotalAmount,
+                    'tax_rate' => $taxRate,
+                    'tax_amount' => $taxAmount,
                     'total_amount' => $totalAmount,
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => now(),
@@ -1675,21 +1690,36 @@ class HospitalityService
             }
 
             $depositAmount = (string) $reservation->deposit_amount;
-            if (Decimal::compare($penaltyAmount, $depositAmount) > 0) {
-                throw ValidationException::withMessages([
-                    'penalty_amount' => 'جریمه نمی‌تواند از پیش‌پرداخت دریافت‌شده بیشتر باشد.',
-                ]);
-            }
+            $depositAppliedToPenalty = Decimal::compare($penaltyAmount, $depositAmount) > 0
+                ? $depositAmount
+                : $penaltyAmount;
+            $penaltyReceivable = Decimal::subtract($penaltyAmount, $depositAppliedToPenalty);
 
             $penaltyLedgerId = null;
             if (Decimal::compare($penaltyAmount, '0') > 0) {
-                if ($reservation->deposit_ledger_entry_id === null) {
-                    throw ValidationException::withMessages(['penalty_amount' => 'برای ثبت جریمه، پیش‌پرداخت ثبت‌شده لازم است.']);
-                }
-
                 $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
-                $advanceChartId = $this->chartAccountId($tenant, $workspace, $actor, '2200');
                 $penaltyIncomeChartId = $this->chartAccountId($tenant, $workspace, $actor, '4100');
+                $penaltyLines = [];
+                if (Decimal::compare($depositAppliedToPenalty, '0') > 0) {
+                    $penaltyLines[] = [
+                        'chart_account_id' => $this->chartAccountId($tenant, $workspace, $actor, '2200'),
+                        'side' => 'debit',
+                        'amount' => $depositAppliedToPenalty,
+                    ];
+                }
+                if (Decimal::compare($penaltyReceivable, '0') > 0) {
+                    $penaltyLines[] = [
+                        'chart_account_id' => $this->chartAccountId($tenant, $workspace, $actor, '1100'),
+                        'side' => 'debit',
+                        'amount' => $penaltyReceivable,
+                    ];
+                }
+                $penaltyLines[] = [
+                    'chart_account_id' => $penaltyIncomeChartId,
+                    'side' => 'credit',
+                    'amount' => $penaltyAmount,
+                ];
+
                 $penaltyLedgerId = $this->postJournal(
                     $workspace,
                     $actor,
@@ -1698,14 +1728,11 @@ class HospitalityService
                     'ثبت جریمه لغو رزرو #'.$reservationId,
                     hash('sha256', 'hospitality.reservation.penalty:'.$tenant->getKey().':'.$workspace->getKey().':'.$reservationId),
                     $reservationId,
-                    [
-                        ['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $penaltyAmount],
-                        ['chart_account_id' => $penaltyIncomeChartId, 'side' => 'credit', 'amount' => $penaltyAmount],
-                    ],
+                    $penaltyLines,
                 );
             }
 
-            $refundableAmount = Decimal::subtract($depositAmount, $penaltyAmount);
+            $refundableAmount = Decimal::subtract($depositAmount, $depositAppliedToPenalty);
             DB::table('hospitality_reservations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
