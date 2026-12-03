@@ -121,8 +121,8 @@ class RestaurantWorkflowTest extends TestCase
 
         $this->assertSame('250.0000', $bills[0]->subtotal_amount);
         $this->assertSame('25.0000', $bills[0]->discount_amount);
-        $this->assertSame('23.0000', $bills[0]->tax_amount);
-        $this->assertSame('248.0000', $bills[0]->total_amount);
+        $this->assertSame('22.5000', $bills[0]->tax_amount);
+        $this->assertSame('247.5000', $bills[0]->total_amount);
         $this->assertSame('10.0000', $bills[1]->discount_amount);
         $this->assertSame('12.0000', $bills[1]->tax_amount);
         $this->assertSame('252.0000', $bills[1]->total_amount);
