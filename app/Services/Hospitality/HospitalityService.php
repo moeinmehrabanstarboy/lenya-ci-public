@@ -1664,6 +1664,7 @@ class HospitalityService
     ): void {
         DB::transaction(function () use ($workspaceId, $branchId, $reservationId, $actor, $expectedRevision, $reason, $penaltyAmount, $idempotencyKey): void {
             [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $currencySettings = $this->currencySettings($tenant, $workspace);
             $this->assertIdempotencyKey($idempotencyKey);
             $reason = trim($reason);
             $penaltyAmount = trim($penaltyAmount);
@@ -1673,6 +1674,11 @@ class HospitalityService
             }
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $penaltyAmount)) {
                 throw ValidationException::withMessages(['penalty_amount' => 'مبلغ جریمه لغو معتبر نیست.']);
+            }
+            $rawPenaltyAmount = $penaltyAmount;
+            $penaltyAmount = $this->normalizeCurrencyAmount($penaltyAmount, $currencySettings);
+            if (Decimal::compare($rawPenaltyAmount, '0') > 0 && Decimal::compare($penaltyAmount, '0') <= 0) {
+                throw ValidationException::withMessages(['penalty_amount' => 'جریمه پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.']);
             }
 
             $payloadHash = hash('sha256', json_encode([
