@@ -101,42 +101,6 @@ class ChartOfAccounts
                 ]);
             }
 
-            $financialAccountMap = DB::table('financial_chart_accounts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->whereNotNull('financial_account_id')
-                ->pluck('id', 'financial_account_id')
-                ->all();
-
-            $financialCategoryMap = DB::table('financial_chart_accounts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->whereNotNull('financial_category_id')
-                ->pluck('id', 'financial_category_id')
-                ->all();
-
-            DB::table('ledger_lines')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->whereNull('chart_account_id')
-                ->orderBy('id')
-                ->chunkById(500, function ($lines) use ($tenant, $workspace, $financialAccountMap, $financialCategoryMap): void {
-                    foreach ($lines as $line) {
-                        $chartAccountId = $line->financial_account_id !== null
-                            ? ($financialAccountMap[(int) $line->financial_account_id] ?? null)
-                            : ($line->category_id !== null ? ($financialCategoryMap[(int) $line->category_id] ?? null) : null);
-
-                        if ($chartAccountId !== null) {
-                            DB::table('ledger_lines')
-                                ->where('tenant_id', $tenant->getKey())
-                                ->where('workspace_id', $workspace->getKey())
-                                ->where('id', $line->id)
-                                ->whereNull('chart_account_id')
-                                ->update(['chart_account_id' => $chartAccountId]);
-                        }
-                    }
-                }, 'id');
-
             return DB::table('financial_chart_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
