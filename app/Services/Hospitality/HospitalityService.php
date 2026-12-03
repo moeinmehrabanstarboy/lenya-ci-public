@@ -1424,6 +1424,7 @@ class HospitalityService
             $idempotencyKey,
         ): void {
             [$tenant, $workspace, $organization, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $currencySettings = $this->currencySettings($tenant, $workspace);
             $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
             $this->assertIdempotencyKey($idempotencyKey);
             $nights = $this->assertDateRange($arrival, $departure);
@@ -1531,10 +1532,11 @@ class HospitalityService
                 throw ValidationException::withMessages(['departure_date' => 'این بازه با رزرو دیگری هم‌پوشانی دارد.']);
             }
 
-            $subtotalAmount = Decimal::multiply((string) $reservation->nightly_rate_snapshot, (string) $nights);
+            $nightlyRate = $this->normalizeCurrencyAmount((string) $reservation->nightly_rate_snapshot, $currencySettings);
+            $subtotalAmount = $this->multiplyCurrencyAmounts($nightlyRate, (string) $nights, $currencySettings);
             $taxRate = (string) $reservation->tax_rate;
-            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $tenant, $workspace);
-            $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $currencySettings);
+            $totalAmount = $this->normalizeCurrencyAmount(Decimal::add($subtotalAmount, $taxAmount), $currencySettings);
 
             if ($reservation->status === 'checked_in') {
                 $folio = DB::table('hospitality_folios')
@@ -1575,6 +1577,7 @@ class HospitalityService
                     ->where('id', $lodgingItem->id)
                     ->update([
                         'quantity' => (string) $nights,
+                        'unit_amount' => $nightlyRate,
                         'subtotal_amount' => $subtotalAmount,
                         'tax_rate' => $taxRate,
                         'tax_amount' => $taxAmount,
@@ -1619,6 +1622,7 @@ class HospitalityService
                 ->update([
                     'arrival_date' => $arrival,
                     'departure_date' => $departure,
+                    'nightly_rate_snapshot' => $nightlyRate,
                     'subtotal_amount' => $subtotalAmount,
                     'tax_rate' => $taxRate,
                     'tax_amount' => $taxAmount,
