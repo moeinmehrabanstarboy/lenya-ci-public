@@ -20,8 +20,8 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -38,6 +38,7 @@ class SharedOperationsServiceTest extends TestCase
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
         $workspace = app(CreateBusinessWorkspace::class)->execute($owner, ['name' => $name], ['name' => $name.' سازمان', 'business_type' => 'retail']);
         app(CurrentTenant::class)->set($tenant);
+
         return [$owner, $tenant, $workspace];
     }
 
