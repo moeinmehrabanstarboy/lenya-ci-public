@@ -109,7 +109,8 @@ class RestaurantWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.restaurant.orders.settlement', $routeParameters), [
-                ...$paymentPayload,
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $category->getKey(),
                 'idempotency_key' => 'restaurant-legacy-settlement-blocked-0001',
             ])
             ->assertRedirect()
