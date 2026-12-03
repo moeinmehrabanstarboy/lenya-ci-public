@@ -37,7 +37,7 @@ class RevokeWorkspaceInvitation
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
 
             $lockedInvitation = WorkspaceInvitation::query()
                 ->whereKey($invitation->getKey())
