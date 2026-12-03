@@ -1808,7 +1808,7 @@ class FinancialDocumentService
                 'accountId' => (int) $row->id,
                 'name' => $row->name,
                 'currency' => $row->currency,
-                'balance' => (string) $row->balance,
+                'balance' => Decimal::add((string) $row->balance, '0.0000'),
             ]);
 
         return [
