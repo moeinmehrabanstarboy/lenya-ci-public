@@ -15,6 +15,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Support\Operations\Decimal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -429,15 +430,15 @@ class LedgerTransactionTest extends TestCase
         $this->assertTrue($trialBalance->has($categoryCode));
         $this->assertSame(
             0,
-            \\App\\Support\\Operations\\Decimal::compare((string) $trialBalance[$cashCode]['debit'], '25.0000'),
+            Decimal::compare((string) $trialBalance[$cashCode]['debit'], '25.0000'),
         );
         $this->assertSame(
             0,
-            \\App\\Support\\Operations\\Decimal::compare((string) $trialBalance[$categoryCode]['credit'], '25.0000'),
+            Decimal::compare((string) $trialBalance[$categoryCode]['credit'], '25.0000'),
         );
         $this->assertSame(
             0,
-            \\App\\Support\\Operations\\Decimal::compare((string) $report['profitLoss']['income'], '25.0000'),
+            Decimal::compare((string) $report['profitLoss']['income'], '25.0000'),
         );
     }
 
