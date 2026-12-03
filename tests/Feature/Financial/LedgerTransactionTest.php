@@ -521,6 +521,8 @@ class LedgerTransactionTest extends TestCase
 
         $lines = $entry->lines->keyBy('side');
 
+        $this->assertGreaterThan(0, (int) $lines['debit']->chart_account_id);
+        $this->assertGreaterThan(0, (int) $lines['credit']->chart_account_id);
         $this->assertSame($category->id, $lines['debit']->category_id);
         $this->assertSame($center->id, $lines['debit']->cost_center_id);
         $this->assertSame($cash->id, $lines['credit']->financial_account_id);
@@ -553,6 +555,8 @@ class LedgerTransactionTest extends TestCase
 
         $lines = $entry->lines->keyBy('side');
 
+        $this->assertGreaterThan(0, (int) $lines['debit']->chart_account_id);
+        $this->assertGreaterThan(0, (int) $lines['credit']->chart_account_id);
         $this->assertSame($bank->id, $lines['debit']->financial_account_id);
         $this->assertSame($cash->id, $lines['credit']->financial_account_id);
         $this->assertSame($lines['debit']->amount, $lines['credit']->amount);
