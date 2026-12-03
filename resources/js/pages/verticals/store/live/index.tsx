@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Boxes, Barcode, Package, ShoppingCart, Truck, Users, Warehouse } from 'lucide-react';
+import { Boxes, Barcode, ChartNoAxesCombined, Package, ShoppingCart, Truck, Users, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,6 +24,7 @@ const sections = [
     { href: 'customers', title: 'مشتریان', description: 'طرف‌های تجاری و مشتریان', icon: Users },
     { href: 'suppliers', title: 'تأمین‌کنندگان', description: 'مدیریت تأمین‌کنندگان', icon: Boxes },
     { href: 'catalog-extensions', title: 'تنوع و قیمت‌نامه', description: 'SKU، بارکد، ویژگی‌ها، قیمت‌نامه و رزرو موجودی', icon: Barcode, external: true },
+    { href: 'reports', title: 'گزارش‌های فروشگاه', description: 'فروش ناخالص، خرید، گردش و مانده واقعی موجودی', icon: ChartNoAxesCombined },
 ] as const;
 
 function count(record?: PageRecord): number {
