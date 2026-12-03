@@ -2,8 +2,8 @@
 
 namespace App\Services\Financial;
 
-use App\Models\Workspace;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -20,7 +20,7 @@ class BuildFinancialReport
     public function execute(Workspace $workspace, User $actor, array $filters = []): array
     {
         $tenant = $this->currentTenant->require();
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $this->authorization->assertCanView($workspace, $tenant, $actor, 'reports.view');
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,7 @@ class RespondToWorkspaceOwnershipTransfer
 {
     public function __construct(
         private readonly RecordAuditEvent $auditEvents,
+        private readonly EntitlementService $entitlements,
     ) {
     }
 
@@ -102,6 +104,8 @@ class RespondToWorkspaceOwnershipTransfer
 
                 return false;
             }
+
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
 
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
