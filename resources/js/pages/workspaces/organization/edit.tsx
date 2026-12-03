@@ -31,6 +31,19 @@ type Organization = {
 type Props = { workspace: { id: number; name: string }; organization: Organization };
 type OrganizationForm = Omit<Organization, 'id'>;
 
+const businessTypeOptions = [
+    { value: 'retail', label: 'فروشگاه' },
+    { value: 'restaurant', label: 'رستوران' },
+    { value: 'cafe', label: 'کافه' },
+    { value: 'gaming_center', label: 'گیم‌نت' },
+    { value: 'hotel', label: 'هتل' },
+    { value: 'guest_house', label: 'اقامتگاه' },
+];
+
+function businessTypeLabel(value: string): string {
+    return businessTypeOptions.find((option) => option.value === value)?.label ?? value;
+}
+
 const fields: { name: keyof OrganizationForm; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale'; required?: boolean; maxLength?: number }[] = [
     { name: 'name', label: 'نام سازمان', group: 'identity', required: true, maxLength: 150 },
     { name: 'legal_name', label: 'نام حقوقی', group: 'identity', maxLength: 200 },
@@ -87,15 +100,33 @@ export default function EditOrganization({ workspace, organization }: Props) {
         return fields.filter((field) => field.group === group).map((field) => (
             <div key={field.name} className="space-y-2">
                 <Label htmlFor={field.name}>{field.label}</Label>
-                <Input
-                    id={field.name}
-                    type={field.type ?? 'text'}
-                    required={field.required}
-                    maxLength={field.maxLength}
-                    value={form.data[field.name] ?? ''}
-                    onChange={(event) => form.setData(field.name, event.target.value)}
-                    aria-invalid={Boolean(form.errors[field.name])}
-                />
+                {field.name === 'business_type' ? (
+                    <select
+                        id={field.name}
+                        required={field.required}
+                        value={form.data.business_type ?? ''}
+                        onChange={(event) => form.setData('business_type', event.target.value)}
+                        aria-invalid={Boolean(form.errors.business_type)}
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                        {!businessTypeOptions.some((option) => option.value === form.data.business_type) && form.data.business_type && (
+                            <option value={form.data.business_type}>نوع قدیمی: {form.data.business_type}</option>
+                        )}
+                        {businessTypeOptions.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                    </select>
+                ) : (
+                    <Input
+                        id={field.name}
+                        type={field.type ?? 'text'}
+                        required={field.required}
+                        maxLength={field.maxLength}
+                        value={form.data[field.name] ?? ''}
+                        onChange={(event) => form.setData(field.name, event.target.value)}
+                        aria-invalid={Boolean(form.errors[field.name])}
+                    />
+                )}
                 <InputError message={form.errors[field.name]} />
             </div>
         ));
@@ -158,7 +189,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             {[
                                 ['نام سازمان', form.data.name],
                                 ['نام حقوقی', form.data.legal_name],
-                                ['نوع فعالیت', form.data.business_type],
+                                ['نوع فعالیت', businessTypeLabel(form.data.business_type ?? '')],
                                 ['ایمیل', form.data.email],
                                 ['تلفن', form.data.phone],
                                 ['شهر', form.data.city],
