@@ -72,4 +72,3 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.sessions.end');
     });
-
