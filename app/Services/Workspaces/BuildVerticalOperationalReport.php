@@ -694,7 +694,7 @@ final class BuildVerticalOperationalReport
                 ['label' => 'رزروها', 'value' => (string) (clone $reservations)->count(), 'hint' => 'بر اساس تاریخ ورود'],
                 ['label' => 'رزروهای لغوشده', 'value' => (string) (clone $reservations)->where('status', 'cancelled')->count(), 'hint' => 'وضعیت فعلی رزرو'],
                 ['label' => 'اقامت‌های فعال', 'value' => (string) (clone $stays)->where('status', 'active')->count(), 'hint' => 'مهمانان حاضر در حال حاضر'],
-                ['label' => 'پرونده‌های باز', 'value' => (string) (clone $folios)->where('status', 'open')->count(), 'hint' => 'دفترهای مهمان تسویه‌نشده'],
+                ['label' => 'پرونده‌های دارای مانده', 'value' => (string) (clone $folios)->whereIn('status', ['open', 'partial'])->count(), 'hint' => 'دفترهای مهمان با مبلغ دریافت‌نشده'],
             ],
             'financialTotals' => $financialTotals,
             'trend' => $trend,
