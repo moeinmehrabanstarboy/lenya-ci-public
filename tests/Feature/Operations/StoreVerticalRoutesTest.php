@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
@@ -33,6 +34,149 @@ class StoreVerticalRoutesTest extends TestCase
         );
 
         return [$owner, $tenant, $workspace];
+    }
+
+    public function test_received_inventory_purchase_creates_supplier_payable_and_posts_inventory_value_to_ledger(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه بهای تمام‌شده');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->value('currency');
+
+        $supplierId = $operations->storeParty($workspace->id, $owner, [
+            'name' => 'تأمین‌کننده آزمون حسابداری',
+            'type' => 'supplier',
+        ]);
+        $productId = $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'store-cost-product-0001',
+            'sku' => 'COST-001',
+            'name' => 'کالای دارای بهای تمام‌شده',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->id, $owner, [
+            'code' => 'COST-WH',
+            'name' => 'انبار بهای تمام‌شده',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.store', ['workspace' => $workspace->id]), [
+                'party_id' => $supplierId,
+                'warehouse_id' => $warehouseId,
+                'currency' => $currency,
+                'idempotency_key' => 'store-cost-purchase-order',
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '4.0000',
+                    'unit_price' => '3.2500',
+                ]],
+            ])
+            ->assertRedirect();
+
+        $order = DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'store-cost-purchase-order')
+            ->firstOrFail();
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('purchase_order_id', $order->id)
+            ->value('id');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.receive', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'idempotency_key' => 'store-cost-purchase-receipt',
+                'items' => [['order_item_id' => $orderItemId, 'quantity' => '4.0000']],
+            ])
+            ->assertRedirect();
+
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'store-cost-purchase-receipt')
+            ->value('id');
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('purchase_receipt_id', $receiptId)
+            ->first();
+
+        $this->assertNotNull($payable);
+        $this->assertSame('draft', $payable->status);
+        $this->assertSame('13.0000', $payable->total_amount);
+        $this->assertSame((string) $supplierId, (string) $payable->supplier_party_id);
+        $this->assertDatabaseHas('financial_payable_items', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'payable_id' => $payable->id,
+            'product_id' => $productId,
+            'quantity' => '4.0000',
+            'unit_price' => '3.2500',
+            'total_amount' => '13.0000',
+            'is_inventory' => true,
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $journalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
+        $replayedJournalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
+
+        $this->assertSame($journalEntryId, $replayedJournalEntryId);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'status' => 'open',
+            'journal_entry_id' => $journalEntryId,
+            'base_total' => '13.0000',
+        ]);
+
+        $inventoryAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('code', '1200')
+            ->value('id');
+        $payablesAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('code', '2000')
+            ->value('id');
+
+        $this->assertGreaterThan(0, $inventoryAccountId);
+        $this->assertGreaterThan(0, $payablesAccountId);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'ledger_entry_id' => $journalEntryId,
+            'chart_account_id' => $inventoryAccountId,
+            'side' => 'debit',
+            'amount' => '13.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'ledger_entry_id' => $journalEntryId,
+            'chart_account_id' => $payablesAccountId,
+            'side' => 'credit',
+            'amount' => '13.0000',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $journalEntryId)
+                ->count(),
+        );
     }
 
     public function test_store_purchase_receipt_route_increases_workspace_stock(): void
