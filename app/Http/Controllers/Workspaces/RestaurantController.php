@@ -374,6 +374,60 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-order-created')->with('created_order_id', $orderId);
     }
 
+    public function createBills(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $order,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'bills' => ['required', 'array', 'min:1', 'max:50'],
+            'bills.*.label' => ['required', 'string', 'max:100'],
+            'bills.*.discount_type' => ['required', Rule::in(['none', 'fixed', 'percent'])],
+            'bills.*.discount_value' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'bills.*.tax_rate' => ['required', 'numeric', 'gte:0', 'lte:100', 'decimal:0,4'],
+            'bills.*.items' => ['required', 'array', 'min:1', 'max:100'],
+            'bills.*.items.*.order_item_id' => ['required', 'integer', 'min:1'],
+            'bills.*.items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $restaurant->createBillBatch($workspace, $branch, $order, $request->user(), $data);
+
+        return back()->with('success', 'فاکتورهای تفکیکی با مبلغ تخفیف و مالیات ثبت‌شده صادر شدند.');
+    }
+
+    public function payBill(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $order,
+        int $bill,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->settleBill(
+            $workspace,
+            $branch,
+            $order,
+            $bill,
+            $request->user(),
+            (int) $data['financial_account_id'],
+            (int) $data['category_id'],
+            (string) $data['amount'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'پرداخت فاکتور در دفترکل ثبت شد.');
+    }
+
     public function settleOrder(
         Request $request,
         int $workspace,
