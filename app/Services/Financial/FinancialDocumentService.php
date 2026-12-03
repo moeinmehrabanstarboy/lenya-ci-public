@@ -1554,13 +1554,32 @@ class FinancialDocumentService
                     ->on('entries.workspace_id', '=', 'lines.workspace_id');
             })
             ->join('financial_chart_accounts as accounts', function ($join): void {
-                $join->on('accounts.id', '=', 'lines.chart_account_id')
-                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
-                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
+                $join->on('accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'lines.workspace_id')
+                    ->whereRaw(
+                        'accounts.id = COALESCE(
+                            lines.chart_account_id,
+                            (
+                                SELECT mapped_account.id
+                                FROM financial_chart_accounts AS mapped_account
+                                WHERE mapped_account.tenant_id = lines.tenant_id
+                                    AND mapped_account.workspace_id = lines.workspace_id
+                                    AND mapped_account.financial_account_id = lines.financial_account_id
+                                LIMIT 1
+                            ),
+                            (
+                                SELECT mapped_category.id
+                                FROM financial_chart_accounts AS mapped_category
+                                WHERE mapped_category.tenant_id = lines.tenant_id
+                                    AND mapped_category.workspace_id = lines.workspace_id
+                                    AND mapped_category.financial_category_id = lines.category_id
+                                LIMIT 1
+                            )
+                        )',
+                    );
             })
             ->where('lines.tenant_id', $tenant->getKey())
-            ->where('lines.workspace_id', $workspace->getKey())
-            ->whereNotNull('lines.chart_account_id');
+            ->where('lines.workspace_id', $workspace->getKey());
 
         $periodQuery = (clone $baseQuery)
             ->when($fromUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '>=', $fromUtc))
