@@ -104,7 +104,3 @@ Route::middleware($dashboardMiddleware)
             ->name('workspaces.restaurant.orders.status');
     });
 
-
-Route::middleware($dashboardMiddleware)
-    ->get('/workspaces/{workspace}/branches/{branch}/restaurant/reports', [\App\Http\Controllers\Workspaces\VerticalOperationalReportController::class, 'restaurant'])
-    ->name('workspaces.restaurant.reports');
