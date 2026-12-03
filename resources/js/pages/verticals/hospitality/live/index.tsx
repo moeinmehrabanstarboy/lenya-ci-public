@@ -124,7 +124,6 @@ type HousekeepingTask = {
     events: TaskEvent[];
 };
 type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
-type IncomeCategory = { id: number; name: string };
 
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
@@ -139,7 +138,6 @@ type Props = {
     tasks: HousekeepingTask[];
     assignees: { id: number; name: string }[];
     financialAccounts: FinancialAccount[];
-    incomeCategories: IncomeCategory[];
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -632,7 +630,8 @@ export default function HospitalityLiveOperations() {
                                 <label className="grid gap-1 text-sm">تلفن (اختیاری)<input maxLength={40} value={guestPhone} onChange={(event) => setGuestPhone(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">مالیات رزرو (%)<input type="number" min="0" max="100" step="0.0001" value={reservationTaxRate} onChange={(event) => setReservationTaxRate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">پیش‌پرداخت ({workspace.currency})<input type="number" min="0" step="0.0001" value={reservationDepositAmount} onChange={(event) => setReservationDepositAmount(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                                {Number(reservationDepositAmount) > 0 && <label className="grid gap-1 text-sm">حساب دریافت پیش‌پرداخت<select required value={reservationDepositAccount} onChange={(event) => setReservationDepositAccount(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب حساب مالی</option>{props.financialAccounts.filter((account) => account.currency === workspace.currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>}
+                                {props.canSettle && <label className="grid gap-1 text-sm">پیش‌پرداخت ({workspace.currency})<input type="number" min="0" step="0.0001" value={reservationDepositAmount} onChange={(event) => setReservationDepositAmount(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>}
+                                {props.canSettle && Number(reservationDepositAmount) > 0 && <label className="grid gap-1 text-sm">حساب دریافت پیش‌پرداخت<select required value={reservationDepositAccount} onChange={(event) => setReservationDepositAccount(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب حساب مالی</option>{props.financialAccounts.filter((account) => account.currency === workspace.currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>}
                                 {availabilityRooms !== null && availabilityRooms.length === 0 && <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">اتاقی با ظرفیت و تعرفه معتبر در بازه انتخابی در دسترس نیست.</p>}
                                 {selectedRate && departureDate && <p className="text-sm text-muted-foreground sm:col-span-2">پیش‌نمایش پایه: {selectedRate.nightlyRate} × {nightsBetween(arrivalDate, departureDate)} شب · مالیات {reservationTaxRate}% · پیش‌پرداخت {reservationDepositAmount || '0'} {workspace.currency}. محاسبه قطعی و کنترل مبلغ در سرور انجام می‌شود.</p>}
                                 <Button type="submit" disabled={busy || !props.canManage || availabilityRooms === null || !selectedReservationRoom || !selectedRate} className="sm:col-span-2"><Plus className="size-4" /> ثبت رزرو</Button>
@@ -659,7 +658,7 @@ export default function HospitalityLiveOperations() {
                                 </div>}
                                 {reservation.status === 'confirmed' && props.canManage && <div className="flex flex-wrap items-end gap-2">
                                     <Button type="button" size="sm" disabled={busy} onClick={() => checkIn(reservation)}><CheckCircle2 className="size-4" /> پذیرش مهمان</Button>
-                                    <div className="grid min-w-[14rem] flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]"><input maxLength={500} aria-label={'دلیل لغو رزرو ' + reservation.id} value={cancelReasons[reservation.id] ?? ''} onChange={(event) => setCancelReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="دلیل لغو" className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" /><input aria-label={'جریمه لغو رزرو ' + reservation.id} type="number" min="0" max={reservation.deposit_amount ?? '0'} step="0.0001" value={cancelPenalties[reservation.id] ?? '0'} onChange={(event) => setCancelPenalties((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="جریمه" className="h-9 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(cancelReasons[reservation.id] ?? '').trim()} onClick={() => cancelReservation(reservation)}>لغو رزرو</Button></div>
+                                    <div className="grid min-w-[14rem] flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]"><input maxLength={500} aria-label={'دلیل لغو رزرو ' + reservation.id} value={cancelReasons[reservation.id] ?? ''} onChange={(event) => setCancelReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="دلیل لغو" className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" /><input aria-label={'جریمه لغو رزرو ' + reservation.id} type="number" min="0" step="0.0001" disabled={!props.canSettle} value={cancelPenalties[reservation.id] ?? '0'} onChange={(event) => setCancelPenalties((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="جریمه" className="h-9 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(cancelReasons[reservation.id] ?? '').trim()} onClick={() => cancelReservation(reservation)}>لغو رزرو</Button></div>
                                 </div>}
                                 {reservation.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه رزرو ({reservation.events.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{reservation.events.map((event) => <li key={event.id}>{reservationStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
                             </article>;
@@ -684,7 +683,7 @@ export default function HospitalityLiveOperations() {
                                     <input type="number" min="0" max="100" step="0.0001" value={folioTaxRates[stay.id] ?? '0'} onChange={(event) => setFolioTaxRates((current) => ({ ...current, [stay.id]: event.target.value }))} aria-label="درصد مالیات خدمت" placeholder="مالیات %" className="h-9 rounded-md border bg-background px-3 text-sm" />
                                     <Button type="submit" size="sm" disabled={busy || !stay.folio_id}><Plus className="size-4" /> افزودن خدمت</Button>
                                 </form>
-                                <Button type="button" variant="outline" disabled={busy} onClick={() => checkOut(stay)}>ثبت خروج مهمان</Button>
+                                {props.canSettle && <Button type="button" variant="outline" disabled={busy} onClick={() => checkOut(stay)}>ثبت خروج و شناسایی مالی فاکتور</Button>}
                             </div>}
                             {stay.folio_id && <div className="space-y-2 rounded-lg border p-3">
                                 <div className="flex flex-wrap justify-between gap-2 text-sm"><span>جمع پایه: {money(stay.folio_subtotal, stay.folio_currency)} · مالیات: {money(stay.folio_tax, stay.folio_currency)}</span><strong className="tabular-nums">کل: {money(stay.folio_total, stay.folio_currency)}</strong></div>
