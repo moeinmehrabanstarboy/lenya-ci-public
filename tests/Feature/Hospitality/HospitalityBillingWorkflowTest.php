@@ -19,6 +19,12 @@ class HospitalityBillingWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
     public function test_hospitality_deposits_cancellation_tax_and_partial_folio_payments_post_balanced_ledger_entries(): void
     {
         Carbon::setTestNow('2026-12-03 13:00:00');
