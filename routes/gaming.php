@@ -72,3 +72,8 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.sessions.end');
     });
+
+
+Route::middleware($dashboardMiddleware)
+    ->get('/workspaces/{workspace}/branches/{branch}/gaming/reports', [\App\Http\Controllers\Workspaces\VerticalOperationalReportController::class, 'gaming'])
+    ->name('workspaces.gaming.reports');
