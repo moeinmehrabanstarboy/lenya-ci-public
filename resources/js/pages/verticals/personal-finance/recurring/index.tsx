@@ -130,7 +130,7 @@ function today(timezone?: string): string {
 
 function displayDate(value: string | null, timezone?: string): string {
     if (!value) return '—';
-    const isCalendarDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+    const isCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
     const date = new Date(isCalendarDate ? value + 'T12:00:00Z' : value);
     return new Intl.DateTimeFormat('fa-IR', {
         dateStyle: 'medium',
