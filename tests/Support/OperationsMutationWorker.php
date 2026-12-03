@@ -29,12 +29,12 @@ try {
     $app->make(Kernel::class)->bootstrap();
 
     $tenant = Tenant::query()->findOrFail((int) $tenantId);
+    app(CurrentTenant::class)->set($tenant);
+
     $actor = User::query()->findOrFail((int) $userId);
     $workspace = Workspace::query()->where('tenant_id', $tenant->getKey())
         ->findOrFail((int) $workspaceId);
     $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
-
-    app(CurrentTenant::class)->set($tenant);
 
     $barrier = fopen($barrierPath, 'c+');
 
