@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Coffee, Plus, RefreshCw, Utensils } from 'lucide-react';
 
@@ -116,7 +117,7 @@ export default function RestaurantLiveOperations() {
         out_of_service: 'خارج از سرویس',
     } as Record<string, string>)[state ?? ''] ?? (state ?? '—');
 
-    function post(path: string, data: Record<string, unknown>, successMessage: string, reset?: () => void) {
+    function post(path: string, data: Record<string, FormDataConvertible>, successMessage: string, reset?: () => void) {
         if (!props.canManage || submitting) return;
         setSubmitting(true);
         router.post(base + path, data, {
@@ -315,7 +316,7 @@ export default function RestaurantLiveOperations() {
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز سازمان: {workspace.currency}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                        <Button type="button" variant="outline" onClick={() => router.reload()}>
                             <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
                         </Button>
                         <Button type="button" variant="outline" asChild>
