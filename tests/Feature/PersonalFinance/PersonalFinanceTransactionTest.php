@@ -75,7 +75,6 @@ class PersonalFinanceTransactionTest extends TestCase
                 ->where('entries.data.0.type', 'income'));
     }
 
-
     public function test_owner_can_create_personal_income_and_expense_categories(): void
     {
         $owner = User::factory()->create();
