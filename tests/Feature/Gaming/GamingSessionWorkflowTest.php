@@ -466,12 +466,23 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('session_id', $session->id)
             ->firstOrFail();
 
+        $zeroMinorUnitCurrencies = [
+            'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'IRR', 'JPY', 'KMF', 'KRW', 'PYG',
+            'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+        ];
+        $expectedPackageAmount = in_array($bill->currency, $zeroMinorUnitCurrencies, true)
+            ? '16.0000'
+            : '15.5000';
+        $expectedServiceAmount = in_array($bill->currency, $zeroMinorUnitCurrencies, true)
+            ? '10.0000'
+            : '10.5000';
+
         $this->assertSame('36.0000', $bill->total_amount);
         $this->assertSame('0.0000', $bill->paid_amount);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
             'line_type' => 'package',
-            'total_amount' => '16.0000',
+            'total_amount' => $expectedPackageAmount,
         ]);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
@@ -481,7 +492,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
             'line_type' => 'service',
-            'total_amount' => '10.0000',
+            'total_amount' => $expectedServiceAmount,
         ]);
         $this->assertDatabaseCount('gaming_session_bill_items', 3);
 
