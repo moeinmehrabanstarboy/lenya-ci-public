@@ -52,7 +52,3 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.status');
     });
 
-
-Route::middleware($dashboardMiddleware)
-    ->get('/workspaces/{workspace}/branches/{branch}/hospitality/reports', [\App\Http\Controllers\Workspaces\VerticalOperationalReportController::class, 'hospitality'])
-    ->name('workspaces.hospitality.reports');
