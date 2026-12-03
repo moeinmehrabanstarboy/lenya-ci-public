@@ -4,6 +4,8 @@ namespace Tests\Feature\Restaurant;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -14,6 +16,198 @@ use Tests\TestCase;
 class RestaurantWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_order_can_be_split_into_taxed_discounted_bills_and_paid_in_multiple_ledger_payments(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $order] = $this->createOrderFixture();
+        app(\\App\\Support\\Tenancy\\CurrentTenant::class)->set($tenant);
+
+        $orderItem = DB::table('restaurant_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('order_id', $order->id)
+            ->firstOrFail();
+
+        DB::table('restaurant_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderItem->id)
+            ->update(['quantity' => 2]);
+
+        $expectedStatus = 'submitted';
+        $revision = 1;
+        foreach (['confirmed', 'preparing', 'ready', 'completed'] as $index => $nextStatus) {
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->patch(route('workspaces.restaurant.orders.status', [
+                    $workspace->getKey(),
+                    $branch->id,
+                    $order->id,
+                ]), [
+                    'expected_revision' => $revision,
+                    'expected_status' => $expectedStatus,
+                    'next_status' => $nextStatus,
+                    'idempotency_key' => 'restaurant-bill-state-'.$index.'-0001',
+                ])
+                ->assertRedirect()
+                ->assertSessionHasNoErrors();
+
+            $expectedStatus = $nextStatus;
+            $revision++;
+        }
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق صورت‌حساب',
+            'type' => 'cash',
+            'currency' => 'IRR',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'درآمد رستوران');
+
+        $batchPayload = [
+            'idempotency_key' => 'restaurant-bill-batch-0001',
+            'bills' => [
+                [
+                    'label' => 'فاکتور مهمان اول',
+                    'discount_type' => 'percent',
+                    'discount_value' => '10.0000',
+                    'tax_rate' => '10.0000',
+                    'items' => [[
+                        'order_item_id' => $orderItem->id,
+                        'quantity' => '1.0000',
+                    ]],
+                ],
+                [
+                    'label' => 'فاکتور مهمان دوم',
+                    'discount_type' => 'fixed',
+                    'discount_value' => '10.0000',
+                    'tax_rate' => '5.0000',
+                    'items' => [[
+                        'order_item_id' => $orderItem->id,
+                        'quantity' => '1.0000',
+                    ]],
+                ],
+            ],
+        ];
+
+        $routeParameters = [$workspace->getKey(), $branch->id, $order->id];
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.restaurant.orders.bills.store', $routeParameters), $batchPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $bills = DB::table('restaurant_order_bills')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('order_id', $order->id)
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(2, $bills);
+        $this->assertSame('250.0000', $bills[0]->subtotal_amount);
+        $this->assertSame('25.0000', $bills[0]->discount_amount);
+        $this->assertSame('22.5000', $bills[0]->tax_amount);
+        $this->assertSame('247.5000', $bills[0]->total_amount);
+        $this->assertSame('10.0000', $bills[1]->discount_amount);
+        $this->assertSame('12.0000', $bills[1]->tax_amount);
+        $this->assertSame('252.0000', $bills[1]->total_amount);
+
+        $this->assertDatabaseCount('restaurant_order_bill_items', 2);
+        $this->assertDatabaseHas('restaurant_order_bill_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'order_id' => $order->id,
+            'bill_id' => $bills[0]->id,
+            'order_item_id' => $orderItem->id,
+            'quantity' => '1.0000',
+            'unit_amount' => '250.0000',
+            'line_total' => '250.0000',
+        ]);
+
+        $paymentPayload = [
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $category->getKey(),
+        ];
+        $paymentRoute = fn (int $billId) => route('workspaces.restaurant.orders.bills.payments.store', [
+            ...$routeParameters,
+            'bill' => $billId,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($paymentRoute((int) $bills[0]->id), [
+                ...$paymentPayload,
+                'amount' => '100.0000',
+                'idempotency_key' => 'restaurant-bill-one-payment-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('restaurant_order_bills', [
+            'id' => $bills[0]->id,
+            'paid_amount' => '100.0000',
+            'status' => 'partial',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($paymentRoute((int) $bills[0]->id), [
+                ...$paymentPayload,
+                'amount' => '200.0000',
+                'idempotency_key' => 'restaurant-bill-overpay-0001',
+            ])
+            ->assertSessionHasErrors('amount');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($paymentRoute((int) $bills[0]->id), [
+                ...$paymentPayload,
+                'amount' => '147.5000',
+                'idempotency_key' => 'restaurant-bill-one-payment-0002',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($paymentRoute((int) $bills[1]->id), [
+                ...$paymentPayload,
+                'amount' => '252.0000',
+                'idempotency_key' => 'restaurant-bill-two-payment-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('restaurant_order_bills', [
+            'id' => $bills[0]->id,
+            'paid_amount' => '247.5000',
+            'status' => 'settled',
+        ]);
+        $this->assertDatabaseHas('restaurant_order_bills', [
+            'id' => $bills[1]->id,
+            'paid_amount' => '252.0000',
+            'status' => 'settled',
+        ]);
+        $this->assertDatabaseCount('restaurant_order_settlements', 3);
+        $this->assertDatabaseCount('ledger_entries', 3);
+        $this->assertDatabaseHas('restaurant_dining_tables', [
+            'id' => $order->table_id,
+            'status' => 'available',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($paymentRoute((int) $bills[0]->id), [
+                ...$paymentPayload,
+                'amount' => '100.0000',
+                'idempotency_key' => 'restaurant-bill-one-payment-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('restaurant_order_settlements', 3);
+        $this->assertDatabaseCount('ledger_entries', 3);
+    }
 
     public function test_owner_can_create_menu_tables_and_an_idempotent_order_through_the_server_workflow(): void
     {
