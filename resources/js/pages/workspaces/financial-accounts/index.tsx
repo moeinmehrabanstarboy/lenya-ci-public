@@ -419,9 +419,8 @@ export default function WorkspaceFinancialAccounts({
                                                 ? 'در حال ذخیره...'
                                                 : account.isActive ? 'غیرفعال‌کردن حساب' : 'فعال‌کردن حساب'}
                                         </Button>
-      
+                                    </div>
                                     )}
-                             </div>
                                 </article>
                             ))}
                         </div>
