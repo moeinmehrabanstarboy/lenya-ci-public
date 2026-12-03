@@ -317,3 +317,10 @@ await test('financial reports and ledger provide mobile record cards', () => {
     assert.match(reports, /<article key=\{item\.currency\}/);
     assert.match(reports, /<th scope="col"/);
 });
+
+
+await test('workspace ledger renders event timestamps in the organization timezone', () => {
+    const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
+    assert.match(source, /timezone: string/);
+    assert.match(source, /timeZone: workspace\.timezone/);
+});
