@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Plans;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -35,6 +36,7 @@ class ShowPlansController extends Controller
 
         $plans = $planRecords
             ->map(function (Plan $plan) use ($quotaDefinitions): array {
+                $presentation = PlanPresentation::resolve($plan);
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
@@ -47,9 +49,9 @@ class ShowPlansController extends Controller
 
                 return [
                     'code' => $plan->code,
-                    'name' => $plan->name,
-                    'tagline' => $plan->tagline,
-                    'description' => $plan->description,
+                    'name' => $presentation['name'],
+                    'tagline' => $presentation['tagline'],
+                    'description' => $presentation['description'],
                     'level' => $plan->level,
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
                     'businessWorkspaceMode' => $businessWorkspaceMode,
