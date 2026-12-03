@@ -600,3 +600,27 @@ void test('all native reservation form controls expose visible keyboard focus', 
     assert.equal(focusIndicators, controls, 'Every reservation form control must expose visible keyboard focus.');
 });
 
+
+
+void test('store, restaurant, gaming and hospitality reports use the shared live database report page', () => {
+    const reportPages = [
+        'resources/js/pages/verticals/store/reports/index.tsx',
+        'resources/js/pages/verticals/restaurant/reports/index.tsx',
+        'resources/js/pages/verticals/gaming/reports/index.tsx',
+        'resources/js/pages/verticals/hospitality/reports/index.tsx',
+    ];
+
+    for (const path of reportPages) {
+        const source = read(path);
+        assert.match(source, /OperationalReportsPage/);
+        assert.doesNotMatch(source, /snapshots|const periods|نمونه نمایشی/);
+    }
+
+    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(shared, /router\.get\(props\.reportUrl/);
+    assert.match(shared, /financialTotals/);
+    assert.match(shared, /props\.metrics\.map/);
+    assert.match(shared, /props\.trend\.map/);
+    assert.match(shared, /overflow-x-auto/);
+    assert.match(shared, /aria-label="شاخص‌های گزارش"/);
+});

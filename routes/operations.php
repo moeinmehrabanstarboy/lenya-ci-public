@@ -44,3 +44,5 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operati
     Route::post('/cash-register/shifts/{shift}/movements', [SharedOperationsController::class, 'cashMovement'])->middleware('throttle:30,1')->name('workspaces.operations.shifts.movement');
     Route::post('/cash-register/shifts/{shift}/close', [SharedOperationsController::class, 'closeShift'])->middleware('throttle:10,1')->name('workspaces.operations.shifts.close');
 });
+
+require __DIR__.'/vertical-reports.php';
