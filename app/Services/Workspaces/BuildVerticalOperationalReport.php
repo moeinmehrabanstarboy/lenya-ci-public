@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class BuildVerticalOperationalReport
 {
@@ -345,11 +346,14 @@ final class BuildVerticalOperationalReport
             ->where('branch_id', $branchId);
         $this->applyDates($reservations, 'starts_at', $fromUtc, $toExclusiveUtc);
 
-        $settlements = DB::table('restaurant_order_settlements')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('branch_id', $branchId);
-        $this->applyDates($settlements, 'settled_at', $fromUtc, $toExclusiveUtc);
+        $settlements = null;
+        if (Schema::hasTable('restaurant_order_settlements')) {
+            $settlements = DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('branch_id', $branchId);
+            $this->applyDates($settlements, 'settled_at', $fromUtc, $toExclusiveUtc);
+        }
 
         $topItems = DB::table('restaurant_order_items as items')
             ->join('restaurant_orders as orders', function ($join): void {
@@ -393,7 +397,7 @@ final class BuildVerticalOperationalReport
             ->map(fn ($row): array => ['name' => $row->name, 'quantity' => (string) $row->quantity])
             ->all();
 
-        $financialTotals = $canViewFinance
+        $financialTotals = $canViewFinance && $settlements !== null
             ? (clone $settlements)
                 ->select('currency')
                 ->selectRaw('SUM(amount) AS amount')
@@ -448,11 +452,14 @@ final class BuildVerticalOperationalReport
             ->where('branch_id', $branchId);
         $this->applyDates($reservations, 'starts_at', $fromUtc, $toExclusiveUtc);
 
-        $payments = DB::table('gaming_session_payments')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('branch_id', $branchId);
-        $this->applyDates($payments, 'paid_at', $fromUtc, $toExclusiveUtc);
+        $payments = null;
+        if (Schema::hasTable('gaming_session_payments')) {
+            $payments = DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('branch_id', $branchId);
+            $this->applyDates($payments, 'paid_at', $fromUtc, $toExclusiveUtc);
+        }
 
         $topItems = DB::table('gaming_sessions as sessions')
             ->join('gaming_stations as stations', function ($join): void {
@@ -487,7 +494,7 @@ final class BuildVerticalOperationalReport
             ->map(fn ($row): array => ['label' => $row->label, 'count' => (int) $row->count])
             ->all();
 
-        $financialTotals = $canViewFinance
+        $financialTotals = $canViewFinance && $payments !== null
             ? (clone $payments)
                 ->select('currency')
                 ->selectRaw('SUM(amount) AS amount')
