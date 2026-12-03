@@ -203,15 +203,12 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 if (clearDrafts) {
                     setValues({});
                     setLineItems([{ product_id: '', quantity: '1', unit_price: '' }]);
-<<<<<<< HEAD
                     setSelectedPosPriceList('');
-=======
                     setStocktakeLines([{ product_id: '', counted_quantity: '', note: '' }]);
                     setEditingProductId(null);
                     setEditingCategoryId(null);
                     setEditingUnitId(null);
                     setEditingWarehouseId(null);
->>>>>>> origin/ai-inventory-management
                 }
                 afterSuccess?.();
             },
@@ -515,8 +512,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 {section === 'pos' ? panel('حساب و دسته دریافت POS', 'برای ثبت فروش از صندوق، حساب مالی و دسته درآمد را انتخاب کنید؛ مبلغ دقیقاً برابر جمع سند خواهد بود.', <div className="grid gap-3 md:grid-cols-2"><SelectField label="حساب دریافت" value={val('pos_account')} onChange={(v) => set('pos_account', v)} options={optionRows(accounts)} required /><SelectField label="دسته درآمد" value={val('pos_category')} onChange={(v) => set('pos_category', v)} options={optionRows(incomeCategories)} required /></div>) : null}
                 {panel(purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش', 'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.', <form onSubmit={submit(createPath, () => ({ party_id: val('party_id') ? Number(val('party_id')) : null, warehouse_id: Number(val('warehouse_id')), currency: val('currency').toUpperCase(), ...(section === 'pos' && selectedPosPriceList ? { price_list_id: Number(selectedPosPriceList) } : {}), idempotency_key: key(), items: lineItems.map((line) => ({ product_id: Number(line.product_id), quantity: line.quantity, unit_price: line.unit_price })) }))} className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-3"><SelectField label={purchase ? 'تأمین‌کننده' : 'مشتری'} value={val('party_id')} onChange={(v) => set('party_id', v)} options={optionRows(parties.filter((p) => p.status === 'active' && (purchase ? p.type !== 'customer' : p.type !== 'supplier')))} />
-<<<<<<< HEAD
-                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => { set('warehouse_id', v); setSelectedPosPriceList(''); }} options={optionRows(warehouses)} required />
+                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => { set('warehouse_id', v); setSelectedPosPriceList(''); }} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
                     <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => { set('currency', v.toUpperCase()); setSelectedPosPriceList(''); }} placeholder="کد مورد توافق" required /></div>
                     {section === 'pos' ? <div className="space-y-2 rounded-lg border p-3">
                         <SelectField label="قیمت‌نامه معتبر برای این انبار و ارز" value={selectedPosPriceList} onChange={(v) => {
@@ -532,11 +528,6 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                             : 'در حال دریافت قیمت‌نامه‌های مجاز...'}</p>
                     </div> : null}
                     <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} priceMap={section === 'pos' ? selectedPosPriceMap : null} />
-=======
-                    <SelectField label="انبار" value={val('warehouse_id')} onChange={(v) => set('warehouse_id', v)} options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active'))} required />
-                    <Field label="واحد پول (کد ISO)" value={val('currency')} onChange={(v) => set('currency', v.toUpperCase())} placeholder="کد مورد توافق" required /></div>
-                    <Lines value={lineItems} onChange={setLineItems} products={products.filter((p) => p.status === 'active')} />
->>>>>>> origin/ai-inventory-management
                     <Button disabled={!canManage || processing}>ایجاد پیش‌نویس</Button>
                 </form>)}
                 {panel('اسناد', 'اسناد ثبت‌شده حذف یا بازنویسی نمی‌شوند؛ اصلاح از مسیر برگشت انجام می‌شود.', <><DataTable data={orders} empty="سفارشی وجود ندارد." columns={[
