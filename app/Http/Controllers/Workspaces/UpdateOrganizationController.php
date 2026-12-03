@@ -48,6 +48,8 @@ class UpdateOrganizationController extends Controller
             'postal_code' => ['sometimes', 'nullable', 'string', 'max:20'],
             'timezone' => ['sometimes', 'nullable', 'timezone'],
             'currency' => ['sometimes', 'nullable', 'string', 'size:3'],
+            'currency_precision' => ['sometimes', 'required', 'integer', 'between:0,4'],
+            'rounding_mode' => ['sometimes', 'required', 'in:half_up,half_even,down,up'],
             'status' => ['sometimes', 'in:active,inactive'],
         ]);
 
