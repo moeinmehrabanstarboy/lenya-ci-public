@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Services\Workspaces\UpdateOrganization;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -33,7 +35,7 @@ class UpdateOrganizationController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'legal_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'business_type' => ['sometimes', 'required', 'string', 'max:50'],
+            'business_type' => ['sometimes', 'required', 'string', 'max:50', Rule::in(OrganizationBusinessType::acceptedValues())],
             'registration_number' => ['sometimes', 'nullable', 'string', 'max:100'],
             'tax_id' => ['sometimes', 'nullable', 'string', 'max:100'],
             'email' => ['sometimes', 'nullable', 'email', 'max:150'],
