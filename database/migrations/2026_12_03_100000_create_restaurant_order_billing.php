@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::table('restaurant_order_items', function (Blueprint $table): void {
             $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                'restaurant_order_items_scope_id_unique',
+                ['tenant_id', 'workspace_id', 'order_id', 'id'],
+                'restaurant_order_items_scope_order_id_unique',
             );
         });
 
@@ -62,6 +62,7 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_bills_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'restaurant_bills_scope_branch_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'order_id', 'id'], 'restaurant_bills_scope_order_bill_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'bill_number'], 'restaurant_bills_number_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'order_id'], 'restaurant_bills_order_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
@@ -81,6 +82,7 @@ return new class extends Migration
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('workspace_id');
             $table->unsignedBigInteger('branch_id');
+            $table->unsignedBigInteger('order_id');
             $table->unsignedBigInteger('bill_id');
             $table->unsignedBigInteger('order_item_id');
             $table->string('item_name', 160);
@@ -92,12 +94,12 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_bill_items_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'bill_id', 'order_item_id'], 'restaurant_bill_items_item_unique');
-            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'bill_id'], 'restaurant_bill_items_bill_fk')
-                ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'order_id', 'bill_id'], 'restaurant_bill_items_bill_fk')
+                ->references(['tenant_id', 'workspace_id', 'branch_id', 'order_id', 'id'])
                 ->on('restaurant_order_bills')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'order_item_id'], 'restaurant_bill_items_order_item_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])
+            $table->foreign(['tenant_id', 'workspace_id', 'order_id', 'order_item_id'], 'restaurant_bill_items_order_item_fk')
+                ->references(['tenant_id', 'workspace_id', 'order_id', 'id'])
                 ->on('restaurant_order_items')
                 ->restrictOnDelete();
         });
@@ -129,7 +131,7 @@ return new class extends Migration
         Schema::dropIfExists('restaurant_order_bill_batches');
 
         Schema::table('restaurant_order_items', function (Blueprint $table): void {
-            $table->dropUnique('restaurant_order_items_scope_id_unique');
+            $table->dropUnique('restaurant_order_items_scope_order_id_unique');
         });
     }
 };
