@@ -1751,6 +1751,25 @@ class FinancialDocumentService
                 'daysOverdue' => max(0, CarbonImmutable::parse($row->due_date, $organization->timezone)->startOfDay()->diffInDays(CarbonImmutable::now($organization->timezone)->startOfDay(), false)),
             ]);
 
+        // Advanced journal entries are always denominated in the organization's
+        // base currency. Their payment records retain the actual account-currency
+        // amount, which must be used when presenting a foreign-currency cash account.
+        $payableAccountMovements = DB::table('financial_payable_payments')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw(
+                'SUM(CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE base_amount END) AS account_amount',
+            )
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $receivableAccountMovements = DB::table('financial_receivable_payments')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw(
+                'SUM(CASE WHEN UPPER(currency) = UPPER(account_currency) THEN amount ELSE base_amount END) AS account_amount',
+            )
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, lines.amount)';
+
         $bankBalances = DB::table('ledger_lines as lines')
             ->join('financial_accounts as accounts', function ($join): void {
                 $join->on('accounts.id', '=', 'lines.financial_account_id')
@@ -1762,10 +1781,22 @@ class FinancialDocumentService
                     ->on('entries.tenant_id', '=', 'lines.tenant_id')
                     ->on('entries.workspace_id', '=', 'lines.workspace_id');
             })
+            ->leftJoinSub($payableAccountMovements, 'payable_account_movements', function ($join): void {
+                $join->on('payable_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('payable_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('payable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('payable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->leftJoinSub($receivableAccountMovements, 'receivable_account_movements', function ($join): void {
+                $join->on('receivable_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('receivable_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('receivable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('receivable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
             ->select('accounts.id', 'accounts.name', 'accounts.currency')
-            ->selectRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE -lines.amount END) AS balance")
+            ->selectRaw("SUM(CASE WHEN lines.side = 'debit' THEN {$accountAmount} ELSE -({$accountAmount}) END) AS balance")
             ->groupBy('accounts.id', 'accounts.name', 'accounts.currency')
             ->orderBy('accounts.name')
             ->get()
