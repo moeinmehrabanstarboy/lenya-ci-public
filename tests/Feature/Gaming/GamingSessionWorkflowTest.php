@@ -386,14 +386,19 @@ class GamingSessionWorkflowTest extends TestCase
             ->firstOrFail();
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
 
-        $this->post(route('workspaces.gaming.time-packages.store', [$workspace->getKey(), $branch->id]), [
+        $packageResponse = $this->post(route('workspaces.gaming.time-packages.store', [$workspace->getKey(), $branch->id]), [
             'tariff_id' => $tariffId,
             'code' => 'PACK-60',
             'name' => 'بسته یک‌ساعته',
             'included_minutes' => 60,
             'package_price' => '15.5000',
             'idempotency_key' => 'gaming-package-create-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ]);
+        $this->assertTrue(
+            $packageResponse->isRedirect(),
+            'Gaming time-package endpoint returned '.$packageResponse->getStatusCode().': '.$packageResponse->getContent(),
+        );
+        $packageResponse->assertSessionHasNoErrors();
 
         $package = DB::table('gaming_time_packages')
             ->where('tenant_id', $tenant->getKey())
