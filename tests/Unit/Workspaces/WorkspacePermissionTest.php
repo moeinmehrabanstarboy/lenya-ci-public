@@ -34,7 +34,7 @@ class WorkspacePermissionTest extends TestCase
             $this->assertTrue($permissions->allows('manager', $permission), $permission);
         }
 
-        foreach (['workspace.manage', 'members.manage', 'branches.manage', 'subscription.manage'] as $permission) {
+        foreach (['workspace.manage', 'members.manage', 'branches.manage', 'subscription.manage', 'audit.view'] as $permission) {
             $this->assertFalse($permissions->allows('manager', $permission), $permission);
         }
     }
@@ -89,7 +89,7 @@ class WorkspacePermissionTest extends TestCase
             $this->assertContains($permission, $assignable);
         }
 
-        foreach (['workspace.manage', 'members.manage', 'subscription.manage'] as $permission) {
+        foreach (['workspace.manage', 'members.manage', 'subscription.manage', 'audit.view'] as $permission) {
             $this->assertNotContains($permission, $assignable);
         }
     }
