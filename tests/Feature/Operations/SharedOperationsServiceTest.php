@@ -11,6 +11,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
@@ -19,6 +20,8 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -514,6 +517,9 @@ class SharedOperationsServiceTest extends TestCase
     public function test_pos_sale_and_sale_refund_use_the_existing_financial_ledger(): void
     {
         [$owner, , $workspace] = $this->business();
+        DB::table('organizations')
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری POS', 'type' => 'customer']);
@@ -534,17 +540,38 @@ class SharedOperationsServiceTest extends TestCase
             'payment_amount' => '4.0000', 'financial_account_id' => $account->id, 'category_id' => $income->id,
         ]);
 
-        $sale = \Illuminate\Support\Facades\DB::table('operations_sales_orders')->where('id', $order)->first();
+        $sale = DB::table('operations_sales_orders')->where('id', $order)->first();
         $this->assertNotNull($sale->ledger_entry_id);
-        $this->assertDatabaseHas('ledger_entries', ['id' => $sale->ledger_entry_id, 'type' => 'income', 'amount' => '4.0000']);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $sale->ledger_entry_id,
+            'type' => 'journal',
+            'amount' => '4.0000',
+            'currency' => 'USD',
+            'idempotency_key' => hash('sha256', 'financial.sale.post:'.$order),
+        ]);
+        $this->assertDatabaseHas('financial_receivables', [
+            'sale_order_id' => $order,
+            'journal_entry_id' => $sale->ledger_entry_id,
+            'total_amount' => '4.0000',
+            'received_amount' => '4.0000',
+            'status' => 'paid',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->id)
+                ->where('idempotency_key', hash('sha256', 'financial.sale.post:'.$order))
+                ->count(),
+        );
 
-        $item = (int) \Illuminate\Support\Facades\DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
+        $item = (int) DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
         app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
             'idempotency_key' => 'pos-return', 'refund_amount' => '4.0000',
             'financial_account_id' => $account->id, 'category_id' => $expense->id,
             'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
         ]);
-        $return = \Illuminate\Support\Facades\DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return')->first();
+        $return = DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return')->first();
         $this->assertNotNull($return->ledger_entry_id);
         $this->assertDatabaseHas('ledger_entries', ['id' => $return->ledger_entry_id, 'type' => 'expense', 'amount' => '4.0000']);
     }
@@ -2203,4 +2230,132 @@ class SharedOperationsServiceTest extends TestCase
         );
     }
 
+
+    public function test_foreign_currency_bank_payment_can_be_reconciled_using_account_currency_amount(): void
+    {
+        config(['app.timezone' => 'UTC']);
+        [$owner, , $workspace] = $this->business();
+        DB::table('organizations')
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
+        $product = $this->product($owner, $workspace, 'FX-BANK-1');
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری بانکی ارزی',
+            'type' => 'customer',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یورویی',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'fx-bank-stock',
+        ]);
+        $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'EUR',
+            'idempotency_key' => 'fx-bank-order',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '4.0000']],
+        ]);
+        app(SharedOperationsService::class)->postSale($workspace->id, $order, $owner, [
+            'payment_amount' => '4.0000',
+            'financial_account_id' => $account->id,
+            'exchange_rate' => '1.1000',
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('sale_order_id', $order)
+            ->first();
+        $date = now('UTC')->toDateString();
+        $file = UploadedFile::fake()->createWithContent(
+            'bank.csv',
+            "date,amount,currency\n".$date.",4.0000,EUR\n",
+        );
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->id,
+            $owner,
+            $file,
+            $account->id,
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('workspace_id', $workspace->id)
+            ->value('id');
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            $workspace->id,
+            $bankTransactionId,
+            (int) $receivable->journal_entry_id,
+            $owner,
+        );
+
+        $this->assertSame(1, $import['imported']);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $receivable->journal_entry_id,
+        ]);
+    }
+
+    public function test_foreign_currency_sale_can_be_paid_into_a_base_currency_account(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        DB::table('organizations')
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری ارزی',
+            'type' => 'customer',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق دلاری',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+        app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'fx-sale-stock',
+        ]);
+        $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'EUR',
+            'idempotency_key' => 'fx-sale-order',
+            'items' => [['product_id' => $product, 'quantity' => '1.0000', 'unit_price' => '4.0000']],
+        ]);
+
+        app(SharedOperationsService::class)->postSale($workspace->id, $order, $owner, [
+            'payment_amount' => '4.0000',
+            'financial_account_id' => $account->id,
+            'exchange_rate' => '1.1000',
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('sale_order_id', $order)
+            ->first();
+        $this->assertSame('EUR', $receivable->currency);
+        $this->assertSame('4.4000', \App\Support\Operations\Decimal::add('0', (string) $receivable->base_total));
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $receivable->journal_entry_id,
+            'currency' => 'USD',
+            'amount' => '4.4000',
+        ]);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'receivable_id' => $receivable->id,
+            'currency' => 'EUR',
+            'account_currency' => 'USD',
+            'exchange_rate' => '1.1000',
+            'base_amount' => '4.4000',
+        ]);
+    }
 }
