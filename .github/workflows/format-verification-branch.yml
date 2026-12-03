@@ -27,7 +27,7 @@ jobs:
         run: npm ci
       - name: Format changed frontend files
         env:
-          GITHUB_BASE_REF: development
+          LENYA_BASE_REF: development
         run: npm run format:write:changed
       - name: Commit formatter output to verification branch only
         run: |
