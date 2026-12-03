@@ -121,6 +121,63 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('gaming_session_bills')->restrictOnDelete();
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'bill_id', 'paid_at'], 'gaming_session_payments_bill_date_index');
         });
+
+        DB::table('gaming_sessions')
+            ->where('status', 'completed')
+            ->whereNotNull('charge_amount')
+            ->orderBy('id')
+            ->chunkById(100, function ($sessions): void {
+                foreach ($sessions as $session) {
+                    $payment = DB::table('gaming_session_payments')
+                        ->where('tenant_id', $session->tenant_id)
+                        ->where('workspace_id', $session->workspace_id)
+                        ->where('branch_id', $session->branch_id)
+                        ->where('session_id', $session->id)
+                        ->first();
+
+                    $paidAmount = $payment ? (string) $payment->amount : '0.0000';
+                    $totalAmount = (string) $session->charge_amount;
+                    $billId = (int) DB::table('gaming_session_bills')->insertGetId([
+                        'tenant_id' => $session->tenant_id,
+                        'workspace_id' => $session->workspace_id,
+                        'branch_id' => $session->branch_id,
+                        'session_id' => $session->id,
+                        'bill_number' => 'GS-'.$session->id,
+                        'currency' => $session->currency_snapshot,
+                        'time_amount' => $totalAmount,
+                        'services_amount' => '0.0000',
+                        'total_amount' => $totalAmount,
+                        'paid_amount' => $paidAmount,
+                        'status' => bccomp($paidAmount, $totalAmount, 4) >= 0 ? 'settled' : (bccomp($paidAmount, '0', 4) > 0 ? 'partial' : 'open'),
+                        'revision' => 1,
+                        'created_at' => $session->ended_at ?? $session->updated_at,
+                        'updated_at' => $session->updated_at,
+                    ]);
+
+                    DB::table('gaming_session_bill_items')->insert([
+                        'tenant_id' => $session->tenant_id,
+                        'workspace_id' => $session->workspace_id,
+                        'branch_id' => $session->branch_id,
+                        'session_id' => $session->id,
+                        'bill_id' => $billId,
+                        'service_item_id' => null,
+                        'line_type' => 'time',
+                        'description' => 'بسته زمانی نشست',
+                        'quantity' => '1.0000',
+                        'unit_price' => $totalAmount,
+                        'total_amount' => $totalAmount,
+                        'currency' => $session->currency_snapshot,
+                        'created_at' => $session->ended_at ?? $session->updated_at,
+                        'updated_at' => $session->updated_at,
+                    ]);
+
+                    if ($payment) {
+                        DB::table('gaming_session_payments')
+                            ->where('id', $payment->id)
+                            ->update(['bill_id' => $billId]);
+                    }
+                }
+            });
     }
 
     public function down(): void
