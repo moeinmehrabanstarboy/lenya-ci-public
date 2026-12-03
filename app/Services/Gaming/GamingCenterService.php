@@ -321,7 +321,7 @@ class GamingCenterService
         );
 
         if (strlen($scaled) > 20) {
-            throw new \\InvalidArgumentException('Gaming amount exceeds DECIMAL(20,4) range.');
+            throw new \InvalidArgumentException('Gaming amount exceeds DECIMAL(20,4) range.');
         }
 
         return substr($scaled, 0, -4).'.'.substr($scaled, -4);
