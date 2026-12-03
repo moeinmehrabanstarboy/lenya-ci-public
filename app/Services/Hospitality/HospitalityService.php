@@ -1466,6 +1466,11 @@ class HospitalityService
                 abort(409, 'رزرو تغییر کرده یا امکان تغییر تاریخ آن وجود ندارد.');
             }
 
+            if (Decimal::compare((string) $reservation->tax_rate, '0') > 0
+                || Decimal::compare((string) $reservation->deposit_amount, '0') > 0) {
+                $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            }
+
             if ($reservation->status === 'confirmed' && $arrival < $today) {
                 throw ValidationException::withMessages(['arrival_date' => 'تاریخ ورود نمی‌تواند در گذشته باشد.']);
             }
@@ -1718,6 +1723,10 @@ class HospitalityService
             }
 
             $depositAmount = (string) $reservation->deposit_amount;
+            if (Decimal::compare($depositAmount, '0') > 0 || Decimal::compare($penaltyAmount, '0') > 0) {
+                $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            }
+
             $depositAppliedToPenalty = Decimal::compare($penaltyAmount, $depositAmount) > 0
                 ? $depositAmount
                 : $penaltyAmount;
