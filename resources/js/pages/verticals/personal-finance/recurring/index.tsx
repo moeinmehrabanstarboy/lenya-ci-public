@@ -111,18 +111,30 @@ const statusVariant: Record<RuleStatus, 'secondary' | 'outline' | 'destructive'>
     completed: 'outline',
 };
 
-function today(): string {
-    const date = new Date();
-    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+function today(timezone?: string): string {
+    const now = new Date();
+    if (timezone) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: timezone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).formatToParts(now);
+        const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+        return part('year') + '-' + part('month') + '-' + part('day');
+    }
+
+    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
     return localDate.toISOString().slice(0, 10);
 }
 
 function displayDate(value: string | null, timezone?: string): string {
     if (!value) return '—';
-    const date = new Date(value.length === 10 ? value + 'T12:00:00' : value);
+    const isCalendarDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+    const date = new Date(isCalendarDate ? value + 'T12:00:00Z' : value);
     return new Intl.DateTimeFormat('fa-IR', {
         dateStyle: 'medium',
-        ...(timezone ? { timeZone: timezone } : {}),
+        ...(isCalendarDate ? { timeZone: 'UTC' } : timezone ? { timeZone: timezone } : {}),
     }).format(date);
 }
 
@@ -133,7 +145,7 @@ function emptyForm(timezone: string): RuleForm {
         amount: '',
         currency: '',
         cadence: 'monthly',
-        start_date: today(),
+        start_date: today(timezone),
         end_date: '',
         timezone,
         financial_account_id: '',
@@ -170,7 +182,7 @@ export default function PersonalFinanceRecurring(props: Props) {
 
     const activeCount = props.rules.filter((rule) => rule.status === 'active').length;
     const reviewCount = props.rules.filter((rule) =>
-        rule.status === 'active' && rule.nextDuePreview !== null && rule.nextDuePreview <= today()
+        rule.status === 'active' && rule.nextDuePreview !== null && rule.nextDuePreview <= today(rule.timezone)
     ).length;
     const nextDue = props.rules
         .filter((rule) => rule.status === 'active' && rule.nextDuePreview)
