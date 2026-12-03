@@ -36,6 +36,8 @@ const titles: Record<Section, string> = {
 };
 const key = () => globalThis.crypto?.randomUUID?.() ?? `ops-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const rows = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : value && typeof value === 'object' && 'data' in value && Array.isArray((value as { data: unknown }).data) ? (value as { data: Row[] }).data : [];
+const scalarString = (value: unknown, fallback = ''): string =>
+    typeof value === 'string' || typeof value === 'number' ? String(value) : fallback;
 const display = (value: unknown): string => {
     if (value === null || value === undefined || value === '') return '—';
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
@@ -296,7 +298,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const transferDestinationOptions = optionRows(warehouses.filter((warehouse) =>
         warehouse.status === 'active'
         && String(warehouse.id) !== val('from_warehouse_id')
-        && String(warehouse.branch_id ?? '') === String(transferSourceWarehouse?.branch_id ?? ''),
+        && scalarString(warehouse.branch_id) === scalarString(transferSourceWarehouse?.branch_id),
     ));
     const orderLines = (orderId: unknown) => orderItems.filter((line) => Number(line[section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id']) === Number(orderId));
     const selectedPosWarehouse = warehouses.find((warehouse) => Number(warehouse.id) === Number(val('warehouse_id')));
@@ -430,7 +432,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                         setEditingWarehouseId(Number(row.id));
                         set('warehouse_code', display(row.code));
                         set('warehouse_name', display(row.name));
-                        set('warehouse_branch_id', row.branch_id ? String(row.branch_id) : '');
+                        set('warehouse_branch_id', scalarString(row.branch_id));
                     }}>ویرایش</Button>
                     <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend('وضعیت انبار تغییر کند؟', '/inventory/warehouses/' + row.id + '/status', { status: row.status === 'active' ? 'inactive' : 'active' }, 'patch')}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
                 </div> },
