@@ -99,6 +99,14 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')
             ->name('workspaces.restaurant.orders.settlement');
 
+        Route::post('/orders/{order}/bills', [RestaurantController::class, 'createBills'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.restaurant.orders.bills.store');
+
+        Route::post('/orders/{order}/bills/{bill}/payments', [RestaurantController::class, 'payBill'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.orders.bills.payments.store');
+
         Route::patch('/orders/{order}/status', [RestaurantController::class, 'transitionOrder'])
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.orders.status');
