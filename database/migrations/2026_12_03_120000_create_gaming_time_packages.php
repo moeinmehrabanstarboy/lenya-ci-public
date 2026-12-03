@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -36,6 +36,7 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('gaming_tariffs')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'gaming_packages_scope_id_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'id'], 'gaming_packages_branch_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'branch_id', 'code'], 'gaming_packages_branch_code_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'gaming_packages_idempotency_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'device_type', 'is_active'], 'gaming_packages_lookup_index');
@@ -46,8 +47,8 @@ return new class extends Migration
             $table->string('time_package_name_snapshot', 120)->nullable();
             $table->unsignedSmallInteger('time_package_minutes_snapshot')->nullable();
             $table->decimal('time_package_price_snapshot', 20, 4)->nullable();
-            $table->foreign(['tenant_id', 'workspace_id', 'time_package_id'], 'gaming_sessions_package_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('gaming_time_packages')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'time_package_id'], 'gaming_sessions_package_fk')
+                ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('gaming_time_packages')->restrictOnDelete();
         });
     }
 
@@ -55,7 +56,7 @@ return new class extends Migration
     {
         if (DB::table('gaming_sessions')->whereNotNull('time_package_id')->exists()
             || DB::table('gaming_time_packages')->exists()) {
-            throw new \\RuntimeException(
+            throw new \RuntimeException(
                 'Gaming time packages have been used; reconcile package/session records before rolling back.'
             );
         }
