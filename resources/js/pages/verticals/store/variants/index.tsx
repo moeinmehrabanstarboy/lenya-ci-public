@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
 
@@ -225,7 +226,7 @@ export default function StoreVariants() {
         }
 
         const isBaseProduct = editingProduct.parent_product_id === null;
-        const payload: Record<string, unknown> = {
+        const payload: Record<string, FormDataConvertible> = {
             expected_revision: editingProduct.revision,
             name: editName.trim(),
             sku: editSku.trim(),
@@ -362,7 +363,7 @@ export default function StoreVariants() {
             const payload = await response.json().catch(() => ({})) as { message?: string };
             if (!response.ok) throw new Error(payload.message ?? 'تغییر رزرو موجودی انجام نشد.');
             setNotice(action === 'reserve' ? 'رزرو موجودی سفارش ثبت شد.' : 'رزروهای آزادشدنی سفارش آزاد شدند.');
-            router.reload({ only: ['salesOrders', 'balances', 'products'], preserveScroll: true });
+            router.reload({ only: ['salesOrders', 'balances', 'products'] });
         } catch (error) {
             setNotice(error instanceof Error ? error.message : 'ارتباط با سرویس رزرو موجودی برقرار نشد.');
         } finally {

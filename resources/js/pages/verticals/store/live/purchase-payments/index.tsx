@@ -83,7 +83,7 @@ export default function StorePurchasePayments() {
                         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">پرداخت‌های خرید</h1><Badge variant="outline">دفترکل مشترک</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{props.workspace.name} · ثبت پرداخت واقعی به تأمین‌کننده از حساب مالی انتخاب‌شده</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی</Button>
+                    <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی</Button>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}

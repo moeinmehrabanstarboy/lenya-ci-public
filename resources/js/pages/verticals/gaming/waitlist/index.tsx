@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 
@@ -73,7 +74,7 @@ export default function GamingWaitlist() {
         inSession: props.entries.filter((entry) => entry.status === 'in_session').length,
     };
 
-    function post(path: string, data: Record<string, unknown>, success: string) {
+    function post(path: string, data: Record<string, FormDataConvertible>, success: string) {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
@@ -84,7 +85,7 @@ export default function GamingWaitlist() {
         });
     }
 
-    function patch(path: string, data: Record<string, unknown>, success: string) {
+    function patch(path: string, data: Record<string, FormDataConvertible>, success: string) {
         if (busy) return;
         setBusy(true);
         router.patch(base + path, data, {
@@ -151,7 +152,7 @@ export default function GamingWaitlist() {
                         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف انتظار گیم‌نت</h1><Badge variant="outline">متصل به سرور</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · منطقه زمانی {timezone}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی</Button>
+                    <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی</Button>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
