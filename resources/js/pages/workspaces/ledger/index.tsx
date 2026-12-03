@@ -48,6 +48,7 @@ type Entry = {
 
 type Props = {
     canManage: boolean;
+    canViewReports: boolean;
     workspace: { id: number; name: string; defaultCurrency: string | null; timezone: string };
     accounts: Account[];
     categories: Category[];
@@ -103,6 +104,7 @@ function localDateTime(timeZone: string): string {
 
 export default function WorkspaceLedger({
     canManage,
+    canViewReports,
     workspace,
     accounts,
     categories,
@@ -290,21 +292,21 @@ export default function WorkspaceLedger({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
                     </p>
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/financial-reports'}
-                        className="mt-3 inline-flex text-sm text-primary hover:underline"
-                    >
-                        مشاهده گزارش مالی
-                    </Link>
-                    {canManage && (
-                        <nav aria-label="بخش‌های تکمیلی مالی" className="mt-4 flex flex-wrap gap-2 text-sm">
+                    {canViewReports && (
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/financial-reports'}
+                            className="mt-3 inline-flex text-sm text-primary hover:underline"
+                        >
+                            مشاهده گزارش مالی
+                        </Link>
+                    )}
+                    <nav aria-label="بخش‌های تکمیلی مالی" className="mt-4 flex flex-wrap gap-2 text-sm">
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-payables'}>پرداختنی‌ها و تأمین‌کنندگان</Link>
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-receivables'}>دریافتنی‌ها</Link>
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/bank-reconciliation'}>تطبیق بانکی</Link>
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-balances'}>دارایی‌ها و بدهی‌ها</Link>
-                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-analytics'}>تحلیل مالی</Link>
-                        </nav>
-                    )}
+                            {canViewReports && <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-analytics'}>تحلیل مالی</Link>}
+                    </nav>
                 </header>
                 {statusFeedback && (
                     <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
@@ -312,6 +314,8 @@ export default function WorkspaceLedger({
                     </p>
                 )}
 
+                {canManage && (
+                    <>
                 <section className="rounded-xl border p-5">
                     <h2 className="mb-4 font-semibold">ثبت تراکنش جدید</h2>
                     <form onSubmit={submitTransaction} className="grid gap-4 md:grid-cols-2">
@@ -628,6 +632,9 @@ export default function WorkspaceLedger({
                     </div>
                 </section>
 
+
+                    </>
+                )}
                 <section className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="font-semibold">گردش دفترکل</h2>
@@ -740,7 +747,7 @@ export default function WorkspaceLedger({
                                         <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
                                     </dl>
                                     <div className="mt-3">
-                                        {entry.type !== 'reversal' && !entry.reversedById ? (
+                                        {canManage && entry.type !== 'reversal' && !entry.reversedById ? (
                                             <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
                                                 {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
                                             </Button>
@@ -776,7 +783,7 @@ export default function WorkspaceLedger({
                                             <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.chartAccount || entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
                                             <td className="whitespace-nowrap p-3 font-medium tabular-nums">{formatCurrencyAmount(entry.amount, entry.currency)}</td>
                                             <td className="whitespace-nowrap p-3">
-                                                {entry.type !== 'reversal' && !entry.reversedById ? (
+                                                {canManage && entry.type !== 'reversal' && !entry.reversedById ? (
                                                     <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
                                                         {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
                                                     </Button>
