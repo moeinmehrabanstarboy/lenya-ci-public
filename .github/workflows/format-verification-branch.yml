@@ -1,0 +1,42 @@
+name: format verification branch
+
+on:
+  push:
+    branches:
+      - verify/development-final-ci-2026-12-03
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.ref == 'refs/heads/verify/development-final-ci-2026-12-03'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout verification branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: verify/development-final-ci-2026-12-03
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Format changed frontend files
+        env:
+          GITHUB_BASE_REF: development
+        run: npm run format:write:changed
+      - name: Commit formatter output to verification branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u -- .
+          if git diff --cached --quiet; then
+            echo "No frontend formatting changes were needed."
+          else
+            git commit -m "style(ci): format changed frontend files"
+            git push origin HEAD:refs/heads/verify/development-final-ci-2026-12-03
+          fi
