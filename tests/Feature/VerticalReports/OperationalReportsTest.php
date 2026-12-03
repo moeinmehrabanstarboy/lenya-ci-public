@@ -189,6 +189,7 @@ class OperationalReportsTest extends TestCase
                 ->where('metrics.0.value', '1')
                 ->where('metrics.1.value', '1')
                 ->where('metrics.3.value', '1')
+                ->where('financialTotals', [])
                 ->where('canViewFinancials', true)
             );
 
@@ -203,6 +204,7 @@ class OperationalReportsTest extends TestCase
                 ->where('metrics.0.value', '1')
                 ->where('metrics.2.value', '1')
                 ->where('metrics.3.value', '1 ساعت')
+                ->where('financialTotals', [])
                 ->where('canViewFinancials', true)
             );
 
