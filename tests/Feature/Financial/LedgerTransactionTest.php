@@ -436,9 +436,10 @@ class LedgerTransactionTest extends TestCase
             0,
             Decimal::compare((string) $trialBalance[$categoryCode]['credit'], '25.0000'),
         );
+        $profitLossByCurrency = collect($report['profitLoss']['byCurrency'])->keyBy('currency');
         $this->assertSame(
             0,
-            Decimal::compare((string) $report['profitLoss']['income'], '25.0000'),
+            Decimal::compare((string) $profitLossByCurrency['USD']['income'], '25.0000'),
         );
     }
 
