@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\PostFinancialJournalEntry;
+use App\Support\Financial\CurrencyPolicy;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -41,6 +42,7 @@ class HospitalityService
         private readonly WorkspacePermission $permissions,
         private readonly ChartOfAccounts $chartOfAccounts,
         private readonly PostFinancialJournalEntry $journalEntries,
+        private readonly CurrencyPolicy $currencyPolicy,
     ) {
     }
 
@@ -1290,7 +1292,7 @@ class HospitalityService
             }
 
             $subtotalAmount = Decimal::multiply((string) $rate->nightly_rate, (string) $nights);
-            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $tenant, $workspace);
             $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
             if (Decimal::compare($depositAmount, $totalAmount) > 0) {
                 throw ValidationException::withMessages(['deposit_amount' => 'پیش‌پرداخت نمی‌تواند از مبلغ کل رزرو بیشتر باشد.']);
@@ -1518,7 +1520,7 @@ class HospitalityService
 
             $subtotalAmount = Decimal::multiply((string) $reservation->nightly_rate_snapshot, (string) $nights);
             $taxRate = (string) $reservation->tax_rate;
-            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $tenant, $workspace);
             $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
 
             if ($reservation->status === 'checked_in') {
@@ -2288,7 +2290,7 @@ class HospitalityService
             }
 
             $subtotalAmount = Decimal::multiply($quantity, $unitAmount);
-            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate, $tenant, $workspace);
             $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
             $itemId = (int) DB::table('hospitality_folio_items')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -2854,17 +2856,42 @@ class HospitalityService
         });
     }
 
-    private function percentageAmount(string $amount, string $rate): string
-    {
+    private function percentageAmount(
+        string $amount,
+        string $rate,
+        Tenant $tenant,
+        Workspace $workspace,
+    ): string {
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+        if (! $organization) {
+            throw ValidationException::withMessages([
+                'workspace' => 'سیاست گردکردن ارز سازمان یافت نشد.',
+            ]);
+        }
+
         $product = Decimal::multiply($amount, $rate);
         [$whole, $fraction] = array_pad(explode('.', $product, 2), 2, '0000');
         $scaled = ltrim($whole.$fraction, '0') ?: '0';
         $quotient = strlen($scaled) > 2 ? substr($scaled, 0, -2) : '0';
         $remainder = (int) str_pad(substr($scaled, -2), 2, '0', STR_PAD_LEFT);
         $digits = str_pad(ltrim($quotient, '0') ?: '0', 5, '0', STR_PAD_LEFT);
-        $result = substr($digits, 0, -4).'.'.substr($digits, -4);
+        $unrounded = substr($digits, 0, -4).'.'.substr($digits, -4);
+        $amountAtFourDecimals = $remainder >= 50
+            ? Decimal::add($unrounded, '0.0001')
+            : $unrounded;
 
-        return $remainder >= 50 ? Decimal::add($result, '0.0001') : $result;
+        return $this->currencyPolicy->normalize(
+            $amountAtFourDecimals,
+            $this->currencyPolicy->precision(
+                (string) $organization->currency,
+                isset($organization->currency_precision) ? (int) $organization->currency_precision : null,
+            ),
+            (string) ($organization->rounding_mode ?? 'half_up'),
+        );
     }
 
     private function chartAccountId(Tenant $tenant, Workspace $workspace, User $actor, string $code): int
