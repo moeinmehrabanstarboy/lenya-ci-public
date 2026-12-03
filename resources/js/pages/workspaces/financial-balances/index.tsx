@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 
 type Account = { id: number; code: string; name: string; account_type: string };
 type Item = { id: number; kind: 'asset' | 'liability'; name: string; reference: string | null; amount: string; currency: string; effective_date: string; status: string; journal_entry_id: number; account_code: string; account_name: string };
-type Props = { workspace: { id: number; name: string; currency: string; timezone: string }; accounts: Account[]; items: Item[]; errors?: Record<string, string>; flash?: { success?: string } };
+type Props = { workspace: { id: number; name: string; currency: string; timezone: string }; canManage: boolean; accounts: Account[]; items: Item[]; errors?: Record<string, string>; flash?: { success?: string } };
 const key = () => globalThis.crypto?.randomUUID?.() ?? ('balance-' + Date.now() + '-' + Math.random().toString(36).slice(2));
 
 export default function FinancialBalancesPage() {
@@ -23,6 +23,7 @@ export default function FinancialBalancesPage() {
                 <header className="space-y-2"><Link href={'/workspaces/' + props.workspace.id + '/ledger'} className="text-sm text-muted-foreground hover:underline">بازگشت به دفترکل</Link><h1 className="text-2xl font-bold">دارایی‌های غیرنقدی و بدهی‌ها</h1><p className="text-sm text-muted-foreground">ثبت مانده افتتاحیه همراه با سند دوطرفه در دفترکل {props.workspace.currency}</p></header>
                 {props.flash?.success && <p role="status" className="rounded-lg border p-3 text-sm">{props.flash.success}</p>}
                 {Object.values(form.errors).filter(Boolean).map((error, index) => <p role="alert" key={index} className="text-sm text-destructive">{error}</p>)}
+                {props.canManage && (
                 <form onSubmit={submit} className="grid gap-3 rounded-xl border p-4 md:grid-cols-2">
                     <label className="space-y-1 text-sm">نوع مانده<select className="h-10 w-full rounded-md border bg-background px-3" value={form.data.kind} onChange={(e) => form.setData('kind', e.target.value as 'asset' | 'liability')}><option value="asset">دارایی غیرنقدی</option><option value="liability">بدهی</option></select></label>
                     <label className="space-y-1 text-sm">نام<input required maxLength={180} className="h-10 w-full rounded-md border bg-background px-3" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></label>
@@ -33,6 +34,7 @@ export default function FinancialBalancesPage() {
                     <label className="space-y-1 text-sm">مرجع<input maxLength={100} className="h-10 w-full rounded-md border bg-background px-3" value={form.data.reference} onChange={(e) => form.setData('reference', e.target.value)} /></label>
                     <button disabled={form.processing} className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{form.processing ? 'در حال ثبت…' : 'ثبت دارایی / بدهی'}</button>
                 </form>
+                )}
                 <section className="space-y-3"><h2 className="text-lg font-semibold">سوابق ثبت‌شده</h2>{props.items.length === 0 && <p className="rounded-xl border p-6 text-center text-muted-foreground">هنوز دارایی یا بدهی ثبت نشده است.</p>}{props.items.map((item) => <article key={item.id} className="flex flex-wrap justify-between gap-3 rounded-xl border p-4"><div><p className="font-semibold">{item.name} · {item.kind === 'asset' ? 'دارایی' : 'بدهی'}</p><p className="text-sm text-muted-foreground">{item.account_code} · {item.account_name} · {item.effective_date}</p>{item.reference && <p className="text-xs text-muted-foreground">{item.reference}</p>}</div><div className="text-left"><p className="font-semibold tabular-nums">{item.amount} {item.currency}</p><p className="text-xs text-muted-foreground">سند #{item.journal_entry_id}</p></div></article>)}</section>
             </main>
         </>

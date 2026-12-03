@@ -16,6 +16,7 @@ type Payable = {
 };
 type Props = {
     workspace: { id: number; name: string };
+    canManage: boolean;
     policy: { currency: string; timezone: string; currencyPrecision: number; roundingMode: string };
     payables: Payable[];
     accounts: Account[];
@@ -123,7 +124,7 @@ export default function FinancialPayablesPage() {
                                     <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">سررسید</p><p className="mt-1 font-semibold">{item.dueDate}</p></div>
                                 </div>
 
-                                {item.status === 'draft' && (
+                                {props.canManage && item.status === 'draft' && (
                                     <div className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_auto] sm:items-end">
                                         <label className="grid gap-1 text-sm">
                                             <span>نرخ تبدیل به {props.policy.currency} {item.currency === props.policy.currency ? '(ارز مبنا)' : '(هر واحد ارز سند)'}</span>
@@ -150,7 +151,7 @@ export default function FinancialPayablesPage() {
                                     </section>
                                 )}
 
-                                {['open', 'partially_paid'].includes(item.status) && (
+                                {props.canManage && ['open', 'partially_paid'].includes(item.status) && (
                                     <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); pay(item); }}>
                                         <label className="grid gap-1 text-sm"><span>مبلغ پرداخت ({item.currency})</span>
                                             <input required type="number" min="0.0001" max={item.remaining} step="0.0001"

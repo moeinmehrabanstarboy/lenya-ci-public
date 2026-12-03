@@ -28,7 +28,7 @@ class FinancialDocumentService
     ) {
     }
 
-    private function workspace(int $workspaceId, User $actor, bool $write = false): array
+    private function workspace(int $workspaceId, User $actor, bool $write = false, ?string $additionalViewPermission = null): array
     {
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
@@ -36,7 +36,11 @@ class FinancialDocumentService
             ->whereKey($workspaceId)
             ->firstOrFail();
 
-        $this->authorization->assertCanManage($workspace, $tenant, $actor, $write);
+        if ($write) {
+            $this->authorization->assertCanManage($workspace, $tenant, $actor, true);
+        } else {
+            $this->authorization->assertCanView($workspace, $tenant, $actor, $additionalViewPermission);
+        }
 
         return [$tenant, $workspace];
     }
@@ -371,6 +375,7 @@ class FinancialDocumentService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'policy' => [
                 'currency' => $organization->currency,
                 'timezone' => $organization->timezone,
@@ -1158,6 +1163,7 @@ class FinancialDocumentService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $workspace->organization?->currency, 'timezone' => $workspace->organization?->timezone],
+            'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'accounts' => DB::table('financial_chart_accounts')->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())->where('is_active', true)
                 ->orderBy('code')->get(['id', 'code', 'name', 'account_type']),
@@ -1231,6 +1237,7 @@ class FinancialDocumentService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'accounts' => $accounts,
             'transactions' => $transactions,
             'filters' => [
@@ -1536,7 +1543,7 @@ class FinancialDocumentService
 
     public function analytics(int $workspaceId, User $actor, array $filters = []): array
     {
-        [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, false, 'reports.view');
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
         $this->chart->ensure($workspace, $actor);
 
@@ -1830,6 +1837,7 @@ class FinancialDocumentService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'policy' => [
                 'currency' => $organization->currency,
                 'timezone' => $organization->timezone,

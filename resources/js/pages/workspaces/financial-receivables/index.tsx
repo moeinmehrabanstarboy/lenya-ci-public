@@ -10,6 +10,7 @@ type Receivable = {
 };
 type Props = {
     workspace: { id: number; name: string };
+    canManage: boolean;
     policy: { currency: string; timezone: string; currencyPrecision: number; roundingMode: string };
     receivables: Receivable[];
     accounts: Account[];
@@ -78,7 +79,7 @@ export default function FinancialReceivablesPage() {
                                 <div><p className="text-xs text-muted-foreground">دریافت‌شده</p><p className="font-semibold tabular-nums">{item.received} {item.currency}</p></div>
                                 <div><p className="text-xs text-muted-foreground">مانده</p><p className="font-semibold tabular-nums">{item.remaining} {item.currency}</p></div>
                             </div>
-                            {item.status !== 'paid' && (
+                            {props.canManage && item.status !== 'paid' && (
                                 <div className="grid gap-3 rounded-lg bg-muted/40 p-3 md:grid-cols-2">
                                     <label className="space-y-1 text-sm">مبلغ دریافت<input className="h-10 w-full rounded-md border bg-background px-3" inputMode="decimal" value={amounts[item.id] ?? item.remaining} onChange={(e) => setAmounts((v) => ({ ...v, [item.id]: e.target.value }))} /></label>
                                     <label className="space-y-1 text-sm">حساب مقصد<select className="h-10 w-full rounded-md border bg-background px-3" value={accounts[item.id] ?? ''} onChange={(e) => setAccounts((v) => ({ ...v, [item.id]: e.target.value }))}><option value="">انتخاب حساب</option>{props.accounts.filter((a) => a.currency === item.currency || a.currency === props.policy.currency).map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
