@@ -43,6 +43,32 @@ await test('business onboarding retains the existing nested payload keys', () =>
     }
 });
 
+await test('business type selection uses the supported canonical vertical catalog', () => {
+    const onboarding = read(pages.onboarding);
+    const organization = read(pages.organization);
+    const expectedTypes = [
+        "value: 'retail'",
+        "value: 'restaurant'",
+        "value: 'cafe'",
+        "value: 'gaming_center'",
+        "value: 'hotel'",
+        "value: 'guest_house'",
+    ];
+
+    for (const value of expectedTypes) {
+        assert.ok(onboarding.includes(value), 'onboarding is missing ' + value);
+        assert.ok(organization.includes(value), 'organization settings are missing ' + value);
+    }
+
+    assert.match(onboarding, /<select id="business-type" required/);
+    assert.match(onboarding, /businessTypeOptions\.map/);
+    assert.match(organization, /field\.name === 'business_type' \?/);
+    assert.match(organization, /businessTypeOptions\.map/);
+    assert.match(onboarding, /InputError message=\{errors\['organization\.business_type'\]/);
+    assert.match(organization, /form\.errors\.business_type/);
+    assert.doesNotMatch(onboarding, /Field id="business-type"/);
+});
+
 await test('Inertia endpoints match the existing web routes', () => {
     const onboarding = read(pages.onboarding);
     const organization = read(pages.organization);
