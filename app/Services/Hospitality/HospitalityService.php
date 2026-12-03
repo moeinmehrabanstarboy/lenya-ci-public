@@ -1142,6 +1142,11 @@ class HospitalityService
             $guestName = trim((string) $data['guest_name']);
             $guestEmail = isset($data['guest_email']) ? trim((string) $data['guest_email']) : '';
             $guestPhone = isset($data['guest_phone']) ? trim((string) $data['guest_phone']) : '';
+            $taxRate = trim((string) ($data['tax_rate'] ?? '0.0000'));
+            $depositAmount = trim((string) ($data['deposit_amount'] ?? '0.0000'));
+            $depositFinancialAccountId = isset($data['deposit_financial_account_id'])
+                ? (int) $data['deposit_financial_account_id']
+                : null;
             $nights = $this->assertDateRange($arrival, $departure);
 
             if ($arrival < $today) {
@@ -1149,6 +1154,21 @@ class HospitalityService
             }
             if ($guestName === '' || $guestCount < 1 || $guestCount > 300) {
                 throw ValidationException::withMessages(['guest_name' => 'نام و تعداد مهمان معتبر نیست.']);
+            }
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,2})(?:\.[0-9]{1,4})?$/', $taxRate)
+                || Decimal::compare($taxRate, '100.0000') > 0) {
+                throw ValidationException::withMessages(['tax_rate' => 'نرخ مالیات باید بین صفر تا صد درصد باشد.']);
+            }
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $depositAmount)) {
+                throw ValidationException::withMessages(['deposit_amount' => 'مبلغ پیش‌پرداخت معتبر نیست.']);
+            }
+            if (Decimal::compare($depositAmount, '0') > 0) {
+                if ($depositFinancialAccountId === null) {
+                    throw ValidationException::withMessages(['deposit_financial_account_id' => 'برای دریافت پیش‌پرداخت، حساب مالی لازم است.']);
+                }
+                $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            } elseif ($depositFinancialAccountId !== null) {
+                throw ValidationException::withMessages(['deposit_financial_account_id' => 'انتخاب حساب فقط همراه با مبلغ پیش‌پرداخت مجاز است.']);
             }
 
             $payloadHash = hash('sha256', json_encode([
@@ -1162,6 +1182,9 @@ class HospitalityService
                 'guest_count' => $guestCount,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
+                'tax_rate' => $taxRate,
+                'deposit_amount' => $depositAmount,
+                'deposit_financial_account_id' => $depositFinancialAccountId,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('hospitality_reservations')
@@ -1230,7 +1253,13 @@ class HospitalityService
                 throw ValidationException::withMessages(['room_id' => 'این اتاق در بازه انتخاب‌شده قبلاً رزرو شده است.']);
             }
 
-            $totalAmount = Decimal::multiply((string) $rate->nightly_rate, (string) $nights);
+            $subtotalAmount = Decimal::multiply((string) $rate->nightly_rate, (string) $nights);
+            $taxAmount = $this->percentageAmount($subtotalAmount, $taxRate);
+            $totalAmount = Decimal::add($subtotalAmount, $taxAmount);
+            if (Decimal::compare($depositAmount, $totalAmount) > 0) {
+                throw ValidationException::withMessages(['deposit_amount' => 'پیش‌پرداخت نمی‌تواند از مبلغ کل رزرو بیشتر باشد.']);
+            }
+
             $reservationId = (int) DB::table('hospitality_reservations')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -1249,6 +1278,15 @@ class HospitalityService
                 'nightly_rate_snapshot' => $rate->nightly_rate,
                 'minimum_nights_snapshot' => $rate->minimum_nights,
                 'total_amount' => $totalAmount,
+                'subtotal_amount' => $subtotalAmount,
+                'tax_rate' => $taxRate,
+                'tax_amount' => $taxAmount,
+                'deposit_amount' => $depositAmount,
+                'deposit_financial_account_id' => Decimal::compare($depositAmount, '0') > 0 ? $depositFinancialAccountId : null,
+                'deposit_ledger_entry_id' => null,
+                'penalty_amount' => '0.0000',
+                'penalty_ledger_entry_id' => null,
+                'deposit_refundable_amount' => '0.0000',
                 'currency' => $currency,
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
@@ -1256,6 +1294,37 @@ class HospitalityService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            if (Decimal::compare($depositAmount, '0') > 0) {
+                $cashAccountChartId = $this->financialAccountChartId(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    (int) $depositFinancialAccountId,
+                    (int) $branch->id,
+                    $currency,
+                );
+                $advanceChartId = $this->chartAccountId($tenant, $workspace, $actor, '2200');
+                $depositLedgerId = $this->postJournal(
+                    $workspace,
+                    $actor,
+                    (int) $branch->id,
+                    $currency,
+                    'دریافت پیش‌پرداخت رزرو #'.$reservationId,
+                    hash('sha256', 'hospitality.reservation.deposit:'.$tenant->getKey().':'.$workspace->getKey().':'.$reservationId),
+                    $reservationId,
+                    [
+                        ['chart_account_id' => $cashAccountChartId, 'side' => 'debit', 'amount' => $depositAmount],
+                        ['chart_account_id' => $advanceChartId, 'side' => 'credit', 'amount' => $depositAmount],
+                    ],
+                );
+                DB::table('hospitality_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservationId)
+                    ->update(['deposit_ledger_entry_id' => $depositLedgerId, 'updated_at' => now()]);
+            }
 
             $eventIdempotency = hash('sha256', 'hospitality.reservation.created:'.$idempotencyKey);
             $this->recordReservationEvent(
