@@ -224,7 +224,7 @@ void test('Personal Finance account status changes require confirmation and expo
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
     assert.match(source, /disabled=\{updatingAccountId !== null\}/);
     assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
-    assert.match(source, /aria-atomic=\"true\"/);
+    assert.match(source, /aria-atomic="true"/);
 });
 
 void test('Personal Finance budget archive and activation are confirmed and single-flight', () => {
@@ -234,7 +234,7 @@ void test('Personal Finance budget archive and activation are confirmed and sing
     assert.match(source, /disabled=\{updatingBudgetId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
     assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
-    assert.match(source, /aria-atomic=\"true\"/);
+    assert.match(source, /aria-atomic="true"/);
 });
 
 void test('Personal Finance goal archive and activation are confirmed and single-flight', () => {
@@ -244,7 +244,7 @@ void test('Personal Finance goal archive and activation are confirmed and single
     assert.match(source, /disabled=\{updatingId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
     assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
-    assert.match(source, /aria-atomic=\"true\"/);
+    assert.match(source, /aria-atomic="true"/);
 });
 
 void test('Personal Finance account type and currency are locked after ledger activity', () => {
