@@ -3001,7 +3001,7 @@ class HospitalityService
             STR_PAD_LEFT,
         );
         if (strlen($scaled) > 20) {
-            throw new \\InvalidArgumentException('Hospitality amount exceeds DECIMAL(20,4) range.');
+            throw new \InvalidArgumentException('Hospitality amount exceeds DECIMAL(20,4) range.');
         }
 
         return substr($scaled, 0, -4).'.'.substr($scaled, -4);
