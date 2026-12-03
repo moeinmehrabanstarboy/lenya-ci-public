@@ -36,26 +36,17 @@ try {
         ->findOrFail((int) $workspaceId);
     $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
 
-    $barrier = fopen($barrierPath, 'c+');
+    $readyPath = $barrierPath.DIRECTORY_SEPARATOR.getmypid().'.ready';
 
-    if (! $barrier) {
-        throw new RuntimeException('Could not open concurrency barrier.');
+    if (file_put_contents($readyPath, 'ready', LOCK_EX) === false) {
+        throw new RuntimeException('Could not create the worker readiness marker.');
     }
-
-    flock($barrier, LOCK_EX);
-    rewind($barrier);
-    $ready = (int) stream_get_contents($barrier);
-    rewind($barrier);
-    ftruncate($barrier, 0);
-    fwrite($barrier, (string) ($ready + 1));
-    fflush($barrier);
-    flock($barrier, LOCK_UN);
-    fclose($barrier);
 
     $deadline = microtime(true) + 30;
 
     do {
-        $ready = (int) trim((string) file_get_contents($barrierPath));
+        $readyFiles = glob($barrierPath.DIRECTORY_SEPARATOR.'*.ready');
+        $ready = is_array($readyFiles) ? count($readyFiles) : 0;
 
         if ($ready >= (int) getenv('LENYA_OPERATIONS_WORKER_COUNT')) {
             break;
