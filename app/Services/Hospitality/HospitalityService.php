@@ -189,7 +189,7 @@ class HospitalityService
         $role = (string) $membership->role;
         $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
             || ($branchMemberships->isEmpty()
-                && $this->permissions->allows($role, 'operations.view'));
+                && $this->permissions->allows($role, 'hospitality.view'));
 
         $organizationManager = DB::table('branch_memberships as membership')
             ->join('branches', function ($join): void {
