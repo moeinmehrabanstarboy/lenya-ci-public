@@ -1799,17 +1799,34 @@ class FinancialDocumentService
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
-            ->select('accounts.id', 'accounts.name', 'accounts.currency')
-            ->selectRaw("SUM(CASE WHEN lines.side = 'debit' THEN {$accountAmount} ELSE -({$accountAmount}) END) AS balance")
-            ->groupBy('accounts.id', 'accounts.name', 'accounts.currency')
+            ->select('accounts.id', 'accounts.name', 'accounts.currency', 'lines.side')
+            ->selectRaw("{$accountAmount} AS account_amount")
             ->orderBy('accounts.name')
             ->get()
-            ->map(fn ($row): array => [
-                'accountId' => (int) $row->id,
-                'name' => $row->name,
-                'currency' => $row->currency,
-                'balance' => Decimal::add((string) $row->balance, '0.0000'),
-            ]);
+            // Sum individual four-decimal values in PHP. SQLite can return a
+            // floating-point SUM with binary residue; the domain Decimal helper
+            // keeps the account balance exact across SQLite and MySQL.
+            ->groupBy('id')
+            ->map(function ($entries): array {
+                $account = $entries->first();
+                $balance = '0.0000';
+
+                foreach ($entries as $entry) {
+                    $amount = (string) $entry->account_amount;
+                    $balance = Decimal::add(
+                        $balance,
+                        $entry->side === 'debit' ? $amount : '-'.$amount,
+                    );
+                }
+
+                return [
+                    'accountId' => (int) $account->id,
+                    'name' => $account->name,
+                    'currency' => $account->currency,
+                    'balance' => $balance,
+                ];
+            })
+            ->values();
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
