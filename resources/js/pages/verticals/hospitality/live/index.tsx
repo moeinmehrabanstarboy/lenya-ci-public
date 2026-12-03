@@ -246,16 +246,16 @@ export default function HospitalityLiveOperations() {
         openTasks: props.tasks.filter((task) => ['pending', 'in_progress', 'inspection'].includes(task.status)).length,
     }), [props.rooms, props.reservations, props.stays, props.tasks]);
 
-    function post(path: string, data: Record<string, FormDataConvertible>, success: string, reset?: () => void) {
+    function post(path: string, data: Record<string, FormDataConvertible>, success: string, errorOrReset?: string | (() => void)) {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
             preserveScroll: true,
             onSuccess: () => {
                 setNotice(success);
-                reset?.();
+                if (typeof errorOrReset === 'function') errorOrReset();
             },
-            onError: () => setNotice('عملیات انجام نشد؛ وضعیت منابع و خطاهای سرور را بررسی کنید.'),
+            onError: () => setNotice(typeof errorOrReset === 'string' ? errorOrReset : 'عملیات انجام نشد؛ وضعیت منابع و خطاهای سرور را بررسی کنید.'),
             onFinish: () => setBusy(false),
         });
     }
@@ -537,7 +537,7 @@ export default function HospitalityLiveOperations() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Button type="button" variant="outline" asChild><Link href={base + '/reports'}>گزارش‌های هتل</Link></Button>
-                        <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                        <Button type="button" variant="outline" onClick={() => router.reload()}>
                             <RefreshCw className="size-4" /> تازه‌سازی
                         </Button>
                     </div>
