@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Operations;
 
+use App\Models\Branch;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Operations\SharedOperationsService;
@@ -169,10 +172,7 @@ class OperationsConcurrencyTest extends TestCase
         $this->assertCount(
             2,
             array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
-            "Concurrent cash movement workers did not both succeed:
-".implode("
----
-", $logs),
+            'Concurrent cash movement workers did not both succeed:'.implode('---', $logs),
         );
         $this->assertSame(2, DB::table('operations_cash_movements')->where('shift_id', $shiftId)->count());
         $this->assertSame(2, DB::table('ledger_entries')->where('workspace_id', $workspace->getKey())->count());
@@ -257,7 +257,7 @@ class OperationsConcurrencyTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: \App\Models\Branch, 4: int, 5: int, 6: int, 7: int, 8: string}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: int, 5: int, 6: int, 7: int, 8: string}
      */
     private function createScenario(): array
     {
