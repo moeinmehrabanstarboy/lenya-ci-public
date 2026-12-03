@@ -5,6 +5,9 @@ namespace Tests\Feature\Workspaces;
 use App\Models\AuditEvent;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\UpdateOrganization;
@@ -340,5 +343,49 @@ class OrganizationAuthorizationTest extends TestCase
         );
 
         return [$owner, $workspace, $tenant];
+    }
+
+    public function test_base_currency_cannot_change_after_financial_ledger_entries_exist(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق مبنا',
+            'type' => 'cash',
+            'currency' => 'IRR',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد مبنا',
+        );
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '1000',
+            'currency' => 'IRR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $category->getKey(),
+            'description' => 'ثبت اولیه برای قفل ارز مبنا',
+            'idempotency_key' => 'base-currency-lock-test',
+            'occurred_at' => now(),
+        ]);
+
+        try {
+            app(UpdateOrganization::class)->execute(
+                $workspace->organization,
+                $owner,
+                ['currency' => 'USD'],
+            );
+
+            $this->fail('The organization base currency must remain stable after ledger posting.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'currency' => 'IRR',
+        ]);
     }
 }
