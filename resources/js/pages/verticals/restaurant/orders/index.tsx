@@ -81,7 +81,7 @@ export default function RestaurantOrders() {
                         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف آماده‌سازی سفارش‌ها</h1><Badge variant="outline">{props.canManage ? 'داده زنده · دسترسی عملیاتی' : 'داده زنده · فقط مشاهده'}</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{props.workspace.name} · {props.branch.name} · زمان سرور: {new Date(props.serverTime).toLocaleString('fa-IR')}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}><RefreshCw className="size-4" /> تازه‌سازی صف</Button>
+                    <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی صف</Button>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
