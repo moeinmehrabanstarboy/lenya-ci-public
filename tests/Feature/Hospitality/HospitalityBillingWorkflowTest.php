@@ -97,7 +97,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->post(route('workspaces.hospitality.rates.store', $base), [
                 'room_type_id' => $roomTypeId,
                 'name' => 'نرخ پایه',
-                'nightly_rate' => '200.0000',
+                'nightly_rate' => '200.0500',
                 'valid_from' => '2026-12-03',
                 'valid_until' => '2026-12-10',
                 'minimum_nights' => 1,
@@ -131,9 +131,9 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('room_id', $rooms['101']->id)
             ->firstOrFail();
 
-        $this->assertSame('200.0000', $reservation->subtotal_amount);
-        $this->assertSame('20.0000', $reservation->tax_amount);
-        $this->assertSame('220.0000', $reservation->total_amount);
+        $this->assertSame('200.0500', $reservation->subtotal_amount);
+        $this->assertSame('20.0100', $reservation->tax_amount);
+        $this->assertSame('220.0600', $reservation->total_amount);
         $this->assertSame('50.0000', $reservation->deposit_amount);
 
         $cashChartId = (int) DB::table('financial_chart_accounts')
@@ -187,7 +187,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             ]), [
                 'description' => 'خدمت صبحانه',
                 'quantity' => '2.0000',
-                'unit_amount' => '10.0000',
+                'unit_amount' => '10.0050',
                 'tax_rate' => '5.0000',
                 'idempotency_key' => 'hotel-breakfast-folio-item-0001',
             ])->assertRedirect()->assertSessionHasNoErrors();
@@ -210,9 +210,9 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('stay_id', $stay->id)
             ->firstOrFail();
 
-        $this->assertSame('220.0000', $folio->subtotal_amount);
-        $this->assertSame('21.0000', $folio->tax_amount);
-        $this->assertSame('241.0000', $folio->total_amount);
+        $this->assertSame('220.0700', $folio->subtotal_amount);
+        $this->assertSame('21.0100', $folio->tax_amount);
+        $this->assertSame('241.0800', $folio->total_amount);
         $this->assertSame('50.0000', $folio->paid_amount);
         $this->assertSame('partial', $folio->status);
         $this->assertNotNull($folio->recognition_ledger_entry_id);
@@ -239,7 +239,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             'ledger_entry_id' => $folio->recognition_ledger_entry_id,
             'chart_account_id' => $receivableChartId,
             'side' => 'debit',
-            'amount' => '191.0000',
+            'amount' => '191.0800',
         ]);
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
@@ -247,7 +247,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             'ledger_entry_id' => $folio->recognition_ledger_entry_id,
             'chart_account_id' => $revenueChartId,
             'side' => 'credit',
-            'amount' => '220.0000',
+            'amount' => '220.0700',
         ]);
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
@@ -255,7 +255,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             'ledger_entry_id' => $folio->recognition_ledger_entry_id,
             'chart_account_id' => $taxChartId,
             'side' => 'credit',
-            'amount' => '21.0000',
+            'amount' => '21.0100',
         ]);
 
         $paymentUrl = route('workspaces.hospitality.folios.settlement', [
@@ -306,13 +306,13 @@ class HospitalityBillingWorkflowTest extends TestCase
         $this->actingAs($owner)->withSession($session)
             ->post($paymentUrl, [
                 'financial_account_id' => $cashAccount->getKey(),
-                'amount' => '91.0000',
+                'amount' => '91.0800',
                 'idempotency_key' => 'hotel-folio-partial-payment-0002',
             ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('hospitality_folios', [
             'id' => $folio->id,
-            'paid_amount' => '241.0000',
+            'paid_amount' => '241.0800',
             'status' => 'settled',
         ]);
         $this->assertDatabaseCount('hospitality_folio_payments', 3);
