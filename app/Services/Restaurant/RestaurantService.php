@@ -721,33 +721,76 @@ class RestaurantService
         return $negative && Decimal::compare($base, '0.0000') !== 0 ? '-'.$base : $base;
     }
 
-    private function percentageAmount(string $amount, string $percentage, array $settings): string
+    private function multiplyIntegerStrings(string $left, string $right): string
     {
-        $product = Decimal::multiply($amount, $percentage);
-        [$whole, $fraction] = explode('.', $product, 2);
-        $scaledDigits = ltrim($whole.$fraction, '0') ?: '0';
-
-        if (strlen($scaledDigits) > 2) {
-            $quotient = substr($scaledDigits, 0, -2);
-            $remainder = (int) substr($scaledDigits, -2);
-        } else {
-            $quotient = '0';
-            $remainder = (int) str_pad($scaledDigits, 2, '0', STR_PAD_LEFT);
+        $left = ltrim($left, '0') ?: '0';
+        $right = ltrim($right, '0') ?: '0';
+        if ($left === '0' || $right === '0') {
+            return '0';
         }
 
-        if ($remainder >= 50) {
+        $leftDigits = str_split($left);
+        $rightDigits = str_split($right);
+        $result = array_fill(0, count($leftDigits) + count($rightDigits), 0);
+
+        for ($i = count($leftDigits) - 1; $i >= 0; $i--) {
+            for ($j = count($rightDigits) - 1; $j >= 0; $j--) {
+                $result[$i + $j + 1] += (int) $leftDigits[$i] * (int) $rightDigits[$j];
+            }
+        }
+
+        for ($i = count($result) - 1; $i > 0; $i--) {
+            $result[$i - 1] += intdiv($result[$i], 10);
+            $result[$i] %= 10;
+        }
+
+        return ltrim(implode('', $result), '0') ?: '0';
+    }
+
+    private function percentageAmount(string $amount, string $percentage, array $settings): string
+    {
+        [$amountWhole, $amountFraction] = array_pad(explode('.', $amount, 2), 2, '');
+        [$rateWhole, $rateFraction] = array_pad(explode('.', $percentage, 2), 2, '');
+        $amountDigits = ltrim($amountWhole.str_pad($amountFraction, 4, '0'), '0') ?: '0';
+        $rateDigits = ltrim($rateWhole.str_pad($rateFraction, 4, '0'), '0') ?: '0';
+
+        // Inputs are scaled by 10^4. Divide their exact product by 100,
+        // then round once to the configured currency precision.
+        $product = $this->multiplyIntegerStrings($amountDigits, $rateDigits);
+        $precision = $settings['precision'];
+        $discardedDigits = 10 - $precision;
+        $quotient = strlen($product) > $discardedDigits
+            ? substr($product, 0, -$discardedDigits)
+            : '0';
+        $remainder = str_pad(
+            strlen($product) > $discardedDigits ? substr($product, -$discardedDigits) : $product,
+            $discardedDigits,
+            '0',
+            STR_PAD_LEFT,
+        );
+
+        $firstDiscarded = (int) $remainder[0];
+        $tailNonZero = trim(substr($remainder, 1), '0') !== '';
+        $lastKept = (int) substr($quotient, -1);
+        $hasRemainder = trim($remainder, '0') !== '';
+        $increment = match ($settings['rounding_mode']) {
+            'down' => false,
+            'up' => $hasRemainder,
+            'half_even' => $firstDiscarded > 5
+                || ($firstDiscarded === 5 && ($tailNonZero || ($lastKept % 2) === 1)),
+            default => $firstDiscarded >= 5,
+        };
+
+        if ($increment) {
             $quotient = $this->incrementIntegerString($quotient);
         }
 
-        $scaled = str_pad($quotient, 5, '0', STR_PAD_LEFT);
-
+        $scaled = str_pad($quotient.str_repeat('0', 4 - $precision), 5, '0', STR_PAD_LEFT);
         if (strlen($scaled) > 20) {
-            throw new \InvalidArgumentException('Percentage amount exceeds DECIMAL(20,4) range.');
+            throw new \\InvalidArgumentException('Percentage amount exceeds DECIMAL(20,4) range.');
         }
 
-        $unrounded = substr($scaled, 0, -4).'.'.substr($scaled, -4);
-
-        return $this->normalizeCurrencyAmount($unrounded, $settings);
+        return substr($scaled, 0, -4).'.'.substr($scaled, -4);
     }
 
     /**
