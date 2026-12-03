@@ -20,6 +20,7 @@ export type OperationalReportProps = {
     filters: { from: string; to: string };
     reportUrl: string;
     canViewFinancials: boolean;
+    financialNote?: string;
     metrics: ReportMetric[];
     financialTotals: ReportTotal[];
     trend: ReportTrend[];
@@ -38,7 +39,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
         event.preventDefault();
         router.get(props.reportUrl, { from: from || undefined, to: to || undefined }, {
             preserveScroll: true,
-            preserveState: true,
+            preserveState: false,
             replace: true,
         });
     };
@@ -76,7 +77,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                 <Input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
                             </label>
                             <Button type="submit"><Search className="size-4" /> اعمال بازه</Button>
-                            <Button type="button" variant="outline" onClick={() => { setFrom(''); setTo(''); router.get(props.reportUrl, {}, { preserveScroll: true, replace: true }); }}>حذف فیلتر</Button>
+                            <Button type="button" variant="outline" onClick={() => { setFrom(''); setTo(''); router.get(props.reportUrl, {}, { preserveScroll: true, preserveState: false, replace: true }); }}>حذف فیلتر</Button>
                         </form>
                     </CardContent>
                 </Card>
@@ -95,7 +96,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
 
                 {props.canViewFinancials && (
                     <Card>
-                        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Coins className="size-4" /> مبالغ مالی ثبت‌شده</CardTitle><CardDescription>مبالغ به تفکیک ارز نمایش داده می‌شوند و با یکدیگر جمع نشده‌اند.</CardDescription></CardHeader>
+                        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Coins className="size-4" /> مبالغ مالی ثبت‌شده</CardTitle><CardDescription>{props.financialNote ?? 'مبالغ به تفکیک ارز نمایش داده می‌شوند و با یکدیگر جمع نشده‌اند.'}</CardDescription></CardHeader>
                         <CardContent>
                             {props.financialTotals.length ? (
                                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
