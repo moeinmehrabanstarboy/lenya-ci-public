@@ -2006,9 +2006,140 @@ class HospitalityService
                     'updated_at' => now(),
                 ]);
 
+            $folio = DB::table('hospitality_folios')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('stay_id', $stayId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($folio, 404);
+            if ($folio->recognized_at !== null) {
+                throw ValidationException::withMessages(['folio' => 'فاکتور این اقامت قبلاً به دفترکل منتقل شده است.']);
+            }
+
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $existingStay->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+
+            $depositApplied = Decimal::compare((string) $reservation->deposit_amount, (string) $folio->total_amount) > 0
+                ? (string) $folio->total_amount
+                : (string) $reservation->deposit_amount;
+            $receivable = Decimal::subtract((string) $folio->total_amount, $depositApplied);
+            $receivableAccountId = $this->chartAccountId($tenant, $workspace, $actor, '1100');
+            $advanceAccountId = $this->chartAccountId($tenant, $workspace, $actor, '2200');
+            $revenueAccountId = $this->chartAccountId($tenant, $workspace, $actor, '4000');
+            $taxAccountId = $this->chartAccountId($tenant, $workspace, $actor, '2300');
+
+            $recognitionLines = [];
+            if (Decimal::compare($depositApplied, '0') > 0) {
+                $recognitionLines[] = [
+                    'chart_account_id' => $advanceAccountId,
+                    'side' => 'debit',
+                    'amount' => $depositApplied,
+                ];
+            }
+            if (Decimal::compare($receivable, '0') > 0) {
+                $recognitionLines[] = [
+                    'chart_account_id' => $receivableAccountId,
+                    'side' => 'debit',
+                    'amount' => $receivable,
+                ];
+            }
+            if (Decimal::compare((string) $folio->subtotal_amount, '0') > 0) {
+                $recognitionLines[] = [
+                    'chart_account_id' => $revenueAccountId,
+                    'side' => 'credit',
+                    'amount' => (string) $folio->subtotal_amount,
+                ];
+            }
+            if (Decimal::compare((string) $folio->tax_amount, '0') > 0) {
+                $recognitionLines[] = [
+                    'chart_account_id' => $taxAccountId,
+                    'side' => 'credit',
+                    'amount' => (string) $folio->tax_amount,
+                ];
+            }
+
+            $recognitionLedgerId = $this->postJournal(
+                $workspace,
+                $actor,
+                (int) $branch->id,
+                (string) $folio->currency,
+                'شناسایی درآمد و مالیات فاکتور اقامت #'.$folio->id,
+                hash('sha256', 'hospitality.folio.recognition:'.$tenant->getKey().':'.$workspace->getKey().':'.$folio->id),
+                (int) $folio->id,
+                $recognitionLines,
+            );
+
+            if (Decimal::compare($depositApplied, '0') > 0) {
+                $paymentKey = hash('sha256', 'hospitality.folio.deposit.application:'.$tenant->getKey().':'.$workspace->getKey().':'.$folio->id);
+                DB::table('hospitality_folio_payments')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->id,
+                    'folio_id' => $folio->id,
+                    'payment_type' => 'deposit_application',
+                    'amount' => $depositApplied,
+                    'currency' => $folio->currency,
+                    'financial_account_id' => null,
+                    'ledger_entry_id' => $recognitionLedgerId,
+                    'idempotency_key' => $paymentKey,
+                    'payload_hash' => hash('sha256', json_encode([
+                        'folio_id' => (int) $folio->id,
+                        'amount' => $depositApplied,
+                        'recognition_ledger_entry_id' => $recognitionLedgerId,
+                    ], JSON_THROW_ON_ERROR)),
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $folioStatus = Decimal::compare($depositApplied, (string) $folio->total_amount) === 0
+                ? 'settled'
+                : (Decimal::compare($depositApplied, '0') > 0 ? 'partial' : 'open');
+            DB::table('hospitality_folios')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $folio->id)
+                ->update([
+                    'paid_amount' => $depositApplied,
+                    'deposit_applied' => $depositApplied,
+                    'status' => $folioStatus,
+                    'recognition_ledger_entry_id' => $recognitionLedgerId,
+                    'recognized_at' => now(),
+                    'settled_at' => $folioStatus === 'settled' ? now() : null,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $reservation->id)
+                ->update([
+                    'deposit_refundable_amount' => Decimal::subtract((string) $reservation->deposit_amount, $depositApplied),
+                    'updated_at' => now(),
+                ]);
+
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.stay.checked_out', 'hospitality_stay', $stayId, [
                 'room_id' => (int) $room->id,
                 'housekeeping_task_id' => $taskId,
+                'folio_id' => (int) $folio->id,
+                'recognition_ledger_entry_id' => $recognitionLedgerId,
+                'deposit_applied' => $depositApplied,
+                'receivable_amount' => $receivable,
             ]);
         });
     }
