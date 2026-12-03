@@ -189,7 +189,7 @@ await test('workspace members page displays and enforces the active plan member 
     assert.match(source, /memberQuota\.remaining === 0/);
     assert.match(source, /memberQuota\.limit === null/);
     assert.match(source, /disabled=\{form\.processing \|\| memberQuota\.remaining === 0 \|\| memberQuota\.limit === null\}/);
-    assert.match(source, /form\.errors\.plan/);
+    assert.match(source, /invitationErrors\.plan/);
 });
 
 await test('workspace member access changes require confirmation and expose mutation states', () => {
