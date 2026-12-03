@@ -655,7 +655,7 @@ final class BuildVerticalOperationalReport
                 // because their original cash receipt is counted at reservation.
                 $legacySettlements = (clone $settledFolios)
                     ->where('status', 'settled')
-                    ->whereNotExists(function ($query) use ($tenantId, $workspaceId, $branchId): void {
+                    ->whereNotExists(function ($query): void {
                         $query->selectRaw('1')
                             ->from('hospitality_folio_payments as payments')
                             ->whereColumn('payments.tenant_id', 'hospitality_folios.tenant_id')
