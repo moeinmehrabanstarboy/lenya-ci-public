@@ -447,6 +447,71 @@ class WorkspaceRolesTest extends TestCase
         ]);
     }
 
+    public function test_members_view_only_exposes_member_audit_events_while_admin_can_view_full_audit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'فقط مشاهده اعضا',
+            ['members.view'],
+        );
+
+        $roleKey = (string) DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'فقط مشاهده اعضا')
+            ->value('role_key');
+        $viewer = $this->addMember($tenant, $workspace, 'members-audit-viewer', $roleKey);
+        $admin = $this->addMember($tenant, $workspace, 'full-audit-admin', 'admin');
+
+        foreach ([
+            'workspace.member.added',
+            'financial.transaction.recorded',
+            'subscription.plan_changed',
+            'workspace.ownership_transfer.requested',
+        ] as $index => $eventKey) {
+            DB::table('audit_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'actor_user_id' => $owner->getKey(),
+                'event_key' => $eventKey,
+                'subject_type' => 'test',
+                'subject_id' => $index + 1,
+                'metadata' => json_encode([], JSON_THROW_ON_ERROR),
+                'occurred_at' => now()->addSeconds($index),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $viewerEvents = app(ListWorkspaceAuditEvents::class)->execute(
+            $workspace,
+            $tenant,
+            $viewer,
+        );
+        $viewerKeys = $viewerEvents->pluck('event_key')->all();
+
+        $this->assertContains('workspace.member.added', $viewerKeys);
+        $this->assertNotContains('financial.transaction.recorded', $viewerKeys);
+        $this->assertNotContains('subscription.plan_changed', $viewerKeys);
+        $this->assertNotContains('workspace.ownership_transfer.requested', $viewerKeys);
+
+        $adminEvents = app(ListWorkspaceAuditEvents::class)->execute(
+            $workspace,
+            $tenant,
+            $admin,
+        );
+        $adminKeys = $adminEvents->pluck('event_key')->all();
+
+        $this->assertContains('financial.transaction.recorded', $adminKeys);
+        $this->assertContains('subscription.plan_changed', $adminKeys);
+        $this->assertContains('workspace.ownership_transfer.requested', $adminKeys);
+    }
+
     private function addMember($tenant, $workspace, string $suffix, string $role): User
     {
         $user = User::factory()->create([
