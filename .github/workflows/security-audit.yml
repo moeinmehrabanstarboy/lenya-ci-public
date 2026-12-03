@@ -1,8 +1,9 @@
 name: security-audit
 
 on:
-  pull_request:
+  push:
     branches:
+      - main
       - development
     paths:
       - 'composer.json'
@@ -10,9 +11,10 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/security-audit.yml'
-  push:
+  pull_request:
     branches:
       - main
+      - development
     paths:
       - 'composer.json'
       - 'composer.lock'
