@@ -128,6 +128,8 @@ class StoreVerticalRoutesTest extends TestCase
             'is_inventory' => true,
         ]);
 
+        // Request middleware clears the tenant context after every HTTP request.
+        app(CurrentTenant::class)->set($tenant);
         $documents = app(FinancialDocumentService::class);
         $journalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
         $replayedJournalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
@@ -309,6 +311,7 @@ class StoreVerticalRoutesTest extends TestCase
                 'payment_amount' => '20.0000',
                 'financial_account_id' => $account->id,
                 'category_id' => $incomeCategory->id,
+                'exchange_rate' => '1.0000',
             ])
             ->assertRedirect();
 
