@@ -39,9 +39,26 @@ const businessTypeOptions = [
     { value: 'hotel', label: 'هتل' },
     { value: 'guest_house', label: 'اقامتگاه' },
 ];
+const legacyBusinessTypeAliases: Record<string, string> = {
+    gaming: 'gaming_center',
+    game_net: 'gaming_center',
+    'game-net': 'gaming_center',
+    'گیم نت': 'gaming_center',
+    'گیم‌نت': 'gaming_center',
+    hospitality: 'hotel',
+    accommodation: 'hotel',
+    lodging: 'hotel',
+    resort: 'hotel',
+    hotel_guesthouse: 'hotel',
+    guesthouse: 'guest_house',
+    هتل: 'hotel',
+    اقامتگاه: 'guest_house',
+    'هتل و اقامتگاه': 'hotel',
+};
 
 function businessTypeLabel(value: string): string {
-    return businessTypeOptions.find((option) => option.value === value)?.label ?? value;
+    const canonical = legacyBusinessTypeAliases[value] ?? value;
+    return businessTypeOptions.find((option) => option.value === canonical)?.label ?? value;
 }
 
 const fields: { name: keyof OrganizationForm; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale'; required?: boolean; maxLength?: number }[] = [
@@ -110,7 +127,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                     >
                         {!businessTypeOptions.some((option) => option.value === form.data.business_type) && form.data.business_type && (
-                            <option value={form.data.business_type}>نوع قدیمی: {form.data.business_type}</option>
+                            <option value={form.data.business_type}>{businessTypeLabel(form.data.business_type) === form.data.business_type ? `نوع قدیمی: ${form.data.business_type}` : businessTypeLabel(form.data.business_type)}</option>
                         )}
                         {businessTypeOptions.map((option) => (
                             <option key={option.value} value={option.value}>{option.label}</option>
