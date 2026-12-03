@@ -3,9 +3,11 @@
 namespace App\Services\Hospitality;
 
 use App\Models\AuditEvent;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ChartOfAccounts;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -37,7 +39,8 @@ class HospitalityService
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
-        private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly ChartOfAccounts $chartOfAccounts,
+        private readonly PostFinancialJournalEntry $journalEntries,
     ) {
     }
 
@@ -2472,6 +2475,97 @@ class HospitalityService
                 'room_id' => (int) $room->id,
             ]);
         });
+    }
+
+    private function percentageAmount(string $amount, string $rate): string
+    {
+        $product = Decimal::multiply($amount, $rate);
+        [$whole, $fraction] = array_pad(explode('.', $product, 2), 2, '0000');
+        $scaled = ltrim($whole.$fraction, '0') ?: '0';
+        $quotient = strlen($scaled) > 2 ? substr($scaled, 0, -2) : '0';
+        $remainder = (int) str_pad(substr($scaled, -2), 2, '0', STR_PAD_LEFT);
+        $digits = str_pad(ltrim($quotient, '0') ?: '0', 5, '0', STR_PAD_LEFT);
+        $result = substr($digits, 0, -4).'.'.substr($digits, -4);
+
+        return $remainder >= 50 ? Decimal::add($result, '0.0001') : $result;
+    }
+
+    private function chartAccountId(Tenant $tenant, Workspace $workspace, User $actor, string $code): int
+    {
+        $this->chartOfAccounts->ensure($workspace, $actor);
+        $id = $this->chartOfAccounts->idForCode(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $code,
+        );
+
+        if ($id < 1) {
+            throw ValidationException::withMessages(['accounting' => 'حساب موردنیاز در سرفصل‌های مالی یافت نشد.']);
+        }
+
+        return $id;
+    }
+
+    private function financialAccountChartId(
+        object $tenant,
+        Workspace $workspace,
+        User $actor,
+        int $financialAccountId,
+        int $branchId,
+        string $currency,
+    ): int {
+        $account = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $financialAccountId)
+            ->where('is_active', true)
+            ->where('currency', $currency)
+            ->where(function ($query) use ($branchId): void {
+                $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
+            })
+            ->lockForUpdate()
+            ->first();
+
+        if (! $account) {
+            throw ValidationException::withMessages([
+                'financial_account_id' => 'حساب دریافت وجه فعال، هم‌ارز و متعلق به همین شعبه انتخاب کنید.',
+            ]);
+        }
+
+        $this->chartOfAccounts->ensure($workspace, $actor);
+        $chartId = $this->chartOfAccounts->idForFinancialAccount(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $financialAccountId,
+        );
+
+        if ($chartId < 1) {
+            throw ValidationException::withMessages(['financial_account_id' => 'حساب انتخاب‌شده به سرفصل دفترکل متصل نیست.']);
+        }
+
+        return $chartId;
+    }
+
+    private function postJournal(
+        Workspace $workspace,
+        User $actor,
+        int $branchId,
+        string $currency,
+        string $description,
+        string $idempotencyKey,
+        int $sourceId,
+        array $lines,
+    ): int {
+        return $this->journalEntries->execute($workspace, $actor, [
+            'currency' => $currency,
+            'idempotency_key' => $idempotencyKey,
+            'occurred_at' => now()->toDateTimeString(),
+            'description' => $description,
+            'branch_id' => $branchId,
+            'source_type' => 'hospitality',
+            'source_id' => $sourceId,
+            'lines' => $lines,
+        ]);
     }
 
     public function assertFinancePermission(int $workspaceId, int $tenantId, User $actor): void
