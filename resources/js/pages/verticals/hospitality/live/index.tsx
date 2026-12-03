@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { BedDouble, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 
@@ -54,8 +54,14 @@ type Reservation = {
     departure_date: string;
     status: string;
     revision: number;
-    nightly_rate_snapshot: string;
-    total_amount: string;
+    nightly_rate_snapshot: string | null;
+    subtotal_amount: string | null;
+    tax_rate: string | null;
+    tax_amount: string | null;
+    total_amount: string | null;
+    deposit_amount: string | null;
+    penalty_amount: string | null;
+    deposit_refundable_amount: string | null;
     currency: string;
     created_at: string;
     room_number: string;
@@ -68,9 +74,13 @@ type FolioItem = {
     description: string;
     quantity: string;
     unit_amount: string;
+    subtotal_amount: string;
+    tax_rate: string;
+    tax_amount: string;
     total_amount: string;
     currency: string;
 };
+type FolioPayment = { id: number; payment_type: string; amount: string; currency: string; ledger_entry_id: number; created_at: string };
 type Stay = {
     id: number;
     reservation_id: number;
@@ -87,9 +97,15 @@ type Stay = {
     folio_status: string | null;
     folio_currency: string | null;
     folio_total: string | null;
+    folio_subtotal: string | null;
+    folio_tax: string | null;
     folio_paid: string | null;
+    folio_deposit_applied: string | null;
+    folio_remaining: string | null;
+    folio_recognized_at: string | null;
     folio_revision: number | null;
     folioItems: FolioItem[];
+    folioPayments: FolioPayment[];
 };
 type TaskEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
 type HousekeepingTask = {
@@ -108,7 +124,6 @@ type HousekeepingTask = {
     events: TaskEvent[];
 };
 type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
-type IncomeCategory = { id: number; name: string };
 
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
@@ -123,7 +138,6 @@ type Props = {
     tasks: HousekeepingTask[];
     assignees: { id: number; name: string }[];
     financialAccounts: FinancialAccount[];
-    incomeCategories: IncomeCategory[];
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -188,6 +202,9 @@ export default function HospitalityLiveOperations() {
     const [guestName, setGuestName] = useState('');
     const [guestEmail, setGuestEmail] = useState('');
     const [guestPhone, setGuestPhone] = useState('');
+    const [reservationTaxRate, setReservationTaxRate] = useState('0');
+    const [reservationDepositAmount, setReservationDepositAmount] = useState('0');
+    const [reservationDepositAccount, setReservationDepositAccount] = useState('');
     const [guestCount, setGuestCount] = useState('1');
     const [arrivalDate, setArrivalDate] = useState(new Date().toISOString().slice(0, 10));
     const [departureDate, setDepartureDate] = useState('');
@@ -196,11 +213,13 @@ export default function HospitalityLiveOperations() {
 
     const [dateChanges, setDateChanges] = useState<Record<number, { arrival: string; departure: string }>>({});
     const [cancelReasons, setCancelReasons] = useState<Record<number, string>>({});
+    const [cancelPenalties, setCancelPenalties] = useState<Record<number, string>>({});
     const [folioDescriptions, setFolioDescriptions] = useState<Record<number, string>>({});
+    const [folioTaxRates, setFolioTaxRates] = useState<Record<number, string>>({});
     const [folioQuantities, setFolioQuantities] = useState<Record<number, string>>({});
     const [folioAmounts, setFolioAmounts] = useState<Record<number, string>>({});
     const [settlementAccounts, setSettlementAccounts] = useState<Record<number, string>>({});
-    const [settlementCategories, setSettlementCategories] = useState<Record<number, string>>({});
+    const [settlementAmounts, setSettlementAmounts] = useState<Record<number, string>>({});
 
     const [taskRoom, setTaskRoom] = useState('');
     const [taskType, setTaskType] = useState('cleaning');
@@ -352,6 +371,9 @@ export default function HospitalityLiveOperations() {
             guest_name: guestName,
             guest_email: guestEmail || null,
             guest_phone: guestPhone || null,
+            tax_rate: reservationTaxRate,
+            deposit_amount: reservationDepositAmount || '0',
+            deposit_financial_account_id: Number(reservationDepositAmount) > 0 ? Number(reservationDepositAccount) : null,
             guest_count: Number(guestCount),
             arrival_date: arrivalDate,
             departure_date: departureDate,
@@ -360,6 +382,9 @@ export default function HospitalityLiveOperations() {
             setGuestName('');
             setGuestEmail('');
             setGuestPhone('');
+            setReservationTaxRate('0');
+            setReservationDepositAmount('0');
+            setReservationDepositAccount('');
             setReservationRoom('');
             setReservationRate('');
             setGuestCount('1');
@@ -390,8 +415,9 @@ export default function HospitalityLiveOperations() {
         post('/reservations/' + reservation.id + '/cancel', {
             expected_revision: reservation.revision,
             reason,
+            penalty_amount: cancelPenalties[reservation.id] ?? '0',
             idempotency_key: requestKey(),
-        }, 'رزرو لغو شد.', 'لغو رزرو انجام نشد؛ وضعیت یا نسخه رزرو تغییر کرده است.');
+        }, 'رزرو لغو شد؛ جریمه فقط از پیش‌پرداخت کسر و مانده برای بازپرداخت نمایش داده می‌شود.', 'لغو رزرو انجام نشد؛ مبلغ جریمه یا وضعیت پیش‌پرداخت را بررسی کنید.');
     }
 
     function checkIn(reservation: Reservation) {
@@ -416,27 +442,30 @@ export default function HospitalityLiveOperations() {
             description: folioDescriptions[stay.id] ?? '',
             quantity: folioQuantities[stay.id] ?? '1',
             unit_amount: folioAmounts[stay.id] ?? '',
+            tax_rate: folioTaxRates[stay.id] ?? '0',
             idempotency_key: requestKey(),
         }, 'خدمت به پرونده مهمان افزوده شد.', () => {
             setFolioDescriptions((current) => ({ ...current, [stay.id]: '' }));
             setFolioQuantities((current) => ({ ...current, [stay.id]: '1' }));
             setFolioAmounts((current) => ({ ...current, [stay.id]: '' }));
+            setFolioTaxRates((current) => ({ ...current, [stay.id]: '0' }));
         });
     }
 
     function settleFolio(stay: Stay) {
         const accountId = settlementAccounts[stay.id] ?? '';
-        const categoryId = settlementCategories[stay.id] ?? '';
-        if (!accountId || !categoryId) {
-            setNotice('حساب دریافت وجه و دسته درآمد را انتخاب کنید.');
+        const amount = settlementAmounts[stay.id] ?? stay.folio_remaining ?? '';
+        if (!accountId || !amount || Number(amount) <= 0 || Number(amount) > Number(stay.folio_remaining ?? 0)) {
+            setNotice('حساب دریافت وجه و مبلغ معتبر حداکثر تا مانده پرونده را انتخاب کنید.');
             return;
         }
-        if (!window.confirm('مانده پرونده مهمان به‌طور کامل تسویه و در دفترکل ثبت شود؟')) return;
         post('/folios/' + stay.folio_id + '/settlement', {
             financial_account_id: Number(accountId),
-            category_id: Number(categoryId),
+            amount,
             idempotency_key: requestKey(),
-        }, 'پرونده مهمان تسویه و سند درآمد ثبت شد.');
+        }, 'پرداخت در دفترکل ثبت شد و مانده پرونده به‌روزرسانی شد.', () => {
+            setSettlementAmounts((current) => ({ ...current, [stay.id]: '' }));
+        });
     }
 
     function createTask(event: FormEvent<HTMLFormElement>) {
@@ -505,9 +534,12 @@ export default function HospitalityLiveOperations() {
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · منطقه زمانی {workspace.timezone}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
-                        <RefreshCw className="size-4" /> تازه‌سازی
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" asChild><Link href={base + '/reports'}>گزارش‌های هتل</Link></Button>
+                        <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                            <RefreshCw className="size-4" /> تازه‌سازی
+                        </Button>
+                    </div>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
@@ -521,7 +553,7 @@ export default function HospitalityLiveOperations() {
                 </section>
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                    نرخ هر شب در رزرو Snapshot می‌شود و جمع اقامت برابر نرخ شبانه × تعداد شب است. مالیات، تخفیف، بیعانه، جریمه لغو و پرداخت جزئی در این قرارداد ثبت نمی‌شوند. مبلغ پرونده مهمان هنگام تسویه کامل از طریق دفترکل مشترک ثبت خواهد شد.
+                    نرخ و مالیات رزرو Snapshot می‌شوند؛ پیش‌پرداخت به‌عنوان بدهی به مهمان ثبت می‌شود. در خروج، درآمد، مالیات و مانده دریافتنی به دفترکل منتقل می‌شوند؛ دریافت‌های بعدی می‌توانند جزئی باشند. جریمه لغو فقط از پیش‌پرداخت موجود کسر می‌شود و مبلغ قابل‌استرداد بدون بازپرداخت خودکار نمایش داده خواهد شد.
                 </div>
 
                 <section className="grid gap-4 xl:grid-cols-2">
@@ -599,8 +631,12 @@ export default function HospitalityLiveOperations() {
                                 <label className="grid gap-1 text-sm">نام مهمان<input required maxLength={180} value={guestName} onChange={(event) => setGuestName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">ایمیل (اختیاری)<input type="email" maxLength={190} value={guestEmail} onChange={(event) => setGuestEmail(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <label className="grid gap-1 text-sm">تلفن (اختیاری)<input maxLength={40} value={guestPhone} onChange={(event) => setGuestPhone(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                {props.canSettle && <label className="grid gap-1 text-sm">مالیات رزرو (%)<input type="number" min="0" max="100" step="0.0001" value={reservationTaxRate} onChange={(event) => setReservationTaxRate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>}
+                                <label className="grid gap-1 text-sm">پیش‌پرداخت ({workspace.currency})<input type="number" min="0" step="0.0001" value={reservationDepositAmount} onChange={(event) => setReservationDepositAmount(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
+                                {props.canSettle && <label className="grid gap-1 text-sm">پیش‌پرداخت ({workspace.currency})<input type="number" min="0" step="0.0001" value={reservationDepositAmount} onChange={(event) => setReservationDepositAmount(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>}
+                                {props.canSettle && Number(reservationDepositAmount) > 0 && <label className="grid gap-1 text-sm">حساب دریافت پیش‌پرداخت<select required value={reservationDepositAccount} onChange={(event) => setReservationDepositAccount(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="">انتخاب حساب مالی</option>{props.financialAccounts.filter((account) => account.currency === workspace.currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>}
                                 {availabilityRooms !== null && availabilityRooms.length === 0 && <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">اتاقی با ظرفیت و تعرفه معتبر در بازه انتخابی در دسترس نیست.</p>}
-                                {selectedRate && departureDate && <p className="text-sm text-muted-foreground sm:col-span-2">پیش‌نمایش پایه: {selectedRate.nightlyRate} × {nightsBetween(arrivalDate, departureDate)} شب · مبلغ نهایی و کنترل دوباره ظرفیت در سرور انجام می‌شود.</p>}
+                                {selectedRate && departureDate && <p className="text-sm text-muted-foreground sm:col-span-2">پیش‌نمایش پایه: {selectedRate.nightlyRate} × {nightsBetween(arrivalDate, departureDate)} شب · مالیات {reservationTaxRate}% · پیش‌پرداخت {reservationDepositAmount || '0'} {workspace.currency}. محاسبه قطعی و کنترل مبلغ در سرور انجام می‌شود.</p>}
                                 <Button type="submit" disabled={busy || !props.canManage || availabilityRooms === null || !selectedReservationRoom || !selectedRate} className="sm:col-span-2"><Plus className="size-4" /> ثبت رزرو</Button>
                             </form>
                         </CardContent>
@@ -616,7 +652,7 @@ export default function HospitalityLiveOperations() {
                             return <article key={reservation.id} className="space-y-3 rounded-xl border p-4">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div><h3 className="font-semibold">رزرو #{reservation.id.toLocaleString('fa-IR')} · {reservation.guest_name}</h3><p className="mt-1 text-sm text-muted-foreground">اتاق {reservation.room_number} · {reservation.room_type_name} · {reservation.guest_count} نفر</p><p className="text-xs text-muted-foreground">{reservation.arrival_date} تا {reservation.departure_date} · {nightsBetween(reservation.arrival_date, reservation.departure_date)} شب</p></div>
-                                    <div className="text-left"><Badge variant="outline">{reservationStatus[reservation.status] ?? reservation.status}</Badge><p className="mt-2 text-sm font-semibold tabular-nums">{money(reservation.total_amount, reservation.currency)}</p><p className="text-xs text-muted-foreground">نسخه {reservation.revision}</p></div>
+                                    <div className="text-left"><Badge variant="outline">{reservationStatus[reservation.status] ?? reservation.status}</Badge><p className="mt-2 text-sm font-semibold tabular-nums">{money(reservation.total_amount, reservation.currency)}</p>{props.canSettle && <p className="text-xs text-muted-foreground">پیش‌پرداخت: {money(reservation.deposit_amount, reservation.currency)} · جریمه: {money(reservation.penalty_amount, reservation.currency)} · قابل‌استرداد: {money(reservation.deposit_refundable_amount, reservation.currency)}</p>}<p className="text-xs text-muted-foreground">نسخه {reservation.revision}</p></div>
                                 </div>
                                 {canEdit && props.canManage && <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_1fr_auto]">
                                     <label className="grid gap-1 text-xs">ورود<input type="date" value={draft.arrival} onChange={(event) => setDateChanges((current) => ({ ...current, [reservation.id]: { ...draft, arrival: event.target.value } }))} className="h-9 rounded-md border bg-background px-2 text-sm" /></label>
@@ -625,7 +661,7 @@ export default function HospitalityLiveOperations() {
                                 </div>}
                                 {reservation.status === 'confirmed' && props.canManage && <div className="flex flex-wrap items-end gap-2">
                                     <Button type="button" size="sm" disabled={busy} onClick={() => checkIn(reservation)}><CheckCircle2 className="size-4" /> پذیرش مهمان</Button>
-                                    <div className="flex min-w-[14rem] flex-1 gap-2"><input maxLength={500} aria-label={'دلیل لغو رزرو ' + reservation.id} value={cancelReasons[reservation.id] ?? ''} onChange={(event) => setCancelReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="دلیل لغو" className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(cancelReasons[reservation.id] ?? '').trim()} onClick={() => cancelReservation(reservation)}>لغو رزرو</Button></div>
+                                    <div className="grid min-w-[14rem] flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]"><input maxLength={500} aria-label={'دلیل لغو رزرو ' + reservation.id} value={cancelReasons[reservation.id] ?? ''} onChange={(event) => setCancelReasons((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="دلیل لغو" className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" /><input aria-label={'جریمه لغو رزرو ' + reservation.id} type="number" min="0" step="0.0001" disabled={!props.canSettle} value={cancelPenalties[reservation.id] ?? '0'} onChange={(event) => setCancelPenalties((current) => ({ ...current, [reservation.id]: event.target.value }))} placeholder="جریمه" className="h-9 rounded-md border bg-background px-3 text-xs" /><Button type="button" size="sm" variant="outline" disabled={busy || !(cancelReasons[reservation.id] ?? '').trim()} onClick={() => cancelReservation(reservation)}>لغو رزرو</Button></div>
                                 </div>}
                                 {reservation.events?.length > 0 && <details className="rounded-lg bg-muted/30 p-3 text-xs"><summary className="cursor-pointer font-medium">تاریخچه رزرو ({reservation.events.length})</summary><ol className="mt-2 space-y-1 border-r pr-3">{reservation.events.map((event) => <li key={event.id}>{reservationStatus[event.toStatus] ?? event.toStatus} · {new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}{event.reason ? ' · ' + event.reason : ''}</li>)}</ol></details>}
                             </article>;
@@ -634,7 +670,7 @@ export default function HospitalityLiveOperations() {
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle>اقامت و پرونده مهمان</CardTitle><CardDescription>خروج مهمان اتاق را به صف نظافت می‌فرستد؛ تسویه کامل از حساب مالی انتخاب‌شده به دفترکل مشترک می‌رود.</CardDescription></CardHeader>
+                    <CardHeader><CardTitle>اقامت و پرونده مهمان</CardTitle><CardDescription>در خروج، فاکتور، مالیات و پیش‌پرداخت در دفترکل شناسایی می‌شوند؛ مانده با یک یا چند پرداخت دریافت می‌شود.</CardDescription></CardHeader>
                     <CardContent className="space-y-4">
                         {props.stays.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">اقامتی در این شعبه ثبت نشده است.</p> : props.stays.map((stay) => <article key={stay.id} className="space-y-3 rounded-xl border p-4">
                             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -643,23 +679,26 @@ export default function HospitalityLiveOperations() {
                             </div>
                             {stay.folioItems?.length > 0 && <div className="divide-y rounded-lg border">{stay.folioItems.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 p-2 text-sm"><span>{item.description} · {item.quantity} × {item.unit_amount}</span><span className="font-medium tabular-nums">{money(item.total_amount, item.currency)}</span></div>)}</div>}
                             {stay.status === 'active' && props.canManage && <div className="space-y-3">
-                                <form onSubmit={(event) => addFolioItem(event, stay)} className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+                                <form onSubmit={(event) => addFolioItem(event, stay)} className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_1fr_8rem_auto]">
                                     <input required maxLength={180} value={folioDescriptions[stay.id] ?? ''} onChange={(event) => setFolioDescriptions((current) => ({ ...current, [stay.id]: event.target.value }))} placeholder="شرح خدمت" className="h-9 rounded-md border bg-background px-3 text-sm" />
                                     <input required type="number" min="0.0001" step="0.0001" value={folioQuantities[stay.id] ?? '1'} onChange={(event) => setFolioQuantities((current) => ({ ...current, [stay.id]: event.target.value }))} aria-label="تعداد خدمت" placeholder="تعداد" className="h-9 rounded-md border bg-background px-3 text-sm" />
                                     <input required type="number" min="0.0001" step="0.0001" value={folioAmounts[stay.id] ?? ''} onChange={(event) => setFolioAmounts((current) => ({ ...current, [stay.id]: event.target.value }))} aria-label="قیمت واحد خدمت" placeholder={'قیمت واحد ' + workspace.currency} className="h-9 rounded-md border bg-background px-3 text-sm" />
+                                    <input type="number" min="0" max="100" step="0.0001" disabled={!props.canSettle} value={folioTaxRates[stay.id] ?? '0'} onChange={(event) => setFolioTaxRates((current) => ({ ...current, [stay.id]: event.target.value }))} aria-label="درصد مالیات خدمت" placeholder="مالیات %" className="h-9 rounded-md border bg-background px-3 text-sm" />
                                     <Button type="submit" size="sm" disabled={busy || !stay.folio_id}><Plus className="size-4" /> افزودن خدمت</Button>
                                 </form>
-                                <Button type="button" variant="outline" disabled={busy} onClick={() => checkOut(stay)}>ثبت خروج مهمان</Button>
+                                {props.canSettle && <Button type="button" variant="outline" disabled={busy} onClick={() => checkOut(stay)}>ثبت خروج و شناسایی مالی فاکتور</Button>}
                             </div>}
-                            {stay.status === 'completed' && stay.folio_status === 'open' && <div className="space-y-2 rounded-lg border p-3">
-                                <div className="flex flex-wrap justify-between gap-2 text-sm"><span>مانده پرونده</span><strong className="tabular-nums">{money(stay.folio_total, stay.folio_currency)}</strong></div>
-                                {props.canSettle && <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                            {stay.folio_id && <div className="space-y-2 rounded-lg border p-3">
+                                <div className="flex flex-wrap justify-between gap-2 text-sm"><span>جمع پایه: {money(stay.folio_subtotal, stay.folio_currency)} · مالیات: {money(stay.folio_tax, stay.folio_currency)}</span><strong className="tabular-nums">کل: {money(stay.folio_total, stay.folio_currency)}</strong></div>
+                                <div className="flex flex-wrap justify-between gap-2 text-sm"><span>پیش‌پرداخت اعمال‌شده: {money(stay.folio_deposit_applied, stay.folio_currency)}</span><span>پرداخت‌شده: {money(stay.folio_paid, stay.folio_currency)}</span><strong>مانده: {money(stay.folio_remaining, stay.folio_currency)}</strong></div>
+                                {stay.folioPayments?.length > 0 && <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">{stay.folioPayments.map((payment) => <p key={payment.id}> {payment.payment_type === 'deposit_application' ? 'اعمال پیش‌پرداخت' : 'دریافت وجه'}: {money(payment.amount, payment.currency)} · سند دفترکل #{payment.ledger_entry_id} · {new Date(payment.created_at).toLocaleString('fa-IR')}</p>)}</div>}
+                                {stay.status === 'completed' && ['open', 'partial'].includes(stay.folio_status ?? '') && props.canSettle && <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
                                     <select aria-label={'حساب دریافت وجه پرونده ' + stay.folio_id} value={settlementAccounts[stay.id] ?? ''} onChange={(event) => setSettlementAccounts((current) => ({ ...current, [stay.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">حساب دریافت وجه</option>{props.financialAccounts.filter((account) => account.currency === stay.folio_currency && (account.branch_id === null || account.branch_id === branch.id)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select>
-                                    <select aria-label={'دسته درآمد پرونده ' + stay.folio_id} value={settlementCategories[stay.id] ?? ''} onChange={(event) => setSettlementCategories((current) => ({ ...current, [stay.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm"><option value="">دسته درآمد</option>{props.incomeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
-                                    <Button type="button" disabled={busy || !settlementAccounts[stay.id] || !settlementCategories[stay.id]} onClick={() => settleFolio(stay)}><CreditCard className="size-4" /> تسویه کامل</Button>
+                                    <input aria-label={'مبلغ پرداخت پرونده ' + stay.folio_id} type="number" min="0.0001" max={stay.folio_remaining ?? undefined} step="0.0001" value={settlementAmounts[stay.id] ?? stay.folio_remaining ?? ''} onChange={(event) => setSettlementAmounts((current) => ({ ...current, [stay.id]: event.target.value }))} className="h-10 rounded-md border bg-background px-3 text-sm" />
+                                    <Button type="button" disabled={busy || !settlementAccounts[stay.id] || !(settlementAmounts[stay.id] ?? stay.folio_remaining)} onClick={() => settleFolio(stay)}><CreditCard className="size-4" /> ثبت پرداخت</Button>
                                 </div>}
+                                {stay.folio_status === 'settled' && <p className="rounded-lg bg-muted/40 p-2 text-sm"><Badge>تسویه‌شده</Badge> پرونده مالی مهمان بسته شده است.</p>}
                             </div>}
-                            {stay.folio_status === 'settled' && <p className="rounded-lg bg-muted/40 p-3 text-sm"><Badge>تسویه‌شده</Badge> پرونده مالی مهمان بسته شده است.</p>}
                         </article>)}
                     </CardContent>
                 </Card>
