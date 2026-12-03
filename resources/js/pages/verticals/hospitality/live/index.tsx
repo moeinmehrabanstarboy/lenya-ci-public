@@ -505,12 +505,9 @@ export default function HospitalityLiveOperations() {
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · منطقه زمانی {workspace.timezone}</p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" asChild><Link href={base + '/reports'}>گزارش‌های هتل</Link></Button>
-                        <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
+                    <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
                         <RefreshCw className="size-4" /> تازه‌سازی
                     </Button>
-                    </div>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
