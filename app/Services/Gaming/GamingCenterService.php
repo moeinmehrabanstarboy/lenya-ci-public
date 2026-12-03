@@ -366,6 +366,14 @@ class GamingCenterService
                 ]);
             }
 
+            $currencySettings = $this->currencySettings($tenant, $workspace, $currency);
+            $rateAmount = $this->normalizeCurrencyAmount($rateAmount, $currencySettings);
+            if (Decimal::compare($rateAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'rate_amount' => 'مبلغ تعرفه پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
@@ -1597,6 +1605,14 @@ class GamingCenterService
                 ]);
             }
 
+            $currencySettings = $this->currencySettings($tenant, $workspace, $currency);
+            $unitPrice = $this->normalizeCurrencyAmount($unitPrice, $currencySettings);
+            if (Decimal::compare($unitPrice, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'unit_price' => 'قیمت خدمت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'branch_id' => (int) $branch->id,
@@ -1723,6 +1739,14 @@ class GamingCenterService
             if ($tariff->currency !== $organizationCurrency) {
                 throw ValidationException::withMessages([
                     'tariff_id' => 'واحد پول تعرفه با واحد پول سازمان یکسان نیست.',
+                ]);
+            }
+
+            $currencySettings = $this->currencySettings($tenant, $workspace, $organizationCurrency);
+            $packagePrice = $this->normalizeCurrencyAmount($packagePrice, $currencySettings);
+            if (Decimal::compare($packagePrice, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'package_price' => 'قیمت بسته پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
                 ]);
             }
 
