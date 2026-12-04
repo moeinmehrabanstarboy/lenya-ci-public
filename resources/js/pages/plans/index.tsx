@@ -28,9 +28,17 @@ type Plan = {
     branchLimit: number | null;
 };
 
+type VandarBank = {
+    code: string;
+    name: string;
+    logo: string;
+};
+
 type Props = {
     plans: Plan[];
     currentPlanCode: string | null;
+    directDebitEnabled: boolean;
+    directDebitBanks: VandarBank[];
 };
 
 function formatPlanPrice(plan: Plan): string {
@@ -50,11 +58,26 @@ function businessWorkspaceText(plan: Plan): string {
     }
 }
 
-export default function PlansIndex({ plans, currentPlanCode }: Props) {
+export default function PlansIndex({
+    plans,
+    currentPlanCode,
+    directDebitEnabled,
+    directDebitBanks,
+}: Props) {
     const checkout = useForm<{ plan: string }>({ plan: '' });
+    const directDebit = useForm<{ plan: string; bank_code: string; mobile: string }>({
+        plan: '',
+        bank_code: '',
+        mobile: '',
+    });
 
     const startCheckout = (planCode: string) => {
         checkout.transform(() => ({ plan: planCode })).post('/plans/checkout');
+    };
+
+    const startDirectDebit = (planCode: string) => {
+        directDebit.transform((data) => ({ ...data, plan: planCode }))
+            .post('/plans/checkout/direct-debit');
     };
     return (
         <>
@@ -171,8 +194,47 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                         disabled={isCurrent || !plan.purchasable || checkout.processing}
                                         onClick={() => startCheckout(plan.code)}
                                     >
-                                        {isCurrent ? 'پلن فعال' : checkout.processing ? 'در حال انتقال...' : 'خرید / ارتقای پلن'}
+                                        {isCurrent ? 'پلن فعال' : checkout.processing ? 'در حال انتقال...' : 'پرداخت آنلاین'}
                                     </Button>
+                                    {directDebitEnabled && !isCurrent && (
+                                        <div className="space-y-2 rounded-lg border p-3">
+                                            <p className="text-sm font-medium">تمدید خودکار از حساب بانکی</p>
+                                            <select
+                                                aria-label="بانک برای پرداخت خودکار"
+                                                value={directDebit.data.bank_code}
+                                                onChange={(event) => directDebit.setData('bank_code', event.target.value)}
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            >
+                                                <option value="">انتخاب بانک</option>
+                                                {directDebitBanks.map((bank) => (
+                                                    <option key={bank.code} value={bank.code}>{bank.name}</option>
+                                                ))}
+                                            </select>
+                                            <input
+                                                aria-label="شماره موبایل ثبت‌شده در بانک"
+                                                inputMode="numeric"
+                                                autoComplete="tel"
+                                                placeholder="شماره موبایل صاحب حساب"
+                                                value={directDebit.data.mobile}
+                                                onChange={(event) => directDebit.setData('mobile', event.target.value)}
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="w-full"
+                                                disabled={!/^09\\d{9}$/.test(directDebit.data.mobile)
+                                                    || !directDebit.data.bank_code
+                                                    || directDebit.processing}
+                                                onClick={() => startDirectDebit(plan.code)}
+                                            >
+                                                {directDebit.processing ? 'در حال انتقال...' : 'فعال‌سازی تمدید خودکار'}
+                                            </Button>
+                                            <p className="text-xs leading-5 text-muted-foreground">
+                                                برداشت دوره‌ای فقط پس از تأیید صریح شما در صفحه بانک فعال می‌شود؛ اولین برداشت نیز پس از تأیید مجوز انجام خواهد شد.
+                                            </p>
+                                        </div>
+                                    )}
                                     {!plan.purchasable && (
                                         <p className="text-center text-xs leading-5 text-muted-foreground">
                                             خرید این پلن پس از ثبت قیمت ریالی و تنظیم درگاه فعال می‌شود.
