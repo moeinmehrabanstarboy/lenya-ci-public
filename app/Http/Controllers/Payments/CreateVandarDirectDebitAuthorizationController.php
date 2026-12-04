@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -15,12 +16,18 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         VandarSubscriptionBillingService $billing,
+        VandarDirectDebitService $directDebit,
     ): RedirectResponse {
         $data = $request->validate([
             'plan' => ['required', 'string', 'exists:plans,code'],
             'bank_code' => ['required', 'string', 'max:10'],
             'mobile' => ['required', 'regex:/^09\d{9}$/'],
         ]);
+
+        $availableBank = collect($directDebit->activeBanks())
+            ->contains(fn (array $bank): bool => ($bank['code'] ?? null) === $data['bank_code']);
+
+        abort_unless($availableBank, 422, 'بانک انتخاب‌شده در حال حاضر برای برداشت خودکار فعال نیست.');
 
         $tenant = $currentTenant->require();
         $owner = $tenant->users()
