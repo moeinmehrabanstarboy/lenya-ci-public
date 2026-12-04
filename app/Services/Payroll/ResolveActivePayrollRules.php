@@ -24,7 +24,7 @@ final class ResolveActivePayrollRules
      *   insurance_rules: array<string, mixed>
      * }
      */
-    public function execute(Workspace $workspace, User $actor, string $effectiveDate): array
+    public function execute(Workspace $workspace, User $actor, string $effectiveDate, ?int $branchId = null): array
     {
         $validated = Validator::make(
             ['effective_date' => $effectiveDate],
@@ -36,7 +36,7 @@ final class ResolveActivePayrollRules
             $workspace,
             $actor,
             'payroll.manage',
-            null,
+            $branchId,
             false,
         );
 
