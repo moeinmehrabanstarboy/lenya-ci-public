@@ -64,7 +64,15 @@ class StripeCheckoutService
 
         $priceAmount = (int) $amount;
 
-        $payment = DB::transaction(function () use ($tenant, $plan, $billingInterval, $priceId, $priceAmount, $currency): Payment {
+        $payment = DB::transaction(function () use (
+            $tenant,
+            $plan,
+            $billingInterval,
+            $priceId,
+            $priceAmount,
+            $currency,
+            $taxBehavior,
+        ): Payment {
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $pending = Payment::query()

@@ -115,5 +115,4 @@ class StripeCheckoutTest extends TestCase
             Http::assertNotSent(fn ($request): bool => $request->url() === 'https://api.stripe.com/v1/checkout/sessions');
         }
     }
-
 }
