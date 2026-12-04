@@ -143,3 +143,5 @@ void test('live operations render readable record cards on mobile and tables on 
     assert.match(source, /<dt className="text-xs leading-5 text-muted-foreground">\s*\{col\.label\}\s*<\/dt>/);
     assert.match(source, /<dd className="min-w-0 (?:break-words text-sm|text-sm break-words)">/);
 });
+
+// formatter workflow trigger
