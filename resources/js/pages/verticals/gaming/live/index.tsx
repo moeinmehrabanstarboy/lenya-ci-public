@@ -543,7 +543,8 @@ export default function GamingLiveOperations() {
                                     </div>
                                 </form>}
                                 {session.result && <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-sm" role="status">
-                                    <span className="font-semibold">نتیجه مسابقه:</span> برنده: {session.result.winnerName} · بازنده: {session.result.loserName}
+                                    <p><span className="font-semibold">نتیجه مسابقه:</span> برنده: {session.result.winnerName} · بازنده: {session.result.loserName}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {new Date(session.result.recordedAt).toLocaleString('fa-IR')}</p>
                                 </div>}
                                 {session.status === 'active' && props.canManage && catalogServices.length > 0 && <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
                                     <select aria-label={'خدمت جانبی نشست ' + session.id} value={sessionService[session.id] ?? ''} onChange={(event) => setSessionService((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">افزودن خدمت جانبی</option>{catalogServices.filter((service) => service.currency === workspace.currency).map((service) => <option key={service.id} value={service.id}>{service.name} · {service.unit_price} {service.currency}</option>)}</select>
