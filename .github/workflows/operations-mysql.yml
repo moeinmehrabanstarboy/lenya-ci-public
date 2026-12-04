@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - development
+      - assistant-3-customer-data-integrations
     paths:
       - 'app/**'
       - 'bootstrap/**'
