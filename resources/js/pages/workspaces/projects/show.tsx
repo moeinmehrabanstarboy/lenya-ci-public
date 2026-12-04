@@ -426,7 +426,8 @@ export default function ProjectShow() {
                                     <p className="mb-2 font-medium">{stage.code} · {stage.title} <span className="text-xs text-muted-foreground">(وزن {stage.weight_percent}٪)</span></p>
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         <Field label="پیشرفت فیزیکی (%)" type="number" min="0" max="100" step="0.0001" value={progressForm.data.items[index]?.physical_progress_percent ?? '0'} onChange={(v) => progressForm.setData('items', progressForm.data.items.map((item, i) => i === index ? { ...item, physical_progress_percent: v } : item))} />
-                                        <Field label="پیشرفت مالی (%)" type="number" min="0" max="100" step="0.0001" value={progressForm.data.items[index]?.financial_progress_percent ?? '0'} onChange={(v) => progressForm.setData('items', progressForm.data.items.map((item, i) => i === index ? { ...item, financial_progress_percent: v } : item))} />
+                                        {props.canManageFinance && <Field label="پیشرفت مالی (%)" type="number" min="0" max="100" step="0.0001" value={progressForm.data.items[index]?.financial_progress_percent ?? '0'} onChange={(v) => progressForm.setData('items', progressForm.data.items.map((item, i) => i === index ? { ...item, financial_progress_percent: v } : item))} />}
+                                        {!props.canManageFinance && <p className="self-end text-xs text-muted-foreground">ثبت پیشرفت مالی نیازمند مجوز مدیریت مالی است.</p>}
                                     </div>
                                 </div>)}
                                 <Field label="خلاصه گزارش" value={progressForm.data.summary} onChange={(v) => progressForm.setData('summary', v)} />
