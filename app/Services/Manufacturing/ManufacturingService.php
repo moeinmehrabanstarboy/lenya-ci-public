@@ -1,0 +1,1455 @@
+<?php
+
+namespace App\Services\Manufacturing;
+
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Subscriptions\EntitlementService;
+use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class ManufacturingService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
+        private readonly EntitlementService $entitlements,
+        private readonly RecordAuditEvent $auditEvents,
+        private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly SharedOperationsService $operations,
+    ) {
+    }
+
+    private function context(int $workspaceId, User $actor, bool $write = false): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($write) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first();
+
+        if (! $membership || ! DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists()) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $permission = 'manufacturing.'.($write ? 'manage' : 'view');
+        if (! $this->permissions->allows($membership->role, $permission, (int) $workspace->getKey())) {
+            throw new AuthorizationException($write
+                ? 'مجوز مدیریت تولید در این فضای کاری را ندارید.'
+                : 'مجوز مشاهده تولید در این فضای کاری را ندارید.');
+        }
+
+        if ($write) {
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['status']);
+
+            if (! $organization || $organization->status !== 'active') {
+                throw new AuthorizationException('عملیات تولید در سازمان غیرفعال مجاز نیست.');
+            }
+
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+        }
+
+        return [$tenant, $workspace, $membership];
+    }
+
+    private function assertBranchAccess(int $tenantId, int $workspaceId, int $actorId, string $role, ?int $branchId): void
+    {
+        if ($branchId === null || in_array($role, ['owner', 'admin', 'manager'], true)) {
+            return;
+        }
+
+        $allowed = DB::table('branch_memberships')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('branch_id', $branchId)
+            ->where('user_id', $actorId)
+            ->where('status', 'active')
+            ->whereIn('role', ['branch_manager', 'organization_manager', 'operator'])
+            ->exists();
+
+        if (! $allowed) {
+            throw new AuthorizationException('به انبار یا مرکز تولید این شعبه دسترسی ندارید.');
+        }
+    }
+
+    private function audit($tenant, Workspace $workspace, User $actor, string $event, int $subjectId, array $metadata = []): void
+    {
+        $this->auditEvents->execute($tenant, $workspace, $actor, $event, $subjectId, $metadata);
+    }
+
+    private function positiveQuantity(mixed $value, string $field = 'quantity'): string
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            throw ValidationException::withMessages([$field => 'مقدار باید به‌صورت رشته یا عدد صحیح دقیق ارسال شود.']);
+        }
+
+        try {
+            $quantity = Decimal::add(trim((string) $value), '0');
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages([$field => 'مقدار باید عدد معتبر با حداکثر چهار رقم اعشار باشد.']);
+        }
+
+        if (Decimal::compare($quantity, '0') <= 0) {
+            throw ValidationException::withMessages([$field => 'مقدار باید بزرگ‌تر از صفر باشد.']);
+        }
+
+        return $quantity;
+    }
+
+    private function nonNegativeQuantity(mixed $value, string $field): string
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            throw ValidationException::withMessages([$field => 'مقدار باید به‌صورت رشته یا عدد صحیح دقیق ارسال شود.']);
+        }
+
+        try {
+            $quantity = Decimal::add(trim((string) $value), '0');
+        } catch (\\InvalidArgumentException) {
+            throw ValidationException::withMessages([$field => 'مقدار باید عدد معتبر با حداکثر چهار رقم اعشار باشد.']);
+        }
+
+        if (Decimal::compare($quantity, '0') < 0) {
+            throw ValidationException::withMessages([$field => 'مقدار نمی‌تواند منفی باشد.']);
+        }
+
+        return $quantity;
+    }
+
+    private function assertIdempotencyKey(mixed $key, string $field = 'idempotency_key'): string
+    {
+        if (! is_string($key) || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $key) !== 1) {
+            throw ValidationException::withMessages([$field => 'شناسه یکتای عملیات معتبر نیست.']);
+        }
+
+        return trim($key);
+    }
+
+    private function assertProduct(int $tenantId, int $workspaceId, int $productId): object
+    {
+        $product = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $productId)
+            ->where('type', 'product')
+            ->where('track_inventory', true)
+            ->where('status', 'active')
+            ->first();
+
+        if (! $product) {
+            throw ValidationException::withMessages(['product_id' => 'کالای فعال و دارای کنترل موجودی در این فضای کاری انتخاب کنید.']);
+        }
+
+        return $product;
+    }
+
+    public function pageData(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+        $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        $products = $scope(DB::table('operations_products'))
+            ->where('type', 'product')
+            ->where('track_inventory', true)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'sku', 'name', 'unit', 'unit_id']);
+
+        $warehouses = $scope(DB::table('operations_warehouses'))
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'branch_id']);
+
+        $centers = $scope(DB::table('manufacturing_work_centers'))
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $stations = $scope(DB::table('manufacturing_work_stations'))
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $boms = $scope(DB::table('manufacturing_boms as boms'))
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'boms.product_id')
+                    ->on('products.tenant_id', '=', 'boms.tenant_id')
+                    ->on('products.workspace_id', '=', 'boms.workspace_id');
+            })
+            ->orderByDesc('boms.created_at')
+            ->limit(100)
+            ->get([
+                'boms.id', 'boms.product_id', 'boms.version', 'boms.status',
+                'boms.output_quantity', 'boms.yield_percent', 'boms.allowed_scrap_percent',
+                'boms.valid_from', 'boms.valid_until', 'products.name as product_name', 'products.sku',
+            ]);
+
+        $orders = $scope(DB::table('manufacturing_production_orders as orders'))
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'orders.product_id')
+                    ->on('products.tenant_id', '=', 'orders.tenant_id')
+                    ->on('products.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->orderByDesc('orders.id')
+            ->paginate(15, [
+                'orders.id', 'orders.order_number', 'orders.product_id', 'orders.planned_quantity',
+                'orders.produced_quantity', 'orders.status', 'orders.planned_start_on',
+                'orders.planned_finish_on', 'orders.created_at', 'products.name as product_name',
+                'warehouses.name as warehouse_name',
+            ]);
+
+        $policy = $scope(DB::table('manufacturing_costing_policies'))
+            ->first(['inventory_valuation_method', 'selected_at']);
+
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'products' => $products,
+            'warehouses' => $warehouses,
+            'workCenters' => $centers,
+            'workStations' => $stations,
+            'boms' => $boms,
+            'orders' => $orders,
+            'costingPolicy' => $policy ?? (object) ['inventory_valuation_method' => 'unselected', 'selected_at' => null],
+            'costingNotice' => 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب روش ارزش‌گذاری موجودی، قابل محاسبه و ثبت قطعی نیست.',
+        ];
+    }
+
+    public function storeWorkCenter(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $code = strtoupper(trim((string) $data['code']));
+            $name = trim((string) $data['name']);
+            $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
+
+            if ($code === '' || $name === '' || mb_strlen($code) > 64 || mb_strlen($name) > 160) {
+                throw ValidationException::withMessages(['name' => 'کد و عنوان مرکز تولید الزامی است.']);
+            }
+
+            if ($branchId !== null) {
+                $branchExists = DB::table('branches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $branchId)
+                    ->where('status', 'active')
+                    ->exists();
+
+                if (! $branchExists) {
+                    throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر یا فعال نیست.']);
+                }
+                $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId);
+            }
+
+            try {
+                $id = (int) DB::table('manufacturing_work_centers')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branchId,
+                    'code' => $code,
+                    'name' => $name,
+                    'status' => 'active',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (QueryException $exception) {
+                if (str_contains(strtolower($exception->getMessage()), 'duplicate')) {
+                    throw ValidationException::withMessages(['code' => 'این کد مرکز تولید قبلاً ثبت شده است.']);
+                }
+                throw $exception;
+            }
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.created', $id, ['branch_scoped' => $branchId !== null]);
+
+            return $id;
+        });
+    }
+
+    public function storeWorkStation(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $center = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) $data['work_center_id'])
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $center) {
+                throw ValidationException::withMessages(['work_center_id' => 'خط تولید فعال انتخاب کنید.']);
+            }
+
+            $id = (int) DB::table('manufacturing_work_stations')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'work_center_id' => $center->id,
+                'code' => strtoupper(trim((string) $data['code'])),
+                'name' => trim((string) $data['name']),
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_station.created', $id);
+
+            return $id;
+        });
+    }
+
+    public function storeBom(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $productId = (int) ($data['product_id'] ?? 0);
+            $product = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $productId);
+            $quantity = $this->positiveQuantity($data['output_quantity'] ?? '1', 'output_quantity');
+
+            if (Decimal::compare($quantity, '1.0000') !== 0) {
+                throw ValidationException::withMessages([
+                    'output_quantity' => 'نسخه فعلی فرمول بر مبنای یک واحد خروجی تعریف می‌شود؛ واحد محصول را در کاتالوگ انتخاب کنید.',
+                ]);
+            }
+
+            $yieldPercent = $this->percentValue($data['yield_percent'] ?? '100', 'yield_percent');
+            $allowedScrap = $this->percentValue($data['allowed_scrap_percent'] ?? '0', 'allowed_scrap_percent');
+            $validFrom = $data['valid_from'] ?? null;
+            $validUntil = $data['valid_until'] ?? null;
+            if ($validFrom && $validUntil && $validUntil < $validFrom) {
+                throw ValidationException::withMessages(['valid_until' => 'پایان اعتبار نمی‌تواند قبل از شروع باشد.']);
+            }
+
+            $items = $data['items'] ?? [];
+            if (! is_array($items) || count($items) < 1 || count($items) > 100) {
+                throw ValidationException::withMessages(['items' => 'فرمول باید بین ۱ تا ۱۰۰ قلم ماده یا نیمه‌ساخته داشته باشد.']);
+            }
+
+            $canonicalItems = [];
+            $seenProducts = [];
+            foreach ($items as $index => $item) {
+                $componentId = (int) ($item['product_id'] ?? 0);
+                if ($componentId === $productId || isset($seenProducts[$componentId])) {
+                    throw ValidationException::withMessages(['items' => 'محصول نهایی نمی‌تواند جزء خودش باشد و هر کالا فقط یک‌بار در هر سطح ثبت می‌شود.']);
+                }
+                $seenProducts[$componentId] = true;
+                $component = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $componentId);
+                $lineQuantity = $this->positiveQuantity($item['quantity'] ?? null, 'items.'.$index.'.quantity');
+                $scrap = $this->percentValue($item['scrap_percent'] ?? '0', 'items.'.$index.'.scrap_percent');
+                $unitId = isset($item['unit_id']) ? (int) $item['unit_id'] : (int) ($component->unit_id ?? 0);
+                if ($unitId < 1 || (int) $component->unit_id !== $unitId) {
+                    throw ValidationException::withMessages(['items.'.$index.'.unit_id' => 'واحد جزء باید با واحد پایه تعریف‌شده برای کالا یکسان باشد.']);
+                }
+                $supplyMode = (string) ($item['supply_mode'] ?? 'stock');
+                if (! in_array($supplyMode, ['stock', 'manufacture', 'explode'], true)) {
+                    throw ValidationException::withMessages(['items.'.$index.'.supply_mode' => 'روش تأمین جزء معتبر نیست.']);
+                }
+                $canonicalItems[] = [
+                    'product_id' => $componentId,
+                    'unit_id' => $unitId,
+                    'quantity' => $lineQuantity,
+                    'scrap_percent' => $scrap,
+                    'supply_mode' => $supplyMode,
+                    'line_number' => $index + 1,
+                    'notes' => isset($item['notes']) ? trim((string) $item['notes']) : null,
+                ];
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'product_id' => $productId,
+                'output_quantity' => $quantity,
+                'yield_percent' => $yieldPercent,
+                'allowed_scrap_percent' => $allowedScrap,
+                'valid_from' => $validFrom,
+                'valid_until' => $validUntil,
+                'items' => $canonicalItems,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای فرمول متفاوتی استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $version = (int) DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $productId)
+                ->lockForUpdate()
+                ->max('version') + 1;
+
+            $bomId = (int) DB::table('manufacturing_boms')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'version' => $version,
+                'status' => 'draft',
+                'output_quantity' => $quantity,
+                'yield_percent' => $yieldPercent,
+                'allowed_scrap_percent' => $allowedScrap,
+                'valid_from' => $validFrom,
+                'valid_until' => $validUntil,
+                'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
+                'idempotency_key' => $key,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($canonicalItems as $item) {
+                DB::table('manufacturing_bom_items')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'bom_id' => $bomId,
+                    ...$item,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.created', $bomId, ['version' => $version, 'line_count' => count($canonicalItems)]);
+
+            return $bomId;
+        });
+    }
+
+    private function percentValue(mixed $value, string $field): string
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            throw ValidationException::withMessages([$field => 'درصد باید عدد معتبر باشد.']);
+        }
+        try {
+            $percent = Decimal::add(trim((string) $value), '0');
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages([$field => 'درصد باید حداکثر چهار رقم اعشار داشته باشد.']);
+        }
+        if (Decimal::compare($percent, '0') < 0 || Decimal::compare($percent, '100') > 0) {
+            throw ValidationException::withMessages([$field => 'درصد باید بین صفر تا صد باشد.']);
+        }
+        return $percent;
+    }
+
+    public function addBomAlternative(int $workspaceId, User $actor, int $bomId, int $bomItemId, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $bomId, $bomItemId, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $bom = DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $bomId)->lockForUpdate()->first();
+            if (! $bom || $bom->status !== 'draft') {
+                throw ValidationException::withMessages(['bom' => 'جایگزین فقط برای فرمول پیش‌نویس قابل تعریف است.']);
+            }
+            $item = DB::table('manufacturing_bom_items')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('bom_id', $bomId)->where('id', $bomItemId)->first();
+            if (! $item) {
+                throw ValidationException::withMessages(['bom_item_id' => 'ردیف فرمول معتبر نیست.']);
+            }
+            $alternative = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $data['product_id']);
+            if ((int) $alternative->unit_id !== (int) $item->unit_id) {
+                throw ValidationException::withMessages(['product_id' => 'واحد کالای جایگزین باید با واحد جزء اصلی یکسان باشد.']);
+            }
+            $factor = $this->positiveQuantity($data['quantity_factor'] ?? '1', 'quantity_factor');
+            $id = (int) DB::table('manufacturing_bom_item_alternatives')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'bom_item_id' => $bomItemId, 'product_id' => $alternative->id,
+                'quantity_factor' => $factor, 'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.alternative_added', $bomId, ['alternative_count' => 1]);
+            return $id;
+        });
+    }
+
+    private function assertBomHasNoCycle(int $tenantId, int $workspaceId, int $bomId, int $outputProductId, array $path = [], int $depth = 0): void
+    {
+        if ($depth > 12 || in_array($outputProductId, $path, true)) {
+            throw ValidationException::withMessages(['items' => 'فرمول چندسطحی دارای چرخه یا عمق بیش از ۱۲ سطح است.']);
+        }
+        $path[] = $outputProductId;
+        $items = DB::table('manufacturing_bom_items')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('bom_id', $bomId)
+            ->orderBy('line_number')
+            ->get(['product_id', 'supply_mode']);
+
+        if ($items->isEmpty()) {
+            throw ValidationException::withMessages(['items' => 'فرمول تولید باید دست‌کم یک قلم داشته باشد.']);
+        }
+
+        foreach ($items as $item) {
+            if ($item->supply_mode === 'stock') {
+                continue;
+            }
+            if (in_array((int) $item->product_id, $path, true)) {
+                throw ValidationException::withMessages(['items' => 'چرخه بین فرمول‌های چندسطحی مجاز نیست.']);
+            }
+            $nested = DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $item->product_id)
+                ->where('status', 'approved')
+                ->where(function ($query): void {
+                    $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', today());
+                })
+                ->where(function ($query): void {
+                    $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', today());
+                })
+                ->orderByDesc('version')
+                ->first(['id', 'product_id']);
+
+            if ($item->supply_mode === 'manufacture' && ! $nested) {
+                throw ValidationException::withMessages(['items' => 'برای کالای نیمه‌ساخته با روش ساخت، فرمول تأییدشده لازم است.']);
+            }
+            if ($nested) {
+                $this->assertBomHasNoCycle($tenantId, $workspaceId, (int) $nested->id, (int) $nested->product_id, $path, $depth + 1);
+            }
+        }
+    }
+
+    public function addBomOperation(int $workspaceId, User $actor, int $bomId, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $bomId, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $bom = DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bomId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $bom || $bom->status !== 'draft') {
+                throw ValidationException::withMessages(['bom' => 'مراحل عملیات فقط به فرمول پیش‌نویس افزوده می‌شوند.']);
+            }
+
+            $center = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) ($data['work_center_id'] ?? 0))
+                ->where('status', 'active')
+                ->first();
+
+            if (! $center) {
+                throw ValidationException::withMessages(['work_center_id' => 'مرکز کاری فعال انتخاب کنید.']);
+            }
+
+            $stationId = isset($data['work_station_id']) && $data['work_station_id'] !== ''
+                ? (int) $data['work_station_id']
+                : null;
+            if ($stationId !== null && ! DB::table('manufacturing_work_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $center->id)
+                ->where('id', $stationId)
+                ->where('status', 'active')
+                ->exists()) {
+                throw ValidationException::withMessages(['work_station_id' => 'ایستگاه کاری متعلق به مرکز انتخاب‌شده نیست.']);
+            }
+
+            $sequence = (int) DB::table('manufacturing_bom_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bom_id', $bomId)
+                ->lockForUpdate()
+                ->max('sequence') + 1;
+
+            $id = (int) DB::table('manufacturing_bom_operations')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'bom_id' => $bomId,
+                'work_center_id' => $center->id,
+                'work_station_id' => $stationId,
+                'sequence' => $sequence,
+                'name' => trim((string) $data['name']),
+                'standard_minutes' => $this->nonNegativeQuantity($data['standard_minutes'] ?? '0', 'standard_minutes'),
+                'labor_rate' => $this->nonNegativeQuantity($data['labor_rate'] ?? '0', 'labor_rate'),
+                'overhead_rate' => $this->nonNegativeQuantity($data['overhead_rate'] ?? '0', 'overhead_rate'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.operation_added', $bomId, ['sequence' => $sequence]);
+
+            return $id;
+        });
+    }
+
+    public function approveBom(int $workspaceId, User $actor, int $bomId): void
+    {
+        DB::transaction(function () use ($workspaceId, $actor, $bomId): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $bom = DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bomId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $bom || $bom->status !== 'draft') {
+                throw ValidationException::withMessages(['bom' => 'فقط فرمول پیش‌نویس قابل تأیید است.']);
+            }
+            if ($bom->valid_from && $bom->valid_until && $bom->valid_until < $bom->valid_from) {
+                throw ValidationException::withMessages(['valid_until' => 'بازه اعتبار فرمول نامعتبر است.']);
+            }
+            $product = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $bom->product_id);
+            $this->assertBomHasNoCycle((int) $tenant->getKey(), (int) $workspace->getKey(), $bomId, (int) $product->id);
+
+            DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bomId)
+                ->update(['status' => 'approved', 'approved_by' => $actor->getKey(), 'approved_at' => now(), 'updated_at' => now()]);
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.approved', $bomId, ['version' => (int) $bom->version]);
+        });
+    }
+
+    private function activeBomForProduct(int $tenantId, int $workspaceId, int $productId): ?object
+    {
+        return DB::table('manufacturing_boms')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('status', 'approved')
+            ->where(function ($query): void {
+                $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', today());
+            })
+            ->where(function ($query): void {
+                $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', today());
+            })
+            ->orderByDesc('version')
+            ->first();
+    }
+
+    private function expandRequirements(int $tenantId, int $workspaceId, int $bomId, string $plannedQuantity, array &$requirements, array $path = [], int $level = 1): void
+    {
+        if ($level > 12) {
+            throw ValidationException::withMessages(['bom_id' => 'عمق فرمول چندسطحی نمی‌تواند بیشتر از ۱۲ سطح باشد.']);
+        }
+        $bom = DB::table('manufacturing_boms')
+            ->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('id', $bomId)->first();
+        if (! $bom || in_array((int) $bom->product_id, $path, true)) {
+            throw ValidationException::withMessages(['bom_id' => 'چرخه یا فرمول چندسطحی نامعتبر شناسایی شد.']);
+        }
+        $path[] = (int) $bom->product_id;
+        $yieldPercent = (string) $bom->yield_percent;
+        if (Decimal::compare($yieldPercent, '0') <= 0) {
+            throw ValidationException::withMessages(['bom_id' => 'بازده فرمول باید بیشتر از صفر باشد.']);
+        }
+        $plannedQuantity = Decimal::divide(Decimal::multiply($plannedQuantity, '100.0000'), $yieldPercent);
+        $items = DB::table('manufacturing_bom_items')
+            ->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)
+            ->where('bom_id', $bomId)->orderBy('line_number')->get();
+
+        foreach ($items as $item) {
+            $quantity = Decimal::multiply($plannedQuantity, (string) $item->quantity);
+            $scrapPercent = Decimal::add((string) $item->scrap_percent, (string) $bom->allowed_scrap_percent);
+            $scrapFactor = Decimal::add('1.0000', Decimal::multiply($scrapPercent, '0.0100'));
+            $quantity = Decimal::multiply($quantity, $scrapFactor);
+            $nestedBom = $this->activeBomForProduct($tenantId, $workspaceId, (int) $item->product_id);
+
+            if ($item->supply_mode === 'manufacture' && ! $nestedBom) {
+                throw ValidationException::withMessages(['bom_id' => 'برای کالای نیمه‌ساخته با روش تأمین ساخت، فرمول تأییدشده لازم است.']);
+            }
+
+            if ($item->supply_mode === 'explode' && $nestedBom) {
+                $this->expandRequirements($tenantId, $workspaceId, (int) $nestedBom->id, $quantity, $requirements, $path, $level + 1);
+                continue;
+            }
+
+            $key = (int) $item->product_id;
+            if (! isset($requirements[$key])) {
+                $requirements[$key] = [
+                    'product_id' => $key,
+                    'bom_item_id' => (int) $item->id,
+                    'bom_level' => $level,
+                    'required_quantity' => $quantity,
+                    'allowed_scrap_quantity' => $allowedScrapQuantity,
+                ];
+            } else {
+                $requirements[$key]['required_quantity'] = Decimal::add($requirements[$key]['required_quantity'], $quantity);
+                $requirements[$key]['allowed_scrap_quantity'] = Decimal::add($requirements[$key]['allowed_scrap_quantity'], $allowedScrapQuantity);
+            }
+        }
+    }
+
+    public function createProductionOrder(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $productId = (int) ($data['product_id'] ?? 0);
+            $bomId = (int) ($data['bom_id'] ?? 0);
+            $warehouseId = (int) ($data['warehouse_id'] ?? 0);
+            $quantity = $this->positiveQuantity($data['planned_quantity'] ?? null, 'planned_quantity');
+
+            $product = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $productId);
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $warehouseId)->where('status', 'active')->lockForUpdate()->first();
+            $bom = DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $bomId)->where('product_id', $productId)->where('status', 'approved')
+                ->where(function ($query): void { $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', today()); })
+                ->where(function ($query): void { $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()); })
+                ->lockForUpdate()->first();
+
+            if (! $warehouse || ! $bom) {
+                throw ValidationException::withMessages(['bom_id' => 'فرمول تأییدشده و انبار فعال همان فضای کاری انتخاب کنید.']);
+            }
+
+            $branchId = $warehouse->branch_id !== null ? (int) $warehouse->branch_id : null;
+            $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId);
+            $centerId = isset($data['work_center_id']) && $data['work_center_id'] !== '' ? (int) $data['work_center_id'] : null;
+            if ($centerId !== null) {
+                $center = DB::table('manufacturing_work_centers')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('id', $centerId)->where('status', 'active')->first();
+                if (! $center || ($center->branch_id !== null && (int) $center->branch_id !== $branchId)) {
+                    throw ValidationException::withMessages(['work_center_id' => 'مرکز تولید متعلق به این فضای کاری یا شعبه نیست.']);
+                }
+            }
+
+            $start = $data['planned_start_on'] ?? null;
+            $finish = $data['planned_finish_on'] ?? null;
+            if ($start && $finish && $finish < $start) {
+                throw ValidationException::withMessages(['planned_finish_on' => 'تاریخ پایان برنامه‌ریزی‌شده قبل از شروع است.']);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'product_id' => $productId, 'bom_id' => $bomId, 'warehouse_id' => $warehouseId,
+                'work_center_id' => $centerId, 'planned_quantity' => $quantity,
+                'planned_start_on' => $start, 'planned_finish_on' => $finish,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)->lockForUpdate()->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای سفارش تولید متفاوتی استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $number = 'MFG-'.strtoupper(substr(hash('sha256', $workspaceId.':'.$key), 0, 12));
+            $orderId = (int) DB::table('manufacturing_production_orders')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branchId, 'product_id' => $productId, 'bom_id' => $bomId,
+                'warehouse_id' => $warehouseId, 'work_center_id' => $centerId,
+                'order_number' => $number, 'planned_quantity' => $quantity,
+                'allowed_scrap_percent' => (string) $bom->allowed_scrap_percent,
+                'produced_quantity' => '0.0000',
+                'status' => 'planned', 'planned_start_on' => $start, 'planned_finish_on' => $finish,
+                'idempotency_key' => $key, 'payload_hash' => $payloadHash,
+                'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
+                'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $requirements = [];
+            $this->expandRequirements((int) $tenant->getKey(), (int) $workspace->getKey(), $bomId, $quantity, $requirements);
+            if ($requirements === []) {
+                throw ValidationException::withMessages(['bom_id' => 'فرمول انتخاب‌شده ماده اولیه قابل برنامه‌ریزی ندارد.']);
+            }
+            foreach ($requirements as $requirement) {
+                DB::table('manufacturing_production_order_materials')->insert([
+                    'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                    'production_order_id' => $orderId, 'bom_item_id' => $requirement['bom_item_id'],
+                    'product_id' => $requirement['product_id'], 'warehouse_id' => $warehouseId,
+                    'bom_level' => $requirement['bom_level'], 'required_quantity' => $requirement['required_quantity'],
+                    'allowed_scrap_quantity' => $requirement['allowed_scrap_quantity'],
+                    'reserved_quantity' => '0.0000', 'consumed_quantity' => '0.0000', 'scrap_quantity' => '0.0000',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+
+            $bomOperations = DB::table('manufacturing_bom_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bom_id', $bomId)
+                ->orderBy('sequence')
+                ->get();
+
+            foreach ($bomOperations as $operation) {
+                DB::table('manufacturing_production_order_operations')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'production_order_id' => $orderId,
+                    'bom_operation_id' => $operation->id,
+                    'work_center_id' => $operation->work_center_id,
+                    'work_station_id' => $operation->work_station_id,
+                    'sequence' => $operation->sequence,
+                    'name' => $operation->name,
+                    'status' => 'planned',
+                    'planned_minutes' => Decimal::multiply((string) $operation->standard_minutes, $quantity),
+                    'actual_minutes' => '0.0000',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $this->recordOrderEvent($tenant, $workspace, $actor, $orderId, 'created', null, 'planned', $key, ['material_lines' => count($requirements)]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.created', $orderId, ['material_lines' => count($requirements)]);
+
+            return $orderId;
+        });
+    }
+
+    private function recordOrderEvent($tenant, Workspace $workspace, User $actor, int $orderId, string $event, ?string $from, ?string $to, string $key, array $metadata = []): void
+    {
+        $eventKey = 'mfg-'.substr(hash('sha256', $event.':'.$orderId.':'.$key), 0, 60);
+        $payloadHash = hash('sha256', json_encode([$event, $from, $to, $metadata], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        DB::table('manufacturing_order_events')->insertOrIgnore([
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId, 'actor_user_id' => $actor->getKey(),
+            'event_key' => $event, 'from_status' => $from, 'to_status' => $to,
+            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'idempotency_key' => $eventKey, 'payload_hash' => $payloadHash,
+            'occurred_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function reserveMaterials(int $workspaceId, int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || ! in_array($order->status, ['planned', 'reserved'], true)) {
+                throw ValidationException::withMessages(['order' => 'این سفارش در وضعیت قابل رزرو نیست.']);
+            }
+
+            $materials = DB::table('manufacturing_production_order_materials')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)->orderBy('product_id')->lockForUpdate()->get();
+            if ($materials->isEmpty()) {
+                throw ValidationException::withMessages(['materials' => 'مواد موردنیاز سفارش تعریف نشده‌اند.']);
+            }
+
+            foreach ($materials as $material) {
+                $toReserve = Decimal::subtract(
+                    (string) $material->required_quantity,
+                    (string) $material->reserved_quantity,
+                );
+                if (Decimal::compare($toReserve, '0') <= 0) {
+                    continue;
+                }
+                $hash = hash('sha256', json_encode([
+                    'order_id' => $orderId, 'material_id' => (int) $material->id,
+                    'product_id' => (int) $material->product_id, 'quantity' => $toReserve,
+                ], JSON_THROW_ON_ERROR));
+                $reservationKey = 'mfg-reserve-'.substr(hash('sha256', $key.':'.$material->id), 0, 48);
+                $existing = DB::table('manufacturing_material_reservations')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $reservationKey)->lockForUpdate()->first();
+                if ($existing) {
+                    if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                        throw ValidationException::withMessages(['idempotency_key' => 'شناسه رزرو قبلاً برای مقدار دیگری استفاده شده است.']);
+                    }
+                    continue;
+                }
+
+                $this->operations->reserveManufacturingStock(
+                    $workspaceId,
+                    $actor,
+                    (int) $material->product_id,
+                    (int) $material->warehouse_id,
+                    $toReserve,
+                );
+
+                DB::table('manufacturing_material_reservations')->insert([
+                    'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                    'production_order_id' => $orderId, 'order_material_id' => $material->id,
+                    'product_id' => $material->product_id, 'warehouse_id' => $material->warehouse_id,
+                    'quantity' => $toReserve, 'status' => 'reserved',
+                    'idempotency_key' => $reservationKey, 'payload_hash' => $hash,
+                    'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                DB::table('manufacturing_production_order_materials')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('id', $material->id)
+                    ->update(['reserved_quantity' => Decimal::add((string) $material->reserved_quantity, $toReserve), 'updated_at' => now()]);
+            }
+
+            DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->update(['status' => 'reserved', 'updated_at' => now()]);
+            $this->recordOrderEvent($tenant, $workspace, $actor, $orderId, 'materials_reserved', $order->status, 'reserved', $key, ['line_count' => $materials->count()]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.reserved', $orderId, ['line_count' => $materials->count()]);
+        });
+    }
+
+    public function transitionOrder(int $workspaceId, int $orderId, User $actor, string $action, array $data = []): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $action, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order) {
+                abort(404);
+            }
+
+            $transitions = [
+                'start' => ['reserved', 'in_progress'],
+                'pause' => ['in_progress', 'paused'],
+                'resume' => ['paused', 'in_progress'],
+                'complete' => ['in_progress', 'completed'],
+                'cancel' => [['planned', 'reserved', 'in_progress', 'paused'], 'cancelled'],
+            ];
+            if (! isset($transitions[$action])) {
+                throw ValidationException::withMessages(['action' => 'عملیات سفارش تولید معتبر نیست.']);
+            }
+            [$allowed, $next] = $transitions[$action];
+            if (is_array($allowed) ? ! in_array($order->status, $allowed, true) : $order->status !== $allowed) {
+                throw ValidationException::withMessages(['status' => 'تغییر وضعیت از حالت فعلی مجاز نیست.']);
+            }
+
+            if ($action === 'start') {
+                $incomplete = DB::table('manufacturing_production_order_materials')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->whereRaw('reserved_quantity < required_quantity')
+                    ->exists();
+                if ($incomplete) {
+                    throw ValidationException::withMessages(['materials' => 'پیش از شروع باید همه مواد موردنیاز رزرو شوند.']);
+                }
+            }
+
+            if ($action === 'complete') {
+                if (Decimal::compare((string) $order->produced_quantity, (string) $order->planned_quantity) < 0) {
+                    throw ValidationException::withMessages(['produced_quantity' => 'برای تکمیل سفارش باید مقدار محصول نهایی به میزان برنامه‌ریزی‌شده ثبت شود.']);
+                }
+                $unfinishedOperations = DB::table('manufacturing_production_order_operations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->where('status', '<>', 'completed')
+                    ->exists();
+                if ($unfinishedOperations) {
+                    throw ValidationException::withMessages(['operations' => 'پیش از تکمیل سفارش، همه مراحل خط تولید باید تکمیل شوند.']);
+                }
+                $this->releaseRemainingReservations($tenant, $workspace, $order, $actor);
+            }
+
+            if ($action === 'cancel') {
+                $this->releaseRemainingReservations($tenant, $workspace, $order, $actor);
+            }
+
+            $updates = ['status' => $next, 'updated_at' => now()];
+            if ($action === 'start') $updates['started_at'] = now();
+            if ($action === 'complete') $updates['completed_at'] = now();
+            if ($action === 'cancel') $updates['cancelled_at'] = now();
+
+            DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->update($updates);
+
+            $event = 'status_'.$action;
+            $this->recordOrderEvent($tenant, $workspace, $actor, $orderId, $event, $order->status, $next, $key);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.status_changed', $orderId, ['from' => $order->status, 'to' => $next]);
+        });
+    }
+
+    private function releaseRemainingReservations($tenant, Workspace $workspace, object $order, User $actor): void
+    {
+        $materials = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $order->id)->lockForUpdate()->get();
+
+        foreach ($materials as $material) {
+            $remaining = (string) $material->reserved_quantity;
+            if (Decimal::compare($remaining, '0') <= 0) continue;
+
+            $this->operations->releaseManufacturingStock(
+                (int) $workspace->getKey(),
+                $actor,
+                (int) $material->product_id,
+                (int) $material->warehouse_id,
+                $remaining,
+            );
+            DB::table('manufacturing_production_order_materials')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $material->id)->update(['reserved_quantity' => '0.0000', 'updated_at' => now()]);
+            DB::table('manufacturing_material_reservations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $order->id)->where('order_material_id', $material->id)
+                ->where('status', 'reserved')
+                ->update(['status' => 'released', 'released_at' => now(), 'updated_at' => now()]);
+        }
+    }
+
+    public function consumeMaterial(int $workspaceId, int $orderId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $materialId = (int) ($data['order_material_id'] ?? 0);
+            $quantity = $this->positiveQuantity($data['quantity'] ?? null);
+            $scrap = $this->nonNegativeQuantity($data['scrap_quantity'] ?? '0', 'scrap_quantity');
+
+            if (Decimal::compare($scrap, $quantity) > 0) {
+                throw ValidationException::withMessages(['scrap_quantity' => 'ضایعات باید بین صفر و مقدار مصرف باشد.']);
+            }
+
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->lockForUpdate()->first();
+            $material = DB::table('manufacturing_production_order_materials')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)->where('id', $materialId)->lockForUpdate()->first();
+
+            if (! $order || $order->status !== 'in_progress' || ! $material) {
+                throw ValidationException::withMessages(['order' => 'مصرف مواد فقط برای سفارش در حال اجرا مجاز است.']);
+            }
+
+            $existing = DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)->first();
+            $payloadHash = hash('sha256', json_encode([$orderId, $materialId, $quantity, $scrap], JSON_THROW_ON_ERROR));
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مصرف مواد متفاوتی استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $nextScrap = Decimal::add((string) $material->scrap_quantity, $scrap);
+            if (Decimal::compare($nextScrap, (string) $material->allowed_scrap_quantity) > 0) {
+                throw ValidationException::withMessages(['scrap_quantity' => 'ضایعات ثبت‌شده از حد مجاز مصوب این ماده در فرمول بیشتر است.']);
+            }
+
+            $remainingReserved = (string) $material->reserved_quantity;
+            if (Decimal::compare($remainingReserved, $quantity) < 0) {
+                throw ValidationException::withMessages(['quantity' => 'مصرف نمی‌تواند از مقدار رزروشده باقی‌مانده بیشتر باشد.']);
+            }
+
+            $balance = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $material->warehouse_id)->where('product_id', $material->product_id)
+                ->lockForUpdate()->first();
+            if (! $balance
+                || Decimal::compare((string) $balance->quantity, $quantity) < 0
+                || Decimal::compare((string) $balance->reserved_quantity, $quantity) < 0) {
+                throw ValidationException::withMessages(['quantity' => 'موجودی فیزیکی یا رزروشده برای مصرف کافی نیست.']);
+            }
+
+            $movementKey = 'mfg-issue-'.substr(hash('sha256', $key), 0, 48);
+            $movementId = $this->operations->consumeManufacturingStock(
+                $workspaceId,
+                $actor,
+                (int) $material->product_id,
+                (int) $material->warehouse_id,
+                $quantity,
+                $movementKey,
+                $orderId,
+                'مصرف مواد سفارش تولید '.$order->order_number,
+            );
+
+            $issueId = (int) DB::table('manufacturing_material_issues')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId, 'order_material_id' => $materialId,
+                'product_id' => $material->product_id, 'warehouse_id' => $material->warehouse_id,
+                'quantity' => $quantity, 'inventory_movement_id' => $movementId,
+                'idempotency_key' => $key, 'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            DB::table('manufacturing_production_order_materials')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $materialId)->update([
+                    'reserved_quantity' => Decimal::subtract($remainingReserved, $quantity),
+                    'consumed_quantity' => Decimal::add((string) $material->consumed_quantity, $quantity),
+                    'scrap_quantity' => Decimal::add((string) $material->scrap_quantity, $scrap),
+                    'updated_at' => now(),
+                ]);
+
+            if (Decimal::compare(Decimal::subtract($remainingReserved, $quantity), '0') === 0) {
+                DB::table('manufacturing_material_reservations')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)->where('order_material_id', $materialId)
+                    ->where('status', 'reserved')
+                    ->update(['status' => 'consumed', 'consumed_at' => now(), 'updated_at' => now()]);
+            }
+
+            $this->recordOrderEvent($tenant, $workspace, $actor, $orderId, 'material_consumed', $order->status, $order->status, $key, ['issue_id' => $issueId, 'product_id' => (int) $material->product_id]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.material_consumed', $orderId, ['product_id' => (int) $material->product_id]);
+
+            return $issueId;
+        });
+    }
+
+    public function recordOutput(int $workspaceId, int $orderId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $quantity = $this->positiveQuantity($data['quantity'] ?? null);
+            $scrap = $this->nonNegativeQuantity($data['scrap_quantity'] ?? '0', 'scrap_quantity');
+            if (Decimal::compare($scrap, '0') < 0) {
+                throw ValidationException::withMessages(['scrap_quantity' => 'مقدار ضایعات نمی‌تواند منفی باشد.']);
+            }
+
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || $order->status !== 'in_progress') {
+                throw ValidationException::withMessages(['order' => 'ثبت محصول فقط برای سفارش در حال اجرا مجاز است.']);
+            }
+            $hash = hash('sha256', json_encode([$orderId, $quantity, $scrap], JSON_THROW_ON_ERROR));
+            $existing = DB::table('manufacturing_production_outputs')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای رسید تولید دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $nextProduced = Decimal::add((string) $order->produced_quantity, $quantity);
+            $maxAllowed = (string) $order->planned_quantity;
+            if (Decimal::compare($nextProduced, $maxAllowed) > 0) {
+                throw ValidationException::withMessages(['quantity' => 'مقدار تولید از حد مجاز سفارش بیشتر است.']);
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)->where('status', 'active')->first();
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار رسید محصول فعال نیست.']);
+            }
+
+            $movementKey = 'mfg-output-'.substr(hash('sha256', $key), 0, 48);
+            $movementId = $this->operations->receiveManufacturingStock(
+                $workspaceId,
+                $actor,
+                (int) $order->product_id,
+                (int) $order->warehouse_id,
+                $quantity,
+                $movementKey,
+                $orderId,
+                'رسید محصول سفارش '.$order->order_number,
+            );
+
+            $outputId = (int) DB::table('manufacturing_production_outputs')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId, 'product_id' => $order->product_id,
+                'warehouse_id' => $order->warehouse_id, 'quantity' => $quantity, 'scrap_quantity' => $scrap,
+                'inventory_movement_id' => $movementId, 'idempotency_key' => $key,
+                'payload_hash' => $hash, 'created_by' => $actor->getKey(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->update(['produced_quantity' => $nextProduced, 'updated_at' => now()]);
+
+            $this->recordOrderEvent($tenant, $workspace, $actor, $orderId, 'output_recorded', $order->status, $order->status, $key, ['output_id' => $outputId]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.output_recorded', $orderId, ['output_id' => $outputId]);
+
+            return $outputId;
+        });
+    }
+
+    public function updateOperationStatus(int $workspaceId, int $orderId, int $operationId, User $actor, string $action, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $operationId, $actor, $action, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+            $operation = DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('id', $operationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order || ! $operation || $order->status !== 'in_progress') {
+                throw ValidationException::withMessages(['operation' => 'مرحله انتخاب‌شده متعلق به سفارش در حال اجرا نیست.']);
+            }
+
+            $transitions = [
+                'start' => ['planned', 'in_progress'],
+                'complete' => ['in_progress', 'completed'],
+            ];
+            if (! isset($transitions[$action]) || $operation->status !== $transitions[$action][0]) {
+                throw ValidationException::withMessages(['status' => 'تغییر وضعیت مرحله تولید مجاز نیست.']);
+            }
+
+            $updates = [
+                'status' => $transitions[$action][1],
+                'updated_at' => now(),
+            ];
+            if ($action === 'start') {
+                $updates['started_at'] = now();
+            } else {
+                $updates['completed_at'] = now();
+            }
+
+            DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $operationId)
+                ->update($updates);
+
+            $this->recordOrderEvent($tenant, $workspace, $actor, $orderId, 'operation_'.$action, $operation->status, $updates['status'], $key, ['operation_id' => $operationId]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.operation_status_changed', $orderId, ['operation_id' => $operationId, 'to' => $updates['status']]);
+        });
+    }
+
+    public function recordOperationTime(int $workspaceId, int $orderId, int $operationId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $orderId, $operationId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $operation = DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('id', $operationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $operation || ! in_array($operation->status, ['in_progress', 'completed'], true)) {
+                throw ValidationException::withMessages(['operation_id' => 'برای این مرحله، ثبت زمان مجاز نیست.']);
+            }
+
+            $operatorId = isset($data['operator_user_id']) ? (int) $data['operator_user_id'] : (int) $actor->getKey();
+            $operatorAllowed = DB::table('tenant_user')
+                ->join('workspace_user', function ($join): void {
+                    $join->on('workspace_user.tenant_id', '=', 'tenant_user.tenant_id')
+                        ->on('workspace_user.user_id', '=', 'tenant_user.user_id');
+                })
+                ->where('tenant_user.tenant_id', $tenant->getKey())
+                ->where('tenant_user.user_id', $operatorId)
+                ->where('workspace_user.workspace_id', $workspace->getKey())
+                ->where('workspace_user.status', 'active')
+                ->exists();
+
+            if (! $operatorAllowed) {
+                throw ValidationException::withMessages(['operator_user_id' => 'اپراتور باید عضو فعال همین فضای کاری باشد.']);
+            }
+
+            try {
+                $startedAt = new \DateTimeImmutable((string) $data['started_at']);
+                $endedAt = new \DateTimeImmutable((string) $data['ended_at']);
+            } catch (\Exception) {
+                throw ValidationException::withMessages(['started_at' => 'زمان شروع یا پایان معتبر نیست.']);
+            }
+
+            $seconds = $endedAt->getTimestamp() - $startedAt->getTimestamp();
+            if ($seconds < 1 || $seconds > 86400) {
+                throw ValidationException::withMessages(['ended_at' => 'بازه ثبت‌شده باید بین یک ثانیه و ۲۴ ساعت باشد.']);
+            }
+
+            $scaledMinutes = intdiv($seconds * 10000, 60);
+            $minutes = intdiv($scaledMinutes, 10000).'.'.str_pad((string) ($scaledMinutes % 10000), 4, '0', STR_PAD_LEFT);
+            $note = isset($data['note']) ? trim((string) $data['note']) : null;
+
+            $hash = hash('sha256', json_encode([
+                'order_id' => $orderId,
+                'operation_id' => $operationId,
+                'operator_user_id' => $operatorId,
+                'started_at' => $startedAt->format(DATE_ATOM),
+                'ended_at' => $endedAt->format(DATE_ATOM),
+                'minutes' => $minutes,
+                'note' => $note,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_operation_time_logs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ثبت زمان دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $id = (int) DB::table('manufacturing_operation_time_logs')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'operation_id' => $operationId,
+                'operator_user_id' => $operatorId,
+                'started_at' => $startedAt->format('Y-m-d H:i:s'),
+                'ended_at' => $endedAt->format('Y-m-d H:i:s'),
+                'minutes' => $minutes,
+                'note' => $note,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $operationId)
+                ->update([
+                    'actual_minutes' => Decimal::add((string) $operation->actual_minutes, $minutes),
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.time_recorded', $orderId, ['operation_id' => $operationId, 'operator_user_id' => $operatorId]);
+
+            return $id;
+        });
+    }
+
+    public function recordDirectCost(int $workspaceId, int $orderId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            if (! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
+                throw new AuthorizationException('برای ثبت هزینه تولید، مجوز مدیریت مالی لازم است.');
+            }
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || in_array($order->status, ['cancelled'], true)) {
+                throw ValidationException::withMessages(['order' => 'سفارش تولید برای ثبت هزینه معتبر نیست.']);
+            }
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $costType = (string) ($data['cost_type'] ?? '');
+            if (! in_array($costType, ['labor', 'overhead', 'other'], true)) {
+                throw ValidationException::withMessages(['cost_type' => 'نوع هزینه تولید معتبر نیست.']);
+            }
+            $amount = $this->positiveQuantity($data['amount'] ?? null, 'amount');
+            $entry = $this->financialTransactions->execute($workspace, $actor, [
+                'type' => 'expense',
+                'amount' => $amount,
+                'currency' => strtoupper((string) $data['currency']),
+                'financial_account_id' => (int) $data['financial_account_id'],
+                'category_id' => (int) $data['category_id'],
+                'cost_center_id' => isset($data['cost_center_id']) ? (int) $data['cost_center_id'] : null,
+                'branch_id' => $order->branch_id,
+                'description' => 'هزینه '.$costType.' سفارش تولید '.$order->order_number,
+                'occurred_at' => $data['occurred_at'] ?? now(),
+                'idempotency_key' => 'mfg-cost-'.substr(hash('sha256', $key), 0, 48),
+            ]);
+
+            $existing = DB::table('manufacturing_production_cost_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)->first();
+            if ($existing) return (int) $existing->id;
+
+            $id = (int) DB::table('manufacturing_production_cost_entries')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId, 'ledger_entry_id' => $entry->getKey(),
+                'cost_type' => $costType, 'amount' => $entry->amount, 'currency' => $entry->currency,
+                'idempotency_key' => $key, 'created_by' => $actor->getKey(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.cost_recorded', $orderId, ['cost_type' => $costType]);
+            return $id;
+        });
+    }
+
+    public function orderDetails(int $workspaceId, int $orderId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+        $order = DB::table('manufacturing_production_orders as orders')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'orders.product_id')
+                    ->on('products.tenant_id', '=', 'orders.tenant_id')
+                    ->on('products.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->where('orders.tenant_id', $tenant->getKey())->where('orders.workspace_id', $workspace->getKey())
+            ->where('orders.id', $orderId)->first(['orders.*', 'products.name as product_name']);
+
+        if (! $order) abort(404);
+
+        return [
+            'order' => $order,
+            'materials' => DB::table('manufacturing_production_order_materials as materials')
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'materials.product_id')
+                        ->on('products.tenant_id', '=', 'materials.tenant_id')
+                        ->on('products.workspace_id', '=', 'materials.workspace_id');
+                })
+                ->where('materials.tenant_id', $tenant->getKey())
+                ->where('materials.workspace_id', $workspace->getKey())
+                ->where('materials.production_order_id', $orderId)
+                ->orderBy('materials.bom_level')->orderBy('products.name')
+                ->get(['materials.*', 'products.name as product_name', 'products.sku']),
+            'events' => DB::table('manufacturing_order_events')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)->orderBy('occurred_at')->get(),
+            'operations' => DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)->orderBy('sequence')->get(),
+            'timeLogs' => DB::table('manufacturing_operation_time_logs as logs')
+                ->join('manufacturing_production_order_operations as operations', function ($join): void {
+                    $join->on('operations.id', '=', 'logs.operation_id')
+                        ->on('operations.tenant_id', '=', 'logs.tenant_id')
+                        ->on('operations.workspace_id', '=', 'logs.workspace_id');
+                })
+                ->where('logs.tenant_id', $tenant->getKey())->where('logs.workspace_id', $workspace->getKey())
+                ->where('operations.production_order_id', $orderId)->orderBy('logs.started_at')->get(),
+            'outputs' => DB::table('manufacturing_production_outputs')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)->orderBy('created_at')->get(),
+            'issues' => DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)->orderBy('created_at')->get(),
+            'costs' => DB::table('manufacturing_production_cost_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)->orderBy('created_at')->get(),
+        ];
+    }
+}
