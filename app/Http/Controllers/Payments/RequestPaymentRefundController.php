@@ -30,7 +30,7 @@ class RequestPaymentRefundController extends Controller
 
         abort_unless($isOwner, 403);
 
-        if ($payment->status !== 'paid' || ! $payment->provider_payment_id) {
+        if ($payment->status !== 'paid' || !$payment->provider_payment_id) {
             throw ValidationException::withMessages([
                 'payment' => 'این پرداخت در وضعیت قابل بازپرداخت نیست.',
             ]);
@@ -65,7 +65,7 @@ class RequestPaymentRefundController extends Controller
                 'metadata[payment_id]' => (string) $payment->getKey(),
             ]);
 
-        if (! $response->successful()) {
+        if (!$response->successful()) {
             report(new \RuntimeException('Stripe refund request failed: '.$response->status()));
 
             throw ValidationException::withMessages([
