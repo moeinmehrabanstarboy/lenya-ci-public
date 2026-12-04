@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class StripeWebhookController extends Controller
@@ -79,29 +80,45 @@ class StripeWebhookController extends Controller
                             ->latest('id')
                             ->first();
 
-                        if ($originalPayment && $originalPayment->status === 'paid'
-                            && ! Payment::query()->where('provider_payment_id', $paymentIntent)->exists()) {
+                        if ($originalPayment && $originalPayment->status === 'paid') {
                             $periodEnd = data_get($invoice, 'lines.data.0.period.end');
                             $subscription = Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $originalPayment->tenant_id)
                                 ->lockForUpdate()
                                 ->first();
 
-                            Payment::query()->create([
-                                'tenant_id' => $originalPayment->tenant_id,
-                                'subscription_id' => $subscription?->getKey(),
-                                'plan_id' => $originalPayment->plan_id,
-                                'provider' => 'stripe',
-                                'provider_payment_id' => $paymentIntent,
-                                'provider_subscription_id' => $stripeSubscriptionId,
-                                'status' => 'paid',
-                                'amount' => (int) ($invoice['amount_paid'] ?? 0),
-                                'currency' => strtoupper((string) ($invoice['currency'] ?? $originalPayment->currency)),
-                                'billing_interval' => $originalPayment->billing_interval,
-                                'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
-                                'paid_at' => now(),
-                                'tax_snapshot' => ['stripe_invoice_id' => $invoice['id'] ?? null],
-                            ]);
+                            $existingPayment = Payment::query()
+                                ->where('provider_payment_id', $paymentIntent)
+                                ->first();
+
+                            $invoiceAttributes = [
+                                'provider_invoice_id' => $invoice['id'] ?? null,
+                                'provider_invoice_number' => $invoice['number'] ?? null,
+                                'hosted_invoice_url' => $invoice['hosted_invoice_url'] ?? null,
+                                'invoice_pdf_url' => $invoice['invoice_pdf'] ?? null,
+                                'tax_amount' => (int) data_get($invoice, 'total_tax_amounts.0.amount', 0),
+                            ];
+
+                            if ($existingPayment) {
+                                $existingPayment->forceFill($invoiceAttributes)->save();
+                            } else {
+                                Payment::query()->create([
+                                    'tenant_id' => $originalPayment->tenant_id,
+                                    'subscription_id' => $subscription?->getKey(),
+                                    'plan_id' => $originalPayment->plan_id,
+                                    'provider' => 'stripe',
+                                    'provider_payment_id' => $paymentIntent,
+                                    'provider_subscription_id' => $stripeSubscriptionId,
+                                    'status' => 'paid',
+                                    'amount' => (int) ($invoice['amount_paid'] ?? 0),
+                                    'currency' => strtoupper((string) ($invoice['currency'] ?? $originalPayment->currency)),
+                                    'billing_interval' => $originalPayment->billing_interval,
+                                    'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                                    'paid_at' => now(),
+                                    'tax_snapshot' => ['stripe_invoice_id' => $invoice['id'] ?? null],
+                                    ...$invoiceAttributes,
+                                ]);
+                            }
 
                             if ($subscription && is_numeric($periodEnd)) {
                                 $subscription->forceFill([
@@ -184,10 +201,29 @@ class StripeWebhookController extends Controller
                                     ])->save();
                                 }
 
+                                $invoiceId = $session['invoice'] ?? null;
+                                $invoiceDetails = [];
+
+                                if (is_string($invoiceId) && filled(config('services.stripe.secret'))) {
+                                    $invoiceResponse = Http::withToken((string) config('services.stripe.secret'))
+                                        ->acceptJson()
+                                        ->timeout(10)
+                                        ->get('https://api.stripe.com/v1/invoices/'.rawurlencode($invoiceId));
+
+                                    if ($invoiceResponse->successful()) {
+                                        $invoiceDetails = $invoiceResponse->json();
+                                    }
+                                }
+
                                 $payment->forceFill([
                                     'subscription_id' => $subscription?->getKey(),
                                     'provider_payment_id' => $session['payment_intent'] ?? null,
                                     'provider_subscription_id' => $session['subscription'] ?? null,
+                                    'provider_invoice_id' => $invoiceId,
+                                    'provider_invoice_number' => $invoiceDetails['number'] ?? null,
+                                    'hosted_invoice_url' => $invoiceDetails['hosted_invoice_url'] ?? null,
+                                    'invoice_pdf_url' => $invoiceDetails['invoice_pdf'] ?? null,
+                                    'tax_amount' => (int) data_get($invoiceDetails, 'total_tax_amounts.0.amount', 0),
                                     'status' => 'paid',
                                     'paid_at' => now(),
                                     'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
