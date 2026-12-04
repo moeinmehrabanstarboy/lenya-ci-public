@@ -47,6 +47,18 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(\App\Services\DataExchange\ProductImportAdapter::class),
             ]),
         );
+
+        $this->app->singleton(
+            \App\Services\DataExchange\ExportAdapterRegistry::class,
+            fn ($app) => new \App\Services\DataExchange\ExportAdapterRegistry([
+                $app->make(\App\Services\DataExchange\PartyExportAdapter::class),
+                $app->make(\App\Services\DataExchange\ProductExportAdapter::class),
+                $app->make(\App\Services\DataExchange\InventoryExportAdapter::class),
+                $app->make(\App\Services\DataExchange\SalesExportAdapter::class),
+                $app->make(\App\Services\DataExchange\PurchaseExportAdapter::class),
+                $app->make(\App\Services\DataExchange\LedgerExportAdapter::class),
+            ]),
+        );
     }
 
     /**
