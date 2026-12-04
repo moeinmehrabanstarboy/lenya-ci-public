@@ -1,5 +1,6 @@
 name: specialized-operations
 # Covers gaming, hospitality, restaurant, operations and their audit contracts.
+# CI mirror branch: force a fresh synchronization validation of the current source head.
 
 on:
   pull_request:
