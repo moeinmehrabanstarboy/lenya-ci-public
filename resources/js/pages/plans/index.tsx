@@ -175,7 +175,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                     </Button>
                                     {!plan.purchasable && (
                                         <p className="text-center text-xs leading-5 text-muted-foreground">
-                                            خرید این پلن پس از ثبت قیمت و شناسه محصول درگاه فعال می‌شود.
+                                            خرید این پلن پس از ثبت قیمت ریالی و تنظیم درگاه فعال می‌شود.
                                         </p>
                                     )}
                                 </CardFooter>
