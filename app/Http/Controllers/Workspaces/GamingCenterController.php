@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
 use App\Services\Gaming\GamingCenterService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,6 +47,30 @@ class GamingCenterController extends Controller
     ): JsonResponse {
         return response()->json(
             $gaming->pageData($workspace, $branch, $request->user()),
+        );
+    }
+
+    public function reportsData(
+        Request $request,
+        int $workspace,
+        int $branch,
+        GamingCenterService $gaming,
+    ): JsonResponse {
+        $data = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        $from = CarbonImmutable::parse($data['from']);
+        $to = CarbonImmutable::parse($data['to']);
+        if ($from->diffInDays($to) > 365) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش نمی‌تواند بیش از ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        return response()->json(
+            $gaming->reportData($workspace, $branch, $request->user(), $data['from'], $data['to']),
         );
     }
 
@@ -256,6 +282,36 @@ class GamingCenterController extends Controller
         );
 
         return back()->with('status', 'gaming-session-settled');
+    }
+
+    public function correctSessionResult(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $session,
+        GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'winner_name' => ['required', 'string', 'min:1', 'max:120'],
+            'loser_name' => ['required', 'string', 'min:1', 'max:120', 'different:winner_name'],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $gaming->correctSessionResult(
+            $workspace,
+            $branch,
+            $session,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data['winner_name'],
+            $data['loser_name'],
+            $data['reason'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'gaming-session-result-corrected');
     }
 
     public function endSession(
