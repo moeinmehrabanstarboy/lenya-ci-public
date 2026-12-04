@@ -61,7 +61,6 @@ class StripeWebhookTest extends TestCase
         );
     }
 
-
     public function test_checkout_webhook_accepts_exact_plan_subtotal_with_additional_tax(): void
     {
         $secret = 'whsec_test';
