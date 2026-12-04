@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Services\Integrations\ApiTokenService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class ApiTokenController extends Controller
+{
+    public function __construct(private readonly ApiTokenService $tokens) {}
+
+    public function index(Request $request, int $workspace): Response
+    {
+        return Inertia::render('workspaces/api-tokens/index', [
+            'workspace' => ['id' => $workspace],
+            'tokens' => $this->tokens->index($workspace, $request->user()),
+            'availableScopes' => ApiTokenService::SCOPES,
+            'createdToken' => $request->session()->pull('api_token_secret'),
+        ]);
+    }
+
+    public function store(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'scopes' => ['required', 'array', 'min:1', 'max:20'],
+            'scopes.*' => ['required', 'string', Rule::in(ApiTokenService::SCOPES)],
+            'expires_at' => ['nullable', 'date', 'after:now'],
+        ]);
+
+        $created = $this->tokens->create(
+            $workspace,
+            $request->user(),
+            $data['name'],
+            $data['scopes'],
+            $data['expires_at'] ?? null,
+        );
+
+        return back()->with('api_token_secret', $created['token'])->with('success', 'توکن ساخته شد؛ مقدار آن فقط یک بار نمایش داده می‌شود.');
+    }
+
+    public function destroy(Request $request, int $workspace, int $token): RedirectResponse
+    {
+        $this->tokens->revoke($workspace, $token, $request->user());
+
+        return back()->with('success', 'توکن لغو شد.');
+    }
+}
