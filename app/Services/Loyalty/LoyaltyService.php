@@ -2,16 +2,18 @@
 
 namespace App\Services\Loyalty;
 
+use App\Jobs\AwardLoyaltyCampaignJob;
+use App\Models\Tenant;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Jobs\AwardLoyaltyCampaignJob;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -756,7 +758,7 @@ final class LoyaltyService
 
             $job = AwardLoyaltyCampaignJob::dispatch($campaignId);
             if ($campaign->starts_at !== null && now()->lessThan($campaign->starts_at)) {
-                $job->delay(\Illuminate\Support\Carbon::parse($campaign->starts_at));
+                $job->delay(Carbon::parse($campaign->starts_at));
             }
             $job->afterCommit();
 
@@ -773,7 +775,7 @@ final class LoyaltyService
             return;
         }
 
-        $tenant = \App\Models\Tenant::query()->find((int) $campaign->tenant_id);
+        $tenant = Tenant::query()->find((int) $campaign->tenant_id);
         $workspace = Workspace::query()
             ->where('tenant_id', (int) $campaign->tenant_id)
             ->whereKey((int) $campaign->workspace_id)
@@ -1012,6 +1014,7 @@ final class LoyaltyService
                             $remaining -= $used;
                         }
                         $debt += $remaining;
+
                         continue;
                     }
 
@@ -1306,5 +1309,4 @@ final class LoyaltyService
             ]);
         });
     }
-
 }
