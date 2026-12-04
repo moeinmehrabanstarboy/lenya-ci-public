@@ -99,7 +99,6 @@ export default function RestaurantOrders() {
             pollingRef.current = true;
             router.reload({
                 only: ['orders', 'serverTime'],
-                preserveState: true,
                 onFinish: () => {
                     pollingRef.current = false;
                 },
