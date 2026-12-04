@@ -7,9 +7,9 @@ use App\Models\PaymentWebhookEvent;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
-use App\Support\Tenancy\CurrentTenant;
 use Tests\TestCase;
 
 class StripeWebhookTest extends TestCase
