@@ -55,7 +55,7 @@ Store, restaurant and hospitality share the existing inventory, purchase, sales,
 ## Validation snapshot
 
 - MySQL 8.4 migrations: passed.
-- Complete Laravel suite on MySQL 8.4: **482 passed, 1 skipped, 3,372 assertions**.
+- Complete Laravel suite on MySQL 8.4: **485 passed, 1 skipped, 3,424 assertions** (including customer/supplier filtering, party update authorization/audit and branch-directory privacy coverage).
 - Static quality checks, including PHP formatting and dependency audit: passed; Composer reported zero known vulnerabilities.
 - Frontend Contract suite on this Backend branch: **112 passed, 3 failed**. The remaining failures are in workspace member quota, POS price-list compatibility, and same-branch inventory transfer UX; they are owned by assistant four and have been handed off in PR #54 comments.
 
