@@ -1,0 +1,352 @@
+<?php
+
+namespace Tests\Feature\Payroll;
+
+use App\Models\AuditEvent;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Payroll\ActivatePayrollContract;
+use App\Services\Payroll\ActivatePayrollRuleSet;
+use App\Services\Payroll\CalculatePayrollRun;
+use App\Services\Payroll\CreatePayrollContract;
+use App\Services\Payroll\CreatePayrollEmployee;
+use App\Services\Payroll\CreatePayrollPeriod;
+use App\Services\Payroll\CreatePayrollRuleSet;
+use App\Services\Payroll\CreatePayrollRun as CreateRun;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class CalculatePayrollRunTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_run_calculates_and_persists_payslips_using_active_rule_versions(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll calculation');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-001');
+        [$taxRules, $insuranceRules] = $this->createActiveRules($workspace, $owner);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-2026-03',
+            'title' => 'Payroll March',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-calc-2026-03',
+        ]);
+
+        $input = [
+            'employee_inputs' => [
+                [
+                    'employee_id' => $employee->getKey(),
+                    'earnings' => [
+                        [
+                            'code' => 'ALLOWANCE',
+                            'description' => 'مزایای ماهانه',
+                            'amount' => '2000',
+                            'is_taxable' => false,
+                            'is_insurable' => false,
+                        ],
+                    ],
+                    'deductions' => [
+                        [
+                            'code' => 'ADVANCE',
+                            'description' => 'مساعده',
+                            'amount' => '1000',
+                            'is_taxable' => false,
+                            'is_insurable' => false,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $calculated = app(CalculatePayrollRun::class)->execute(
+            $workspace,
+            $owner,
+            (int) $run->getKey(),
+            $input,
+        );
+
+        $this->assertSame('calculated', $calculated->status);
+        $this->assertSame(1, (int) $calculated->employee_count);
+        $this->assertSame('12000.0000', $calculated->gross_total);
+        $this->assertSame('1000.0000', $calculated->deduction_total);
+        $this->assertSame('0.0000', $calculated->tax_total);
+        $this->assertSame('0.0000', $calculated->employee_insurance_total);
+        $this->assertSame('0.0000', $calculated->employer_insurance_total);
+        $this->assertSame('11000.0000', $calculated->net_total);
+        $this->assertSame($taxRules->getKey(), $calculated->tax_rule_set_id);
+        $this->assertSame($insuranceRules->getKey(), $calculated->insurance_rule_set_id);
+
+        $this->assertDatabaseHas('payroll_slips', [
+            'run_id' => $run->getKey(),
+            'employee_id' => $employee->getKey(),
+            'gross_amount' => '12000.0000',
+            'deduction_amount' => '1000.0000',
+            'net_amount' => '11000.0000',
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseCount('payroll_slip_lines', 3);
+
+        $event = AuditEvent::query()
+            ->where('event_key', 'payroll.run.calculated')
+            ->where('subject_id', $run->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('payroll_run', $event->subject_type);
+        $this->assertSame(1, $event->metadata['employee_count']);
+        $this->assertSame('tax-resolve-unused', $event->metadata['tax_rule_version'] ?? 'tax-resolve-unused');
+    }
+
+    public function test_replaying_the_same_calculation_is_idempotent_and_different_inputs_are_rejected(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll calculation idempotency');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-IDEMPOTENT');
+        $this->createActiveRules($workspace, $owner);
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-2026-IDEMPOTENT',
+            'title' => 'Payroll idempotency',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-calc-idempotent',
+        ]);
+
+        $input = [
+            'employee_inputs' => [
+                ['employee_id' => $employee->getKey(), 'earnings' => [], 'deductions' => []],
+            ],
+        ];
+
+        $service = app(CalculatePayrollRun::class);
+        $first = $service->execute($workspace, $owner, (int) $run->getKey(), $input);
+        $replay = $service->execute($workspace, $owner, (int) $run->getKey(), $input);
+
+        $this->assertSame($first->getKey(), $replay->getKey());
+        $this->assertDatabaseCount('payroll_slips', 1);
+
+        try {
+            $service->execute($workspace, $owner, (int) $run->getKey(), [
+                'employee_inputs' => [
+                    [
+                        'employee_id' => $employee->getKey(),
+                        'earnings' => [[
+                            'code' => 'NEW',
+                            'description' => 'New allowance',
+                            'amount' => '1',
+                            'is_taxable' => false,
+                            'is_insurable' => false,
+                        ]],
+                        'deductions' => [],
+                    ],
+                ],
+            ]);
+
+            $this->fail('A calculated payroll run cannot be silently changed by a replay.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('run', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 1);
+    }
+
+    public function test_calculation_fails_when_statutory_rules_change_inside_the_period(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-period rule change');
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-RULE-CHANGE');
+        $this->createActiveRules($workspace, $owner, '2026-03-21', '2026-04-04');
+        $this->createTaxRule($workspace, $owner, 'tax-mid-period-v2', '2026-04-05', null);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-RULE-CHANGE',
+            'title' => 'Payroll rule change',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-rule-change-run',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey());
+            $this->fail('A period spanning two tax rule versions must not be calculated as one rule interval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rules', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+    }
+
+    public function test_employee_input_cannot_reference_an_employee_outside_the_run_scope(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll run branch isolation');
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-SCOPED');
+        $foreignEmployee = $this->createActiveEmployee($workspace, $owner, null, 'PAY-OTHER-BRANCH');
+        $this->createActiveRules($workspace, $owner);
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-BRANCH-ISOLATION',
+            'title' => 'Payroll branch isolation',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-branch-isolation-run',
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), [
+            'employee_inputs' => [
+                ['employee_id' => $foreignEmployee->getKey(), 'earnings' => [], 'deductions' => []],
+            ],
+        ]);
+    }
+
+    private function createActiveEmployee(Workspace $workspace, User $owner, ?int $branchId, string $code): \App\Models\PayrollEmployee
+    {
+        $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
+            'employee_code' => $code,
+            'full_name' => 'پرسنل آزمایشی',
+            'hired_at' => '2026-03-21',
+            'branch_id' => $branchId,
+        ]);
+
+        $contract = app(CreatePayrollContract::class)->execute($workspace, $owner, [
+            'employee_id' => $employee->getKey(),
+            'contract_number' => $code.'-CONTRACT',
+            'employment_type' => 'permanent',
+            'job_title' => 'کارمند آزمایشی',
+            'starts_on' => '2026-03-21',
+            'pay_frequency' => 'monthly',
+            'base_salary' => '10000',
+            'currency' => 'IRR',
+            'branch_id' => $branchId,
+        ]);
+
+        app(ActivatePayrollContract::class)->execute($workspace, $owner, (int) $contract->getKey());
+
+        return $employee;
+    }
+
+    /**
+     * @return array{0: \App\Models\PayrollRuleSet, 1: \App\Models\PayrollRuleSet}
+     */
+    private function createActiveRules(
+        Workspace $workspace,
+        User $owner,
+        string $startsOn = '2026-03-21',
+        ?string $endsOn = null,
+    ): array {
+        return [
+            $this->createTaxRule($workspace, $owner, 'tax-run-v1', $startsOn, $endsOn),
+            $this->createInsuranceRule($workspace, $owner, 'insurance-run-v1', $startsOn, $endsOn),
+        ];
+    }
+
+    private function createTaxRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): \App\Models\PayrollRuleSet
+    {
+        $rule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
+            'rule_type' => 'income_tax',
+            'version' => $version,
+            'name' => 'قواعد مالیات آزمایشی',
+            'effective_from' => $startsOn,
+            'effective_to' => $endsOn,
+            'source_authority' => 'سازمان امور مالیاتی',
+            'source_reference' => '1405/01/01',
+            'source_document_date' => $startsOn,
+            'source_url' => 'https://tax.gov.ir/payroll-rule',
+            'rules' => [
+                'basis' => 'period',
+                'exemption' => '0',
+                'base_salary_taxable' => false,
+                'brackets' => [
+                    ['up_to' => null, 'rate' => '0'],
+                ],
+            ],
+        ]);
+
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
+    }
+
+    private function createInsuranceRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): \App\Models\PayrollRuleSet
+    {
+        $rule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
+            'rule_type' => 'social_insurance',
+            'version' => $version,
+            'name' => 'قواعد بیمه آزمایشی',
+            'effective_from' => $startsOn,
+            'effective_to' => $endsOn,
+            'source_authority' => 'سازمان تأمین اجتماعی',
+            'source_reference' => '5000/1405/01',
+            'source_document_date' => $startsOn,
+            'source_url' => 'https://tamin.ir/payroll-rule',
+            'rules' => [
+                'base_salary_insurable' => false,
+                'employee_rate' => '0',
+                'employer_rate' => '0',
+            ],
+        ]);
+
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch}
+     */
+    private function createBusinessWorkspace(string $name): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            [
+                'name' => $name.' organization',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'Main branch',
+            'code' => 'MAIN',
+            'is_main' => true,
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+}

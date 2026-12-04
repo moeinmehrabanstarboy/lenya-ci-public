@@ -1,0 +1,411 @@
+<?php
+
+namespace App\Services\Payroll;
+
+use App\Models\PayrollContract;
+use App\Models\PayrollEmployee;
+use App\Models\PayrollPeriod;
+use App\Models\PayrollRun;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Financial\CurrencyPolicy;
+use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use JsonException;
+
+final class CalculatePayrollRun
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly PayrollAuthorization $authorization,
+        private readonly ResolveActivePayrollRules $rulesResolver,
+        private readonly CalculatePayrollAmounts $calculator,
+        private readonly CurrencyPolicy $currencyPolicy,
+        private readonly RecordAuditEvent $audit,
+    ) {}
+
+    /**
+     * Calculate a complete run from active contracts and explicit variable pay inputs.
+     * Contracts crossing the period boundary are rejected until proration is configured.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws JsonException
+     */
+    public function execute(Workspace $workspace, User $actor, int $runId, array $data = []): PayrollRun
+    {
+        $validated = Validator::make($data, [
+            'employee_inputs' => ['sometimes', 'array', 'max:500'],
+            'employee_inputs.*.employee_id' => ['required', 'integer', 'min:1'],
+            'employee_inputs.*.earnings' => ['sometimes', 'array', 'max:100'],
+            'employee_inputs.*.deductions' => ['sometimes', 'array', 'max:100'],
+            'employee_inputs.*.taxable_income_ytd' => ['sometimes', 'nullable', 'string', 'regex:/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/'],
+            'employee_inputs.*.tax_paid_ytd' => ['sometimes', 'nullable', 'string', 'regex:/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/'],
+        ])->validate();
+
+        $inputRows = $validated['employee_inputs'] ?? [];
+        if (! is_array($inputRows) || ! array_is_list($inputRows)) {
+            throw ValidationException::withMessages([
+                'employee_inputs' => 'ورودی پرسنل باید یک فهرست معتبر باشد.',
+            ]);
+        }
+
+        $inputsByEmployee = [];
+        foreach ($inputRows as $row) {
+            $employeeId = (int) $row['employee_id'];
+            if (isset($inputsByEmployee[$employeeId])) {
+                throw ValidationException::withMessages([
+                    'employee_inputs' => 'برای هر پرسنل فقط یک مجموعه ورودی مجاز است.',
+                ]);
+            }
+
+            $inputsByEmployee[$employeeId] = [
+                'earnings' => $row['earnings'] ?? [],
+                'deductions' => $row['deductions'] ?? [],
+                'taxable_income_ytd' => $row['taxable_income_ytd'] ?? null,
+                'tax_paid_ytd' => $row['tax_paid_ytd'] ?? null,
+            ];
+        }
+        ksort($inputsByEmployee);
+
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use (
+            $workspace,
+            $actor,
+            $runId,
+            $inputsByEmployee,
+            $tenant,
+        ): PayrollRun {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $run = PayrollRun::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($runId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $branchId = $run->branch_id === null ? null : (int) $run->branch_id;
+            $this->authorization->assertBranchAccess(
+                $lockedWorkspace,
+                $actor,
+                'payroll.manage',
+                $branchId,
+                true,
+            );
+
+            $period = PayrollPeriod::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($run->period_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($period->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'period_id' => 'محاسبه فقط در دوره حقوق پیش‌نویس مجاز است.',
+                ]);
+            }
+
+            if ($run->status !== 'draft' && $run->status !== 'calculated') {
+                throw ValidationException::withMessages([
+                    'run' => 'وضعیت فعلی اجرای حقوق اجازه محاسبه مجدد نمی‌دهد.',
+                ]);
+            }
+
+            $rulesAtStart = $this->rulesResolver->execute(
+                $lockedWorkspace,
+                $actor,
+                $period->starts_on->toDateString(),
+                $branchId,
+            );
+            $rulesAtEnd = $this->rulesResolver->execute(
+                $lockedWorkspace,
+                $actor,
+                $period->ends_on->toDateString(),
+                $branchId,
+            );
+
+            if ($rulesAtStart['tax_rule_set']->getKey() !== $rulesAtEnd['tax_rule_set']->getKey()
+                || $rulesAtStart['insurance_rule_set']->getKey() !== $rulesAtEnd['insurance_rule_set']->getKey()) {
+                throw ValidationException::withMessages([
+                    'rules' => 'در بازه دوره، نسخه قواعد مالیات یا بیمه تغییر می‌کند؛ دوره را به بازه‌های معتبر جداگانه تقسیم کنید.',
+                ]);
+            }
+
+            $calculationHash = hash('sha256', json_encode([
+                'run_id' => (int) $run->getKey(),
+                'period_id' => (int) $period->getKey(),
+                'branch_id' => $branchId,
+                'currency' => $run->currency,
+                'tax_rule_set_id' => (int) $rulesAtStart['tax_rule_set']->getKey(),
+                'insurance_rule_set_id' => (int) $rulesAtStart['insurance_rule_set']->getKey(),
+                'employee_inputs' => $inputsByEmployee,
+            ], JSON_THROW_ON_ERROR));
+
+            if ($run->status === 'calculated') {
+                if (hash_equals((string) $run->calculation_hash, $calculationHash)) {
+                    return $run->refresh();
+                }
+
+                throw ValidationException::withMessages([
+                    'run' => 'این اجرا قبلاً با ورودی متفاوت محاسبه شده است؛ برای اصلاح، اجرای بازنگری‌شده جدید بسازید.',
+                ]);
+            }
+
+            $employeesQuery = PayrollEmployee::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('employment_status', 'active')
+                ->whereDate('hired_at', '<=', $period->ends_on->toDateString())
+                ->where(function ($query) use ($period): void {
+                    $query->whereNull('terminated_at')
+                        ->orWhereDate('terminated_at', '>=', $period->starts_on->toDateString());
+                })
+                ->orderBy('id')
+                ->lockForUpdate();
+
+            if ($branchId !== null) {
+                $employeesQuery->where('branch_id', $branchId);
+            }
+
+            $employees = $employeesQuery->get();
+            if ($employees->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'employee_inputs' => 'برای این اجرا هیچ پرسنل فعال واجد شرایطی پیدا نشد.',
+                ]);
+            }
+
+            $employeeIds = $employees->modelKeys();
+            $unknownInputIds = array_diff(array_keys($inputsByEmployee), $employeeIds);
+            if ($unknownInputIds !== []) {
+                throw ValidationException::withMessages([
+                    'employee_inputs' => 'یکی از شناسه‌های پرسنل خارج از محدوده همین اجرا یا فضای کاری است.',
+                ]);
+            }
+
+            $contracts = PayrollContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('employee_id', $employeeIds)
+                ->where('status', 'active')
+                ->whereDate('starts_on', '<=', $period->starts_on->toDateString())
+                ->where(function ($query) use ($period): void {
+                    $query->whereNull('ends_on')
+                        ->orWhereDate('ends_on', '>=', $period->ends_on->toDateString());
+                })
+                ->orderBy('employee_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->groupBy('employee_id');
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages([
+                    'workspace' => 'تنظیمات مالی سازمان یافت نشد.',
+                ]);
+            }
+
+            $currency = $this->currencyPolicy->assertCurrency((string) $run->currency);
+            $isBaseCurrency = $currency === strtoupper((string) $organization->currency);
+            $precision = $isBaseCurrency
+                ? (int) $organization->currency_precision
+                : $this->currencyPolicy->precision($currency);
+            $roundingMode = $isBaseCurrency
+                ? (string) $organization->rounding_mode
+                : 'half_up';
+
+            $totals = [
+                'gross_total' => '0.0000',
+                'deduction_total' => '0.0000',
+                'tax_total' => '0.0000',
+                'employee_insurance_total' => '0.0000',
+                'employer_insurance_total' => '0.0000',
+                'net_total' => '0.0000',
+            ];
+
+            foreach ($employees as $employee) {
+                $employeeContracts = $contracts->get($employee->getKey(), collect());
+                if ($employeeContracts->count() !== 1) {
+                    throw ValidationException::withMessages([
+                        'employee_inputs' => $employeeContracts->isEmpty()
+                            ? 'برای یکی از پرسنل در تمام بازه دوره قرارداد فعال معتبر وجود ندارد.'
+                            : 'برای یکی از پرسنل بیش از یک قرارداد فعال در بازه دوره پیدا شد.',
+                    ]);
+                }
+
+                /** @var PayrollContract $contract */
+                $contract = $employeeContracts->first();
+                if (strtoupper((string) $contract->currency) !== $currency) {
+                    throw ValidationException::withMessages([
+                        'currency' => 'ارز قرارداد تمام پرسنل باید با ارز اجرای حقوق یکسان باشد.',
+                    ]);
+                }
+
+                $employeeInput = $inputsByEmployee[$employee->getKey()] ?? [
+                    'earnings' => [],
+                    'deductions' => [],
+                    'taxable_income_ytd' => null,
+                    'tax_paid_ytd' => null,
+                ];
+
+                $calculationInput = [
+                    'currency' => $currency,
+                    'precision' => $precision,
+                    'rounding_mode' => $roundingMode,
+                    'base_salary' => (string) $contract->base_salary,
+                    'earnings' => $employeeInput['earnings'],
+                    'deductions' => $employeeInput['deductions'],
+                    'tax_rules' => $rulesAtStart['tax_rules'],
+                    'insurance_rules' => $rulesAtStart['insurance_rules'],
+                ];
+
+                if ($employeeInput['taxable_income_ytd'] !== null) {
+                    $calculationInput['taxable_income_ytd'] = $employeeInput['taxable_income_ytd'];
+                }
+                if ($employeeInput['tax_paid_ytd'] !== null) {
+                    $calculationInput['tax_paid_ytd'] = $employeeInput['tax_paid_ytd'];
+                }
+
+                $calculation = $this->calculator->execute($calculationInput);
+
+                $slip = $run->slips()->create([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'employee_id' => $employee->getKey(),
+                    'contract_id' => $contract->getKey(),
+                    'branch_id' => $employee->branch_id,
+                    'cost_center_id' => $contract->cost_center_id ?? $employee->cost_center_id,
+                    'currency' => $currency,
+                    'gross_amount' => $calculation['gross_total'],
+                    'deduction_amount' => $calculation['deduction_total'],
+                    'tax_amount' => $calculation['tax_total'],
+                    'employee_insurance_amount' => $calculation['employee_insurance_total'],
+                    'employer_insurance_amount' => $calculation['employer_insurance_total'],
+                    'net_amount' => $calculation['net_total'],
+                    'status' => 'draft',
+                ]);
+
+                $displayOrder = 0;
+                foreach ($calculation['lines'] as $line) {
+                    $this->createSlipLine(
+                        $slip->getKey(),
+                        $tenant->getKey(),
+                        $lockedWorkspace->getKey(),
+                        (string) $line['component_code'],
+                        (string) $line['line_type'],
+                        (string) $line['description'],
+                        (string) $line['amount'],
+                        (bool) $line['is_taxable'],
+                        (bool) $line['is_insurable'],
+                        false,
+                        ++$displayOrder,
+                    );
+                }
+
+                foreach ([
+                    ['TAX_WITHHELD', 'deduction', 'مالیات حقوق', $calculation['tax_total'], false],
+                    ['EMPLOYEE_INSURANCE', 'deduction', 'سهم بیمه کارمند', $calculation['employee_insurance_total'], false],
+                    ['EMPLOYER_INSURANCE', 'employer_cost', 'سهم بیمه کارفرما', $calculation['employer_insurance_total'], true],
+                ] as [$code, $lineType, $description, $amount, $employerCost]) {
+                    if (Decimal::compare((string) $amount, '0') > 0) {
+                        $this->createSlipLine(
+                            $slip->getKey(),
+                            $tenant->getKey(),
+                            $lockedWorkspace->getKey(),
+                            $code,
+                            $lineType,
+                            $description,
+                            (string) $amount,
+                            false,
+                            false,
+                            $employerCost,
+                            ++$displayOrder,
+                        );
+                    }
+                }
+
+                foreach (array_keys($totals) as $totalKey) {
+                    $totals[$totalKey] = Decimal::add($totals[$totalKey], $calculation[$totalKey]);
+                }
+            }
+
+            $run->forceFill([
+                'tax_rule_set_id' => $rulesAtStart['tax_rule_set']->getKey(),
+                'insurance_rule_set_id' => $rulesAtStart['insurance_rule_set']->getKey(),
+                'employee_count' => $employees->count(),
+                'gross_total' => $totals['gross_total'],
+                'deduction_total' => $totals['deduction_total'],
+                'tax_total' => $totals['tax_total'],
+                'employee_insurance_total' => $totals['employee_insurance_total'],
+                'employer_insurance_total' => $totals['employer_insurance_total'],
+                'net_total' => $totals['net_total'],
+                'calculation_hash' => $calculationHash,
+                'status' => 'calculated',
+            ])->save();
+
+            $this->audit->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'payroll.run.calculated',
+                (int) $run->getKey(),
+                [
+                    'employee_count' => $employees->count(),
+                    'revision' => (int) $run->revision,
+                    'currency' => $currency,
+                    'tax_rule_version' => (string) $rulesAtStart['tax_rule_set']->version,
+                    'insurance_rule_version' => (string) $rulesAtStart['insurance_rule_set']->version,
+                ],
+            );
+
+            return $run->refresh();
+        });
+    }
+
+    private function createSlipLine(
+        int|string $slipId,
+        int|string $tenantId,
+        int|string $workspaceId,
+        string $code,
+        string $lineType,
+        string $description,
+        string $amount,
+        bool $taxable,
+        bool $insurable,
+        bool $employerCost,
+        int $displayOrder,
+    ): void {
+        DB::table('payroll_slip_lines')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'slip_id' => $slipId,
+            'component_code' => $code,
+            'line_type' => $lineType,
+            'description' => $description,
+            'quantity' => '1.0000',
+            'unit_rate' => $amount,
+            'amount' => $amount,
+            'is_taxable' => $taxable,
+            'is_insurable' => $insurable,
+            'is_employer_cost' => $employerCost,
+            'display_order' => $displayOrder,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+}
