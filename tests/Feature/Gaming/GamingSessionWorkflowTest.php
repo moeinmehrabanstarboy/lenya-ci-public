@@ -686,6 +686,55 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_station_events', 0);
     }
 
+    public function test_members_with_gaming_view_cannot_read_session_financial_details(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.gaming.sessions.end', [
+                $workspace->getKey(),
+                $branch->id,
+                $session->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'gaming-finance-privacy-end-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+        ]);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('sessions.0.chargeAmount', null)
+            ->assertJsonPath('sessions.0.currency', null)
+            ->assertJsonPath('sessions.0.payment', null)
+            ->assertJsonPath('sessions.0.payments', [])
+            ->assertJsonPath('sessions.0.bill', null)
+            ->assertJsonPath('financialAccounts', [])
+            ->assertJsonPath('incomeCategories', []);
+
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'session_id' => $session->id,
+        ]);
+    }
+
     public function test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
