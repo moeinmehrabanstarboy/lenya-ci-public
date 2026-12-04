@@ -339,9 +339,11 @@ export default function PlansIndex({
                                             >
                                                 {isCurrent
                                                     ? 'پلن فعال'
-                                                    : checkout.processing
-                                                      ? 'در حال انتقال...'
-                                                      : 'پرداخت آنلاین'}
+                                                    : !plan.purchasable
+                                                      ? 'تغییر پلن به‌زودی'
+                                                      : checkout.processing
+                                                        ? 'در حال انتقال...'
+                                                        : 'پرداخت آنلاین'}
                                             </Button>
                                             {(billingInterval === 'year'
                                                 ? plan.stripeYearlyPurchasable
@@ -519,10 +521,7 @@ export default function PlansIndex({
                                                     ? plan.stripeYearlyPurchasable
                                                     : plan.stripeMonthlyPurchasable) && (
                                                     <p className="text-center text-xs leading-5 text-muted-foreground">
-                                                        خرید این پلن پس از ثبت
-                                                        قیمت ریالی و تأیید
-                                                        اطلاعات پذیرنده و سیاست
-                                                        مالیاتی فعال می‌شود.
+                                                        قیمت‌گذاری و پرداخت هنوز فعال نشده است.
                                                     </p>
                                                 )}
                                         </CardFooter>
