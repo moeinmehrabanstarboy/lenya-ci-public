@@ -86,6 +86,7 @@ class RecordAuditEvent
         'gaming.station.status_changed' => 'gaming_station',
         'gaming.session.started' => 'gaming_session',
         'gaming.session.ended' => 'gaming_session',
+        'gaming.session.result_recorded' => 'gaming_session_result',
         'gaming.reservation.created' => 'gaming_reservation',
         'gaming.reservation.confirmed' => 'gaming_reservation',
         'gaming.reservation.status_changed' => 'gaming_reservation',
@@ -167,6 +168,7 @@ class RecordAuditEvent
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
         'gaming.session.started' => ['station_id', 'device_type'],
         'gaming.session.ended' => ['duration_seconds'],
+        'gaming.session.result_recorded' => ['session_id'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
         'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
@@ -349,6 +351,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'gaming_session' => DB::table('gaming_sessions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_session_result' => DB::table('gaming_session_results')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
