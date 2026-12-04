@@ -194,6 +194,24 @@ final class DataImportService
         }
     }
 
+    public function apiStatus(int $workspaceId, int $importId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $import = DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->first([
+                'id', 'resource_key', 'format', 'original_name', 'status',
+                'rows_total', 'rows_valid', 'rows_imported', 'rows_rejected',
+                'rows_skipped', 'error_message', 'created_at', 'validated_at', 'completed_at',
+            ]);
+
+        abort_unless($import, 404);
+
+        return ['data' => $import];
+    }
+
     public function show(int $workspaceId, int $importId, User $actor): array
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
