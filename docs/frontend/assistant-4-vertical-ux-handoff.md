@@ -59,10 +59,9 @@ The original `development` base for PR #55 did not contain match-result persiste
 3. `GET /data`: each session exposes the effective result and append-only correction history.
 4. Database-level update/delete protection and audit events are included in PR #54. No hardware connection is created or assumed.
 
-The Frontend now sends the required winner/loser values when ending billiard/PlayStation sessions, renders server-returned results/history, and submits corrections only with revision, reason and idempotency key. The latest Assistant 3 PR #54 `pageData` now supplies `matchResultsEnabled` based on the result schema table and `canCorrectMatchResults` based on both `canManage` and the corrections schema table. PR #55 consumes these exact flags; session result capture stays closed unless `matchResultsEnabled` is true, and correction UI additionally requires `canCorrectMatchResults` (falling back to the server's `canManage` only when the explicit flag is absent).
+The Frontend now sends the required winner/loser values when ending billiard/PlayStation sessions, renders server-returned results/history, and submits corrections only with revision, reason and idempotency key. Assistant 3's latest PR #54 `pageData` exposes `matchResultsEnabled` based on the result schema table and `canCorrectMatchResults` based on both `canManage` and the corrections schema table. PR #55 consumes these exact flags; session result capture stays closed unless `matchResultsEnabled` is true, and correction UI additionally requires `canCorrectMatchResults` (falling back to the server's `canManage` only when the explicit flag is absent).
 
 Keep both gates until PR #54 is merged into `development` and its migrations/endpoints are deployed. Do not treat the feature as active merely because the Frontend code or a route exists.
-
 ### C. Scope notes
 
 - Store returns currently exist as actions on purchase/sales orders; no separate live returns route/page contract was found. The legacy standalone returns prototype is not a live workflow.
@@ -71,13 +70,13 @@ Keep both gates until PR #54 is merged into `development` and its migrations/end
 
 ## QA boundary
 
-The GitHub CI failures listed above are historical results from PR #42's old head. For Assistant 4 branch head `15447ac2be615db3a9e384d8524d709ca8cbfb7b`, the recorded Frontend CI results are:
+The GitHub CI failures listed above are historical results from PR #42's old head. For Assistant 4 branch head `9f027ba9439556fba57ed01339312a8915f22130`, the recorded Frontend CI results are:
 - Static Quality / TypeScript / lint / repository formatting: passed; no warnings or lint errors in 170 files.
 - Frontend Contract tests: 123 passed, 0 failed.
 - Production Frontend build: passed.
 - Dependency Security Audit: passed.
-- MySQL 8.4 migrations: passed. Full Laravel suite: 476 passed, 1 skipped, 1 failed (3,229 assertions). The sole failure is `GamingSessionWorkflowTest.php:631`, which still expects a `status` validation error when attempting a station status change during an active session. The current service correctly rejects the operation under `station_id`. PR #54's Backend branch updates the test contract to `station_id`, but that change is not yet in `development`, which is the base PR #55 tests against.
+- MySQL 8.4 migrations: passed. Full Laravel suite: 476 passed, 1 skipped, 1 failed (3,229 assertions). The sole failure is `GamingSessionWorkflowTest.php:631`, which expects a `status` validation error when attempting a station status change during an active session. The service rejects the operation under `station_id`. PR #54 fixes the test contract to `station_id`; its subsequent full MySQL run on head `7dd7af45a478fe2b07655c1173c7e5a16f3075e8` passed **482 tests, 1 skipped, 3,372 assertions**. The PR #55 MySQL check still runs against the older `development` base, so it remains blocked on that stale test until the Backend update reaches `development`.
 
-PR #54's latest branch head (`ab8938a9b775d164be8270b07fe43c5a36abb264`) now exposes `matchResultsEnabled` / `canCorrectMatchResults` and has the `station_id` test expectation. Its latest Frontend contract workflow still fails three inherited tests (member quota, POS list compatibility, same-branch transfer); PR #55 has the corresponding Frontend contract fixes and passes 123/123. PR #54 must reconcile those inherited tests and complete its MySQL/Static checks before it can be considered merge-ready.
+Assistant 3's Backend PR #54 Frontend Contract workflow on head `7dd7af45a478fe2b07655c1173c7e5a16f3075e8` still had three inherited failures (workspace member quota, POS list compatibility and inventory-transfer restrictions): 112 passed, 3 failed. PR #55 contains the corresponding Frontend/contract fixes and passes 123/123. The current PR #54 head is `beecec883b52dda01d68a8a1b481ae6a8f435635` and CI is re-running; do not treat the preceding green MySQL run as proof that the newer head has completed CI.
 
-These source-contract and CI checks are not a substitute for browser-based RTL, mobile, keyboard, screen-reader, Inertia navigation/scroll and real form-flow review. Those visual/browser reviews remain outstanding; do not mark the PR Ready for Review until the Backend dependency is merged, all required CI suites pass, and the browser QA is completed.
+These source-contract and CI checks are not a substitute for browser-based RTL, mobile, keyboard, screen-reader, Inertia navigation/scroll and real form-flow review. Those visual/browser reviews remain outstanding; do not mark the PR Ready for Review until PR #54 and its updated base are integrated, all required CI suites pass, and the browser QA is completed.
