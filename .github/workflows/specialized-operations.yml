@@ -1,4 +1,5 @@
 name: specialized-operations
+# Covers gaming, hospitality, restaurant, operations and their audit contracts.
 
 on:
   pull_request:
