@@ -86,8 +86,13 @@ final class SmsController extends Controller
             'batch_key' => ['required', 'string', 'min:16', 'max:80', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $ids = $this->sms->sendBulk($workspace, $request->user(), $data['party_ids'], $data['body'], $data['category'], $data['batch_key']);
+        $result = $this->sms->sendBulk($workspace, $request->user(), $data['party_ids'], $data['body'], $data['category'], $data['batch_key']);
 
-        return back()->with('success', 'تعداد '.count($ids).' پیامک در صف قرار گرفت.');
+        $message = 'تعداد '.count($result['queued']).' پیامک در صف قرار گرفت.';
+        if ($result['skipped'] !== []) {
+            $message .= ' '.count($result['skipped']).' مخاطب به دلیل نداشتن رضایت یا معتبرنبودن شماره ارسال نشدند.';
+        }
+
+        return back()->with('success', $message);
     }
 }
