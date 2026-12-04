@@ -42,3 +42,8 @@ Run `payments:vandar-reconcile` to reconcile pending or ambiguous Vandar withdra
 ## Accounting and Personal Finance
 
 The existing finance module uses decimal database columns and string-based decimal arithmetic for ledger posting, rejects floating-point amounts at financial command boundaries, posts balanced journal entries transactionally, and keys duplicate requests. Bank imports are reconciliation records only; they do not automatically generate ledger entries. Personal-finance recurring rules remain reminder-only and require the user to review each occurrence.
+
+
+### Payment event history
+
+Payment creation and status transitions write append-only `payment_events` records. Events are scoped to both tenant and payment, contain previous and next statuses plus provider, amount, currency, and billing interval, and do not store raw webhook bodies, API credentials, bank details, or raw customer identifiers. Payment rows cannot be deleted through Eloquent; corrections must use the authorized refund or reversal workflow.

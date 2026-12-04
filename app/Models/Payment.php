@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class Payment extends Model
 {
@@ -33,6 +35,33 @@ class Payment extends Model
         'refunded_at',
     ];
 
+    protected static function booted(): void
+    {
+        static::created(function (Payment $payment): void {
+            $payment->appendHistoryEvent(
+                'payment.created',
+                null,
+                $payment->status,
+            );
+        });
+
+        static::updated(function (Payment $payment): void {
+            if ($payment->wasChanged('status')) {
+                $payment->appendHistoryEvent(
+                    'payment.status_changed',
+                    $payment->getOriginal('status'),
+                    $payment->status,
+                );
+            }
+        });
+
+        static::deleting(function (): void {
+            throw ValidationException::withMessages([
+                'payment' => 'سند پرداخت ثبت‌شده قابل حذف نیست؛ برای اصلاح باید بازپرداخت یا سند معکوس ثبت شود.',
+            ]);
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -58,5 +87,31 @@ class Payment extends Model
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(PaymentEvent::class);
+    }
+
+    private function appendHistoryEvent(
+        string $eventType,
+        ?string $fromStatus,
+        ?string $toStatus,
+    ): void {
+        PaymentEvent::query()->create([
+            'tenant_id' => $this->tenant_id,
+            'payment_id' => $this->getKey(),
+            'event_type' => $eventType,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'metadata' => [
+                'provider' => $this->provider,
+                'amount' => $this->amount,
+                'currency' => $this->currency,
+                'billing_interval' => $this->billing_interval,
+            ],
+            'created_at' => now(),
+        ]);
     }
 }
