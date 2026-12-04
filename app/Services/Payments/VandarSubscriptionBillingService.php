@@ -204,6 +204,14 @@ class VandarSubscriptionBillingService
             }
 
             if ($status === 'DONE') {
+                $gatewayTransactionId = (string) ($withdrawal['gateway_transaction_id'] ?? '');
+
+                if ($gatewayTransactionId === '') {
+                    throw ValidationException::withMessages([
+                        'payment' => 'شناسه تراکنش نهایی برداشت از وندار دریافت نشد.',
+                    ]);
+                }
+
                 $subscription = Subscription::withoutGlobalScopes()
                     ->where('tenant_id', $lockedPayment->tenant_id)
                     ->lockForUpdate()
@@ -232,7 +240,7 @@ class VandarSubscriptionBillingService
 
                 $lockedPayment->forceFill([
                     'subscription_id' => $subscription->getKey(),
-                    'provider_payment_id' => (string) ($withdrawal['gateway_transaction_id'] ?? ''),
+                    'provider_payment_id' => $gatewayTransactionId,
                     'status' => 'paid',
                     'paid_at' => now(),
                     'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
@@ -271,6 +279,12 @@ class VandarSubscriptionBillingService
                     'status' => 'refunded',
                     'refunded_at' => now(),
                 ])->save();
+
+                Subscription::withoutGlobalScopes()
+                    ->where('tenant_id', $lockedPayment->tenant_id)
+                    ->where('payment_provider', 'vandar')
+                    ->where('status', Subscription::STATUS_ACTIVE)
+                    ->update(['status' => Subscription::STATUS_PAST_DUE]);
 
                 return $lockedPayment->fresh();
             }
