@@ -102,11 +102,8 @@ CREATE TRIGGER ops_receipt_items_snapshot_bu
 BEFORE UPDATE ON operations_purchase_receipt_items
 FOR EACH ROW
 BEGIN
-    IF NOT (NEW.unit_cost_snapshot <=> OLD.unit_cost_snapshot)
-       OR NOT (NEW.currency <=> OLD.currency) THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Purchase receipt cost snapshots are immutable';
-    END IF;
+    SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Purchase receipt items are immutable';
 END
 SQL);
         } elseif ($driver === 'sqlite') {
@@ -163,11 +160,19 @@ SQL);
 
             DB::unprepared(<<<'SQL'
 CREATE TRIGGER ops_receipt_items_snapshot_bu
-BEFORE UPDATE OF unit_cost_snapshot, currency ON operations_purchase_receipt_items
+BEFORE UPDATE ON operations_purchase_receipt_items
 FOR EACH ROW
 WHEN NOT (
     OLD.unit_cost_snapshot IS NULL
     AND OLD.currency IS NULL
+    AND NEW.id = OLD.id
+    AND NEW.tenant_id = OLD.tenant_id
+    AND NEW.workspace_id = OLD.workspace_id
+    AND NEW.receipt_id = OLD.receipt_id
+    AND NEW.purchase_order_item_id = OLD.purchase_order_item_id
+    AND NEW.quantity = OLD.quantity
+    AND NEW.created_at = OLD.created_at
+    AND NEW.updated_at = OLD.updated_at
     AND NEW.unit_cost_snapshot = (
         SELECT order_items.unit_price
         FROM operations_purchase_receipts AS receipts
