@@ -33,6 +33,8 @@ class Subscription extends Model
         'tenant_id',
         'plan_id',
         'status',
+        'payment_provider',
+        'provider_subscription_id',
         'starts_at',
         'ends_at',
         'cancel_at_period_end',
