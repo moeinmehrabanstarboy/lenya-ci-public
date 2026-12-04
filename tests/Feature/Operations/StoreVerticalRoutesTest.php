@@ -616,5 +616,4 @@ class StoreVerticalRoutesTest extends TestCase
             ])
             ->assertForbidden();
     }
-
 }
