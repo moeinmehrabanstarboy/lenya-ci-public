@@ -111,10 +111,7 @@ class SubscriptionLifecycleTest extends TestCase
 
         app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
 
-        Http::assertSent(fn ($request): bool =>
-            $request->url() === 'https://api.stripe.com/v1/subscriptions/sub_test_123'
-            && $request['cancel_at_period_end'] === 'true'
-        );
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.stripe.com/v1/subscriptions/sub_test_123' && $request['cancel_at_period_end'] === 'true');
         $this->assertTrue($subscription->fresh()->cancel_at_period_end);
     }
 
