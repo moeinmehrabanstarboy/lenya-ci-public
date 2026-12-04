@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers\Payments;
+
+use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Services\Payments\VandarSubscriptionBillingService;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class CreateVandarDirectDebitAuthorizationController extends Controller
+{
+    public function __invoke(
+        Request $request,
+        CurrentTenant $currentTenant,
+        VandarSubscriptionBillingService $billing,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'plan' => ['required', 'string', 'exists:plans,code'],
+            'bank_code' => ['required', 'string', 'max:10'],
+            'mobile' => ['required', 'regex:/^09\d{9}$/'],
+        ]);
+
+        $tenant = $currentTenant->require();
+        $owner = $tenant->users()
+            ->where('users.id', $request->user()->getKey())
+            ->wherePivot('role', 'owner')
+            ->exists();
+
+        abort_unless($owner, 403);
+
+        $plan = Plan::query()
+            ->where('code', $data['plan'])
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        return redirect()->away(
+            $billing->beginAuthorization(
+                $tenant,
+                $plan,
+                $request->user(),
+                $data['bank_code'],
+                $data['mobile'],
+            ),
+        );
+    }
+}
