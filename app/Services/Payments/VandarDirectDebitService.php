@@ -159,13 +159,17 @@ class VandarDirectDebitService
         return $authorization;
     }
 
-    public function showWithdrawalByTrackId(string $trackId): array
+    public function showWithdrawalByTrackId(string $trackId): ?array
     {
         $this->assertConfigured();
 
         $response = $this->client()->get(
             $this->businessUrl('subscription/withdrawal/track-id/'.rawurlencode($trackId)),
         );
+
+        if ($response->status() === 404) {
+            return null;
+        }
 
         $withdrawal = $response->json('result.withdrawal');
 
