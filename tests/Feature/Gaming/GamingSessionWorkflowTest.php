@@ -738,6 +738,8 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('canViewFinance', false)
             ->assertJsonPath('financial', null)
+            ->assertJsonPath('matchResultsEnabled', true)
+            ->assertJsonPath('canCorrectMatchResults', false)
             ->assertJsonPath('summary.completedSessions', 1);
 
         $this->assertDatabaseHas('gaming_session_bills', [
