@@ -9,12 +9,12 @@ use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class VandarSubscriptionBillingTest extends TestCase
 {
     use RefreshDatabase;
-
 
     public function test_scheduled_cancellation_can_be_resumed_without_reusing_the_cancelled_withdrawal(): void
     {
@@ -145,7 +145,7 @@ class VandarSubscriptionBillingTest extends TestCase
             );
 
             $this->fail('A mandate must not be created without explicit consent.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertDatabaseCount('payments', 0);
             $this->assertDatabaseCount('vandar_direct_debit_consents', 0);
             Http::assertNothingSent();

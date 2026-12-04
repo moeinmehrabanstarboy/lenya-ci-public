@@ -5,6 +5,7 @@ namespace Tests\Feature\Payments;
 use App\Models\Payment;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -125,6 +126,7 @@ class StripeWebhookTest extends TestCase
 
         $this->assertDatabaseCount('payment_webhook_events', 0);
     }
+
     public function test_invoice_payment_failed_creates_a_failed_payment_record_and_marks_subscription_past_due(): void
     {
         $secret = 'whsec_test';
@@ -136,7 +138,7 @@ class StripeWebhookTest extends TestCase
         $subscription = $tenant->subscription()->firstOrFail();
         $subscription->forceFill([
             'plan_id' => $plan->getKey(),
-            'status' => \App\Models\Subscription::STATUS_ACTIVE,
+            'status' => Subscription::STATUS_ACTIVE,
             'payment_provider' => 'stripe',
             'provider_subscription_id' => 'sub_test_failed_invoice',
             'starts_at' => now()->subMonth(),
@@ -197,5 +199,4 @@ class StripeWebhookTest extends TestCase
             Payment::query()->where('provider_invoice_id', 'in_test_failed_invoice')->count(),
         );
     }
-
 }

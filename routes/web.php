@@ -33,6 +33,7 @@ use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
 use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
+
 Route::get('/', LandingController::class)->name('home');
 
 $dashboardMiddleware = ['auth'];

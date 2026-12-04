@@ -177,7 +177,6 @@ class StripeWebhookController extends Controller
                     }
                 }
 
-
                 if ($event['type'] === 'customer.subscription.updated') {
                     $stripeSubscription = $event['data']['object'] ?? [];
                     $stripeSubscriptionId = $stripeSubscription['id'] ?? null;
