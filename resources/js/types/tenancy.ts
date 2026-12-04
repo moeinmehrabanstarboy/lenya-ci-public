@@ -23,6 +23,10 @@ export type WorkspaceSummary = {
     canViewFinancialAccounts: boolean;
     canReadOperations: boolean;
     canWriteOperations: boolean;
+    canReadManufacturing: boolean;
+    canWriteManufacturing: boolean;
+    canReadProjects: boolean;
+    canWriteProjects: boolean;
     canReadRestaurant: boolean;
     canWriteRestaurant: boolean;
     canReadStore: boolean;
