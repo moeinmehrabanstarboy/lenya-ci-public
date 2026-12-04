@@ -297,6 +297,10 @@ final class ProjectAccountingService
         $canManage = $this->permissions->allows($membership->role, 'projects.manage', $workspaceKey);
         $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', $workspaceKey);
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
+        $workspaceCurrency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceKey)
+            ->value('currency'));
         $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
         $branchIds = $canViewAllBranches
             ? []
@@ -371,7 +375,7 @@ final class ProjectAccountingService
         $costCenters = $costCenterQuery->orderBy('code')->get(['id', 'code', 'name', 'branch_id']);
 
         return [
-            'workspace' => ['id' => $workspaceKey, 'name' => $workspace->name],
+            'workspace' => ['id' => $workspaceKey, 'name' => $workspace->name, 'currency' => $workspaceCurrency],
             'canManage' => $canManage,
             'canManageFinance' => $canManageFinance,
             'canViewFinance' => $canViewFinance,
