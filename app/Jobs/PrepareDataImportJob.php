@@ -30,5 +30,4 @@ final class PrepareDataImportJob implements ShouldQueue
     {
         app(DataImportService::class)->markFailed($this->importId);
     }
-
 }
