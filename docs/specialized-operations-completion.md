@@ -16,6 +16,10 @@ Each accepted receipt item snapshots the purchase-order line unit cost and order
 
 Receipt acceptance, stock movement, payable creation, idempotency, and order status changes remain in the existing shared operations transaction. Partial receipt and return quantities continue to use the purchase-order line and received quantities.
 
+## Gaming branch reporting and finance visibility
+
+The backend exposes a branch-scoped date-range report endpoint. It returns completed-session counts, total/average duration and match-result count. Financial totals are omitted for actors without `finance.view`. Gaming live-data responses similarly redact session charge amounts, bills, bill items and payment details unless the same permission is present.
+
 ## Restaurant
 
 The current development baseline already provides branch-scoped menu/category/modifier, dining area/table, order-state, reservation, waitlist, kitchen queue, split-bill, partial-payment, settlement, and audit workflows. The kitchen refresh uses the persisted order state as source of truth. No unapproved tax rate or fiscal policy is introduced.
