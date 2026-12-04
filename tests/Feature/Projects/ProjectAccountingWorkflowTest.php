@@ -88,11 +88,29 @@ class ProjectAccountingWorkflowTest extends TestCase
             'starts_on' => '2026-01-01',
             'ends_on' => '2027-01-01',
             'change_summary' => 'نسخه اولیه قرارداد',
+            'milestones' => [
+                ['title' => 'پیش‌پرداخت', 'amount' => '10.0000', 'planned_on' => '2026-01-15'],
+                ['title' => 'تحویل سازه', 'amount' => '50000.0000', 'planned_on' => '2026-07-01'],
+            ],
             'idempotency_key' => 'project-revision-test-01',
         ]);
 
         $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
         $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+        $this->assertDatabaseHas('project_accounting_contract_milestones', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'contract_revision_id' => $revisionId,
+            'title' => 'پیش‌پرداخت',
+            'amount' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('project_accounting_contract_milestones', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'contract_revision_id' => $revisionId,
+            'title' => 'تحویل سازه',
+            'amount' => '50000.0000',
+        ]);
         $this->assertDatabaseHas('project_accounting_contract_revisions', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -106,7 +124,17 @@ class ProjectAccountingWorkflowTest extends TestCase
             'status' => 'active',
         ]);
 
+        $parentStage = $projects->createStage($workspace->getKey(), $projectId, $owner, [
+            'code' => 'WBS-ROOT',
+            'title' => 'اجرای کل پروژه',
+            'weight_percent' => '0.0000',
+            'budget_amount' => '100000.0000',
+            'planned_start_on' => '2026-01-01',
+            'planned_finish_on' => '2026-12-31',
+            'idempotency_key' => 'project-stage-root-01',
+        ]);
         $stageA = $projects->createStage($workspace->getKey(), $projectId, $owner, [
+            'parent_stage_id' => $parentStage,
             'code' => 'WBS-01',
             'title' => 'زیرسازی',
             'weight_percent' => '60.0000',
@@ -116,6 +144,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             'idempotency_key' => 'project-stage-test-001',
         ]);
         $stageB = $projects->createStage($workspace->getKey(), $projectId, $owner, [
+            'parent_stage_id' => $parentStage,
             'code' => 'WBS-02',
             'title' => 'اجرای سازه',
             'weight_percent' => '40.0000',
@@ -127,7 +156,7 @@ class ProjectAccountingWorkflowTest extends TestCase
 
         $projects->approveStageWeights($workspace->getKey(), $projectId, $owner);
         $projects->approveStageWeights($workspace->getKey(), $projectId, $owner);
-        $this->assertSame(2, DB::table('project_accounting_stages')
+        $this->assertSame(3, DB::table('project_accounting_stages')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
