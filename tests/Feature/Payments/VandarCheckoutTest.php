@@ -95,6 +95,24 @@ class VandarCheckoutTest extends TestCase
             && $request['mobile_number'] === '09120000000');
     }
 
+    public function test_monthly_and_yearly_prices_are_seeded_for_all_three_plans_in_rial(): void
+    {
+        $prices = Plan::query()
+            ->whereIn('code', ['personal', 'business', 'growth'])
+            ->get()
+            ->keyBy('code');
+
+        $this->assertSame(2_000_000, $prices['personal']->price_amount);
+        $this->assertSame(24_000_000, $prices['personal']->yearly_price_amount);
+        $this->assertSame(3_800_000, $prices['business']->price_amount);
+        $this->assertSame(45_600_000, $prices['business']->yearly_price_amount);
+        $this->assertSame(4_900_000, $prices['growth']->price_amount);
+        $this->assertSame(58_800_000, $prices['growth']->yearly_price_amount);
+        $this->assertSame('IRR', $prices['personal']->price_currency);
+        $this->assertSame('IRR', $prices['business']->price_currency);
+        $this->assertSame('IRR', $prices['growth']->price_currency);
+    }
+
     public function test_vandar_yearly_checkout_uses_the_configured_yearly_rial_price(): void
     {
         config([
