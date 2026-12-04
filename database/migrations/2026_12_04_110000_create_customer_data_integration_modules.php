@@ -418,8 +418,8 @@ return new class extends Migration
                 DB::statement("CREATE INDEX IF NOT EXISTS {$prefix}_recorded_index ON {$tableName} (tenant_id, workspace_id, weight_recorded_at)");
             }
 
-            DB::statement("ALTER TABLE operations_sales_orders ADD COLUMN loyalty_points_redeemed INTEGER NOT NULL DEFAULT 0");
-            DB::statement("ALTER TABLE operations_sales_orders ADD COLUMN loyalty_discount_amount DECIMAL(20,4) NOT NULL DEFAULT 0.0000");
+            DB::statement('ALTER TABLE operations_sales_orders ADD COLUMN loyalty_points_redeemed INTEGER NOT NULL DEFAULT 0');
+            DB::statement('ALTER TABLE operations_sales_orders ADD COLUMN loyalty_discount_amount DECIMAL(20,4) NOT NULL DEFAULT 0.0000');
         } else {
             foreach (['operations_sales_order_items', 'operations_purchase_order_items'] as $tableName) {
                 Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
@@ -438,7 +438,7 @@ return new class extends Migration
                     $table->index(['tenant_id', 'workspace_id', 'weight_recorded_at'], $prefix.'_recorded_index');
                 });
             }
-    
+
             Schema::table('operations_purchase_receipt_items', function (Blueprint $table): void {
                 $table->decimal('gross_weight', 20, 4)->nullable()->after('quantity');
                 $table->decimal('tare_weight', 20, 4)->nullable()->after('gross_weight');
@@ -453,7 +453,7 @@ return new class extends Migration
                 $table->foreign('weight_finalized_by', 'purchase_receipt_weight_finalized_by_fk')->references('id')->on('users')->nullOnDelete();
                 $table->index(['tenant_id', 'workspace_id', 'weight_recorded_at'], 'purchase_receipt_weight_recorded_index');
             });
-    
+
             Schema::table('operations_sales_orders', function (Blueprint $table): void {
                 $table->unsignedBigInteger('loyalty_points_redeemed')->default(0);
                 $table->decimal('loyalty_discount_amount', 20, 4)->default('0.0000');
@@ -485,8 +485,8 @@ return new class extends Migration
                 }
             }
 
-            DB::statement("ALTER TABLE operations_sales_orders DROP COLUMN loyalty_discount_amount");
-            DB::statement("ALTER TABLE operations_sales_orders DROP COLUMN loyalty_points_redeemed");
+            DB::statement('ALTER TABLE operations_sales_orders DROP COLUMN loyalty_discount_amount');
+            DB::statement('ALTER TABLE operations_sales_orders DROP COLUMN loyalty_points_redeemed');
         } else {
             Schema::table('operations_sales_orders', function (Blueprint $table): void {
                 $table->dropColumn(['loyalty_points_redeemed', 'loyalty_discount_amount']);
@@ -510,7 +510,7 @@ return new class extends Migration
             }
         }
 
-                foreach ([
+        foreach ([
             'api_webhook_deliveries', 'api_webhook_endpoints', 'api_tokens',
             'data_exports', 'data_import_rows', 'data_imports',
             'sms_messages', 'sms_templates', 'sms_consents', 'sms_workspace_settings',
