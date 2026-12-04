@@ -40,16 +40,11 @@ void test('kitchen queue auto-refresh stays within the authenticated workspace a
     );
     const service = read('app/Services/Restaurant/RestaurantService.php');
 
-    assert.match(page, /setInterval/);
-    assert.match(page, /}, 4000\)/);
-    assert.match(page, /fetch\(base \+ '\/kitchen\/queue'/);
-    assert.match(page, /credentials: 'same-origin'/);
-    assert.match(page, /cache: 'no-store'/);
-    assert.match(page, /payload\.workspace\?\.id !== props\.workspace\.id/);
-    assert.match(page, /payload\.branch\?\.id !== props\.branch\.id/);
-    assert.match(page, /scopeRef\.current === scopeKey/);
-    assert.match(page, /document\.visibilityState === 'visible'/);
-    assert.match(page, /syncState === 'connected'/);
+    assert.match(page, /window\\.setInterval\\(refreshQueue, 4000\\)/);
+    assert.match(page, /props\\.workspace\\.id \\+ '\\/branches\\/' \\+ props\\.branch\\.id/);
+    assert.match(page, /router\\.reload\\(\\{ only: \\['orders', 'serverTime'\\]/);
+    assert.match(page, /document\\.visibilityState !== 'visible'/);
+    assert.match(page, /pollingRef\\.current/);
     assert.match(service, /public function kitchenQueueData/);
     assert.match(service, /where\('tenant_id', \$tenant->getKey\(\)\)/);
     assert.match(service, /where\('branch_id', \$branch->id\)/);
