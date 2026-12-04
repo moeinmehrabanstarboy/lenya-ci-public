@@ -14,7 +14,6 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -34,8 +33,7 @@ class ManageBranchMembers
         private readonly WorkspacePermission $workspacePermissions,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     /**
      * Resolve branch-staff capabilities without turning a read-only request
@@ -700,8 +698,8 @@ class ManageBranchMembers
         }
 
         if (
-            $this->workspacePermissions->allows($workspaceMembership->role, 'members.view')
-            || $this->workspacePermissions->allows($workspaceMembership->role, 'branches.manage')
+            $this->workspacePermissions->allows($workspaceMembership->role, 'members.view', (int) $workspace->getKey())
+            || $this->workspacePermissions->allows($workspaceMembership->role, 'branches.manage', (int) $workspace->getKey())
         ) {
             return;
         }
