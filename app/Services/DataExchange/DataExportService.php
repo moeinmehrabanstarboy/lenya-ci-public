@@ -1,0 +1,446 @@
+<?php
+
+namespace App\Services\DataExchange;
+
+use App\Models\AuditEvent;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+final class DataExportService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
+        private readonly ExportAdapterRegistry $adapters,
+        private readonly SpreadsheetWriter $writer,
+    ) {}
+
+    private function context(int $workspaceId, User $actor, string $permission = 'operations.view'): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $tenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        $membership = $tenantMember
+            ? DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first()
+            : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        }
+
+        $role = (string) $membership->role;
+        $this->permissions->assert($role, $permission, (int) $workspace->getKey());
+
+        $allWorkspaceAccess = in_array($role, ['owner', 'admin', 'manager'], true);
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
+            ->get(['memberships.branch_id', 'memberships.role', 'branches.organization_id']);
+
+        $organizationManager = $branchMemberships->firstWhere('role', 'organization_manager');
+        if ($allWorkspaceAccess || (! $organizationManager && $branchMemberships->isEmpty() && $this->permissions->allows($role, 'operations.view', (int) $workspace->getKey()))) {
+            $allowedBranchIds = null;
+        } elseif ($organizationManager) {
+            $allowedBranchIds = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organizationManager->organization_id)
+                ->where('status', 'active')
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+        } else {
+            $allowedBranchIds = $branchMemberships
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        return [$tenant, $workspace, $role, $allowedBranchIds];
+    }
+
+    private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $exportId, array $metadata = []): void
+    {
+        AuditEvent::query()->create([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'actor_user_id' => $actorId,
+            'event_key' => $event,
+            'subject_type' => 'data_export',
+            'subject_id' => $exportId,
+            'metadata' => $metadata,
+            'occurred_at' => now(),
+        ]);
+    }
+
+    public function dashboard(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'resources' => app(ImportAdapterRegistry::class)->catalog(),
+            'exportResources' => $this->adapters->catalog(),
+            'branches' => DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'imports' => DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->orderByDesc('id')
+                ->paginate(15, ['*'], 'imports_page')
+                ->withQueryString(),
+            'exports' => DB::table('data_exports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->orderByDesc('id')
+                ->paginate(15, ['*'], 'exports_page')
+                ->withQueryString(),
+        ];
+    }
+
+    public function create(
+        int $workspaceId,
+        User $actor,
+        string $resourceKey,
+        string $format,
+        array $filters,
+        array $columns,
+        string $idempotencyKey,
+    ): int {
+        if (! in_array($format, ['csv', 'xlsx'], true)) {
+            throw ValidationException::withMessages(['format' => 'فرمت خروجی باید CSV یا XLSX باشد.']);
+        }
+
+        if ($resourceKey === 'workspace_bundle' && $format !== 'xlsx') {
+            throw ValidationException::withMessages(['format' => 'گزارش چندشیتی فقط با قالب XLSX ساخته می‌شود.']);
+        }
+
+        if (! preg_match('/^[A-Za-z0-9._:-]{16,120}$/', $idempotencyKey)) {
+            throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرارنشدن عملیات معتبر نیست.']);
+        }
+
+        $adapter = $resourceKey === 'workspace_bundle' ? null : $this->adapters->get($resourceKey);
+        $permission = $adapter?->permission() ?? 'finance.view';
+        [$tenant, $workspace, , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+
+        $filters = array_filter([
+            'from' => $filters['from'] ?? null,
+            'to' => $filters['to'] ?? null,
+            'status' => $filters['status'] ?? null,
+            'branch_id' => $filters['branch_id'] ?? null,
+            'search' => $filters['search'] ?? null,
+        ], static fn ($value): bool => $value !== null && $value !== '');
+
+        if (isset($filters['from'], $filters['to']) && $filters['to'] < $filters['from']) {
+            throw ValidationException::withMessages(['to' => 'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.']);
+        }
+
+        if (filled($filters['branch_id'])) {
+            $branchId = (int) $filters['branch_id'];
+            $branchExists = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $branchExists || ($allowedBranchIds !== null && ! in_array($branchId, $allowedBranchIds, true))) {
+                throw new AuthorizationException('شعبه انتخاب‌شده در محدوده دسترسی شما نیست.');
+            }
+
+            $filters['branch_id'] = $branchId;
+        }
+
+        $allowedColumns = $adapter?->columns() ?? [];
+        $columns = $resourceKey === 'workspace_bundle'
+            ? []
+            : (array_values(array_unique($columns)) ?: array_keys($allowedColumns));
+
+        if ($resourceKey !== 'workspace_bundle' && (array_diff($columns, array_keys($allowedColumns)) !== [] || $columns === [])) {
+            throw ValidationException::withMessages(['columns' => 'یکی از ستون‌های انتخاب‌شده برای خروجی مجاز نیست.']);
+        }
+
+        $payloadHash = hash('sha256', json_encode([
+            'resource_key' => $resourceKey,
+            'format' => $format,
+            'filters' => $filters,
+            'columns' => $columns,
+        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $resourceKey, $format, $filters, $columns, $idempotencyKey, $payloadHash): int {
+            $existing = DB::table('data_exports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                $existingHash = hash('sha256', json_encode([
+                    'resource_key' => $existing->resource_key,
+                    'format' => $existing->format,
+                    'filters' => json_decode((string) $existing->filters, true) ?: [],
+                    'columns' => json_decode((string) $existing->columns, true) ?: [],
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+                if (! hash_equals($existingHash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید قبلاً با تنظیمات خروجی متفاوت استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $id = (int) DB::table('data_exports')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'resource_key' => $resourceKey,
+                'format' => $format,
+                'idempotency_key' => $idempotencyKey,
+                'filters' => json_encode($filters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'columns' => json_encode($columns, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'disk' => 'local',
+                'status' => 'queued',
+                'rows_exported' => 0,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            CreateDataExportJob::dispatch($id)->afterCommit();
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.queued', $id, [
+                'resource_key' => $resourceKey,
+                'format' => $format,
+                'filters' => $filters,
+                'columns' => $columns,
+            ]);
+
+            return $id;
+        });
+    }
+
+    public function build(int $exportId): void
+    {
+        $export = DB::table('data_exports')->where('id', $exportId)->first();
+        if (! $export || ! in_array($export->status, ['queued', 'processing'], true)) {
+            return;
+        }
+
+        [$tenant, $workspace, $actor] = $this->jobContext($export);
+        $this->currentTenant->set($tenant);
+
+        try {
+            $filters = json_decode((string) $export->filters, true) ?: [];
+            $columns = json_decode((string) $export->columns, true) ?: [];
+            $resourceKey = (string) $export->resource_key;
+            $adapters = $resourceKey === 'workspace_bundle'
+                ? array_values(array_filter(iterator_to_array($this->adapters->all()), static fn (ExportAdapter $adapter): bool => $adapter->key() !== 'parties' || true))
+                : [$this->adapters->get($resourceKey)];
+
+            if ($resourceKey === 'workspace_bundle') {
+                $this->permissions->assert(
+                    (string) DB::table('workspace_user')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('user_id', $actor->getKey())
+                        ->where('status', 'active')
+                        ->value('role'),
+                    'finance.view',
+                    (int) $workspace->getKey(),
+                );
+            }
+
+            $relative = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/exports/'.bin2hex(random_bytes(16)).'.'.$export->format;
+            $absolute = Storage::disk('local')->path($relative);
+            Storage::disk('local')->makeDirectory(dirname($relative));
+
+            $rowCount = 0;
+            if ($resourceKey === 'workspace_bundle') {
+                $sheets = [];
+                foreach ($adapters as $adapter) {
+                    $rows = $this->mappedRows($adapter->rows(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $filters,
+                        $this->allowedBranches((int) $workspace->getKey(), $actor),
+                    ), array_keys($adapter->columns()));
+                    $sheets[] = [
+                        'name' => $adapter->key(),
+                        'headers' => array_values($adapter->columns()),
+                        'rows' => $rows,
+                    ];
+                }
+                $rowCount = $this->writer->writeXlsx($sheets, $absolute);
+            } else {
+                $adapter = $adapters[0];
+                $selected = $columns === [] ? array_keys($adapter->columns()) : $columns;
+                $headers = array_map(fn (string $key): string => $adapter->columns()[$key], $selected);
+                $rows = $this->mappedRows($adapter->rows(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $filters,
+                    $this->allowedBranches((int) $workspace->getKey(), $actor),
+                ), $selected);
+
+                $rowCount = $export->format === 'csv'
+                    ? $this->writer->writeCsv($headers, $rows, $absolute)
+                    : $this->writer->writeXlsx([[
+                        'name' => $adapter->key(),
+                        'headers' => $headers,
+                        'rows' => $rows,
+                    ]], $absolute);
+            }
+
+            DB::table('data_exports')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('id', $exportId)->update([
+                'file_path' => $relative,
+                'status' => 'completed',
+                'rows_exported' => $rowCount,
+                'completed_at' => now(),
+                'download_expires_at' => now()->addHours(24),
+                'error_message' => null,
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.completed', $exportId, [
+                'rows_exported' => $rowCount,
+                'format' => $export->format,
+            ]);
+        } catch (Throwable $exception) {
+            throw $exception;
+        } finally {
+            $this->currentTenant->set(null);
+        }
+    }
+
+    /**
+     * @param iterable<array<string,mixed>> $rows
+     * @param array<int,string> $selectedColumns
+     * @return \\Generator<int,array<int,mixed>>
+     */
+    private function mappedRows(iterable $rows, array $selectedColumns): \\Generator
+    {
+        foreach ($rows as $row) {
+            yield array_map(static fn (string $key): mixed => $row[$key] ?? null, $selectedColumns);
+        }
+    }
+
+    private function allowedBranches(int $workspaceId, User $actor): ?array
+    {
+        [, , , $branches] = $this->context($workspaceId, $actor, 'operations.view');
+
+        return $branches;
+    }
+
+    public function download(int $workspaceId, int $exportId, User $actor): string
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+        $export = DB::table('data_exports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $exportId)
+            ->first();
+
+        abort_unless($export, 404);
+        if ($export->status !== 'completed' || ! $export->file_path || ! $export->download_expires_at || now()->greaterThanOrEqualTo($export->download_expires_at)) {
+            throw ValidationException::withMessages(['download' => 'فایل خروجی آماده نیست یا اعتبار دانلود آن پایان یافته است.']);
+        }
+
+        $permission = $export->resource_key === 'workspace_bundle'
+            ? 'finance.view'
+            : $this->adapters->get((string) $export->resource_key)->permission();
+        $this->context($workspaceId, $actor, $permission);
+
+        $path = Storage::disk($export->disk)->path($export->file_path);
+        if (! is_file($path)) {
+            throw ValidationException::withMessages(['download' => 'فایل خروجی دیگر موجود نیست.']);
+        }
+
+        $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.downloaded', $exportId, [
+            'resource_key' => $export->resource_key,
+            'format' => $export->format,
+        ]);
+
+        return $path;
+    }
+
+    public function markFailed(int $exportId): void
+    {
+        DB::table('data_exports')->where('id', $exportId)->update([
+            'status' => 'failed',
+            'error_message' => 'ساخت خروجی پس از تلاش‌های مجاز ناموفق بود.',
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function jobContext(object $export): array
+    {
+        $tenant = Tenant::query()->find((int) $export->tenant_id);
+        $workspace = Workspace::query()
+            ->where('tenant_id', (int) $export->tenant_id)
+            ->whereKey((int) $export->workspace_id)
+            ->first();
+        $actor = User::query()->find((int) $export->created_by);
+
+        if (! $tenant || ! $workspace || ! $actor || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw new AuthorizationException('فضای کاری یا مالک خروجی دیگر معتبر نیست.');
+        }
+
+        $hasTenant = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first();
+
+        if (! $hasTenant || ! $membership) {
+            throw new AuthorizationException('عضویت مالک خروجی دیگر فعال نیست.');
+        }
+
+        $permission = $export->resource_key === 'workspace_bundle'
+            ? 'finance.view'
+            : $this->adapters->get((string) $export->resource_key)->permission();
+        $this->permissions->assert((string) $membership->role, $permission, (int) $workspace->getKey());
+
+        return [$tenant, $workspace, $actor];
+    }
+}
