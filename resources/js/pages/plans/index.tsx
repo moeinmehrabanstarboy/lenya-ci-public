@@ -223,7 +223,7 @@ export default function PlansIndex({
                                                 type="button"
                                                 variant="outline"
                                                 className="w-full"
-                                                disabled={!/^09\\d{9}$/.test(directDebit.data.mobile)
+                                                disabled={!/^09\d{9}$/.test(directDebit.data.mobile)
                                                     || !directDebit.data.bank_code
                                                     || directDebit.processing}
                                                 onClick={() => startDirectDebit(plan.code)}
