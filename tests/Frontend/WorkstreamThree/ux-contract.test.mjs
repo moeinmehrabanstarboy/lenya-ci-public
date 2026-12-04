@@ -13,39 +13,42 @@ const reportPages = [
     'resources/js/pages/verticals/hospitality/reports/index.tsx',
 ];
 
-void test('business report period selectors drive their own sample datasets', () => {
+void test('business reports use the shared live operational report page', () => {
     for (const path of reportPages) {
         const source = read(path);
-        assert.match(source, /const snapshots: Record<Period, Snapshot>/, 'Missing typed snapshots: ' + path);
-        assert.match(source, /const report = snapshots\[period\]/, 'Selected period must drive report data: ' + path);
-        assert.match(source, /aria-pressed/, 'Period selector must expose its pressed state: ' + path);
-        assert.match(source, /aria-live="polite"/, 'Changed report values should be announced: ' + path);
-        assert.match(source, /نمونه نمایشی/, 'Missing sample disclosure: ' + path);
-        assert.match(source, /سناریوی\s+نمونه/, 'Period selection must remain sample-only: ' + path);
-        assert.doesNotMatch(source, /\b(fetch|axios)\s*\(|localStorage|sessionStorage/, 'Report prototype must not imply live data: ' + path);
+        assert.match(source, /OperationalReportsPage/);
+        assert.doesNotMatch(source, /snapshots|نمونه نمایشی|سناریوی\s+نمونه/);
     }
+    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(shared, /router.get\(props.reportUrl/);
+    assert.match(shared, /filters/);
+    assert.match(shared, /type="date"/);
 });
 
-void test('recurring finance rules use reviewed local state only', () => {
+void test('recurring finance rules use server-backed reviewed mutations without automatic posting', () => {
     const source = read('resources/js/pages/verticals/personal-finance/recurring/index.tsx');
-    assert.match(source, /const prepareCreate/);
-    assert.match(source, /const confirmCreate/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /pendingAction/);
-    assert.match(source, /statusFilter/);
-    assert.match(source, /const resetDemo/);
-    assert.match(source, /aria-live="polite"/);
-    assert.match(source, /هیچ زمان‌بند/);
-    assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
-    assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/);
+    assert.match(source, /automaticPostingEnabled: false/);
+    assert.match(source, /const openCreate/);
+    assert.match(source, /const openEdit/);
+    assert.match(source, /form\.post\('\/personal-finance\/recurring'/);
+    assert.match(source, /form\.put\('\/personal-finance\/recurring\//);
+    assert.match(source, /router\.patch\('\/personal-finance\/recurring\//);
+    assert.match(source, /expected_revision: rule\.revision/);
+    assert.match(source, /idempotency_key: crypto\.randomUUID\(\)/);
+    assert.match(source, /mode: 'reminder_only'/);
+    assert.match(source, /ledgerEntryCreated: false/);
+    assert.match(source, /automaticPaymentEnabled: false/);
+    assert.doesNotMatch(source, /localStorage|sessionStorage/);
 });
 
 
-void test('business report period selectors are labelled control groups', () => {
-    for (const path of reportPages) {
-        const source = read(path);
-        assert.match(source, /<div\b(?=[^>]*role="group")(?=[^>]*aria-label="انتخاب بازه گزارش")[^>]*>/s);
-    }
+void test('shared live report filters use labelled date controls', () => {
+    const source = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(source, /<form onSubmit=\{submitFilters\}/);
+    assert.match(source, /<Input type="date"/);
+    assert.match(source, /از تاریخ/);
+    assert.match(source, /تا تاریخ/);
+    assert.match(source, /router.get\(props.reportUrl/);
 });
 
 
