@@ -39,6 +39,10 @@ type Valuation = {
     gross_amount: string; net_amount: string; retention_amount: string;
     received_amount: string; status: string; correction_of_id: number | null;
 };
+type LedgerEntryOption = {
+    id: number; type: string; amount: string; currency: string;
+    description: string; occurred_at: string; allocated_amount: string;
+};
 type DocumentRow = { id: number; original_name: string; mime_type: string; size_bytes: number; created_at: string };
 type DailyLog = { id: number; log_date: string; stage_id: number | null; work_description: string; issues: string | null; weather: string | null; workforce_count: number };
 type ProgressItem = { stage_id: string; physical_progress_percent: string; financial_progress_percent: string; notes: string };
@@ -49,6 +53,7 @@ type Props = {
     schedule: { is_delayed: boolean; planned_end: string | null };
     canManage: boolean; canManageFinance: boolean; canViewFinance: boolean;
     parties: Party[]; financialAccounts: Account[]; financialCategories: Category[];
+    ledgerEntries: LedgerEntryOption[];
     financial: { income: string; expenses: string; profit: string; budget: string; currency: string } | null;
     contracts: Contract[]; contractRevisions: ContractRevision[]; valuations: Valuation[];
     stages: Stage[]; progressReports: ProgressReport[]; documents: DocumentRow[]; dailyLogs: DailyLog[];
@@ -439,12 +444,23 @@ export default function ProjectShow() {
                         </form></CardContent>
                     </Card>
                     <Card>
-                        <CardHeader><CardTitle>تخصیص سند دفترکل موجود</CardTitle><CardDescription>برای سندی که پیش‌تر در دفترکل ثبت شده، تخصیص مستقل و قابل پیگیری ایجاد کنید.</CardDescription></CardHeader>
+                        <CardHeader><CardTitle>تخصیص سند دفترکل موجود</CardTitle><CardDescription>فقط اسناد تأییدشده و دارای مانده آزاد، از همان ارز و محدوده شعبه پروژه، نمایش داده می‌شوند.</CardDescription></CardHeader>
                         <CardContent><form onSubmit={submitAllocation} className="grid gap-3 sm:grid-cols-2">
-                            <Field label="شناسه سند دفترکل" type="number" min="1" required value={allocationForm.data.ledger_entry_id} onChange={(v) => allocationForm.setData('ledger_entry_id', v)} />
+                            <SelectField label="سند دفترکل" required value={allocationForm.data.ledger_entry_id} onChange={(v) => {
+                                const selected = props.ledgerEntries.find((entry) => entry.id === Number(v));
+                                allocationForm.setData((current) => ({
+                                    ...current,
+                                    ledger_entry_id: v,
+                                    allocation_type: selected?.type === 'income' ? 'income' : 'expense',
+                                }));
+                            }} options={props.ledgerEntries.map((entry) => ({
+                                value: String(entry.id),
+                                label: '#' + entry.id + ' · ' + (entry.type === 'income' ? 'درآمد' : entry.type === 'expense' ? 'هزینه' : 'سند مرکب') + ' · ' + entry.description + ' · مانده ' + (Number(entry.amount) - Number(entry.allocated_amount)).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) + ' ' + entry.currency,
+                            }))} />
                             <SelectField label="نوع تخصیص" value={allocationForm.data.allocation_type} onChange={(v) => allocationForm.setData('allocation_type', v as AllocationForm['allocation_type'])} options={[{ value: 'income', label: 'درآمد پروژه' }, { value: 'expense', label: 'هزینه پروژه' }]} />
                             <Field label="مبلغ تخصیص" type="number" min="0.0001" step="0.0001" required value={allocationForm.data.allocated_amount} onChange={(v) => allocationForm.setData('allocated_amount', v)} />
-                            <div className="flex items-end"><Button disabled={allocationForm.processing}>تخصیص به پروژه</Button></div>
+                            <div className="flex items-end"><Button disabled={allocationForm.processing || props.ledgerEntries.length === 0}>تخصیص به پروژه</Button></div>
+                            {props.ledgerEntries.length === 0 && <p className="text-xs text-muted-foreground sm:col-span-2">سند دارای مانده تخصیص‌نیافته برای این پروژه در دسترس نیست.</p>}
                             <InputError message={allocationForm.errors.ledger_entry_id || allocationForm.errors.allocated_amount || allocationForm.errors.idempotency_key} />
                         </form></CardContent>
                     </Card>
