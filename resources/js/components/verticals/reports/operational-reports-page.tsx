@@ -1,3 +1,4 @@
+// formatter workflow trigger
 import { useState, type FormEvent } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { BarChart3, CalendarRange, ChartNoAxesCombined, Coins, Package, Search } from 'lucide-react';
