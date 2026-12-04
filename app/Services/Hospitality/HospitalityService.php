@@ -421,8 +421,8 @@ class HospitalityService
         ?string $reason,
         string $idempotencyKey,
         string $payloadHash,
-    ): void {
-        DB::table('hospitality_reservation_events')->insert([
+    ): int {
+        return (int) DB::table('hospitality_reservation_events')->insertGetId([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
             'branch_id' => $branchId,
@@ -1438,7 +1438,7 @@ class HospitalityService
             }
 
             $eventIdempotency = hash('sha256', 'hospitality.reservation.created:'.$idempotencyKey);
-            $this->recordReservationEvent(
+            $reservationEventId = $this->recordReservationEvent(
                 $tenant->getKey(),
                 $workspace->getKey(),
                 $branch->id,
@@ -1465,7 +1465,7 @@ class HospitalityService
                 (int) $branch->id,
                 $actor,
                 'hospitality.reservation.confirmed',
-                $reservationId,
+                $reservationEventId,
                 [
                     'reservation_id' => $reservationId,
                     'room_id' => (int) $room->id,
@@ -1715,7 +1715,7 @@ class HospitalityService
                     'updated_at' => now(),
                 ]);
 
-            $this->recordReservationEvent(
+            $reservationEventId = $this->recordReservationEvent(
                 $tenant->getKey(),
                 $workspace->getKey(),
                 $branch->id,
@@ -1740,7 +1740,7 @@ class HospitalityService
                 (int) $branch->id,
                 $actor,
                 'hospitality.reservation.updated',
-                $reservationId,
+                $reservationEventId,
                 [
                     'reservation_id' => $reservationId,
                     'arrival_date' => $arrival,
@@ -1879,7 +1879,7 @@ class HospitalityService
                     'updated_at' => now(),
                 ]);
 
-            $this->recordReservationEvent(
+            $reservationEventId = $this->recordReservationEvent(
                 $tenant->getKey(),
                 $workspace->getKey(),
                 $branch->id,
@@ -1905,7 +1905,7 @@ class HospitalityService
                 (int) $branch->id,
                 $actor,
                 'hospitality.reservation.cancelled',
-                $reservationId,
+                $reservationEventId,
                 [
                     'reservation_id' => $reservationId,
                     'penalty_amount' => $penaltyAmount,
@@ -2097,7 +2097,7 @@ class HospitalityService
                 'folio_id' => $folioId,
             ], JSON_THROW_ON_ERROR));
 
-            $this->recordReservationEvent(
+            $reservationEventId = $this->recordReservationEvent(
                 $tenant->getKey(),
                 $workspace->getKey(),
                 $branch->id,
