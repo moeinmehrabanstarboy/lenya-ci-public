@@ -26,12 +26,12 @@ interface ImportAdapter
     public function validateRow(array $mapped, int $tenantId, int $workspaceId): array;
 
     /**
-     * @param array<string, string> $mapped
+     * @param  array<string, string>  $mapped
      */
     public function findDuplicate(int $tenantId, int $workspaceId, array $mapped): ?object;
 
     /**
-     * @param array<string, string> $mapped
+     * @param  array<string, string>  $mapped
      */
     public function importRow(
         SharedOperationsService $operations,
