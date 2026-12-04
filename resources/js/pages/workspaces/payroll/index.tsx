@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, BadgeCheck, Banknote, CalendarDays, FileText, LockKeyhole, Plus, Printer, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Banknote, CalendarDays, FileText, LockKeyhole, Plus, Users } from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
