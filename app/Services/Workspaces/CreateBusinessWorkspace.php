@@ -18,8 +18,7 @@ class CreateBusinessWorkspace
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
-    ) {
-    }
+    ) {}
 
     public function execute(
         User $owner,
