@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Tenant;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
@@ -41,8 +42,10 @@ class StripeCheckoutService
             ],
         ]);
 
-        $response = Http::asForm()
+        try {
+            $response = Http::asForm()
             ->withToken($secret)
+            ->withHeaders(['Idempotency-Key' => 'lenya-checkout-payment-'.$payment->getKey()])
             ->acceptJson()
             ->timeout(15)
             ->post('https://api.stripe.com/v1/checkout/sessions', [
@@ -62,6 +65,13 @@ class StripeCheckoutService
                 'subscription_data[metadata][plan_id]' => (string) $plan->getKey(),
                 'automatic_tax[enabled]' => 'true',
             ]);
+        } catch (ConnectionException $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'payment' => 'ارتباط با درگاه برقرار نشد؛ می‌توانید بدون ایجاد پرداخت تکراری دوباره تلاش کنید.',
+            ]);
+        }
 
         if (! $response->successful() || ! is_string($response->json('url'))) {
             $payment->forceFill(['status' => 'failed'])->save();
