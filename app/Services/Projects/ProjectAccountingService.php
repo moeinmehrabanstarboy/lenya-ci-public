@@ -1,0 +1,2121 @@
+<?php
+
+namespace App\Services\Projects;
+
+use App\Models\LedgerEntry;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Services\Financial\ChartOfAccounts;
+use App\Services\Financial\PostFinancialJournalEntry;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Subscriptions\EntitlementService;
+use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+final class ProjectAccountingService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
+        private readonly EntitlementService $entitlements,
+        private readonly RecordAuditEvent $auditEvents,
+        private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly PostFinancialJournalEntry $journals,
+        private readonly ReverseFinancialTransaction $reversals,
+        private readonly ChartOfAccounts $chart,
+    ) {
+    }
+
+    private function context(int $workspaceId, User $actor, bool $write = false, bool $finance = false): array
+    {
+        $tenant = $this->currentTenant->require();
+        $query = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+
+        if ($write || $finance) {
+            $query->lockForUpdate();
+        }
+
+        $workspace = $query->first();
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $tenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+        $membership = $tenantMember
+            ? DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first()
+            : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $projectPermission = 'projects.'.($write ? 'manage' : 'view');
+        if (! $this->permissions->allows($membership->role, $projectPermission, (int) $workspace->getKey())) {
+            throw new AuthorizationException($write
+                ? 'مجوز مدیریت پروژه‌ها و قراردادها را ندارید.'
+                : 'مجوز مشاهده پروژه‌ها و قراردادها را ندارید.');
+        }
+
+        if ($finance && ! $this->permissions->allows(
+            $membership->role,
+            $write ? 'finance.manage' : 'finance.view',
+            (int) $workspace->getKey(),
+        )) {
+            throw new AuthorizationException('برای این عملیات مجوز مدیریت مالی نیز لازم است.');
+        }
+
+        if ($write || $finance) {
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['status']);
+
+            if (! $organization || $organization->status !== 'active') {
+                throw new AuthorizationException('عملیات جدید در سازمان غیرفعال مجاز نیست.');
+            }
+
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+        }
+
+        return [$tenant, $workspace, $membership];
+    }
+
+    private function project(int $tenantId, int $workspaceId, int $projectId, bool $lock = false, ?User $actor = null, ?string $role = null, bool $write = false): object
+    {
+        $query = DB::table('project_accounting_projects')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $projectId);
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $project = $query->first();
+        if (! $project) {
+            abort(404);
+        }
+
+        if ($actor !== null && $role !== null) {
+            $this->assertBranch($tenantId, $workspaceId, (int) $actor->getKey(), $role, $project->branch_id !== null ? (int) $project->branch_id : null, $write);
+        }
+
+        return $project;
+    }
+
+    private function assertBranch(int $tenantId, int $workspaceId, int $actorId, string $role, ?int $branchId, bool $write = false): void
+    {
+        if ($branchId === null) {
+            return;
+        }
+
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده فعال یا متعلق به همین فضای کاری نیست.']);
+        }
+
+        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+            return;
+        }
+
+        $allowed = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actorId)
+            ->where('memberships.status', 'active')
+            ->where(function ($query) use ($branchId, $branch): void {
+                $query->where(function ($branchQuery) use ($branchId): void {
+                    $branchQuery->where('memberships.branch_id', $branchId)
+                        ->whereIn('memberships.role', $write ? ['branch_manager'] : ['branch_manager', 'operator']);
+                })->orWhere(function ($organizationQuery) use ($branch): void {
+                    $organizationQuery->where('memberships.role', 'organization_manager')
+                        ->where('branches.organization_id', $branch->organization_id);
+                });
+            })
+            ->exists();
+
+        if (! $allowed) {
+            throw new AuthorizationException('به پروژه مربوط به این شعبه دسترسی ندارید.');
+        }
+    }
+
+    private function key(mixed $value, string $field = 'idempotency_key'): string
+    {
+        if (! is_string($value) || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $value) !== 1) {
+            throw ValidationException::withMessages([$field => 'شناسه یکتای عملیات معتبر نیست.']);
+        }
+
+        return trim($value);
+    }
+
+    private function decimal(mixed $value, string $field, bool $allowZero = true): string
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            throw ValidationException::withMessages([$field => 'مقدار باید رشته عددی یا عدد صحیح باشد.']);
+        }
+
+        try {
+            $amount = Decimal::add(trim((string) $value), '0');
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages([$field => 'مقدار باید عدد معتبر با حداکثر چهار رقم اعشار باشد.']);
+        }
+
+        if ($allowZero ? Decimal::compare($amount, '0') < 0 : Decimal::compare($amount, '0') <= 0) {
+            throw ValidationException::withMessages([$field => $allowZero ? 'مقدار نمی‌تواند منفی باشد.' : 'مقدار باید بزرگ‌تر از صفر باشد.']);
+        }
+
+        return $amount;
+    }
+
+    private function percent(mixed $value, string $field): string
+    {
+        $value = $this->decimal($value, $field);
+        if (Decimal::compare($value, '100.0000') > 0) {
+            throw ValidationException::withMessages([$field => 'درصد باید بین صفر تا صد باشد.']);
+        }
+
+        return $value;
+    }
+
+    /**
+     * Decimal percentage calculation without float arithmetic.
+     * The product is rounded to four decimal places by Decimal::multiply,
+     * then divided by 100 using string digits.
+     */
+    private function percentOf(string $amount, string $percent): string
+    {
+        $product = Decimal::multiply($amount, $percent);
+        $negative = str_starts_with($product, '-');
+        $digits = str_replace(['-', '.'], '', $product);
+        $digits = ltrim($digits, '0');
+        if ($digits === '') {
+            return '0.0000';
+        }
+
+        $kept = strlen($digits) > 2 ? substr($digits, 0, -2) : '0';
+        $discarded = strlen($digits) > 2 ? substr($digits, -2) : str_pad($digits, 2, '0', STR_PAD_LEFT);
+
+        if ((int) $discarded >= 50) {
+            $kept = $this->incrementDigits($kept);
+        }
+
+        $kept = str_pad($kept, 5, '0', STR_PAD_LEFT);
+        $formatted = substr($kept, 0, -4).'.'.substr($kept, -4);
+
+        return $negative && $formatted !== '0.0000' ? '-'.$formatted : $formatted;
+    }
+
+    private function incrementDigits(string $digits): string
+    {
+        $digits = $digits === '' ? '0' : $digits;
+        for ($index = strlen($digits) - 1; $index >= 0; $index--) {
+            if ($digits[$index] !== '9') {
+                $digits[$index] = (string) ((int) $digits[$index] + 1);
+                return $digits;
+            }
+            $digits[$index] = '0';
+        }
+
+        return '1'.$digits;
+    }
+
+    private function audit($tenant, Workspace $workspace, User $actor, string $event, int $subjectId, array $metadata = []): void
+    {
+        $this->auditEvents->execute($tenant, $workspace, $actor, $event, $subjectId, $metadata);
+    }
+
+    private function projectEvent($tenant, Workspace $workspace, User $actor, int $projectId, string $event, string $idempotencyKey, array $metadata = []): void
+    {
+        $eventKey = 'proj-'.substr(hash('sha256', $event.':'.$idempotencyKey), 0, 55);
+        $payloadHash = hash('sha256', json_encode([$event, $metadata], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+        DB::table('project_accounting_events')->insertOrIgnore([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'actor_user_id' => $actor->getKey(),
+            'event_key' => $event,
+            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'idempotency_key' => $eventKey,
+            'payload_hash' => $payloadHash,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function assertParty(int $tenantId, int $workspaceId, int $partyId, array $types, string $field): object
+    {
+        $party = DB::table('operations_parties')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $partyId)
+            ->where('status', 'active')
+            ->first();
+
+        if (! $party || ! in_array($party->type, $types, true)) {
+            throw ValidationException::withMessages([$field => 'طرف قرارداد فعال و از نوع مناسب انتخاب کنید.']);
+        }
+
+        return $party;
+    }
+
+    public function pageData(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $tenantId = (int) $tenant->getKey();
+        $workspaceKey = (int) $workspace->getKey();
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
+
+        $projects = DB::table('project_accounting_projects as projects')
+            ->leftJoin('operations_parties as clients', function ($join): void {
+                $join->on('clients.id', '=', 'projects.client_party_id')
+                    ->on('clients.tenant_id', '=', 'projects.tenant_id')
+                    ->on('clients.workspace_id', '=', 'projects.workspace_id');
+            })
+            ->leftJoin('operations_parties as contractors', function ($join): void {
+                $join->on('contractors.id', '=', 'projects.contractor_party_id')
+                    ->on('contractors.tenant_id', '=', 'projects.tenant_id')
+                    ->on('contractors.workspace_id', '=', 'projects.workspace_id');
+            })
+            ->where('projects.tenant_id', $tenantId)
+            ->where('projects.workspace_id', $workspaceKey)
+            ->when(! in_array($membership->role, ['owner', 'admin', 'manager'], true), function ($query) use ($tenantId, $workspaceKey, $actor): void {
+                $branchIds = DB::table('branch_memberships')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceKey)
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->pluck('branch_id');
+                $query->where(function ($scope) use ($branchIds): void {
+                    $scope->whereNull('projects.branch_id')->orWhereIn('projects.branch_id', $branchIds);
+                });
+            })
+            ->orderByDesc('projects.updated_at')
+            ->paginate(15, [
+                'projects.id', 'projects.code', 'projects.title', 'projects.location',
+                'projects.starts_on', 'projects.ends_on',
+                DB::raw($canViewFinance ? 'projects.budget_amount' : 'NULL as budget_amount'),
+                DB::raw($canViewFinance ? 'projects.currency' : 'NULL as currency'),
+                'projects.status', 'clients.name as client_name',
+                'contractors.name as contractor_name',
+            ]);
+
+        $parties = DB::table('operations_parties')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceKey)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'type']);
+
+        $branches = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceKey)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
+
+        $costCenters = DB::table('cost_centers')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceKey)
+            ->where('is_active', true)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'branch_id']);
+
+        return [
+            'workspace' => ['id' => $workspaceKey, 'name' => $workspace->name],
+            'canViewFinance' => $canViewFinance,
+            'projects' => $projects,
+            'parties' => $parties,
+            'branches' => $branches,
+            'costCenters' => $costCenters,
+        ];
+    }
+
+    public function createProject(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $title = trim((string) ($data['title'] ?? ''));
+            if ($code === '' || mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
+                throw ValidationException::withMessages(['title' => 'کد و عنوان پروژه الزامی است.']);
+            }
+
+            $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
+            $this->assertBranch((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId, true);
+
+            $clientId = isset($data['client_party_id']) && $data['client_party_id'] !== '' ? (int) $data['client_party_id'] : null;
+            $contractorId = isset($data['contractor_party_id']) && $data['contractor_party_id'] !== '' ? (int) $data['contractor_party_id'] : null;
+            if ($clientId !== null) {
+                $this->assertParty((int) $tenant->getKey(), (int) $workspace->getKey(), $clientId, ['customer', 'both'], 'client_party_id');
+            }
+            if ($contractorId !== null) {
+                $this->assertParty((int) $tenant->getKey(), (int) $workspace->getKey(), $contractorId, ['supplier', 'both'], 'contractor_party_id');
+            }
+
+            $costCenterId = isset($data['cost_center_id']) && $data['cost_center_id'] !== '' ? (int) $data['cost_center_id'] : null;
+            if ($costCenterId !== null && ! DB::table('cost_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $costCenterId)
+                ->where('is_active', true)
+                ->exists()) {
+                throw ValidationException::withMessages(['cost_center_id' => 'مرکز هزینه فعال همین فضای کاری انتخاب کنید.']);
+            }
+
+            $budget = $this->decimal($data['budget_amount'] ?? '0', 'budget_amount');
+            if ($costCenterId !== null) {
+                $center = DB::table('cost_centers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $costCenterId)
+                    ->first(['branch_id']);
+                if ($center && $center->branch_id !== null && (int) $center->branch_id !== (int) $branchId) {
+                    throw ValidationException::withMessages(['cost_center_id' => 'مرکز هزینه باید با شعبه پروژه یکسان باشد.']);
+                }
+            }
+            $startsOn = $data['starts_on'] ?? null;
+            $endsOn = $data['ends_on'] ?? null;
+            if ($startsOn && $endsOn && $endsOn < $startsOn) {
+                throw ValidationException::withMessages(['ends_on' => 'تاریخ پایان پروژه قبل از شروع است.']);
+            }
+            $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
+            $organizationCurrency = strtoupper((string) DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('currency'));
+            if (preg_match('/^[A-Z]{3}$/', $currency) !== 1 || $currency !== $organizationCurrency) {
+                throw ValidationException::withMessages(['currency' => 'واحد پول معتبر نیست.']);
+            }
+
+            $hash = hash('sha256', json_encode([
+                'code' => $code, 'title' => $title, 'branch_id' => $branchId,
+                'client_party_id' => $clientId, 'contractor_party_id' => $contractorId,
+                'cost_center_id' => $costCenterId, 'location' => trim((string) ($data['location'] ?? '')),
+                'starts_on' => $startsOn, 'ends_on' => $endsOn,
+                'budget_amount' => $budget, 'currency' => $currency,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_projects')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پروژه دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $id = (int) DB::table('project_accounting_projects')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branchId,
+                'client_party_id' => $clientId,
+                'contractor_party_id' => $contractorId,
+                'cost_center_id' => $costCenterId,
+                'code' => $code,
+                'title' => $title,
+                'location' => filled($data['location'] ?? null) ? trim((string) $data['location']) : null,
+                'starts_on' => $startsOn,
+                'ends_on' => $endsOn,
+                'budget_amount' => $budget,
+                'currency' => $currency,
+                'status' => 'active',
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->projectEvent($tenant, $workspace, $actor, $id, 'project_created', $key, ['code' => $code]);
+            $this->audit($tenant, $workspace, $actor, 'projects.project.created', $id, ['code' => $code, 'branch_scoped' => $branchId !== null]);
+
+            return $id;
+        });
+    }
+
+    public function createContract(int $workspaceId, int $projectId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $number = strtoupper(trim((string) ($data['contract_number'] ?? '')));
+            $type = (string) ($data['contract_type'] ?? 'main');
+            if ($number === '' || mb_strlen($number) > 80 || ! in_array($type, ['main', 'subcontract'], true)) {
+                throw ValidationException::withMessages(['contract_number' => 'شماره قرارداد و نوع آن معتبر نیست.']);
+            }
+
+            $partyId = isset($data['counterparty_party_id']) ? (int) $data['counterparty_party_id'] : 0;
+            $partyTypes = $type === 'main' ? ['customer', 'both'] : ['supplier', 'both'];
+            $this->assertParty((int) $tenant->getKey(), (int) $workspace->getKey(), $partyId, $partyTypes, 'counterparty_party_id');
+
+            $hash = hash('sha256', json_encode([
+                'project_id' => $projectId, 'contract_number' => $number,
+                'contract_type' => $type, 'counterparty_party_id' => $partyId,
+            ], JSON_THROW_ON_ERROR));
+
+            $existing = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای قرارداد دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $id = (int) DB::table('project_accounting_contracts')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'counterparty_party_id' => $partyId,
+                'contract_number' => $number,
+                'contract_type' => $type,
+                'status' => 'draft',
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->projectEvent($tenant, $workspace, $actor, $projectId, 'contract_created', $key, ['contract_id' => $id]);
+            $this->audit($tenant, $workspace, $actor, 'projects.contract.created', $id, ['contract_type' => $type]);
+
+            return $id;
+        });
+    }
+
+    public function createContractRevision(int $workspaceId, int $contractId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $contractId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $contractId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $contract || $contract->status === 'cancelled') {
+                throw ValidationException::withMessages(['contract_id' => 'قرارداد برای افزودن نسخه معتبر نیست.']);
+            }
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
+
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
+            $amount = $this->decimal($data['contract_amount'] ?? null, 'contract_amount', false);
+            $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
+            if (preg_match('/^[A-Z]{3}$/', $currency) !== 1 || $currency !== strtoupper((string) $project->currency)) {
+                throw ValidationException::withMessages(['currency' => 'واحد پول قرارداد باید با ارز پایه پروژه یکسان باشد.']);
+            }
+            $advance = $this->percent($data['advance_percent'] ?? '0', 'advance_percent');
+            $retention = $this->percent($data['retention_percent'] ?? '0', 'retention_percent');
+            $guarantee = $this->decimal($data['guarantee_amount'] ?? '0', 'guarantee_amount');
+            $startsOn = $data['starts_on'] ?? null;
+            $endsOn = $data['ends_on'] ?? null;
+            if ($startsOn && $endsOn && $endsOn < $startsOn) {
+                throw ValidationException::withMessages(['ends_on' => 'تاریخ پایان قرارداد قبل از شروع است.']);
+            }
+
+            $milestones = $data['milestones'] ?? [];
+            if (! is_array($milestones) || count($milestones) > 100) {
+                throw ValidationException::withMessages(['milestones' => 'فهرست پرداخت‌های مرحله‌ای معتبر نیست.']);
+            }
+
+            $normalizedMilestones = [];
+            $milestoneTotal = '0.0000';
+            foreach ($milestones as $index => $milestone) {
+                $title = trim((string) ($milestone['title'] ?? ''));
+                if ($title === '' || mb_strlen($title) > 180) {
+                    throw ValidationException::withMessages(['milestones.'.$index.'.title' => 'عنوان مرحله قرارداد الزامی است.']);
+                }
+                $milestoneAmount = $this->decimal($milestone['amount'] ?? null, 'milestones.'.$index.'.amount', false);
+                $milestoneTotal = Decimal::add($milestoneTotal, $milestoneAmount);
+                $normalizedMilestones[] = [
+                    'sequence' => $index + 1,
+                    'title' => $title,
+                    'amount' => $milestoneAmount,
+                    'planned_on' => $milestone['planned_on'] ?? null,
+                ];
+            }
+
+            if (Decimal::compare($milestoneTotal, $amount) > 0) {
+                throw ValidationException::withMessages(['milestones' => 'جمع مراحل پرداخت از مبلغ قرارداد بیشتر است.']);
+            }
+
+            $hash = hash('sha256', json_encode([
+                'contract_id' => $contractId, 'amount' => $amount, 'currency' => $currency,
+                'advance' => $advance, 'retention' => $retention, 'guarantee' => $guarantee,
+                'starts_on' => $startsOn, 'ends_on' => $endsOn,
+                'terms' => trim((string) ($data['terms'] ?? '')),
+                'change_summary' => trim((string) ($data['change_summary'] ?? '')),
+                'milestones' => $normalizedMilestones,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای نسخه قراردادی متفاوت استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $number = (int) DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contractId)
+                ->lockForUpdate()
+                ->max('revision_number') + 1;
+
+            $revisionId = (int) DB::table('project_accounting_contract_revisions')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'contract_id' => $contractId,
+                'revision_number' => $number,
+                'contract_amount' => $amount,
+                'currency' => $currency,
+                'advance_percent' => $advance,
+                'retention_percent' => $retention,
+                'guarantee_amount' => $guarantee,
+                'starts_on' => $startsOn,
+                'ends_on' => $endsOn,
+                'terms' => filled($data['terms'] ?? null) ? trim((string) $data['terms']) : null,
+                'change_summary' => filled($data['change_summary'] ?? null) ? trim((string) $data['change_summary']) : null,
+                'status' => 'draft',
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($normalizedMilestones as $milestone) {
+                DB::table('project_accounting_contract_milestones')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'contract_revision_id' => $revisionId,
+                    ...$milestone,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $this->audit($tenant, $workspace, $actor, 'projects.contract.revision.created', $revisionId, [
+                'revision_number' => $number,
+                'change_summary' => filled($data['change_summary'] ?? null),
+            ]);
+
+            return $revisionId;
+        });
+    }
+
+    public function approveContractRevision(int $workspaceId, int $revisionId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $revisionId, $actor): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $revision = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revisionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $revision || $revision->status !== 'draft') {
+                throw ValidationException::withMessages(['revision' => 'فقط نسخه پیش‌نویس قرارداد قابل تأیید است.']);
+            }
+
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revision->contract_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $contract) {
+                abort(404);
+            }
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
+
+            DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revisionId)
+                ->update([
+                    'status' => 'approved',
+                    'approved_by' => $actor->getKey(),
+                    'approved_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $contract->id)
+                ->update(['status' => 'active', 'updated_at' => now()]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.contract.revision.approved', $revisionId, [
+                'revision_number' => (int) $revision->revision_number,
+            ]);
+        });
+    }
+
+    public function createStage(int $workspaceId, int $projectId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            if (DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'approved')
+                ->exists()) {
+                throw ValidationException::withMessages(['stages' => 'ساختار مصوب قفل است؛ برای اصلاح آن باید نسخه جدید ساختار ایجاد شود.']);
+            }
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $title = trim((string) ($data['title'] ?? ''));
+            if ($code === '' || mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
+                throw ValidationException::withMessages(['title' => 'کد و عنوان مرحله پروژه الزامی است.']);
+            }
+
+            $parentId = isset($data['parent_stage_id']) && $data['parent_stage_id'] !== '' ? (int) $data['parent_stage_id'] : null;
+            if ($parentId !== null && ! DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $parentId)
+                ->whereIn('status', ['draft', 'approved'])
+                ->exists()) {
+                throw ValidationException::withMessages(['parent_stage_id' => 'مرحله والد متعلق به همین پروژه نیست.']);
+            }
+
+            $weight = $this->percent($data['weight_percent'] ?? '0', 'weight_percent');
+            $budget = $this->decimal($data['budget_amount'] ?? '0', 'budget_amount');
+            if (Decimal::compare($budget, '0') > 0 && ! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
+                throw new AuthorizationException('برای ثبت بودجه مرحله پروژه مجوز مدیریت مالی لازم است.');
+            }
+            if (Decimal::compare($budget, '0') > 0 && ! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
+                throw new AuthorizationException('برای ثبت بودجه پروژه مجوز مدیریت مالی لازم است.');
+            }
+            $startsOn = $data['planned_start_on'] ?? null;
+            $finishOn = $data['planned_finish_on'] ?? null;
+            if ($startsOn && $finishOn && $finishOn < $startsOn) {
+                throw ValidationException::withMessages(['planned_finish_on' => 'پایان مرحله قبل از شروع آن است.']);
+            }
+
+            $hash = hash('sha256', json_encode([
+                'project_id' => $projectId, 'parent_stage_id' => $parentId,
+                'code' => $code, 'title' => $title, 'weight' => $weight,
+                'budget_amount' => $budget, 'planned_start_on' => $startsOn,
+                'planned_finish_on' => $finishOn,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مرحله دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $id = (int) DB::table('project_accounting_stages')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'parent_stage_id' => $parentId,
+                'code' => $code,
+                'title' => $title,
+                'weight_percent' => $weight,
+                'budget_amount' => $budget,
+                'planned_start_on' => $startsOn,
+                'planned_finish_on' => $finishOn,
+                'sort_order' => (int) ($data['sort_order'] ?? 0),
+                'status' => 'draft',
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.stage.created', $id, [
+                'parent_stage_id' => $parentId,
+                'weight_percent' => $weight,
+            ]);
+
+            return $id;
+        });
+    }
+
+    public function approveStageWeights(int $workspaceId, int $projectId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $projectId, $actor): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+
+            $leaves = DB::table('project_accounting_stages as stages')
+                ->where('stages.tenant_id', $tenant->getKey())
+                ->where('stages.workspace_id', $workspace->getKey())
+                ->where('stages.project_id', $projectId)
+                ->whereIn('stages.status', ['draft', 'approved'])
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_stages as children')
+                        ->whereColumn('children.parent_stage_id', 'stages.id')
+                        ->whereColumn('children.tenant_id', 'stages.tenant_id')
+                        ->whereColumn('children.workspace_id', 'stages.workspace_id')
+                        ->whereIn('children.status', ['draft', 'approved']);
+                })
+                ->orderBy('stages.id')
+                ->lockForUpdate()
+                ->get(['stages.id', 'stages.weight_percent']);
+
+            if ($leaves->isEmpty()) {
+                throw ValidationException::withMessages(['stages' => 'برای تصویب ساختار شکست، دست‌کم یک مرحله نهایی لازم است.']);
+            }
+
+            $totalWeight = '0.0000';
+            foreach ($leaves as $leaf) {
+                $totalWeight = Decimal::add($totalWeight, (string) $leaf->weight_percent);
+            }
+
+            if (Decimal::compare($totalWeight, '100.0000') !== 0) {
+                throw ValidationException::withMessages(['weight_percent' => 'مجموع وزن مراحل نهایی باید دقیقاً ۱۰۰ درصد باشد.']);
+            }
+
+            DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'draft')
+                ->update([
+                    'status' => 'approved',
+                    'approved_by' => $actor->getKey(),
+                    'approved_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            foreach ($leaves as $leaf) {
+                $this->audit($tenant, $workspace, $actor, 'projects.stage.approved', (int) $leaf->id, [
+                    'weight_percent' => (string) $leaf->weight_percent,
+                ]);
+            }
+        });
+    }
+
+    public function submitProgressReport(int $workspaceId, int $projectId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $periodStart = (string) ($data['period_start'] ?? '');
+            $periodEnd = (string) ($data['period_end'] ?? '');
+            if ($periodStart === '' || $periodEnd === '' || $periodEnd < $periodStart) {
+                throw ValidationException::withMessages(['period_end' => 'بازه گزارش پیشرفت معتبر نیست.']);
+            }
+
+            $stages = DB::table('project_accounting_stages as stages')
+                ->where('stages.tenant_id', $tenant->getKey())
+                ->where('stages.workspace_id', $workspace->getKey())
+                ->where('stages.project_id', $projectId)
+                ->where('stages.status', 'approved')
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_stages as children')
+                        ->whereColumn('children.parent_stage_id', 'stages.id')
+                        ->whereColumn('children.tenant_id', 'stages.tenant_id')
+                        ->whereColumn('children.workspace_id', 'stages.workspace_id')
+                        ->where('children.status', 'approved');
+                })
+                ->orderBy('stages.id')
+                ->lockForUpdate()
+                ->get(['stages.id']);
+
+            $items = $data['items'] ?? [];
+            if ($stages->isEmpty() || ! is_array($items) || count($items) !== $stages->count()) {
+                throw ValidationException::withMessages(['items' => 'گزارش باید برای همه مراحل نهاییِ دارای وزن مصوب، داده پیشرفت داشته باشد.']);
+            }
+
+            $stageIds = $stages->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $normalizedItems = [];
+            $seen = [];
+            foreach ($items as $index => $item) {
+                $stageId = (int) ($item['stage_id'] ?? 0);
+                if (! in_array($stageId, $stageIds, true) || isset($seen[$stageId])) {
+                    throw ValidationException::withMessages(['items.'.$index.'.stage_id' => 'مرحله تکراری یا خارج از ساختار مصوب انتخاب شده است.']);
+                }
+                $seen[$stageId] = true;
+                $physical = $this->percent($item['physical_progress_percent'] ?? null, 'items.'.$index.'.physical_progress_percent');
+                $financial = $this->percent($item['financial_progress_percent'] ?? '0', 'items.'.$index.'.financial_progress_percent');
+                $normalizedItems[] = [
+                    'stage_id' => $stageId,
+                    'physical_progress_percent' => $physical,
+                    'financial_progress_percent' => $financial,
+                    'notes' => filled($item['notes'] ?? null) ? trim((string) $item['notes']) : null,
+                ];
+            }
+
+            $reportNumber = 'PROG-'.strtoupper(substr(hash('sha256', $workspace->getKey().':'.$key), 0, 12));
+            $hash = hash('sha256', json_encode([
+                'project_id' => $projectId,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'summary' => trim((string) ($data['summary'] ?? '')),
+                'items' => $normalizedItems,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_progress_reports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای گزارش پیشرفت دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $reportId = (int) DB::table('project_accounting_progress_reports')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'report_number' => $reportNumber,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'summary' => filled($data['summary'] ?? null) ? trim((string) $data['summary']) : null,
+                'status' => 'submitted',
+                'weighted_physical_progress' => null,
+                'weighted_financial_progress' => null,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'submitted_by' => $actor->getKey(),
+                'approved_by' => null,
+                'submitted_at' => now(),
+                'approved_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($normalizedItems as $item) {
+                DB::table('project_accounting_progress_items')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'progress_report_id' => $reportId,
+                    ...$item,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $this->projectEvent($tenant, $workspace, $actor, $projectId, 'progress_submitted', $key, [
+                'report_id' => $reportId,
+                'report_number' => $reportNumber,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.progress.submitted', $reportId, [
+                'report_number' => $reportNumber,
+                'item_count' => count($normalizedItems),
+            ]);
+
+            return $reportId;
+        });
+    }
+
+    public function approveProgressReport(int $workspaceId, int $reportId, User $actor): array
+    {
+        return DB::transaction(function () use ($workspaceId, $reportId, $actor): array {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $report = DB::table('project_accounting_progress_reports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reportId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $report || $report->status !== 'submitted') {
+                throw ValidationException::withMessages(['report' => 'فقط گزارش ارسال‌شده و تأییدنشده قابل تصویب است.']);
+            }
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $report->project_id, true, $actor, (string) $membership->role, true);
+
+            $stages = DB::table('project_accounting_stages as stages')
+                ->join('project_accounting_progress_items as items', function ($join) use ($reportId): void {
+                    $join->on('items.stage_id', '=', 'stages.id')
+                        ->on('items.tenant_id', '=', 'stages.tenant_id')
+                        ->on('items.workspace_id', '=', 'stages.workspace_id')
+                        ->where('items.progress_report_id', '=', $reportId);
+                })
+                ->where('stages.tenant_id', $tenant->getKey())
+                ->where('stages.workspace_id', $workspace->getKey())
+                ->where('stages.project_id', $report->project_id)
+                ->where('stages.status', 'approved')
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_stages as children')
+                        ->whereColumn('children.parent_stage_id', 'stages.id')
+                        ->whereColumn('children.tenant_id', 'stages.tenant_id')
+                        ->whereColumn('children.workspace_id', 'stages.workspace_id')
+                        ->where('children.status', 'approved');
+                })
+                ->lockForUpdate()
+                ->get([
+                    'stages.id',
+                    'stages.weight_percent',
+                    'items.physical_progress_percent',
+                    'items.financial_progress_percent',
+                ]);
+
+            $allLeafCount = DB::table('project_accounting_stages as stages')
+                ->where('stages.tenant_id', $tenant->getKey())
+                ->where('stages.workspace_id', $workspace->getKey())
+                ->where('stages.project_id', $report->project_id)
+                ->where('stages.status', 'approved')
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_stages as children')
+                        ->whereColumn('children.parent_stage_id', 'stages.id')
+                        ->whereColumn('children.tenant_id', 'stages.tenant_id')
+                        ->whereColumn('children.workspace_id', 'stages.workspace_id')
+                        ->where('children.status', 'approved');
+                })
+                ->count();
+
+            if ($stages->isEmpty() || $stages->count() !== $allLeafCount) {
+                throw ValidationException::withMessages(['items' => 'گزارش باید تمام مراحل نهایی مصوب را پوشش دهد.']);
+            }
+
+            $physical = '0.0000';
+            $financial = '0.0000';
+            $weightTotal = '0.0000';
+            foreach ($stages as $stage) {
+                $weight = (string) $stage->weight_percent;
+                $weightTotal = Decimal::add($weightTotal, $weight);
+                $physical = Decimal::add($physical, $this->percentOf($weight, (string) $stage->physical_progress_percent));
+                $financial = Decimal::add($financial, $this->percentOf($weight, (string) $stage->financial_progress_percent));
+            }
+
+            if (Decimal::compare($weightTotal, '100.0000') !== 0) {
+                throw ValidationException::withMessages(['weight_percent' => 'وزن مراحل نهایی دیگر برابر ۱۰۰ درصد نیست؛ ساختار را دوباره تصویب کنید.']);
+            }
+
+            DB::table('project_accounting_progress_reports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reportId)
+                ->update([
+                    'status' => 'approved',
+                    'weighted_physical_progress' => $physical,
+                    'weighted_financial_progress' => $financial,
+                    'approved_by' => $actor->getKey(),
+                    'approved_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->projectEvent($tenant, $workspace, $actor, (int) $report->project_id, 'progress_approved', (string) $report->idempotency_key, [
+                'report_id' => $reportId,
+                'weighted_physical_progress' => $physical,
+                'weighted_financial_progress' => $financial,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.progress.approved', $reportId, [
+                'report_number' => (string) $report->report_number,
+                'weighted_progress' => $physical,
+            ]);
+
+            return [
+                'report_id' => $reportId,
+                'physical_progress' => $physical,
+                'financial_progress' => $financial,
+            ];
+        });
+    }
+
+    public function createDailyLog(int $workspaceId, int $projectId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $logDate = (string) ($data['log_date'] ?? '');
+            $description = trim((string) ($data['work_description'] ?? ''));
+            if ($logDate === '' || $description === '' || mb_strlen($description) > 10000) {
+                throw ValidationException::withMessages(['work_description' => 'تاریخ و شرح کار روزانه الزامی است.']);
+            }
+
+            $stageId = isset($data['stage_id']) && $data['stage_id'] !== '' ? (int) $data['stage_id'] : null;
+            if ($stageId !== null && ! DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $stageId)
+                ->exists()) {
+                throw ValidationException::withMessages(['stage_id' => 'مرحله متعلق به همین پروژه نیست.']);
+            }
+
+            $workforce = (int) ($data['workforce_count'] ?? 0);
+            if ($workforce < 0 || $workforce > 100000) {
+                throw ValidationException::withMessages(['workforce_count' => 'تعداد نیروی کار معتبر نیست.']);
+            }
+
+            $hash = hash('sha256', json_encode([
+                'project_id' => $projectId, 'stage_id' => $stageId,
+                'log_date' => $logDate, 'work_description' => $description,
+                'issues' => trim((string) ($data['issues'] ?? '')),
+                'weather' => trim((string) ($data['weather'] ?? '')),
+                'workforce_count' => $workforce,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_daily_logs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای گزارش روزانه دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $id = (int) DB::table('project_accounting_daily_logs')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'stage_id' => $stageId,
+                'log_date' => $logDate,
+                'work_description' => $description,
+                'issues' => filled($data['issues'] ?? null) ? trim((string) $data['issues']) : null,
+                'weather' => filled($data['weather'] ?? null) ? trim((string) $data['weather']) : null,
+                'workforce_count' => $workforce,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->projectEvent($tenant, $workspace, $actor, $projectId, 'daily_log_created', $key, ['log_id' => $id]);
+            $this->audit($tenant, $workspace, $actor, 'projects.daily_log.created', $id, [
+                'stage_scoped' => $stageId !== null,
+                'workforce_count' => $workforce,
+            ]);
+
+            return $id;
+        });
+    }
+
+    private function createAllocation(
+        $tenant,
+        Workspace $workspace,
+        User $actor,
+        int $projectId,
+        int $ledgerEntryId,
+        string $type,
+        string $amount,
+        string $currency,
+        string $key,
+        ?int $reversesAllocationId = null,
+    ): int {
+        if (! in_array($type, ['income', 'expense', 'reversal'], true)) {
+            throw ValidationException::withMessages(['allocation_type' => 'نوع تخصیص سند مالی معتبر نیست.']);
+        }
+
+        $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId);
+        if (strtoupper((string) $project->currency) !== strtoupper($currency)) {
+            throw ValidationException::withMessages(['currency' => 'ارز تخصیص باید با ارز پایه پروژه یکسان باشد.']);
+        }
+
+        $entry = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $ledgerEntryId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $entry || strtoupper((string) $entry->currency) !== strtoupper($currency)) {
+            throw ValidationException::withMessages(['ledger_entry_id' => 'سند دفترکل در همین فضای کاری یا با همین ارز یافت نشد.']);
+        }
+
+        $amount = $this->decimal($amount, 'allocated_amount', false);
+        if ($type === 'reversal' && $reversesAllocationId !== null) {
+            $originalAllocation = DB::table('project_accounting_ledger_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $reversesAllocationId)
+                ->whereIn('allocation_type', ['income', 'expense'])
+                ->first();
+            if (! $originalAllocation || (int) $entry->reversal_of_id !== (int) $originalAllocation->ledger_entry_id
+                || Decimal::compare($amount, (string) $originalAllocation->allocated_amount) !== 0) {
+                throw ValidationException::withMessages(['reverses_allocation_id' => 'تخصیص معکوس با سند مالی اصلی منطبق نیست.']);
+            }
+        }
+
+        if ($type !== 'reversal') {
+            $allocated = (string) DB::table('project_accounting_ledger_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('ledger_entry_id', $ledgerEntryId)
+                ->whereIn('allocation_type', ['income', 'expense'])
+                ->sum('allocated_amount');
+
+            if (Decimal::compare(Decimal::add($allocated, $amount), (string) $entry->amount) > 0) {
+                throw ValidationException::withMessages(['allocated_amount' => 'مجموع تخصیص‌های پروژه از مبلغ سند دفترکل بیشتر می‌شود.']);
+            }
+        }
+
+        $hash = hash('sha256', json_encode([
+            'project_id' => $projectId, 'ledger_entry_id' => $ledgerEntryId,
+            'type' => $type, 'amount' => $amount, 'currency' => $currency,
+            'reverses_allocation_id' => $reversesAllocationId,
+        ], JSON_THROW_ON_ERROR));
+
+        $existing = DB::table('project_accounting_ledger_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', $key)
+            ->lockForUpdate()
+            ->first();
+
+        if ($existing) {
+            if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای تخصیص مالی دیگری استفاده شده است.']);
+            }
+            return (int) $existing->id;
+        }
+
+        $id = (int) DB::table('project_accounting_ledger_allocations')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'ledger_entry_id' => $ledgerEntryId,
+            'reverses_allocation_id' => $reversesAllocationId,
+            'allocation_type' => $type,
+            'allocated_amount' => $amount,
+            'currency' => strtoupper($currency),
+            'idempotency_key' => $key,
+            'payload_hash' => $hash,
+            'created_by' => $actor->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if ($type !== 'reversal') {
+            $this->projectEvent($tenant, $workspace, $actor, $projectId, 'ledger_allocated', $key, [
+                'allocation_id' => $id,
+                'ledger_entry_id' => $ledgerEntryId,
+                'allocation_type' => $type,
+                'allocated_amount' => $amount,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.ledger.allocated', $id, [
+                'allocation_type' => $type,
+                'allocated_amount' => $amount,
+                'currency' => strtoupper($currency),
+            ]);
+        }
+
+        return $id;
+    }
+
+    public function allocateLedgerEntry(int $workspaceId, int $projectId, int $ledgerEntryId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $ledgerEntryId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $type = (string) ($data['allocation_type'] ?? '');
+            $amount = $this->decimal($data['allocated_amount'] ?? null, 'allocated_amount', false);
+            $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
+            if (! in_array($type, ['income', 'expense'], true) || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                throw ValidationException::withMessages(['allocation_type' => 'نوع تخصیص یا ارز معتبر نیست.']);
+            }
+
+            return $this->createAllocation($tenant, $workspace, $actor, $projectId, $ledgerEntryId, $type, $amount, $currency, $key);
+        });
+    }
+
+    public function recordProjectTransaction(int $workspaceId, int $projectId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $type = (string) ($data['type'] ?? '');
+            if (! in_array($type, ['income', 'expense'], true)) {
+                throw ValidationException::withMessages(['type' => 'نوع سند مالی پروژه باید درآمد یا هزینه باشد.']);
+            }
+
+            if (strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $project->currency)) {
+                throw ValidationException::withMessages(['currency' => 'ارز تراکنش باید با ارز پایه پروژه یکسان باشد.']);
+            }
+
+            if (strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $project->currency)) {
+                throw ValidationException::withMessages(['currency' => 'ارز تراکنش باید با ارز پایه پروژه یکسان باشد.']);
+            }
+            $entry = $this->financialTransactions->execute($workspace, $actor, [
+                'type' => $type,
+                'amount' => $this->decimal($data['amount'] ?? null, 'amount', false),
+                'currency' => strtoupper((string) ($data['currency'] ?? '')),
+                'financial_account_id' => (int) ($data['financial_account_id'] ?? 0),
+                'category_id' => (int) ($data['category_id'] ?? 0),
+                'cost_center_id' => $project->cost_center_id,
+                'branch_id' => $project->branch_id,
+                'description' => 'پروژه '.$project->code.' · '.trim((string) ($data['description'] ?? '')),
+                'occurred_at' => $data['occurred_at'] ?? now(),
+                'idempotency_key' => 'project-txn-'.substr(hash('sha256', $key), 0, 48),
+            ]);
+
+            $this->createAllocation(
+                $tenant,
+                $workspace,
+                $actor,
+                $projectId,
+                (int) $entry->getKey(),
+                $type,
+                (string) $entry->amount,
+                (string) $entry->currency,
+                'project-alloc-'.substr(hash('sha256', $key), 0, 48),
+            );
+
+            return (int) $entry->getKey();
+        });
+    }
+
+    public function createValuation(int $workspaceId, int $projectId, int $contractId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $contractId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $contractId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $contract || $contract->status !== 'active') {
+                throw ValidationException::withMessages(['contract_id' => 'قرارداد فعال همین پروژه انتخاب کنید.']);
+            }
+
+            $revisionId = isset($data['contract_revision_id'])
+                ? (int) $data['contract_revision_id']
+                : (int) DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contractId)
+                    ->where('status', 'approved')
+                    ->orderByDesc('revision_number')
+                    ->value('id');
+
+            $revision = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contractId)
+                ->where('id', $revisionId)
+                ->where('status', 'approved')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $revision) {
+                throw ValidationException::withMessages(['contract_revision_id' => 'نسخه تأییدشده قرارداد یافت نشد.']);
+            }
+            if (strtoupper((string) $revision->currency) !== strtoupper((string) $project->currency)) {
+                throw ValidationException::withMessages(['currency' => 'ارز نسخه قرارداد و پروژه باید یکسان باشد.']);
+            }
+
+            $type = (string) ($data['valuation_type'] ?? 'interim');
+            if (! in_array($type, ['interim', 'final'], true)) {
+                throw ValidationException::withMessages(['valuation_type' => 'نوع صورت‌وضعیت باید موقت یا قطعی باشد.']);
+            }
+
+            $periodStart = (string) ($data['period_start'] ?? '');
+            $periodEnd = (string) ($data['period_end'] ?? '');
+            if ($periodStart === '' || $periodEnd === '' || $periodEnd < $periodStart) {
+                throw ValidationException::withMessages(['period_end' => 'بازه صورت‌وضعیت معتبر نیست.']);
+            }
+
+            $lines = $data['items'] ?? [];
+            if (! is_array($lines) || count($lines) < 1 || count($lines) > 200) {
+                throw ValidationException::withMessages(['items' => 'صورت‌وضعیت باید حداقل یک و حداکثر دویست ردیف داشته باشد.']);
+            }
+
+            $normalizedItems = [];
+            $gross = '0.0000';
+            foreach ($lines as $index => $line) {
+                $description = trim((string) ($line['description'] ?? ''));
+                if ($description === '' || mb_strlen($description) > 255) {
+                    throw ValidationException::withMessages(['items.'.$index.'.description' => 'شرح ردیف صورت‌وضعیت الزامی است.']);
+                }
+                $quantity = $this->decimal($line['quantity'] ?? '1', 'items.'.$index.'.quantity', false);
+                $unitRate = $this->decimal($line['unit_rate'] ?? null, 'items.'.$index.'.unit_rate');
+                $amount = Decimal::multiply($quantity, $unitRate);
+                $stageId = isset($line['stage_id']) && $line['stage_id'] !== '' ? (int) $line['stage_id'] : null;
+                if ($stageId !== null && ! DB::table('project_accounting_stages')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('id', $stageId)
+                    ->where('status', 'approved')
+                    ->exists()) {
+                    throw ValidationException::withMessages(['items.'.$index.'.stage_id' => 'مرحله صورت‌وضعیت معتبر یا تصویب‌شده نیست.']);
+                }
+                $normalizedItems[] = [
+                    'stage_id' => $stageId,
+                    'description' => $description,
+                    'quantity' => $quantity,
+                    'unit_rate' => $unitRate,
+                    'amount' => $amount,
+                ];
+                $gross = Decimal::add($gross, $amount);
+            }
+
+            if (Decimal::compare($gross, '0') <= 0) {
+                throw ValidationException::withMessages(['items' => 'مبلغ ناخالص صورت‌وضعیت باید بزرگ‌تر از صفر باشد.']);
+            }
+
+            $advance = isset($data['advance_recovery'])
+                ? $this->decimal($data['advance_recovery'], 'advance_recovery')
+                : $this->percentOf($gross, (string) $revision->advance_percent);
+            $retention = isset($data['retention_amount'])
+                ? $this->decimal($data['retention_amount'], 'retention_amount')
+                : $this->percentOf($gross, (string) $revision->retention_percent);
+            $deductions = $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount');
+
+            $deductionsTotal = Decimal::add(Decimal::add($advance, $retention), $deductions);
+            if (Decimal::compare($deductionsTotal, $gross) > 0) {
+                throw ValidationException::withMessages(['deductions_amount' => 'مجموع پیش‌پرداخت مستهلک‌شده، سپرده و کسورات از مبلغ ناخالص بیشتر است.']);
+            }
+            $net = Decimal::subtract($gross, $deductionsTotal);
+
+            $correctionId = isset($data['correction_of_id']) && $data['correction_of_id'] !== ''
+                ? (int) $data['correction_of_id']
+                : null;
+            if ($correctionId !== null) {
+                $original = DB::table('project_accounting_valuations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('contract_id', $contractId)
+                    ->where('id', $correctionId)
+                    ->where('status', 'approved')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $original || Decimal::compare((string) $original->received_amount, '0') > 0
+                    || ! $original->journal_entry_id) {
+                    throw ValidationException::withMessages(['correction_of_id' => 'اصلاح فقط برای صورت‌وضعیت تأییدشده و تسویه‌نشده مجاز است.']);
+                }
+                if (DB::table('project_accounting_valuations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('correction_of_id', $correctionId)
+                    ->exists()) {
+                    throw ValidationException::withMessages(['correction_of_id' => 'برای این صورت‌وضعیت قبلاً سند اصلاحی ثبت شده است.']);
+                }
+            }
+
+            $hash = hash('sha256', json_encode([
+                'project_id' => $projectId, 'contract_id' => $contractId,
+                'revision_id' => $revisionId, 'type' => $type,
+                'period_start' => $periodStart, 'period_end' => $periodEnd,
+                'gross' => $gross, 'advance' => $advance, 'retention' => $retention,
+                'deductions' => $deductions, 'net' => $net,
+                'items' => $normalizedItems, 'correction_of_id' => $correctionId,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای صورت‌وضعیت دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $count = (int) DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('contract_id', $contractId)
+                ->lockForUpdate()
+                ->count() + 1;
+            $number = 'VAL-'.strtoupper(substr(hash('sha256', $projectId.':'.$contractId), 0, 6)).'-'.str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+
+            $id = (int) DB::table('project_accounting_valuations')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'contract_id' => $contractId,
+                'contract_revision_id' => $revisionId,
+                'correction_of_id' => $correctionId,
+                'valuation_number' => $number,
+                'valuation_type' => $type,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'currency' => strtoupper((string) $revision->currency),
+                'gross_amount' => $gross,
+                'advance_recovery' => $advance,
+                'retention_amount' => $retention,
+                'deductions_amount' => $deductions,
+                'net_amount' => $net,
+                'received_amount' => '0.0000',
+                'due_on' => $data['due_on'] ?? null,
+                'journal_entry_id' => null,
+                'status' => 'draft',
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_by' => $actor->getKey(),
+                'approved_by' => null,
+                'approved_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($normalizedItems as $item) {
+                DB::table('project_accounting_valuation_items')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'valuation_id' => $id,
+                    ...$item,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $this->projectEvent($tenant, $workspace, $actor, $projectId, 'valuation_created', $key, [
+                'valuation_id' => $id,
+                'valuation_number' => $number,
+                'gross_amount' => $gross,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.valuation.created', $id, [
+                'valuation_number' => $number,
+                'valuation_type' => $type,
+                'net_amount' => $net,
+            ]);
+
+            return $id;
+        });
+    }
+
+    private function appendValuationJournalLines(array &$lines, int $chartAccountId, string $side, string $amount, ?int $costCenterId): void
+    {
+        if (Decimal::compare($amount, '0') <= 0) {
+            return;
+        }
+        $lines[] = [
+            'chart_account_id' => $chartAccountId,
+            'cost_center_id' => $costCenterId,
+            'side' => $side,
+            'amount' => $amount,
+        ];
+    }
+
+    public function approveValuation(int $workspaceId, int $valuationId, User $actor): int
+    {
+        return DB::transaction(function () use ($workspaceId, $valuationId, $actor): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $valuation = DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $valuation || $valuation->status !== 'draft') {
+                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت پیش‌نویس قابل تأیید است.']);
+            }
+
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $valuation->project_id, true, $actor, (string) $membership->role, true);
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuation->contract_id)
+                ->first();
+            if (! $contract) {
+                throw ValidationException::withMessages(['contract_id' => 'قرارداد صورت‌وضعیت یافت نشد.']);
+            }
+            if (! $contract) {
+                throw ValidationException::withMessages(['contract_id' => 'قرارداد صورت‌وضعیت یافت نشد.']);
+            }
+
+            // Corrections reverse the original posted journal instead of editing it.
+            if ($valuation->correction_of_id !== null) {
+                $original = DB::table('project_accounting_valuations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $valuation->correction_of_id)
+                    ->where('status', 'approved')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $original || Decimal::compare((string) $original->received_amount, '0') > 0 || ! $original->journal_entry_id) {
+                    throw ValidationException::withMessages(['correction_of_id' => 'صورت‌وضعیت اصلی قابل اصلاح نیست یا تسویه شده است.']);
+                }
+
+                $originalEntry = LedgerEntry::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereKey($original->journal_entry_id)
+                    ->first();
+
+                $existingReversal = LedgerEntry::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reversal_of_id', $originalEntry->getKey())
+                    ->first();
+
+                $reversal = $existingReversal
+                    ?? $this->reversals->execute($workspace, $originalEntry, $actor, 'اصلاح صورت‌وضعیت '.$original->valuation_number);
+
+                $originalAllocation = DB::table('project_accounting_ledger_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('ledger_entry_id', $originalEntry->getKey())
+                    ->whereIn('allocation_type', ['income', 'expense'])
+                    ->first();
+
+                if ($originalAllocation) {
+                    $this->createAllocation(
+                        $tenant,
+                        $workspace,
+                        $actor,
+                        (int) $valuation->project_id,
+                        (int) $reversal->getKey(),
+                        'reversal',
+                        (string) $originalAllocation->allocated_amount,
+                        (string) $originalAllocation->currency,
+                        'project-reversal-'.substr(hash('sha256', (string) $originalAllocation->id), 0, 48),
+                        (int) $originalAllocation->id,
+                    );
+                }
+            }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency']);
+
+            if (! $organization || strtoupper((string) $organization->currency) !== strtoupper((string) $valuation->currency)) {
+                throw ValidationException::withMessages(['currency' => 'ثبت صورت‌وضعیت در دفترکل فقط با ارز مبنای سازمان انجام می‌شود.']);
+            }
+
+            $this->chart->ensure($workspace, $actor);
+            $chartId = fn (string $code): int => $this->chart->idForCode(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $code,
+            );
+
+            $lines = [];
+            $costCenterId = $project->cost_center_id !== null ? (int) $project->cost_center_id : null;
+            $gross = (string) $valuation->gross_amount;
+            $advance = (string) $valuation->advance_recovery;
+            $retention = (string) $valuation->retention_amount;
+            $deductions = (string) $valuation->deductions_amount;
+            $net = (string) $valuation->net_amount;
+
+            if ($contract->contract_type === 'main') {
+                $this->appendValuationJournalLines($lines, $chartId('1100'), 'debit', $net, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('2200'), 'debit', $advance, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('1300'), 'debit', $retention, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('6000'), 'debit', $deductions, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('4000'), 'credit', $gross, $costCenterId);
+            } else {
+                $this->appendValuationJournalLines($lines, $chartId('6000'), 'debit', $gross, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('2000'), 'credit', $net, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('1300'), 'credit', $advance, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('2100'), 'credit', $retention, $costCenterId);
+                $this->appendValuationJournalLines($lines, $chartId('4100'), 'credit', $deductions, $costCenterId);
+            }
+
+            $entryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $valuation->currency,
+                'description' => 'تأیید صورت‌وضعیت '.$valuation->valuation_number.' پروژه '.$project->code,
+                'occurred_at' => now(),
+                'source_type' => 'project_valuation',
+                'source_id' => $valuationId,
+                'idempotency_key' => 'project-valuation-post-'.substr(hash('sha256', (string) $valuation->idempotency_key), 0, 48),
+                'branch_id' => $project->branch_id,
+                'lines' => $lines,
+            ]);
+
+            DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->update([
+                    'status' => 'approved',
+                    'journal_entry_id' => $entryId,
+                    'approved_by' => $actor->getKey(),
+                    'approved_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->createAllocation(
+                $tenant,
+                $workspace,
+                $actor,
+                (int) $valuation->project_id,
+                $entryId,
+                $contract->contract_type === 'main' ? 'income' : 'expense',
+                $gross,
+                (string) $valuation->currency,
+                'valuation-allocation-'.substr(hash('sha256', (string) $valuation->idempotency_key), 0, 42),
+            );
+
+            $this->projectEvent($tenant, $workspace, $actor, (int) $valuation->project_id, 'valuation_approved', (string) $valuation->idempotency_key, [
+                'valuation_id' => $valuationId,
+                'ledger_entry_id' => $entryId,
+                'gross_amount' => $gross,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.valuation.approved', $valuationId, [
+                'valuation_number' => (string) $valuation->valuation_number,
+                'net_amount' => $net,
+            ]);
+
+            return $entryId;
+        });
+    }
+
+    public function recordValuationSettlement(int $workspaceId, int $valuationId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $valuationId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $valuation = DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $valuation || $valuation->status !== 'approved') {
+                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت تأییدشده قابل تسویه است.']);
+            }
+            if (DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('correction_of_id', $valuationId)
+                ->exists()) {
+                throw ValidationException::withMessages(['valuation' => 'صورت‌وضعیت اصلاح شده و دیگر قابل تسویه نیست.']);
+            }
+
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuation->contract_id)
+                ->firstOrFail();
+
+            $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
+            $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $financialAccountId)
+                ->where('is_active', true)
+                ->first();
+
+            if (! $account || strtoupper((string) $account->currency) !== strtoupper((string) $valuation->currency)) {
+                throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و هم‌ارز صورت‌وضعیت انتخاب کنید.']);
+            }
+
+            $totalDue = Decimal::add((string) $valuation->net_amount, (string) $valuation->retention_amount);
+            $remaining = Decimal::subtract($totalDue, (string) $valuation->received_amount);
+            if (Decimal::compare($amount, $remaining) > 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ تسویه از مانده صورت‌وضعیت بیشتر است.']);
+            }
+
+            $hash = hash('sha256', json_encode([
+                'valuation_id' => $valuationId,
+                'financial_account_id' => $financialAccountId,
+                'amount' => $amount,
+                'currency' => $valuation->currency,
+                'note' => trim((string) ($data['note'] ?? '')),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_valuation_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای تسویه دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $valuation->project_id, false, $actor, (string) $membership->role);
+            $this->chart->ensure($workspace, $actor);
+            $cashChartId = $this->chart->idForFinancialAccount(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $financialAccountId,
+            );
+            $regularRemaining = Decimal::subtract(
+                (string) $valuation->net_amount,
+                Decimal::compare((string) $valuation->received_amount, (string) $valuation->net_amount) > 0
+                    ? (string) $valuation->net_amount
+                    : (string) $valuation->received_amount,
+            );
+            $regularPayment = Decimal::compare($amount, $regularRemaining) <= 0 ? $amount : $regularRemaining;
+            $retentionPayment = Decimal::subtract($amount, $regularPayment);
+            $lines = [];
+
+            if ($contract->contract_type === 'main') {
+                $this->appendValuationJournalLines($lines, $cashChartId, 'debit', $amount, null);
+                $this->appendValuationJournalLines($lines, $this->chart->idForCode((int) $tenant->getKey(), (int) $workspace->getKey(), '1100'), 'credit', $regularPayment, null);
+                $this->appendValuationJournalLines($lines, $this->chart->idForCode((int) $tenant->getKey(), (int) $workspace->getKey(), '1300'), 'credit', $retentionPayment, null);
+            } else {
+                $this->appendValuationJournalLines($lines, $this->chart->idForCode((int) $tenant->getKey(), (int) $workspace->getKey(), '2000'), 'debit', $regularPayment, null);
+                $this->appendValuationJournalLines($lines, $this->chart->idForCode((int) $tenant->getKey(), (int) $workspace->getKey(), '2100'), 'debit', $retentionPayment, null);
+                $this->appendValuationJournalLines($lines, $cashChartId, 'credit', $amount, null);
+            }
+
+            $entryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $valuation->currency,
+                'description' => 'تسویه صورت‌وضعیت '.$valuation->valuation_number,
+                'occurred_at' => $data['received_at'] ?? now(),
+                'source_type' => 'project_valuation_payment',
+                'source_id' => $valuationId,
+                'idempotency_key' => 'project-valuation-payment-'.substr(hash('sha256', $key), 0, 48),
+                'branch_id' => $project->branch_id,
+                'lines' => $lines,
+            ]);
+
+            $paymentId = (int) DB::table('project_accounting_valuation_payments')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'valuation_id' => $valuationId,
+                'financial_account_id' => $financialAccountId,
+                'ledger_entry_id' => $entryId,
+                'amount' => $amount,
+                'currency' => $valuation->currency,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'received_by' => $actor->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $newReceived = Decimal::add((string) $valuation->received_amount, $amount);
+            $status = Decimal::compare($newReceived, $totalDue) >= 0 ? 'settled' : 'partially_paid';
+
+            DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->update(['received_amount' => $newReceived, 'status' => $status, 'updated_at' => now()]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.valuation.payment_recorded', $paymentId, [
+                'valuation_id' => $valuationId,
+                'amount' => $amount,
+                'currency' => (string) $valuation->currency,
+            ]);
+
+            return $paymentId;
+        });
+    }
+
+    public function attachDocument(int $workspaceId, int $projectId, User $actor, UploadedFile $file, ?int $progressReportId = null): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $progressReportId): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+
+            if (! $file->isValid() || $file->getSize() > 20 * 1024 * 1024) {
+                throw ValidationException::withMessages(['file' => 'فایل معتبر نیست یا حجم آن بیشتر از ۲۰ مگابایت است.']);
+            }
+
+            $allowedMimes = [
+                'application/pdf',
+                'image/jpeg',
+                'image/png',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ];
+            $mime = (string) $file->getMimeType();
+            if (! in_array($mime, $allowedMimes, true)) {
+                throw ValidationException::withMessages(['file' => 'فقط PDF، تصویر JPG/PNG و فایل DOCX/XLSX مجاز است.']);
+            }
+
+            if ($progressReportId !== null && ! DB::table('project_accounting_progress_reports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $progressReportId)
+                ->exists()) {
+                throw ValidationException::withMessages(['progress_report_id' => 'گزارش پیشرفت متعلق به همین پروژه نیست.']);
+            }
+
+            $directory = 'tenants/'.$tenant->getKey().'/workspaces/'.$workspace->getKey().'/projects/'.$projectId;
+            $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
+            $filename = Str::uuid()->toString().'.'.$extension;
+            $storedPath = Storage::disk('local')->putFileAs($directory, $file, $filename);
+
+            if (! is_string($storedPath) || $storedPath === '') {
+                throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
+            }
+
+            $id = (int) DB::table('project_accounting_documents')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'progress_report_id' => $progressReportId,
+                'disk' => 'local',
+                'path' => $storedPath,
+                'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                'mime_type' => $mime,
+                'size_bytes' => (int) $file->getSize(),
+                'sha256' => hash_file('sha256', $file->getRealPath()),
+                'uploaded_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.document.uploaded', $id, [
+                'mime_type' => $mime,
+                'size_bytes' => (int) $file->getSize(),
+            ]);
+
+            return $id;
+        });
+    }
+
+    public function document(int $workspaceId, int $documentId, User $actor): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $document = DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $documentId)
+            ->first();
+
+        if (! $document) {
+            abort(404);
+        }
+        $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $document->project_id, false, $actor, (string) $membership->role);
+
+        return (array) $document;
+    }
+
+    public function dashboard(int $workspaceId, int $projectId, User $actor): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, false, $actor, (string) $membership->role);
+
+        $latestProgress = DB::table('project_accounting_progress_reports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('status', 'approved')
+            ->orderByDesc('period_end')
+            ->orderByDesc('id')
+            ->first();
+
+        $isDelayed = $project->ends_on !== null
+            && $project->ends_on < today()->toDateString()
+            && $project->status !== 'completed';
+
+        $allocations = DB::table('project_accounting_ledger_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->get(['id', 'allocation_type', 'allocated_amount', 'reverses_allocation_id']);
+
+        $income = '0.0000';
+        $expenses = '0.0000';
+        $reversedIncome = '0.0000';
+        $reversedExpenses = '0.0000';
+
+        foreach ($allocations as $allocation) {
+            if ($allocation->allocation_type === 'income') {
+                $income = Decimal::add($income, (string) $allocation->allocated_amount);
+            } elseif ($allocation->allocation_type === 'expense') {
+                $expenses = Decimal::add($expenses, (string) $allocation->allocated_amount);
+            } elseif ($allocation->allocation_type === 'reversal' && $allocation->reverses_allocation_id !== null) {
+                $original = $allocations->firstWhere('id', $allocation->reverses_allocation_id);
+                if ($original && $original->allocation_type === 'income') {
+                    $reversedIncome = Decimal::add($reversedIncome, (string) $allocation->allocated_amount);
+                } elseif ($original && $original->allocation_type === 'expense') {
+                    $reversedExpenses = Decimal::add($reversedExpenses, (string) $allocation->allocated_amount);
+                }
+            }
+        }
+
+        $netIncome = Decimal::subtract($income, $reversedIncome);
+        $netExpenses = Decimal::subtract($expenses, $reversedExpenses);
+
+        return [
+            'project' => $project,
+            'progress' => $latestProgress ? [
+                'physical' => (string) $latestProgress->weighted_physical_progress,
+                'financial' => (string) $latestProgress->weighted_financial_progress,
+                'period_end' => $latestProgress->period_end,
+            ] : null,
+            'schedule' => [
+                'is_delayed' => $isDelayed,
+                'planned_end' => $project->ends_on,
+            ],
+            'canViewFinance' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()),
+            'financial' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()) ? [
+                'income' => $netIncome,
+                'expenses' => $netExpenses,
+                'profit' => Decimal::subtract($netIncome, $netExpenses),
+                'budget' => (string) $project->budget_amount,
+                'currency' => $project->currency,
+            ] : null,
+            'contracts' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()) ? DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->orderByDesc('id')
+                ->get() : [],
+            'valuations' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()) ? DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->orderByDesc('id')
+                ->get() : [],
+            'stages' => DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->orderBy('sort_order')
+                ->get(),
+            'progressReports' => DB::table('project_accounting_progress_reports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->orderByDesc('period_end')
+                ->get(),
+        ];
+    }
+
+    public function periodReport(int $workspaceId, User $actor, string $startsOn, string $endsOn): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false, true);
+        if ($endsOn < $startsOn) {
+            throw ValidationException::withMessages(['ends_on' => 'بازه گزارش معتبر نیست.']);
+        }
+
+        return DB::table('project_accounting_ledger_allocations as allocations')
+            ->join('project_accounting_projects as projects', function ($join): void {
+                $join->on('projects.id', '=', 'allocations.project_id')
+                    ->on('projects.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('projects.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->leftJoin('project_accounting_ledger_allocations as reversed', function ($join): void {
+                $join->on('reversed.id', '=', 'allocations.reverses_allocation_id')
+                    ->on('reversed.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('reversed.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'allocations.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('entries.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->when(! in_array($membership->role, ['owner', 'admin', 'manager'], true), function ($query) use ($tenant, $workspace, $actor): void {
+                $branchIds = DB::table('branch_memberships')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->pluck('branch_id');
+                $query->where(function ($scope) use ($branchIds): void {
+                    $scope->whereNull('projects.branch_id')->orWhereIn('projects.branch_id', $branchIds);
+                });
+            })
+            ->whereBetween('entries.occurred_at', [$startsOn.' 00:00:00', $endsOn.' 23:59:59'])
+            ->groupBy('projects.id', 'projects.code', 'projects.title', 'projects.currency')
+            ->orderBy('projects.code')
+            ->get([
+                'projects.id as project_id',
+                'projects.code',
+                'projects.title',
+                'projects.currency',
+                DB::raw("SUM(CASE WHEN allocations.allocation_type = 'income' THEN allocations.allocated_amount WHEN allocations.allocation_type = 'reversal' AND reversed.allocation_type = 'income' THEN -allocations.allocated_amount ELSE 0 END) as income"),
+                DB::raw("SUM(CASE WHEN allocations.allocation_type = 'expense' THEN allocations.allocated_amount WHEN allocations.allocation_type = 'reversal' AND reversed.allocation_type = 'expense' THEN -allocations.allocated_amount ELSE 0 END) as expenses"),
+            ])
+            ->map(function ($row): array {
+                $income = (string) $row->income;
+                $expenses = (string) $row->expenses;
+                return [
+                    'project_id' => (int) $row->project_id,
+                    'code' => (string) $row->code,
+                    'title' => (string) $row->title,
+                    'currency' => (string) $row->currency,
+                    'income' => $income,
+                    'expenses' => $expenses,
+                    'profit' => Decimal::subtract($income, $expenses),
+                ];
+            })
+            ->all();
+    }
+}
