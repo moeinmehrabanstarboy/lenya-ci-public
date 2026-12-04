@@ -25,8 +25,7 @@ class FinancialDocumentService
         private readonly ChartOfAccounts $chart,
         private readonly PostFinancialJournalEntry $journals,
         private readonly CurrencyPolicy $currencyPolicy,
-    ) {
-    }
+    ) {}
 
     private function workspace(int $workspaceId, User $actor, bool $write = false, ?string $additionalViewPermission = null): array
     {
@@ -586,6 +585,7 @@ class FinancialDocumentService
                 if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پرداخت متفاوتی استفاده شده است.']);
                 }
+
                 return (int) $existingPayment->id;
             }
 
@@ -975,6 +975,7 @@ class FinancialDocumentService
                 if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.']);
                 }
+
                 return (int) $existingPayment->id;
             }
 
@@ -1135,6 +1136,7 @@ class FinancialDocumentService
                 if (! hash_equals((string) $existingBalanceItem->payload_hash, $balancePayloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ثبت دارایی یا بدهی متفاوتی استفاده شده است.']);
                 }
+
                 return (int) $existingBalanceItem->id;
             }
             $journalId = $this->journals->execute($workspace, $actor, [
