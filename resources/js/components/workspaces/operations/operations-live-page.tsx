@@ -409,7 +409,11 @@ function Lines({
                         required
                     />
                     <Field
-                        label={usesPriceList ? "قیمت واحد (قیمت‌نامه)" : "قیمت واحد (ورودی)"}
+                        label={
+                            usesPriceList
+                                ? 'قیمت واحد (قیمت‌نامه)'
+                                : 'قیمت واحد (ورودی)'
+                        }
                         type="number"
                         min={0}
                         step="any"
@@ -680,7 +684,10 @@ export default function OperationsLivePage({ section }: { section: Section }) {
         </Card>
     );
     const optionRows = (source: Row[]) => toOptions(source);
-    const inventoryWriteWarehouses = warehouses.filter((warehouse) => warehouse.status === 'active' && canManageWarehouse(warehouse));
+    const inventoryWriteWarehouses = warehouses.filter(
+        (warehouse) =>
+            warehouse.status === 'active' && canManageWarehouse(warehouse),
+    );
     const inventoryWriteBranches = branches.filter(
         (branch) =>
             canManage || inventoryManageBranchIds.includes(Number(branch.id)),
