@@ -36,6 +36,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
 
+Route::post('/webhooks/stripe', StripeWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->withoutMiddleware([\\Illuminate\\Foundation\\Http\\Middleware\\ValidateCsrfToken::class])
+    ->name('webhooks.stripe');
+
 $dashboardMiddleware = ['auth'];
 
 if (config('auth.email_verification_required', true)) {
@@ -65,6 +70,10 @@ Route::middleware($dashboardMiddleware)->group(function () {
         Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
     });
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
+    Route::post('/plans/checkout', CreateCheckoutController::class)
+        ->middleware('throttle:5,1')
+        ->name('payments.checkout');
+    Route::get('/payments/success', fn () => redirect()->route('plans.index'))->name('payments.success');
     Route::get('/api/subscription/current', ShowCurrentSubscriptionController::class)
         ->middleware('throttle:60,1')
         ->name('subscription.current');
