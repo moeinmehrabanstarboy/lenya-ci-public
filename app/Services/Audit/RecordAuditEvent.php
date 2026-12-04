@@ -55,6 +55,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
         'payroll.employee.created' => 'payroll_employee',
+        'payroll.contract.created' => 'payroll_contract',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
         'financial.account.status_changed' => 'financial_account',
@@ -143,6 +144,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
+        'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -285,6 +287,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'payroll_employee' => DB::table('payroll_employees')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_contract' => DB::table('payroll_contracts')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -801,6 +808,29 @@ class RecordAuditEvent
 
         if ($eventKey === 'financial.transaction.recorded') {
         if ($eventKey === 'payroll.employee.created') {
+        if ($eventKey === 'payroll.contract.created') {
+            $contractNumber = $metadata['contract_number'] ?? null;
+            $employeeId = $metadata['employee_id'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+
+            if (! is_string($contractNumber)
+                || trim($contractNumber) === ''
+                || mb_strlen($contractNumber) > 64
+                || ! is_int($employeeId) || $employeeId < 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll contract audit metadata.');
+            }
+
+            return [
+                'contract_number' => trim($contractNumber),
+                'employee_id' => $employeeId,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'has_end_date' => $this->boolean($metadata['has_end_date'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'branch_id' => $branchId,
+            ];
+        }
+
             $employeeCode = $metadata['employee_code'] ?? null;
             $branchId = $metadata['branch_id'] ?? null;
             $costCenterId = $metadata['cost_center_id'] ?? null;
