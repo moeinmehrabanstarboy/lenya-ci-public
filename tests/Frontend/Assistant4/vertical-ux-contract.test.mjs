@@ -179,6 +179,37 @@ void test('All four operational report pages use scoped database metrics', () =>
     assert.ok(page.includes('aria-live="polite"'));
 });
 
+void test('Store catalog variants apply server-side filters and use backend pagination', () => {
+    const page = read('resources/js/pages/verticals/store/variants/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/StoreCatalogExtensionController.php',
+    );
+    const service = read(
+        'app/Services/Operations/StoreCatalogExtensionService.php',
+    );
+
+    assert.ok(page.includes('productsPagination: ProductsPagination'));
+    assert.ok(page.includes('filters: CatalogFilters'));
+    assert.ok(page.includes('router.get('));
+    assert.ok(page.includes('applyCatalogFilters'));
+    assert.ok(page.includes('visitCatalogPage'));
+    assert.ok(page.includes('aria-label="صفحه‌بندی کاتالوگ"'));
+    assert.ok(page.includes('props.productsPagination.hasMorePages'));
+    assert.ok(controller.includes("->paginate(") === false);
+    assert.ok(controller.includes('$store->catalogData($workspace, $request->user(), $this->catalogFilters($request))'));
+    assert.ok(service.includes("->paginate($perPage"));
+    assert.ok(service.includes('->withQueryString()'));
+    assert.ok(service.includes("'productsPagination' =>"));
+    assert.ok(service.includes("'filters' =>"));
+    assert.ok(service.includes("->when($search !== ''"));
+    assert.ok(service.includes("->when($statusFilter !== ''"));
+    assert.ok(service.includes("->when($typeFilter !== ''"));
+    assert.doesNotMatch(
+        page,
+        /props\.products\.filter\(\(product\) =>\s*!query\.trim\(\)/,
+    );
+});
+
 void test('Gaming results use the persisted API contract and fail closed until enabled', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 

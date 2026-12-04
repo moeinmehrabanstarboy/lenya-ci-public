@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +54,25 @@ type CatalogDetail = {
     movements: { id: number; productId: number; warehouseId: number; branchId: number | null; warehouseName: string; type: string; quantity: string; referenceType: string | null; referenceId: number | null; createdAt: string }[];
     priceLists: { productId: number; priceListId: number; priceListCode: string; priceListName: string; currency: string; branchId: number | null; validFrom: string | null; validUntil: string | null; unitPrice: string }[];
 };
+type ProductsPagination = {
+    currentPage: number;
+    perPage: number;
+    lastPage: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    hasMorePages: boolean;
+};
+type CatalogFilters = {
+    q: string;
+    status: string;
+    type: string;
+    category_id: number | null;
+    branch_id: number | null;
+    sort: string;
+    page: number;
+    per_page: number;
+};
 type Props = {
     workspace: { id: number; name: string };
     canManageCatalog: boolean;
@@ -61,6 +80,8 @@ type Props = {
     manageableBranchIds?: number[];
     branches: Branch[];
     products: Product[];
+    productsPagination: ProductsPagination;
+    filters: CatalogFilters;
     balances: Balance[];
     priceLists: PriceList[];
     salesOrders: SalesOrder[];
@@ -73,7 +94,15 @@ const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('catalog-' + Date
 export default function StoreVariants() {
     const props = usePage().props as unknown as Props;
     const base = '/workspaces/' + props.workspace.id + '/store-catalog';
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(props.filters.q);
+    const [statusFilter, setStatusFilter] = useState(props.filters.status);
+    const [typeFilter, setTypeFilter] = useState(props.filters.type);
+    const [branchFilter, setBranchFilter] = useState(
+        props.filters.branch_id === null ? '' : String(props.filters.branch_id),
+    );
+    const [sortFilter, setSortFilter] = useState(props.filters.sort);
+    const [perPage, setPerPage] = useState(String(props.filters.per_page));
+    const [filtering, setFiltering] = useState(false);
     const [parentId, setParentId] = useState('');
     const [variantName, setVariantName] = useState('');
     const [variantSku, setVariantSku] = useState('');
@@ -100,14 +129,140 @@ export default function StoreVariants() {
     const [notice, setNotice] = useState('');
     const [busy, setBusy] = useState(false);
 
-    const visibleProducts = useMemo(() => props.products.filter((product) =>
-        !query.trim() || [product.name, product.sku, product.barcode ?? ''].some((value) =>
-            value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-        ),
-    ), [props.products, query]);
-    const parents = props.products.filter((product) => product.parent_product_id === null && product.status === 'active');
-    const variants = visibleProducts.filter((product) => product.parent_product_id !== null);
-    const visibleBaseProducts = visibleProducts.filter((product) => product.parent_product_id === null);
+    useEffect(() => {
+        setQuery(props.filters.q);
+        setStatusFilter(props.filters.status);
+        setTypeFilter(props.filters.type);
+        setBranchFilter(
+            props.filters.branch_id === null
+                ? ''
+                : String(props.filters.branch_id),
+        );
+        setSortFilter(props.filters.sort);
+        setPerPage(String(props.filters.per_page));
+    }, [props.filters]);
+
+    const parents = props.products.filter(
+        (product) =>
+            product.parent_product_id === null && product.status === 'active',
+    );
+    const variants = props.products.filter(
+        (product) => product.parent_product_id !== null,
+    );
+    const visibleBaseProducts = props.products.filter(
+        (product) => product.parent_product_id === null,
+    );
+
+    function applyCatalogFilters(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (filtering) return;
+
+        setFiltering(true);
+        router.get(
+            base,
+            {
+                q: query.trim() || null,
+                status: statusFilter || null,
+                type: typeFilter || null,
+                branch_id: branchFilter ? Number(branchFilter) : null,
+                sort: sortFilter,
+                page: 1,
+                per_page: Number(perPage),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: [
+                    'products',
+                    'productsPagination',
+                    'filters',
+                    'branches',
+                    'warehouses',
+                    'balances',
+                    'salesOrders',
+                    'priceLists',
+                ],
+                onError: () =>
+                    setNotice(
+                        'فیلترهای کاتالوگ اعمال نشد؛ مقادیر انتخاب‌شده را بررسی کنید.',
+                    ),
+                onFinish: () => setFiltering(false),
+            },
+        );
+    }
+
+    function resetCatalogFilters() {
+        if (filtering) return;
+        setQuery('');
+        setStatusFilter('');
+        setTypeFilter('');
+        setBranchFilter('');
+        setSortFilter('name');
+        setPerPage('50');
+        setFiltering(true);
+        router.get(
+            base,
+            {
+                q: null,
+                status: null,
+                type: null,
+                category_id: null,
+                branch_id: null,
+                sort: 'name',
+                page: 1,
+                per_page: 50,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: [
+                    'products',
+                    'productsPagination',
+                    'filters',
+                    'branches',
+                    'warehouses',
+                    'balances',
+                    'salesOrders',
+                    'priceLists',
+                ],
+                onError: () =>
+                    setNotice('پاک‌کردن فیلترهای کاتالوگ انجام نشد.'),
+                onFinish: () => setFiltering(false),
+            },
+        );
+    }
+
+    function visitCatalogPage(page: number) {
+        if (filtering || page < 1 || page > props.productsPagination.lastPage) {
+            return;
+        }
+
+        setFiltering(true);
+        router.get(
+            base,
+            {
+                ...props.filters,
+                page,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: [
+                    'products',
+                    'productsPagination',
+                    'filters',
+                    'branches',
+                    'warehouses',
+                    'balances',
+                    'salesOrders',
+                    'priceLists',
+                ],
+                onError: () =>
+                    setNotice('بارگذاری صفحه کاتالوگ انجام نشد.'),
+                onFinish: () => setFiltering(false),
+            },
+        );
+    }
     const manageableBranchIds = Array.isArray(props.manageableBranchIds) ? props.manageableBranchIds : [];
     const editablePriceLists = props.priceLists.filter((list) =>
         props.canManageCatalog || (props.canManagePriceLists && list.branchId !== null && manageableBranchIds.includes(list.branchId)),
@@ -387,9 +542,9 @@ export default function StoreVariants() {
                 {Object.values(props.errors ?? {}).filter(Boolean).map((error, index) => <p key={index} className="text-sm text-destructive">{error}</p>)}
 
                 <section className="grid gap-3 sm:grid-cols-3">
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">کالاهای پایه</p><p className="mt-1 text-2xl font-bold tabular-nums">{parents.length.toLocaleString('fa-IR')}</p></CardContent></Card>
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">تنوع‌ها</p><p className="mt-1 text-2xl font-bold tabular-nums">{props.products.filter((product) => product.parent_product_id !== null).length.toLocaleString('fa-IR')}</p></CardContent></Card>
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">فهرست‌های قیمت</p><p className="mt-1 text-2xl font-bold tabular-nums">{props.priceLists.length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">کالاهای پایه در صفحه</p><p className="mt-1 text-2xl font-bold tabular-nums">{parents.length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">تنوع‌های صفحه جاری</p><p className="mt-1 text-2xl font-bold tabular-nums">{variants.length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">کل رکوردهای منطبق</p><p className="mt-1 text-2xl font-bold tabular-nums">{props.productsPagination.total.toLocaleString('fa-IR')}</p></CardContent></Card>
                 </section>
 
                 {props.canManageCatalog && <Card>
@@ -455,14 +610,121 @@ export default function StoreVariants() {
                 <Card>
                     <CardHeader><CardTitle><Layers3 className="ml-2 inline size-5" />تنوع‌های ثبت‌شده</CardTitle><CardDescription>SKU و ویژگی‌ها از کاتالوگ مرکزی خوانده می‌شوند؛ موجودی از گردش انبار مشترک می‌آید.</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
-                        <div role="group" aria-label="فیلتر تنوع کالا" className="space-y-2">
-                            <div className="relative"><Search className="absolute right-3 top-3 size-4 text-muted-foreground" /><input aria-label="جست‌وجوی تنوع کالا" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی نام، SKU یا بارکد" className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-muted-foreground">نمایش {variants.length.toLocaleString('fa-IR')} از {props.products.filter((product) => product.parent_product_id !== null).length.toLocaleString('fa-IR')} تنوع</p>
-                                <Button type="button" size="sm" variant="outline" disabled={!query.trim()} onClick={() => setQuery('')}>پاک‌کردن جست‌وجو و فیلترها</Button>
+                        <form
+                            onSubmit={applyCatalogFilters}
+                            className="space-y-3 rounded-lg border p-3"
+                            aria-label="فیلترهای سروری کاتالوگ"
+                        >
+                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                <label className="grid gap-1 text-sm">
+                                    جست‌وجوی نام، SKU یا بارکد
+                                    <span className="relative">
+                                        <Search className="absolute right-3 top-3 size-4 text-muted-foreground" />
+                                        <input
+                                            value={query}
+                                            maxLength={100}
+                                            onChange={(event) => setQuery(event.target.value)}
+                                            placeholder="عبارت جست‌وجو"
+                                            className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        />
+                                    </span>
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                    وضعیت
+                                    <select
+                                        value={statusFilter}
+                                        onChange={(event) => setStatusFilter(event.target.value)}
+                                        className="h-10 rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه وضعیت‌ها</option>
+                                        <option value="active">فعال</option>
+                                        <option value="inactive">غیرفعال</option>
+                                    </select>
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                    نوع کالا
+                                    <select
+                                        value={typeFilter}
+                                        onChange={(event) => setTypeFilter(event.target.value)}
+                                        className="h-10 rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه انواع</option>
+                                        <option value="product">کالا</option>
+                                        <option value="service">خدمت</option>
+                                    </select>
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                    شعبه موجودی
+                                    <select
+                                        value={branchFilter}
+                                        onChange={(event) => setBranchFilter(event.target.value)}
+                                        className="h-10 rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه شعب مجاز</option>
+                                        {props.branches.map((branch) => (
+                                            <option key={branch.id} value={branch.id}>
+                                                {branch.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                    مرتب‌سازی
+                                    <select
+                                        value={sortFilter}
+                                        onChange={(event) => setSortFilter(event.target.value)}
+                                        className="h-10 rounded-md border bg-background px-3"
+                                    >
+                                        <option value="name">نام</option>
+                                        <option value="sku">SKU</option>
+                                        <option value="newest">جدیدترین</option>
+                                    </select>
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                    تعداد در هر صفحه
+                                    <select
+                                        value={perPage}
+                                        onChange={(event) => setPerPage(event.target.value)}
+                                        className="h-10 rounded-md border bg-background px-3"
+                                    >
+                                        <option value="10">۱۰</option>
+                                        <option value="20">۲۰</option>
+                                        <option value="50">۵۰</option>
+                                        <option value="100">۱۰۰</option>
+                                    </select>
+                                </label>
                             </div>
-                        </div>
-                        {variants.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">تنوعی برای نمایش وجود ندارد.</p> : variants.map((product) => {
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p
+                                    role="status"
+                                    aria-live="polite"
+                                    aria-atomic="true"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    نمایش {props.productsPagination.from?.toLocaleString('fa-IR') ?? '۰'}
+                                    {' '}تا{' '}
+                                    {props.productsPagination.to?.toLocaleString('fa-IR') ?? '۰'}
+                                    {' '}از{' '}
+                                    {props.productsPagination.total.toLocaleString('fa-IR')}
+                                    {' '}رکورد
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button type="submit" size="sm" disabled={filtering}>
+                                        {filtering ? 'در حال بارگذاری…' : 'اعمال فیلترها'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={filtering}
+                                        onClick={resetCatalogFilters}
+                                    >
+                                        پاک‌کردن فیلترها
+                                    </Button>
+                                </div>
+                            </div>
+                        </form>
+                        {variants.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{props.productsPagination.total === 0 ? 'رکوردی با فیلترهای انتخاب‌شده پیدا نشد.' : 'در صفحه فعلی تنوعی وجود ندارد؛ صفحه بعدی یا فیلترهای دیگر را بررسی کنید.'}</p> : variants.map((product) => {
                             const balances = stockByProduct.get(product.id) ?? [];
                             const attributes = typeof product.attributes === 'string' ? product.attributes : JSON.stringify(product.attributes ?? {});
                             return <article key={product.id} className="space-y-2 rounded-xl border p-4">
@@ -473,6 +735,58 @@ export default function StoreVariants() {
                                 <div className="grid gap-2 sm:grid-cols-2">{balances.length ? balances.map((balance) => <div key={balance.id} className="rounded-lg bg-muted/30 p-3 text-sm"><p className="font-medium"><Warehouse className="ml-1 inline size-4" />{balance.warehouseName}</p><p className="mt-1 text-xs text-muted-foreground">موجود: {balance.quantity} · رزروشده: {balance.reservedQuantity} · قابل فروش: {balance.availableQuantity}</p></div>) : <p className="text-xs text-muted-foreground">برای این تنوع موجودی ثبت نشده است.</p>}</div>
                             </article>;
                         })}
+                        <nav
+                            aria-label="صفحه‌بندی کاتالوگ"
+                            className="flex flex-wrap items-center justify-between gap-3 border-t pt-3"
+                        >
+                            <p className="text-xs text-muted-foreground">
+                                صفحه {props.productsPagination.currentPage.toLocaleString('fa-IR')}
+                                {' '}از{' '}
+                                {props.productsPagination.lastPage.toLocaleString('fa-IR')}
+                            </p>
+                            <div className="flex gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={
+                                        filtering ||
+                                        props.productsPagination.currentPage <= 1
+                                    }
+                                    onClick={() =>
+                                        visitCatalogPage(
+                                            props.productsPagination.currentPage - 1,
+                                        )
+                                    }
+                                >
+                                    صفحه قبل
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={
+                                        filtering ||
+                                        !props.productsPagination.hasMorePages
+                                    }
+                                    onClick={() =>
+                                        visitCatalogPage(
+                                            props.productsPagination.currentPage + 1,
+                                        )
+                                    }
+                                >
+                                    صفحه بعد
+                                </Button>
+                            </div>
+                        </nav>
+                        {parents.length === 0 && props.canManageCatalog && (
+                            <p
+                                role="status"
+                                className="text-xs text-muted-foreground"
+                            >
+                                برای ایجاد تنوع، کالای پایه فعال باید در صفحه فعلی دیده شود؛ فیلترها را تنظیم یا صفحه را عوض کنید.
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
 
