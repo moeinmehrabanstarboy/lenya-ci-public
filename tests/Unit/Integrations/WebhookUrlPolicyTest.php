@@ -13,7 +13,7 @@ final class WebhookUrlPolicyTest extends TestCase
     {
         $this->expectException(ValidationException::class);
 
-        (new WebhookUrlPolicy())->resolve('http://example.com/events');
+        (new WebhookUrlPolicy)->resolve('http://example.com/events');
     }
 
     public function test_credentials_query_and_fragment_are_rejected(): void
@@ -25,7 +25,7 @@ final class WebhookUrlPolicyTest extends TestCase
             'https://example.com:8443/events',
         ] as $url) {
             try {
-                (new WebhookUrlPolicy())->resolve($url);
+                (new WebhookUrlPolicy)->resolve($url);
                 $this->fail('Unsafe Webhook URL was accepted: '.$url);
             } catch (ValidationException) {
                 $this->assertTrue(true);
@@ -39,7 +39,7 @@ final class WebhookUrlPolicyTest extends TestCase
 
         $this->expectException(ValidationException::class);
 
-        (new WebhookUrlPolicy())->resolve('https://attacker.example/events');
+        (new WebhookUrlPolicy)->resolve('https://attacker.example/events');
     }
 
     public function test_ip_literal_is_not_an_allowed_webhook_hostname(): void
@@ -48,7 +48,7 @@ final class WebhookUrlPolicyTest extends TestCase
 
         $this->expectException(ValidationException::class);
 
-        (new WebhookUrlPolicy())->resolve('https://127.0.0.1/events');
+        (new WebhookUrlPolicy)->resolve('https://127.0.0.1/events');
     }
 
     public function test_empty_allowlist_rejects_all_destinations(): void
@@ -57,6 +57,6 @@ final class WebhookUrlPolicyTest extends TestCase
 
         $this->expectException(ValidationException::class);
 
-        (new WebhookUrlPolicy())->resolve('https://example.com/events');
+        (new WebhookUrlPolicy)->resolve('https://example.com/events');
     }
 }
