@@ -334,3 +334,8 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - A follow-up migration `2026_12_04_130000_allow_sqlite_receipt_snapshot_noop.php` is being added. It permits only a no-op snapshot refresh where cost and currency remain equal to the existing values and still match the same receipt/order line; quantity, identity, timestamps, later cost/currency changes and deletion remain immutable.
 - The targeted SQLite receipt tests must pass before this branch is marked `VERIFIED`. Re-run MySQL 8.4 as well after the follow-up migration.
 
+## 19. SQLite decimal assertion correction — 2026-12-04
+- The guarded SQLite trigger behavior is now correct: the targeted run passed the direct parent-order rejection test and the supplier payable snapshot test. The remaining test failed only because SQLite returns DECIMAL values as numeric integers while MySQL returns fixed-scale strings.
+- The assertion now normalizes values with the project's exact decimal arithmetic helper `Decimal::add($value, '0')`; no float conversion or weaker comparison is used.
+- Re-run the targeted SQLite receipt tests, full MySQL 8.4 suite, static quality, frontend contracts/build and security audit on the next commit.
+
