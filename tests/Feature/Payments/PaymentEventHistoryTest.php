@@ -64,6 +64,21 @@ class PaymentEventHistoryTest extends TestCase
         $this->assertSame('pending', $events[1]->from_status);
         $this->assertSame('paid', $events[1]->to_status);
 
+        DB::table('payments')
+            ->where('id', $payment->getKey())
+            ->update(['status' => 'failed']);
+
+        $events = PaymentEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('payment_id', $payment->getKey())
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(3, $events);
+        $this->assertSame('payment.status_changed', $events[2]->event_type);
+        $this->assertSame('paid', $events[2]->from_status);
+        $this->assertSame('failed', $events[2]->to_status);
+
         try {
             $events[1]->forceFill(['to_status' => 'refunded'])->save();
             $this->fail('A payment event must not be mutable.');
@@ -89,7 +104,7 @@ class PaymentEventHistoryTest extends TestCase
                 ->delete();
             $this->fail('Direct SQL must not delete payment history.');
         } catch (QueryException) {
-            $this->assertDatabaseCount('payment_events', 2);
+            $this->assertDatabaseCount('payment_events', 3);
         }
 
         try {
@@ -104,7 +119,7 @@ class PaymentEventHistoryTest extends TestCase
             $this->fail('Direct SQL must not delete a payment.');
         } catch (QueryException) {
             $this->assertDatabaseHas('payments', ['id' => $payment->getKey()]);
-            $this->assertDatabaseCount('payment_events', 2);
+            $this->assertDatabaseCount('payment_events', 3);
         }
     }
 }

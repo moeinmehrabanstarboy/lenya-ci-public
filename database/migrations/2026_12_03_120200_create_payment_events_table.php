@@ -34,10 +34,14 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'mysql') {
+            DB::unprepared("CREATE TRIGGER payments_audit_insert AFTER INSERT ON payments FOR EACH ROW INSERT INTO payment_events (tenant_id, payment_id, event_type, from_status, to_status, metadata, created_at) VALUES (NEW.tenant_id, NEW.id, 'payment.created', NULL, NEW.status, JSON_OBJECT('provider', NEW.provider, 'amount', NEW.amount, 'currency', NEW.currency, 'billing_interval', NEW.billing_interval), CURRENT_TIMESTAMP)");
+            DB::unprepared("CREATE TRIGGER payments_audit_status_update AFTER UPDATE ON payments FOR EACH ROW BEGIN IF NOT (OLD.status <=> NEW.status) THEN INSERT INTO payment_events (tenant_id, payment_id, event_type, from_status, to_status, metadata, created_at) VALUES (NEW.tenant_id, NEW.id, 'payment.status_changed', OLD.status, NEW.status, JSON_OBJECT('provider', NEW.provider, 'amount', NEW.amount, 'currency', NEW.currency, 'billing_interval', NEW.billing_interval), CURRENT_TIMESTAMP); END IF; END");
             DB::unprepared("CREATE TRIGGER payment_events_block_update BEFORE UPDATE ON payment_events FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Payment history is append-only'");
             DB::unprepared("CREATE TRIGGER payment_events_block_delete BEFORE DELETE ON payment_events FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Payment history is append-only'");
             DB::unprepared("CREATE TRIGGER payments_block_delete BEFORE DELETE ON payments FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Payments must be reversed, not deleted'");
         } elseif (DB::getDriverName() === 'sqlite') {
+            DB::unprepared("CREATE TRIGGER payments_audit_insert AFTER INSERT ON payments BEGIN INSERT INTO payment_events (tenant_id, payment_id, event_type, from_status, to_status, metadata, created_at) VALUES (NEW.tenant_id, NEW.id, 'payment.created', NULL, NEW.status, json_object('provider', NEW.provider, 'amount', NEW.amount, 'currency', NEW.currency, 'billing_interval', NEW.billing_interval), CURRENT_TIMESTAMP); END");
+            DB::unprepared("CREATE TRIGGER payments_audit_status_update AFTER UPDATE OF status ON payments WHEN OLD.status IS NOT NEW.status BEGIN INSERT INTO payment_events (tenant_id, payment_id, event_type, from_status, to_status, metadata, created_at) VALUES (NEW.tenant_id, NEW.id, 'payment.status_changed', OLD.status, NEW.status, json_object('provider', NEW.provider, 'amount', NEW.amount, 'currency', NEW.currency, 'billing_interval', NEW.billing_interval), CURRENT_TIMESTAMP); END");
             DB::unprepared("CREATE TRIGGER payment_events_block_update BEFORE UPDATE ON payment_events BEGIN SELECT RAISE(ABORT, 'Payment history is append-only'); END");
             DB::unprepared("CREATE TRIGGER payment_events_block_delete BEFORE DELETE ON payment_events BEGIN SELECT RAISE(ABORT, 'Payment history is append-only'); END");
             DB::unprepared("CREATE TRIGGER payments_block_delete BEFORE DELETE ON payments BEGIN SELECT RAISE(ABORT, 'Payments must be reversed, not deleted'); END");
@@ -47,6 +51,8 @@ return new class extends Migration
     public function down(): void
     {
         if (DB::getDriverName() === 'mysql' || DB::getDriverName() === 'sqlite') {
+            DB::unprepared('DROP TRIGGER IF EXISTS payments_audit_insert');
+            DB::unprepared('DROP TRIGGER IF EXISTS payments_audit_status_update');
             DB::unprepared('DROP TRIGGER IF EXISTS payment_events_block_update');
             DB::unprepared('DROP TRIGGER IF EXISTS payment_events_block_delete');
             DB::unprepared('DROP TRIGGER IF EXISTS payments_block_delete');
