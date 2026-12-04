@@ -1,5 +1,15 @@
 # Specialized Operations Backend Completion
 
+## PR 43 / PR 52 reconciliation
+
+Neither source PR was merged directly. PR 43 is based on a substantially older development ancestor, so its unique changes were reviewed against the current schema and services before selective integration. PR 52 supplies the compatible gaming result implementation and related audit behavior; overlapping Gaming service/controller/test changes were resolved as one version on this branch.
+
+- Purchase receipt cost and currency snapshots from PR 43 are retained as explicit shared-service writes and database-enforced immutable snapshots.
+- PR 43's hospitality reservation fallback expressions were not copied: the current development baseline already includes the hospitality advance/tax billing migration and the actual reservation columns. Returning zero-valued fallbacks would hide a missing migration rather than solve it.
+- Room types are workspace-scoped, not branch-scoped. The hospitality billing test query therefore does not filter room types by `branch_id`; room instances, reservations, rates and stays remain branch scoped.
+- The additional focused workflow proposed by PR 43 was not duplicated because the base already has the full test workflow and a MySQL 8.4 migration/full-suite workflow. Their current checks are retained.
+- React page changes from either PR remain outside this Backend branch and are owned by assistant four.
+
 ## Delivery boundary
 
 This backend work is maintained on `assistant-3-specialized-backend` and targets `development`. Frontend React pages remain owned by assistant four. No change in this workstream targets `main`.
