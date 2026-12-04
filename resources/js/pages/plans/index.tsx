@@ -33,6 +33,12 @@ type Props = {
     currentPlanCode: string | null;
 };
 
+function formatPlanPrice(plan: Plan): string {
+    if (plan.priceAmount === null) return 'قیمت به‌زودی اعلام می‌شود';
+    const digits = new Intl.NumberFormat('en', { style: 'currency', currency: plan.priceCurrency }).resolvedOptions().maximumFractionDigits;
+    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency: plan.priceCurrency }).format(plan.priceAmount / (10 ** digits));
+}
+
 function businessWorkspaceText(plan: Plan): string {
     switch (plan.businessWorkspaceMode) {
         case 'none':
@@ -48,8 +54,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
     const checkout = useForm<{ plan: string }>({ plan: '' });
 
     const startCheckout = (planCode: string) => {
-        checkout.setData('plan', planCode);
-        checkout.post('/plans/checkout');
+        checkout.transform(() => ({ plan: planCode })).post('/plans/checkout');
     };
     return (
         <>
@@ -120,9 +125,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                     <div className="space-y-3 border-t pt-4 text-sm">
                                         <div className="rounded-lg bg-muted/50 p-3">
                                             <p className="text-xl font-bold">
-                                                {plan.priceAmount === null
-                                                    ? 'قیمت به‌زودی اعلام می‌شود'
-                                                    : new Intl.NumberFormat('fa-IR', { style: 'currency', currency: plan.priceCurrency }).format(plan.priceAmount / 100)}
+                                                {formatPlanPrice(plan)}
                                             </p>
                                             {plan.priceAmount !== null && <p className="mt-1 text-xs text-muted-foreground">به‌ازای هر {plan.billingInterval === 'year' ? 'سال' : 'ماه'}</p>}
                                         </div>
