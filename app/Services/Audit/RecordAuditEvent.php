@@ -912,6 +912,10 @@ class RecordAuditEvent
             return ['duration_seconds' => $duration];
         }
 
+        if ($eventKey === 'gaming.session.result_recorded') {
+            return ['session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null)];
+        }
+
         if ($eventKey === 'restaurant.menu_category.created') {
             $sortOrder = $metadata['sort_order'] ?? null;
 
