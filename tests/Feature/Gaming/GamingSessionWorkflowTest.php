@@ -908,6 +908,8 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
             ->assertOk()
+            ->assertJsonPath('matchResultsEnabled', true)
+            ->assertJsonPath('canCorrectMatchResults', true)
             ->assertJsonFragment(['winnerName' => 'علی', 'loserName' => 'رضا'])
             ->assertJsonFragment(['winnerName' => 'مینا', 'loserName' => 'سارا']);
 
