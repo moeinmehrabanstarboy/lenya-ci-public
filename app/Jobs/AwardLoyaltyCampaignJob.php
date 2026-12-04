@@ -8,6 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 final class AwardLoyaltyCampaignJob implements ShouldQueue
@@ -24,7 +25,7 @@ final class AwardLoyaltyCampaignJob implements ShouldQueue
 
     public function handle(LoyaltyService $loyalty): void
     {
-        $campaign = \Illuminate\Support\Facades\DB::table('loyalty_campaigns')
+        $campaign = DB::table('loyalty_campaigns')
             ->where('id', $this->campaignId)
             ->where('status', 'active')
             ->first();
@@ -40,7 +41,7 @@ final class AwardLoyaltyCampaignJob implements ShouldQueue
 
     public function failed(Throwable $exception): void
     {
-        \Illuminate\Support\Facades\DB::table('loyalty_campaigns')
+        DB::table('loyalty_campaigns')
             ->where('id', $this->campaignId)
             ->where('status', 'active')
             ->update(['status' => 'failed', 'updated_at' => now()]);
