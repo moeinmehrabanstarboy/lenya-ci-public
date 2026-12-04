@@ -11,7 +11,9 @@ use ZipArchive;
 final class SpreadsheetReader
 {
     private const MAX_ROWS = 50000;
+
     private const MAX_COLUMNS = 100;
+
     private const MAX_EXPANDED_BYTES = 52428800;
 
     public function preview(string $path, string $format, int $sampleSize = 20): array
@@ -140,7 +142,7 @@ final class SpreadsheetReader
             throw ValidationException::withMessages(['file' => 'قابلیت ZipArchive در سرور فعال نیست.']);
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($path) !== true) {
             throw ValidationException::withMessages(['file' => 'ساختار فایل XLSX معتبر نیست.']);
         }
@@ -248,7 +250,7 @@ final class SpreadsheetReader
             throw ValidationException::withMessages(['file' => 'ساختار XML خارجی یا Entity در فایل مجاز نیست.']);
         }
 
-        $document = new DOMDocument();
+        $document = new DOMDocument;
         $document->resolveExternals = false;
         $document->substituteEntities = false;
 
