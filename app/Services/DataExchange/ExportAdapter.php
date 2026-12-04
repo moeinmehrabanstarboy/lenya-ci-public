@@ -16,8 +16,8 @@ interface ExportAdapter
     public function permission(): string;
 
     /**
-     * @param array<string, mixed> $filters
-     * @param array<int>|null $allowedBranchIds
+     * @param  array<string, mixed>  $filters
+     * @param  array<int>|null  $allowedBranchIds
      * @return iterable<array<string, mixed>>
      */
     public function rows(int $tenantId, int $workspaceId, array $filters, ?array $allowedBranchIds): iterable;
