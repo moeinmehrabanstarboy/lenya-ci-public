@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 final class ExportAdapterRegistry
 {
     /**
-     * @param iterable<ExportAdapter> $adapters
+     * @param  iterable<ExportAdapter>  $adapters
      */
     public function __construct(private readonly iterable $adapters) {}
 
