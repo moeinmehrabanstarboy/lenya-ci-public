@@ -192,7 +192,11 @@ export default function ProjectShow() {
         ledger_entry_id: '', allocation_type: 'expense', allocated_amount: '',
         currency: project.currency, idempotency_key: key('project-allocation'),
     });
-    const documentForm = useForm<{ file: File | null; progress_report_id: string }>({ file: null, progress_report_id: '' });
+    const documentForm = useForm<{ file: File | null; progress_report_id: string; idempotency_key: string }>({
+        file: null,
+        progress_report_id: '',
+        idempotency_key: key('project-document'),
+    });
 
     function submitContract(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -293,7 +297,10 @@ export default function ProjectShow() {
         event.preventDefault();
         documentForm.post(projectBase + '/documents', {
             preserveScroll: true,
-            onSuccess: () => documentForm.reset(),
+            onSuccess: () => {
+                documentForm.reset();
+                documentForm.setData('idempotency_key', key('project-document'));
+            },
         });
     }
 
