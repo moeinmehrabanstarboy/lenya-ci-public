@@ -117,7 +117,6 @@ export default function ManufacturingIndex() {
     const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>('orders');
     const [selectedCenter, setSelectedCenter] = useState('');
     const alternativeKeys = useRef<Record<number, string>>({});
-    const selectedBomItems = props.bomItems.filter((item) => item.bom_id === Number(orderForm.data.bom_id));
 
     function alternativeKey(bomItemId: number) {
         alternativeKeys.current[bomItemId] ??= key('mfg-alternative-' + bomItemId);
@@ -158,6 +157,7 @@ export default function ManufacturingIndex() {
         notes: '', alternatives: {}, idempotency_key: key('mfg-order'),
     });
 
+    const selectedBomItems = props.bomItems.filter((item) => item.bom_id === Number(orderForm.data.bom_id));
     const approvedBoms = useMemo(() => props.boms.filter((bom) => bom.status === 'approved'), [props.boms]);
     const statusCounts = useMemo(() => props.orders.data.reduce<Record<string, number>>((acc, order) => {
         acc[order.status] = (acc[order.status] ?? 0) + 1;
@@ -201,7 +201,7 @@ export default function ManufacturingIndex() {
         orderForm.post(base + '/orders', {
             preserveScroll: true,
             onSuccess: () => {
-                orderForm.reset('product_id', 'bom_id', 'warehouse_id', 'work_center_id', 'planned_start_on', 'planned_finish_on', 'notes');
+                orderForm.reset('product_id', 'bom_id', 'warehouse_id', 'work_center_id', 'planned_start_on', 'planned_finish_on', 'notes', 'alternatives');
                 orderForm.setData('idempotency_key', key('mfg-order'));
             },
         });
@@ -271,7 +271,7 @@ export default function ManufacturingIndex() {
                                 <CardContent>
                                     <form onSubmit={submitOrder} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                         <SelectField label="محصول نهایی" value={orderForm.data.product_id} onChange={(v) => {
-                                            orderForm.setData((current) => ({ ...current, product_id: v, bom_id: '' }));
+                                            orderForm.setData((current) => ({ ...current, product_id: v, bom_id: '', alternatives: {} }));
                                         }} required options={props.products.map((item) => ({ value: String(item.id), label: item.name + (item.sku ? ' · ' + item.sku : '') }))} />
                                         <SelectField label="نسخه فرمول تأییدشده" value={orderForm.data.bom_id} onChange={(v) => orderForm.setData((current) => ({ ...current, bom_id: v, alternatives: {} }))} required options={approvedBoms.filter((bom) => !orderForm.data.product_id || bom.product_id === Number(orderForm.data.product_id)).map((bom) => ({ value: String(bom.id), label: bom.product_name + ' · نسخه ' + bom.version }))} />
                                         <SelectField label="انبار خروج و ورود" value={orderForm.data.warehouse_id} onChange={(v) => orderForm.setData('warehouse_id', v)} required options={props.warehouses.map((item) => ({ value: String(item.id), label: item.name + (item.code ? ' · ' + item.code : '') }))} />
