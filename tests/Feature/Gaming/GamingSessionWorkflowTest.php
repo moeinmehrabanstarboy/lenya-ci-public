@@ -616,6 +616,7 @@ class GamingSessionWorkflowTest extends TestCase
             $branch->id,
             $station->id,
         ]), [
+            'tariff_id' => $tariffId,
             'idempotency_key' => 'gaming-start-after-review-01',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
