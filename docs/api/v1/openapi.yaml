@@ -365,11 +365,11 @@ paths:
                   minItems: 1
                   items:
                     type: string
-                    enum: [sale.posted, sale.returned, loyalty.member.enrolled]
+                    enum: [sale.posted, sale.returned, purchase.received, loyalty.member.enrolled]
                 max_attempts:
                   type: integer
                   minimum: 1
-                  maximum: 12
+                  maximum: 6
                 timeout_seconds:
                   type: integer
                   minimum: 3
