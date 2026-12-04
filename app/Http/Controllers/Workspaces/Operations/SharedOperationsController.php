@@ -12,9 +12,7 @@ use Inertia\Response;
 
 class SharedOperationsController extends Controller
 {
-    public function __construct(private readonly SharedOperationsService $operations)
-    {
-    }
+    public function __construct(private readonly SharedOperationsService $operations) {}
 
     public function index(Request $request, int $workspace, string $section): Response
     {
@@ -79,7 +77,6 @@ class SharedOperationsController extends Controller
         ]);
 
         $this->operations->updateParty($workspace, $party, $request->user(), $data);
-
 
         return back()->with('success', 'اطلاعات طرف تجاری به‌روزرسانی شد.');
     }
@@ -315,7 +312,6 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'دریافت کالا ثبت شد.');
     }
 
-
     private function returnRules(): array
     {
         return [
@@ -352,7 +348,6 @@ class SharedOperationsController extends Controller
         ]);
 
         $this->operations->createSale($workspace, $request->user(), $data);
-
 
         return back()->with('success', 'پیش‌نویس فروش ایجاد شد.');
     }
