@@ -45,6 +45,7 @@ type Props = {
 const eventLabels: Record<string, string> = {
     'sale.posted': 'فروش قطعی شد',
     'sale.returned': 'مرجوعی فروش ثبت شد',
+    'purchase.received': 'دریافت خرید ثبت شد',
     'loyalty.member.enrolled': 'عضویت در باشگاه مشتریان',
 };
 const statusLabels: Record<string, string> = {
