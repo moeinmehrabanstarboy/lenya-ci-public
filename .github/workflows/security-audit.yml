@@ -1,4 +1,5 @@
 name: security-audit
+# Revalidate security checks for the final commit.
 # Fresh dependency audit for the final validation branch.
 # Run dependency auditing for security-focused verification branches.
 
