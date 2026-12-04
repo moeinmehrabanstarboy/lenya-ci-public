@@ -4,13 +4,18 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 
 const root = process.cwd();
-const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
+const read = (path) =>
+    readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 
 void test('gaming sessions use manager-operated PlayStation and billiard stations with recorded outcomes', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const service = read('app/Services/Gaming/GamingCenterService.php');
-    const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
-    const migration = read('database/migrations/2026_12_03_130000_create_gaming_session_results.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const migration = read(
+        'database/migrations/2026_12_03_130000_create_gaming_session_results.php',
+    );
 
     assert.match(page, /value="playstation"/);
     assert.match(page, /value="billiard"/);
@@ -30,7 +35,9 @@ void test('gaming sessions use manager-operated PlayStation and billiard station
 });
 
 void test('kitchen queue auto-refresh stays within the authenticated workspace and branch', () => {
-    const page = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    );
     const service = read('app/Services/Restaurant/RestaurantService.php');
 
     assert.match(page, /setInterval/);
