@@ -56,6 +56,7 @@ class ManufacturingWorkflowTest extends TestCase
 
         $finishedProductId = $this->product($owner, $workspace->getKey(), 'FINISHED-001');
         $rawMaterialId = $this->product($owner, $workspace->getKey(), 'RAW-001');
+        $alternativeMaterialId = $this->product($owner, $workspace->getKey(), 'ALT-RAW-001');
         $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
             'code' => 'MFG-WH-01',
             'name' => 'انبار تولید',
@@ -65,6 +66,12 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $rawMaterialId)
             ->firstOrFail();
+        $alternativeProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $alternativeMaterialId)
+            ->firstOrFail();
+        $this->assertSame((int) $rawProduct->unit_id, (int) $alternativeProduct->unit_id);
 
         $centerId = $service->storeWorkCenter($workspace->getKey(), $owner, [
             'code' => 'LINE-01',
@@ -117,6 +124,28 @@ class ManufacturingWorkflowTest extends TestCase
             'Retrying the same BOM request must return the original BOM.',
         );
 
+        $bomItem = DB::table('manufacturing_bom_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bom_id', $bomId)
+            ->firstOrFail();
+
+        $alternativeId = $service->addBomAlternative($workspace->getKey(), (int) $bomItem->id, $owner, [
+            'product_id' => $alternativeMaterialId,
+            'quantity_factor' => '1.5000',
+            'notes' => 'جایگزین با ضریب یک و نیم',
+            'idempotency_key' => 'mfg-bom-alternative-001',
+        ]);
+        $this->assertSame(
+            $alternativeId,
+            $service->addBomAlternative($workspace->getKey(), (int) $bomItem->id, $owner, [
+                'product_id' => $alternativeMaterialId,
+                'quantity_factor' => '1.5000',
+                'notes' => 'جایگزین با ضریب یک و نیم',
+                'idempotency_key' => 'mfg-bom-alternative-001',
+            ]),
+        );
+
         $service->approveBom($workspace->getKey(), $owner, $bomId);
         $this->assertDatabaseHas('manufacturing_boms', [
             'tenant_id' => $tenant->getKey(),
@@ -132,6 +161,13 @@ class ManufacturingWorkflowTest extends TestCase
             'quantity' => '100.0000',
             'idempotency_key' => 'mfg-stock-receipt-0001',
         ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $alternativeMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '100.0000',
+            'idempotency_key' => 'mfg-stock-receipt-alt-001',
+        ]);
 
         $orderId = $service->createProductionOrder($workspace->getKey(), $owner, [
             'product_id' => $finishedProductId,
@@ -139,6 +175,7 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'work_center_id' => $centerId,
             'planned_quantity' => '20.0000',
+            'alternatives' => [(int) $bomItem->id => $alternativeMaterialId],
             'idempotency_key' => 'mfg-order-test-000001',
         ]);
 
@@ -148,9 +185,10 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('production_order_id', $orderId)
             ->firstOrFail();
 
-        // Two batches of ten, two units per batch, plus the 7% approved scrap.
-        $this->assertSame(0, Decimal::compare((string) $material->required_quantity, '4.2800'));
-        $this->assertSame(0, Decimal::compare((string) $material->allowed_scrap_quantity, '0.2800'));
+        // Two batches of ten, 2 units per batch, a 1.5 alternative factor and 7% scrap.
+        $this->assertSame($alternativeMaterialId, (int) $material->product_id);
+        $this->assertSame(0, Decimal::compare((string) $material->required_quantity, '6.4200'));
+        $this->assertSame(0, Decimal::compare((string) $material->allowed_scrap_quantity, '0.4200'));
 
         $service->reserveMaterials($workspace->getKey(), $orderId, $owner, [
             'idempotency_key' => 'mfg-reserve-test-0001',
@@ -169,7 +207,7 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
 
         $issueData = [
-            'quantity' => '4.2800',
+            'quantity' => '6.4200',
             'scrap_quantity' => '0.1000',
             'idempotency_key' => 'mfg-issue-test-000001',
             'note' => 'مصرف آزمون',
@@ -221,7 +259,7 @@ class ManufacturingWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'product_id' => $rawMaterialId,
             'warehouse_id' => $warehouseId,
-            'quantity' => '95.7200',
+            'quantity' => '100.0000',
             'reserved_quantity' => '0.0000',
         ]);
         $this->assertDatabaseHas('operations_stock_balances', [
@@ -230,6 +268,14 @@ class ManufacturingWorkflowTest extends TestCase
             'product_id' => $finishedProductId,
             'warehouse_id' => $warehouseId,
             'quantity' => '20.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $alternativeMaterialId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '93.5800',
+            'reserved_quantity' => '0.0000',
         ]);
     }
 
