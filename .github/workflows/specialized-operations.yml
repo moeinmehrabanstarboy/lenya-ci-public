@@ -54,6 +54,15 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Check formatting of changed PHP files
+        run: |
+          vendor/bin/pint --test \
+            app/Http/Controllers/Workspaces/GamingCenterController.php \
+            app/Services/Audit/RecordAuditEvent.php \
+            app/Services/Gaming/GamingCenterService.php \
+            database/migrations/2026_12_03_130000_create_gaming_session_results.php \
+            tests/Feature/Gaming/GamingSessionWorkflowTest.php
+
       - name: Run billiard and PlayStation result workflow test
         run: php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser
 
