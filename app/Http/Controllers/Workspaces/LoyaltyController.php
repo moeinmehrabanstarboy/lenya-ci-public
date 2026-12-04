@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,5 +60,70 @@ final class LoyaltyController extends Controller
         $this->loyalty->enroll($workspace, (int) $data['party_id'], $request->user());
 
         return back()->with('success', 'عضویت مشتری در باشگاه ثبت شد.');
+    }
+
+    public function storeReward(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'name' => ['required', 'string', 'max:120'],
+            'points_cost' => ['required', 'integer', 'min:1', 'max:1000000000'],
+            'discount_amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
+            'currency' => ['required', 'string', 'size:3', 'alpha'],
+            'usage_limit' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $this->loyalty->storeReward($workspace, $request->user(), $data);
+
+        return back()->with('success', 'پاداش باشگاه مشتریان ایجاد شد.');
+    }
+
+    public function storeCampaign(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:140'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'bonus_points' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+        ]);
+
+        $this->loyalty->storeCampaign($workspace, $request->user(), $data);
+
+        return back()->with('success', 'کمپین در وضعیت پیش‌نویس ثبت شد.');
+    }
+
+    public function activateCampaign(Request $request, int $workspace, int $campaign): RedirectResponse
+    {
+        $this->loyalty->activateCampaign($workspace, $campaign, $request->user());
+
+        return back()->with('success', 'کمپین فعال شد و اعطای امتیاز در صف قرار گرفت.');
+    }
+
+    public function member(Request $request, int $workspace, int $membership): Response
+    {
+        return Inertia::render('workspaces/loyalty/member', $this->loyalty->memberDetails($workspace, $membership, $request->user()));
+    }
+
+    public function redeemReward(Request $request, int $workspace, int $sale): RedirectResponse
+    {
+        $data = $request->validate([
+            'reward_id' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $this->loyalty->redeemForSale(
+            $workspace,
+            $sale,
+            $request->user(),
+            1,
+            $data['idempotency_key'],
+            (int) $data['reward_id'],
+        );
+
+        return back()->with('success', 'پاداش روی سفارش اعمال شد.');
     }
 }
