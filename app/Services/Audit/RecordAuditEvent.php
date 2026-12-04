@@ -175,7 +175,6 @@ class RecordAuditEvent
         'gaming.session.started' => ['station_id', 'device_type'],
         'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
         'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
-
         'gaming.session.ended' => ['duration_seconds'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
@@ -475,7 +474,10 @@ class RecordAuditEvent
                 && Decimal::compare((string) $payment->amount, (string) ($metadata['amount'] ?? '0')) === 0
                 && strtoupper((string) $payment->currency) === strtoupper((string) ($metadata['currency'] ?? ''));
 
-            if (! $bill || ! $payment || ! $branchBelongsToWorkspace || ! $paymentMatches) {
+            if (! $bill
+                || ! $payment
+                || ! $branchBelongsToWorkspace
+                || ! $paymentMatches) {
                 throw new AuthorizationException('The gaming bill payment does not belong to this workspace bill.');
             }
         }
