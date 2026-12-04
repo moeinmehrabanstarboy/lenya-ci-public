@@ -528,6 +528,92 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
+    public function test_purchase_receipt_item_must_belong_to_its_receipt_purchase_order(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('صحت ارتباط رسید خرید');
+        $product = $this->product($owner, $workspace);
+        $warehouse = $this->warehouse($owner, $workspace);
+        $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'تأمین‌کننده کنترل ارتباط رسید',
+            'type' => 'supplier',
+        ]);
+        $operations = app(SharedOperationsService::class);
+
+        $firstOrder = $operations->createPurchase($workspace->id, $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'USD',
+            'idempotency_key' => 'receipt-parent-order-0001',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+        $secondOrder = $operations->createPurchase($workspace->id, $owner, [
+            'party_id' => $party,
+            'warehouse_id' => $warehouse,
+            'currency' => 'USD',
+            'idempotency_key' => 'receipt-parent-order-0002',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '2.0000',
+                'unit_price' => '9.0000',
+            ]],
+        ]);
+
+        $firstOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $firstOrder)
+            ->value('id');
+        $secondOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $secondOrder)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->id, $firstOrder, $owner, [
+            'idempotency_key' => 'receipt-parent-valid-0001',
+            'items' => [[
+                'order_item_id' => $firstOrderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $firstOrder)
+            ->value('id');
+        $before = DB::table('operations_purchase_receipt_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            DB::table('operations_purchase_receipt_items')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'receipt_id' => $receiptId,
+                'purchase_order_item_id' => $secondOrderItemId,
+                'quantity' => '1.0000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->fail('A receipt cannot reference an item from another purchase order.');
+        } catch (QueryException) {
+            $this->assertSame(
+                $before,
+                DB::table('operations_purchase_receipt_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->count(),
+            );
+        }
+    }
+
     public function test_supplier_payables_use_immutable_receipt_cost_and_currency_snapshots(): void
     {
         [$owner, $tenant, $workspace] = $this->business('پرداختنی بر پایه رسید');
