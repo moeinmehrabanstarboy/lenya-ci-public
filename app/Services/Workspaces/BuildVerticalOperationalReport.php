@@ -97,14 +97,14 @@ final class BuildVerticalOperationalReport
         }
 
         $role = (string) $membership->role;
-        $canViewWorkspace = $this->permissions->allows($role, 'reports.view');
+        $canViewWorkspace = $this->permissions->allows($role, 'reports.view', (int) $workspace->getKey());
         $verticalPermission = match ($vertical) {
             'store', 'hospitality' => 'operations.view',
             'restaurant' => 'restaurant.view',
             'gaming' => 'gaming.view',
             default => 'reports.view',
         };
-        $hasVerticalPermission = $this->permissions->allows($role, $verticalPermission);
+        $hasVerticalPermission = $this->permissions->allows($role, $verticalPermission, (int) $workspace->getKey());
 
         $memberBranchIds = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
@@ -189,7 +189,7 @@ final class BuildVerticalOperationalReport
             $organization->timezone ?: (string) config('app.timezone', 'UTC'),
             $branchId !== null ? [$branchId] : $allowedBranchIds,
             $canViewWorkspace,
-            $this->permissions->allows($role, 'finance.view'),
+            $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey()),
             $branch,
         ];
     }

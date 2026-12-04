@@ -125,8 +125,8 @@ class HandleInertiaRequests extends Middleware
                 $canViewMembersRole = $permissions->allows($workspace['role'], 'members.view', (int) $workspace['id']);
                 $canManageMembersRole = $permissions->allows($workspace['role'], 'members.manage', (int) $workspace['id']);
                 $operationsPermission = $isStore ? 'store' : 'operations';
-                $canReadBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.view');
-                $canWriteBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.manage');
+                $canReadBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.view', (int) $workspace['id']);
+                $canWriteBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.manage', (int) $workspace['id']);
 
                 $workspace['isArchived'] = $isArchived;
                 $workspace['canRestore'] = $isArchived

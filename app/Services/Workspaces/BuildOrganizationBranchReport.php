@@ -62,6 +62,7 @@ class BuildOrganizationBranchReport
         $canViewWorkspaceReports = $this->permissions->allows(
             $workspaceMembership->role,
             'reports.view',
+            (int) $workspace->getKey(),
         );
 
         $isOrganizationManager = $this->isOrganizationManager(
@@ -121,13 +122,14 @@ class BuildOrganizationBranchReport
         $canViewFinancials = $this->permissions->allows(
             $workspaceMembership->role,
             'finance.view',
+            (int) $workspace->getKey(),
         );
         $isWorkspaceWritable = $this->entitlements
             ->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
         $canManageStaff = $isWorkspaceWritable && (
-            $this->permissions->allows($workspaceMembership->role, 'members.manage')
-            || $this->permissions->allows($workspaceMembership->role, 'branches.manage')
+            $this->permissions->allows($workspaceMembership->role, 'members.manage', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceMembership->role, 'branches.manage', (int) $workspace->getKey())
             || $isOrganizationManager
             || $managedBranchIds->isNotEmpty()
         );

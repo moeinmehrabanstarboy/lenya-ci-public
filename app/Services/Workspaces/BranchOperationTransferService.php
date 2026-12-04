@@ -48,7 +48,7 @@ class BranchOperationTransferService
 
         $canViewWorkspace = $workspaceMembership
             && in_array($workspaceMembership->role, ['owner', 'admin', 'manager'], true)
-            && $this->permissions->allows($workspaceMembership->role, 'operations.view');
+            && $this->permissions->allows($workspaceMembership->role, 'operations.view', (int) $workspace->getKey());
         $canViewBranch = $this->hasBranchRole(
             $tenant,
             $workspace,
@@ -71,7 +71,7 @@ class BranchOperationTransferService
         }
 
         $canManageAllBranches = ($workspaceMembership
-            && $this->permissions->allows($workspaceMembership->role, 'operations.manage'))
+            && $this->permissions->allows($workspaceMembership->role, 'operations.manage', (int) $workspace->getKey()))
             || $this->isOrganizationManager($tenant, $workspace, $organization, $actor);
 
         $authorizedTransferBranchIds = $canManageAllBranches
@@ -810,7 +810,7 @@ class BranchOperationTransferService
             throw new AuthorizationException('عضویت فعال در این Workspace لازم است.');
         }
 
-        if ($this->permissions->allows($membership->role, 'operations.manage')) {
+        if ($this->permissions->allows($membership->role, 'operations.manage', (int) $workspace->getKey())) {
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
 
             return;
@@ -842,7 +842,7 @@ class BranchOperationTransferService
     ): void {
         $membership = $this->workspaceMembership($tenant, $workspace, $actor);
 
-        if ($membership && $this->permissions->allows($membership->role, 'operations.view')) {
+        if ($membership && $this->permissions->allows($membership->role, 'operations.view', (int) $workspace->getKey())) {
             return;
         }
 
