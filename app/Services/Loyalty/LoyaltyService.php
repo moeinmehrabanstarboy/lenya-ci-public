@@ -725,8 +725,8 @@ final class LoyaltyService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $campaign || $campaign->status !== 'draft') {
-                throw ValidationException::withMessages(['campaign' => 'کمپین فقط از وضعیت پیش‌نویس قابل فعال‌سازی است.']);
+            if (! $campaign || ! in_array($campaign->status, ['draft', 'failed'], true)) {
+                throw ValidationException::withMessages(['campaign' => 'کمپین در وضعیت فعلی قابل فعال‌سازی یا اجرای مجدد نیست.']);
             }
 
             if ($campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)) {
