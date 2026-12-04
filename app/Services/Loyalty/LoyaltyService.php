@@ -783,8 +783,16 @@ final class LoyaltyService
             return;
         }
 
-        if (($campaign->starts_at !== null && now()->lessThan($campaign->starts_at))
-            || ($campaign->ends_at !== null && now()->greaterThan($campaign->ends_at))) {
+        if ($campaign->starts_at !== null && now()->lessThan($campaign->starts_at)) {
+            return;
+        }
+
+        if ($campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)) {
+            DB::table('loyalty_campaigns')
+                ->where('id', $campaignId)
+                ->where('status', 'active')
+                ->update(['status' => 'expired', 'updated_at' => now()]);
+
             return;
         }
 
@@ -859,6 +867,15 @@ final class LoyaltyService
                     });
                 }
             });
+
+        DB::table('loyalty_campaigns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $campaignId)
+            ->where('status', 'active')
+            ->update(['status' => 'completed', 'updated_at' => now()]);
+
+        $this->audit($tenant->getKey(), $workspace->getKey(), null, 'loyalty.campaign.completed', 'loyalty_campaign', $campaignId);
     }
 
     public function memberDetails(int $workspaceId, int $membershipId, User $actor): array
@@ -919,7 +936,7 @@ final class LoyaltyService
             ->orderBy('tenant_id')
             ->orderBy('workspace_id')
             ->orderBy('membership_id')
-            ->get();
+            ->cursor();
 
         $expiredCount = 0;
         foreach ($dueMemberships as $scope) {
@@ -1044,6 +1061,23 @@ final class LoyaltyService
                 }
 
                 if ($expired > 0) {
+                    $expiredPoints = abs((int) DB::table('loyalty_points_ledger')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('membership_id', $membership->id)
+                        ->where('entry_type', 'expiry')
+                        ->whereDate('occurred_at', now()->toDateString())
+                        ->sum('points_delta'));
+                    $this->audit(
+                        $tenant->getKey(),
+                        $workspace->getKey(),
+                        null,
+                        'loyalty.points.expired',
+                        'loyalty_membership',
+                        (int) $membership->id,
+                        ['expired_lots' => $expired, 'expired_points' => $expiredPoints],
+                    );
+
                     $memberState = (object) [
                         'id' => $membership->id,
                         'points_balance' => (int) $membership->points_balance,
