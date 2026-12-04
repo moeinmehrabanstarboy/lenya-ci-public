@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Clock3, Gamepad2, Monitor, Plus, RefreshCw, Square } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -71,6 +71,22 @@ const durationLabel = (seconds: number) => {
     const rest = safe % 60;
     return [hours, minutes, rest].map((part) => String(part).padStart(2, '0')).join(':');
 };
+
+function LiveElapsed({ seconds }: { seconds: number }) {
+    const [elapsedSinceRender, setElapsedSinceRender] = useState(0);
+
+    useEffect(() => {
+        setElapsedSinceRender(0);
+        const startedAt = performance.now();
+        const interval = window.setInterval(() => {
+            setElapsedSinceRender(Math.floor((performance.now() - startedAt) / 1000));
+        }, 1000);
+
+        return () => window.clearInterval(interval);
+    }, [seconds]);
+
+    return <>{durationLabel(seconds + elapsedSinceRender)}</>;
+}
 
 export default function GamingLiveOperations() {
     const props = usePage().props as unknown as PageProps;
@@ -341,7 +357,7 @@ export default function GamingLiveOperations() {
                                 {stations.map((station) => <article key={station.id} className="rounded-xl border p-4">
                                     <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><span className="rounded-lg bg-muted p-2"><Monitor className="size-4" /></span><div><h3 className="font-semibold">{station.name}</h3><p dir="ltr" className="text-xs text-muted-foreground">{station.code} · {station.deviceType}</p></div></div><Badge variant="outline">{stationStatus[station.status] ?? station.status}</Badge></div>
                                     <p className="mt-3 text-xs text-muted-foreground">ظرفیت: {station.capacity.toLocaleString('fa-IR')} · نسخه: {station.revision}</p>
-                                    {station.activeSession ? <p className="mt-2 text-sm">نشست جاری #{station.activeSession.id.toLocaleString('fa-IR')} · {durationLabel(station.activeSession.elapsedSeconds)}</p> : <p className="mt-2 text-sm text-muted-foreground">نشست فعالی ندارد.</p>}
+                                    {station.activeSession ? <p className="mt-2 text-sm">نشست جاری #{station.activeSession.id.toLocaleString('fa-IR')} · <LiveElapsed seconds={station.activeSession.elapsedSeconds} /></p> : <p className="mt-2 text-sm text-muted-foreground">نشست فعالی ندارد.</p>}
                                     <div className="mt-3 space-y-2">
                                         <select aria-label={'تعرفه ایستگاه ' + station.name} value={stationTariff[station.id] ?? ''} onChange={(event) => {
                                                 setStationTariff((current) => ({ ...current, [station.id]: event.target.value }));
@@ -367,7 +383,7 @@ export default function GamingLiveOperations() {
                             <form onSubmit={createStation} className="space-y-3">
                                 <label className="grid gap-1 text-sm">کد ایستگاه<input required minLength={2} maxLength={32} pattern="[A-Za-z0-9._-]+" value={code} onChange={(event) => setCode(event.target.value)} dir="ltr" className="h-10 rounded-md border bg-background px-3 text-left" /></label>
                                 <label className="grid gap-1 text-sm">نام ایستگاه<input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                                <label className="grid gap-1 text-sm">نوع دستگاه<select value={deviceType} onChange={(event) => setDeviceType(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="pc">کامپیوتر</option><option value="console">کنسول</option><option value="simulator">شبیه‌ساز</option></select></label>
+                                <label className="grid gap-1 text-sm">نوع دستگاه<select value={deviceType} onChange={(event) => setDeviceType(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="pc">کامپیوتر</option><option value="playstation">پلی‌استیشن</option><option value="billiard">میز بیلیارد</option><option value="console">سایر کنسول‌ها</option><option value="simulator">شبیه‌ساز</option></select></label>
                                 <label className="grid gap-1 text-sm">ظرفیت<input required type="number" min={1} max={50} value={capacity} onChange={(event) => setCapacity(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                                 <Button type="submit" className="w-full" disabled={submitting || !props.canManage}><Plus className="size-4" /> ثبت ایستگاه</Button>
                             </form>
@@ -473,7 +489,7 @@ export default function GamingLiveOperations() {
                             const station = stations.find((item) => item.id === session.stationId);
                             return <div key={session.id} className="space-y-2 rounded-lg border p-3">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div><p className="font-medium">نشست #{session.id.toLocaleString('fa-IR')} · {station?.name ?? 'ایستگاه'}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span><Clock3 className="inline size-3.5" /> {durationLabel(session.elapsedSeconds)}</span><span>{new Date(session.startedAt).toLocaleString('fa-IR')}</span><Badge variant="outline">{session.status === 'active' ? 'در حال اجرا' : 'پایان‌یافته'}</Badge></p></div>
+                                    <div><p className="font-medium">نشست #{session.id.toLocaleString('fa-IR')} · {station?.name ?? 'ایستگاه'}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span><Clock3 className="inline size-3.5" /> {session.status === 'active' ? <LiveElapsed seconds={session.elapsedSeconds} /> : durationLabel(session.elapsedSeconds)}</span><span>{new Date(session.startedAt).toLocaleString('fa-IR')}</span><Badge variant="outline">{session.status === 'active' ? 'در حال اجرا' : 'پایان‌یافته'}</Badge></p></div>
                                     {session.chargeAmount !== null && <span className="text-sm font-semibold tabular-nums">مبلغ: {session.chargeAmount} {session.currency}</span>}
                                     {session.status === 'active' ? <Button size="sm" variant="outline" disabled={submitting || !props.canManage} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button> : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
                                 </div>
