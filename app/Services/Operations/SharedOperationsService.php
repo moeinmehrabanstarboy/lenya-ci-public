@@ -2058,11 +2058,11 @@ class SharedOperationsService
     {
         return $this->createOrder($workspaceId, $actor, $data, 'purchase');
     }
+
     public function createSale(int $workspaceId, User $actor, array $data): int
     {
         return $this->createOrder($workspaceId, $actor, $data, 'sale');
     }
-
 
     public function receivePurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
