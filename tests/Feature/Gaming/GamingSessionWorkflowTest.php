@@ -896,4 +896,3 @@ class GamingSessionWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace, $branch];
     }
 }
-
