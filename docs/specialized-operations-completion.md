@@ -1,0 +1,33 @@
+# Specialized Operations Backend Completion
+
+## Delivery boundary
+
+This backend work is maintained on `assistant-3-specialized-backend` and targets `development`. Frontend React pages remain owned by assistant four. No change in this workstream targets `main`.
+
+## Gaming centre
+
+Gaming stations are logical resources managed in Lenya. Managers start and end PlayStation and billiard sessions from the panel; no connection to console or table hardware is required. Server timestamps and tariff snapshots remain authoritative for duration and billing. Sessions retain station, branch, tariff, reservation/waitlist links, payment history, and audit events.
+
+Billiard and PlayStation sessions require distinct winner and loser names before completion. The result is inserted in the same transaction as the session completion and billing, scoped to tenant/workspace/branch/session, actor-attributed, timestamped, unique per session, audited, and protected against direct update/delete by database triggers. Other station types do not require a match result.
+
+## Purchase receipt snapshots
+
+Each accepted receipt item snapshots the purchase-order line unit cost and order currency. The service writes both values explicitly, while database insert triggers enforce the matching parent order and populate the snapshot for other supported write paths. Update triggers prevent later changes to the historical cost/currency. Existing receipt items are backfilled only when their receipt, order item, and parent order match and the order currency is a valid three-letter uppercase code. Invalid or orphaned legacy references are left null for reconciliation; no product-catalog price is substituted.
+
+Receipt acceptance, stock movement, payable creation, idempotency, and order status changes remain in the existing shared operations transaction. Partial receipt and return quantities continue to use the purchase-order line and received quantities.
+
+## Restaurant
+
+The current development baseline already provides branch-scoped menu/category/modifier, dining area/table, order-state, reservation, waitlist, kitchen queue, split-bill, partial-payment, settlement, and audit workflows. The kitchen refresh uses the persisted order state as source of truth. No unapproved tax rate or fiscal policy is introduced.
+
+## Hospitality
+
+The current development baseline already provides room types, rooms, rates, availability, reservations, date changes, cancellation, check-in/check-out, folios, deposits, settlements, housekeeping, maintenance-state support, and audit history. Date overlap, capacity, room status, tenant/workspace/branch scope, and optimistic revisions are enforced in backend services. External booking/channel-provider synchronization remains disabled until a provider contract and sandbox credentials are supplied.
+
+## Shared operations and financial boundaries
+
+Store, restaurant and hospitality share the existing inventory, purchase, sales, returns, POS, cash register, stock transfer, stocktake, party, catalog, and financial services. No parallel vertical-specific inventory or ledger is introduced. Accounting valuation policy, COGS method, tax rates, and legal invoice policy must remain explicitly configured and approved; no defaults are invented here.
+
+## Frontend integration
+
+The request/response and route contract is documented in `docs/contracts/specialized-operations-api.md`. Inertia pages must submit idempotency keys and current revisions, display only the authorization flags returned by the backend, and treat server amounts/timestamps as authoritative.
