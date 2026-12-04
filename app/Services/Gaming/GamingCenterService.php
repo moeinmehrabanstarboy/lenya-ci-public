@@ -1494,7 +1494,6 @@ class GamingCenterService
                     ]);
                 }
 
-
                 return;
             }
 
@@ -1800,7 +1799,6 @@ class GamingCenterService
                     ]);
                 }
 
-
                 return (int) $existing->id;
             }
 
@@ -1937,7 +1935,6 @@ class GamingCenterService
                     ]);
                 }
 
-
                 return (int) $existing->id;
             }
 
@@ -2025,7 +2022,6 @@ class GamingCenterService
                         'idempotency_key' => 'این کلید قبلاً برای شروع نشست دیگری استفاده شده است.',
                     ]);
                 }
-
 
                 return (int) $existing->id;
             }
@@ -2501,7 +2497,6 @@ class GamingCenterService
                         'idempotency_key' => 'این کلید قبلاً برای درخواست متفاوتی استفاده شده است.',
                     ]);
                 }
-
 
                 return;
             }
@@ -3350,6 +3345,7 @@ class GamingCenterService
                 'device_type' => $deviceType, 'party_size' => $partySize,
                 'starts_at' => $startsAt->toIso8601String(), 'duration_minutes' => $durationMinutes,
             ]);
+
             return $id;
         });
     }
@@ -3527,6 +3523,7 @@ class GamingCenterService
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.waitlist.created', $id, [
                 'device_type' => $deviceType, 'party_size' => $partySize,
             ]);
+
             return $id;
         });
     }
