@@ -245,8 +245,7 @@ export default function GamingLiveOperations() {
     const [submitting, setSubmitting] = useState(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const matchResultsEnabled = props.matchResultsEnabled === true;
-    const canCorrectMatchResults =
-        props.canCorrectMatchResults ?? props.canManage;
+    const canCorrectMatchResults = props.canCorrectMatchResults === true;
     const selectedStationRecord = stations.find(
         (station) => String(station.id) === selectedStation,
     );
