@@ -26,6 +26,7 @@ final class CreatePayrollPeriod
             'title' => ['required', 'string', 'min:2', 'max:120'],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'pay_frequency' => ['sometimes', 'in:monthly,weekly,daily,hourly'],
             'payable_on' => ['nullable', 'date_format:Y-m-d'],
         ])->validate();
 
@@ -79,6 +80,7 @@ final class CreatePayrollPeriod
                 'title' => trim($validated['title']),
                 'starts_on' => $validated['starts_on'],
                 'ends_on' => $validated['ends_on'],
+                'pay_frequency' => $validated['pay_frequency'] ?? 'monthly',
                 'payable_on' => $validated['payable_on'] ?? null,
                 'status' => 'draft',
                 'created_by' => $actor->getKey(),

@@ -20,6 +20,7 @@ class PayrollPeriod extends Model
         'title',
         'starts_on',
         'ends_on',
+        'pay_frequency',
         'payable_on',
         'status',
         'approved_by',

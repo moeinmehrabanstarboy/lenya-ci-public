@@ -250,6 +250,12 @@ final class CalculatePayrollRun
 
                 /** @var PayrollContract $contract */
                 $contract = $employeeContracts->first();
+                if ($period->pay_frequency !== 'monthly' || $contract->pay_frequency !== $period->pay_frequency) {
+                    throw ValidationException::withMessages([
+                        'pay_frequency' => 'این محاسبه فعلاً فقط برای دوره و قرارداد ماهانه پشتیبانی می‌شود؛ دوره هفتگی، روزانه و ساعتی نیازمند ورودی کارکرد و قواعد اختصاصی است.',
+                    ]);
+                }
+
                 if (strtoupper((string) $contract->currency) !== $currency) {
                     throw ValidationException::withMessages([
                         'currency' => 'ارز قرارداد تمام پرسنل باید با ارز اجرای حقوق یکسان باشد.',

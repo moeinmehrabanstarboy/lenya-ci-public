@@ -109,7 +109,7 @@ class CalculatePayrollRunTest extends TestCase
 
         $this->assertSame('payroll_run', $event->subject_type);
         $this->assertSame(1, $event->metadata['employee_count']);
-        $this->assertSame('tax-resolve-unused', $event->metadata['tax_rule_version'] ?? 'tax-resolve-unused');
+        $this->assertSame('tax-run-v1', $event->metadata['tax_rule_version']);
     }
 
     public function test_replaying_the_same_calculation_is_idempotent_and_different_inputs_are_rejected(): void
