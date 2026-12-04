@@ -43,6 +43,7 @@ class PayrollEmployee extends Model
     protected function casts(): array
     {
         return [
+            'full_name' => 'encrypted',
             'national_id' => 'encrypted',
             'mobile_phone' => 'encrypted',
             'work_email' => 'encrypted',
