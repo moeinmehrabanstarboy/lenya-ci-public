@@ -450,23 +450,61 @@ final class SmsService
 
     public function deliver(int $messageId): void
     {
-        $message = DB::table('sms_messages')->where('id', $messageId)->first();
-        if (! $message || in_array($message->status, ['sent', 'delivered', 'failed'], true)) {
+        $claim = DB::transaction(function () use ($messageId): ?array {
+            $message = DB::table('sms_messages')
+                ->where('id', $messageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $message || in_array($message->status, ['sent', 'delivered', 'failed'], true)) {
+                return null;
+            }
+
+            if ($message->status === 'sending'
+                && $message->sending_at !== null
+                && now()->lessThan(now()->parse($message->sending_at)->addMinutes(10))) {
+                return null;
+            }
+
+            $settings = DB::table('sms_workspace_settings')
+                ->where('tenant_id', $message->tenant_id)
+                ->where('workspace_id', $message->workspace_id)
+                ->first();
+
+            if (! $settings || ! $settings->enabled) {
+                DB::table('sms_messages')->where('id', $messageId)->update([
+                    'status' => 'failed',
+                    'sending_at' => null,
+                    'last_error' => 'ارسال پیامک در تنظیمات Workspace خاموش شده است.',
+                    'updated_at' => now(),
+                ]);
+
+                return null;
+            }
+
+            $attempt = (int) $message->attempts + 1;
+            DB::table('sms_messages')->where('id', $messageId)->update([
+                'status' => 'sending',
+                'sending_at' => now(),
+                'attempts' => $attempt,
+                'updated_at' => now(),
+            ]);
+
+            return [
+                'message' => $message,
+                'settings' => $settings,
+                'attempt' => $attempt,
+            ];
+        });
+
+        if ($claim === null) {
             return;
         }
 
-        $settings = DB::table('sms_workspace_settings')
-            ->where('tenant_id', $message->tenant_id)
-            ->where('workspace_id', $message->workspace_id)
-            ->first();
+        $message = $claim['message'];
+        $settings = $claim['settings'];
+        $attempt = $claim['attempt'];
 
-        if (! $settings || ! $settings->enabled) {
-            $this->markFailed($messageId, 'ارسال پیامک در تنظیمات Workspace خاموش شده است.');
-
-            return;
-        }
-
-        $attempt = (int) $message->attempts + 1;
         try {
             $recipient = Crypt::decryptString((string) $message->recipient_phone_encrypted);
             $body = Crypt::decryptString((string) $message->body_encrypted);
@@ -481,20 +519,28 @@ final class SmsService
                 'status' => 'sent',
                 'provider_message_id' => $response['provider_message_id'],
                 'provider_status_code' => $response['status_code'],
-                'attempts' => $attempt,
+                'sending_at' => null,
                 'sent_at' => now(),
                 'last_error' => null,
                 'updated_at' => now(),
             ]);
 
-            $this->audit((int) $message->tenant_id, (int) $message->workspace_id, $message->created_by === null ? null : (int) $message->created_by, 'sms.message.sent', 'sms_message', $messageId, [
-                'attempt' => $attempt,
-                'provider_status_code' => $response['status_code'],
-            ]);
+            $this->audit(
+                (int) $message->tenant_id,
+                (int) $message->workspace_id,
+                $message->created_by === null ? null : (int) $message->created_by,
+                'sms.message.sent',
+                'sms_message',
+                $messageId,
+                [
+                    'attempt' => $attempt,
+                    'provider_status_code' => $response['status_code'],
+                ],
+            );
         } catch (Throwable $exception) {
             DB::table('sms_messages')->where('id', $messageId)->update([
                 'status' => 'retrying',
-                'attempts' => $attempt,
+                'sending_at' => null,
                 'provider_status_code' => method_exists($exception, 'response') ? (int) ($exception->response()?->status() ?? 0) : null,
                 'last_error' => mb_substr($exception instanceof \RuntimeException ? $exception->getMessage() : 'خطای نامشخص در ارسال پیامک.', 0, 500),
                 'updated_at' => now(),
