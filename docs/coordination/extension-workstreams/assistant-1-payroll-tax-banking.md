@@ -24,11 +24,11 @@ The full specialist mission was received on 2026-12-04 and remains in scope:
 
 | Workstream | Progress | Current evidence |
 |---|---:|---|
-| Payroll, tax and insurance | 23% | Tenant/workspace/branch-scoped schema, employee create, contract create/activation, period creation, branch/currency-scoped payroll-run creation, idempotency, Audit and CI coverage. Components/attendance inputs, statutory computation, payslips, approval/lock, retro corrections, reports and Ledger posting remain incomplete. |
+| Payroll, tax and insurance | 29% | Tenant/workspace/branch-scoped schema, employee create, contract create/activation, period creation, branch/currency-scoped payroll-run creation, idempotency, Audit and CI coverage. Components/attendance inputs, statutory computation, payslips, approval/lock, retro corrections, reports and Ledger posting remain incomplete. |
 | Tax Administration invoices | 0% | No invoice aggregate or official production adapter committed yet. |
 | Cheques and cheque books | 0% | No cheque/checkbook state machine committed yet. |
 | Weighted maturity and liquidity | 0% | No calculator or report committed yet. |
-| Overall mission | 5.75% | The first Payroll foundation and period/run lifecycle slices are implemented; the other workstreams remain outstanding. |
+| Overall mission | 7.25% | The first Payroll foundation and period/run lifecycle slices are implemented; the other workstreams remain outstanding. |
 
 Percentages are conservative implementation estimates, not test-completion claims. The overall mission is far from complete.
 
@@ -148,3 +148,49 @@ For earlier code commits `8ec62e5...`, `4a7f686...` and `2df0a7a...`, the full w
 4. Add payroll period calculation, approval/lock, retroactive correction history and balanced Ledger journal posting.
 5. Implement React/Inertia screens and reports.
 6. Continue with tax invoice adapter/Mock and then cheque/checkbook lifecycle and weighted maturity, with full integration/security/regression tests.
+
+
+## Latest checkpoint — Payroll components and run inputs
+
+- Branch head before this checkpoint commit: `8a7ff1d8252ecc16d0ca1f08304ae68ea6e92e31`
+- Current development SHA observed: `0954ce8b2361cff90d4f73d68df87af0f5d53bd1`
+- CI status on the exact branch head: security-audit: completed/success; tests: completed/failure; payment-gateway: completed/success; operations-mysql: completed/success
+- No production tax or insurance rate has been activated.
+
+### New Payroll files
+
+- `database/migrations/2026_12_04_150000_create_payroll_components_and_run_inputs.php`
+- `app/Models/PayrollComponent.php`
+- `app/Models/PayrollRunInput.php`
+- `app/Services/Payroll/CreatePayrollComponent.php`
+- `app/Services/Payroll/ActivatePayrollComponent.php`
+- `app/Services/Payroll/CreatePayrollRunInput.php`
+- `tests/Feature/Payroll/PayrollComponentAndRunInputTest.php`
+
+### Component and input behavior
+
+- Component definitions are versioned by code and Workspace, have effective dates, start as Draft, and require explicit activation.
+- Activating a component version is rejected when another active version of the same code has an overlapping effective range.
+- Run input rows snapshot component code/version/name/type, currency, quantity, unit rate, amount, taxable/insurable/employer-cost flags, source and branch/cost-center attribution.
+- Run input creation requires an active employee, active contract, active component, valid period overlap, matching currency, scope/permission/entitlement, and a Draft run/period.
+- Run input requests are idempotent. Exact replay returns the prior row; a reused key with a different payload is rejected.
+- When a Payroll run is Workspace-wide, the input row resolves and retains the employee/contract/cost-center branch. Conflicting branch identities are rejected.
+- Amounts use exact decimal string multiplication and CurrencyPolicy normalization; no floating-point arithmetic is used. Unit tests cover signed/fractional multiplication and zero.
+- Audit metadata for component and run-input changes excludes amounts and source references. Default model serialization hides run-input quantity, rate, amount and idempotency fields.
+
+### Validation / limitations
+
+- The previous commit `ddc95af00faf12d89d558fd24f893b628bc4bcdd` passed all four workflows, including MySQL 8.4 and the full Laravel suite.
+- That prior green result does not certify the newly added component/run-input code. The exact-head CI state is recorded above and must be green before this slice is marked validated.
+- Local PHP/MySQL execution is not available in this session; use GitHub Actions for repository-side validation.
+- Statutory tax/insurance calculation, finalized gross/net, payslips, approval/lock, retroactive corrections, and Ledger posting remain incomplete.
+- Tax Administration, cheques/checkbooks and weighted maturity are still at 0% implementation.
+
+## Updated NEXT ACTION
+
+1. Complete CI on the latest component/run-input commit; fix any Pint, PHP, SQLite, MySQL 8.4, migration rollback/reapply or security failure.
+2. Finish the deterministic payroll calculation pipeline using the existing `CalculatePayrollAmounts` / `ProgressiveTaxCalculator` building blocks, with official statutory rule sets remaining inactive until source verification.
+3. Add rule-source provenance and independent review for each tax/insurance ruleset; add payslip snapshots and payroll approval/lock.
+4. Implement contract revisions/termination, retroactive adjustment history, authorized HR DTOs and branch/workspace/cost-center reports.
+5. Post approved payroll through the shared `PostFinancialJournalEntry` service only; do not write directly to Ledger tables.
+6. Implement Tax Administration profile/invoice/Mock adapter, then cheque/checkbook state machine and weighted maturity, with full integration/security tests.
