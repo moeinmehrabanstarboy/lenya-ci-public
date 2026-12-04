@@ -8,7 +8,7 @@ use ZipArchive;
 final class SpreadsheetWriter
 {
     /**
-     * @param array<int, array{name:string,headers:array<int,string>,rows:iterable<array<int,mixed>>}> $sheets
+     * @param  array<int, array{name:string,headers:array<int,string>,rows:iterable<array<int,mixed>>}>  $sheets
      */
     public function writeXlsx(array $sheets, string $targetPath): int
     {
@@ -39,7 +39,7 @@ final class SpreadsheetWriter
             $rowCounts[] = $count;
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($targetPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw ValidationException::withMessages(['file' => 'فایل خروجی XLSX ساخته نشد.']);
         }
@@ -87,8 +87,8 @@ final class SpreadsheetWriter
     }
 
     /**
-     * @param array<int, mixed> $headers
-     * @param iterable<array<int, mixed>> $rows
+     * @param  array<int, mixed>  $headers
+     * @param  iterable<array<int, mixed>>  $rows
      */
     public function writeCsv(array $headers, iterable $rows, string $targetPath): int
     {
