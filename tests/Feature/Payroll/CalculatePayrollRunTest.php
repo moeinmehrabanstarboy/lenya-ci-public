@@ -3,6 +3,9 @@
 namespace Tests\Feature\Payroll;
 
 use App\Models\AuditEvent;
+use App\Models\Branch;
+use App\Models\PayrollEmployee;
+use App\Models\PayrollRuleSet;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -231,7 +234,7 @@ class CalculatePayrollRunTest extends TestCase
         ]);
     }
 
-    private function createActiveEmployee(Workspace $workspace, User $owner, ?int $branchId, string $code): \App\Models\PayrollEmployee
+    private function createActiveEmployee(Workspace $workspace, User $owner, ?int $branchId, string $code): PayrollEmployee
     {
         $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
             'employee_code' => $code,
@@ -258,7 +261,7 @@ class CalculatePayrollRunTest extends TestCase
     }
 
     /**
-     * @return array{0: \App\Models\PayrollRuleSet, 1: \App\Models\PayrollRuleSet}
+     * @return array{0: PayrollRuleSet, 1: \App\Models\PayrollRuleSet}
      */
     private function createActiveRules(
         Workspace $workspace,
@@ -320,7 +323,7 @@ class CalculatePayrollRunTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
     private function createBusinessWorkspace(string $name): array
     {
