@@ -165,14 +165,12 @@ void test('inventory transfer UX restricts destinations to a different authorize
         /String\(warehouse\.id\) !== val\('from_warehouse_id'\)/,
     );
     assert.ok(
-        /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/.test(
-            source,
-        ) ||
+        /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/.test(source) ||
+            /scalarString\(warehouse\.branch_id\) ===\s*scalarString\(transferSourceWarehouse\?\.branch_id\)/.test(source) ||
             (/const isSameBranch = \(warehouse: Row\)/.test(source) &&
                 /isSameBranch\(warehouse\)/.test(source)),
         'Transfer destinations must remain restricted to the source warehouse branch.',
-    );
-    assert.match(
+    );    assert.match(
         source,
         /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/,
     );
