@@ -15,7 +15,7 @@ This is the Backend hand-off contract for assistant four. All routes below are e
 
 Route base: `/workspaces/{workspace}/branches/{branch}/gaming`.
 
-The Inertia page is returned by `GamingCenterController::show`; `GET {base}/data` returns the branch-scoped data produced by `GamingCenterService::pageData`. The response contains workspace, branch, authorized branch choices, stations, active and completed sessions, tariff/time-package/catalog-service data, station/session events, capability flags and server time. Financial account data, charge amounts, bills, bill items and payment details are returned only to an actor with `finance.view`.
+The Inertia page is returned by `GamingCenterController::show`; `GET {base}/data` returns the branch-scoped data produced by `GamingCenterService::pageData`. The response contains workspace, branch, authorized branch choices, stations, active and completed sessions, tariff/time-package/catalog-service data, station/session events, capability flags and server time. The top-level `matchResultsEnabled` flag indicates that the match-result schema is installed; `canCorrectMatchResults` is true only when the actor has the same server-side gaming-management permission required by the correction endpoint and the correction schema is installed. Financial account data, charge amounts, bills, bill items and payment details are returned only to an actor with `finance.view`.
 
 | Operation | Method / relative route | Notes |
 |---|---|---|
