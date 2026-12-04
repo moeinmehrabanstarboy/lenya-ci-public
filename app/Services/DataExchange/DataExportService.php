@@ -269,8 +269,12 @@ final class DataExportService
             $filters = json_decode((string) $export->filters, true) ?: [];
             $columns = json_decode((string) $export->columns, true) ?: [];
             $resourceKey = (string) $export->resource_key;
+            $permission = $resourceKey === 'workspace_bundle'
+                ? 'finance.view'
+                : $this->adapters->get($resourceKey)->permission();
+            [, , , $allowedBranchIds] = $this->context((int) $workspace->getKey(), $actor, $permission);
             $adapters = $resourceKey === 'workspace_bundle'
-                ? array_values(array_filter(iterator_to_array($this->adapters->all()), static fn (ExportAdapter $adapter): bool => $adapter->key() !== 'parties' || true))
+                ? $this->adapters->all()
                 : [$this->adapters->get($resourceKey)];
 
             if ($resourceKey === 'workspace_bundle') {
@@ -298,7 +302,7 @@ final class DataExportService
                         (int) $tenant->getKey(),
                         (int) $workspace->getKey(),
                         $filters,
-                        $this->allowedBranches((int) $workspace->getKey(), $actor),
+                        $allowedBranchIds,
                     ), array_keys($adapter->columns()));
                     $sheets[] = [
                         'name' => $adapter->key(),
@@ -315,7 +319,7 @@ final class DataExportService
                     (int) $tenant->getKey(),
                     (int) $workspace->getKey(),
                     $filters,
-                    $this->allowedBranches((int) $workspace->getKey(), $actor),
+                    $allowedBranchIds,
                 ), $selected);
 
                 $rowCount = $export->format === 'csv'
@@ -360,16 +364,13 @@ final class DataExportService
         }
     }
 
-    private function allowedBranches(int $workspaceId, User $actor): ?array
-    {
-        [, , , $branches] = $this->context($workspaceId, $actor, 'operations.view');
-
-        return $branches;
-    }
-
     public function download(int $workspaceId, int $exportId, User $actor): string
     {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
         $export = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
