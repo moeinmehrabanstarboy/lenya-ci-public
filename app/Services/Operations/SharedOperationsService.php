@@ -5,16 +5,16 @@ namespace App\Services\Operations;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Database\QueryException;
 
 class SharedOperationsService
 {
@@ -30,7 +30,9 @@ class SharedOperationsService
     {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
-        if ($write) $workspaceQuery->lockForUpdate();
+        if ($write) {
+            $workspaceQuery->lockForUpdate();
+        }
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $tenantMembership = DB::table('tenant_user')
@@ -88,6 +90,7 @@ class SharedOperationsService
         if ($write) {
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         }
+
         return [$tenant, $workspace];
     }
 
@@ -486,7 +489,9 @@ class SharedOperationsService
         $orderKey = $section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id';
         $orderIds = collect($orders->items())->pluck('id')->all();
         $orderItemsQuery = DB::table($orderItemsTable)->where($orderItemsTable.'.tenant_id', $tenant->id)->where($orderItemsTable.'.workspace_id', $workspace->id)->whereIn($orderItemsTable.'.'.$orderKey, $orderIds)
-            ->join('operations_products', function ($join) use ($orderItemsTable) { $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id'); })
+            ->join('operations_products', function ($join) use ($orderItemsTable) {
+                $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id');
+            })
             ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku');
         if ($section === 'purchasing') {
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
@@ -608,7 +613,9 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
-            if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
+            if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) {
+                throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
+            }
             $id = DB::table('operations_parties')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
                 'code' => filled($data['code'] ?? null) ? trim($data['code']) : null,
@@ -617,6 +624,7 @@ class SharedOperationsService
                 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.party.created', 'operations_party', $id, ['type' => $data['type']]);
+
             return $id;
         });
     }
@@ -636,9 +644,12 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $name) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
-            if (DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($name))->exists()) throw ValidationException::withMessages(['name' => 'این دسته‌بندی قبلاً ثبت شده است.']);
+            if (DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($name))->exists()) {
+                throw ValidationException::withMessages(['name' => 'این دسته‌بندی قبلاً ثبت شده است.']);
+            }
             $id = DB::table('operations_categories')->insertGetId(['tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'name' => trim($name), 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.category.created', 'operations_category', $id);
+
             return $id;
         });
     }
@@ -662,6 +673,7 @@ class SharedOperationsService
                 'updated_at' => now(),
             ]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.unit.created', 'operations_unit', $id);
+
             return $id;
         });
     }
@@ -1274,12 +1286,15 @@ class SharedOperationsService
             if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
             }
-            if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', trim($data['code']))->exists()) throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);
+            if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', trim($data['code']))->exists()) {
+                throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);
+            }
             $id = DB::table('operations_warehouses')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'branch_id' => $data['branch_id'] ?? null,
                 'code' => trim($data['code']), 'name' => trim($data['name']), 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.warehouse.created', 'operations_warehouse', $id, ['branch_id' => $data['branch_id'] ?? null]);
+
             return $id;
         });
     }
@@ -1463,8 +1478,12 @@ class SharedOperationsService
 
         $product = $productQuery->lockForUpdate()->first();
         $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('id', $warehouseId)->where('status', 'active')->lockForUpdate()->first();
-        if (! $product || ! $warehouse) throw ValidationException::withMessages(['items' => 'کالا یا انبار معتبر نیست.']);
-        if (! $product->track_inventory) throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
+        if (! $product || ! $warehouse) {
+            throw ValidationException::withMessages(['items' => 'کالا یا انبار معتبر نیست.']);
+        }
+        if (! $product->track_inventory) {
+            throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
+        }
         $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('product_id', $productId)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
         if (! $balance) {
             DB::table('operations_stock_balances')->insert(['tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'product_id' => $productId, 'warehouse_id' => $warehouseId, 'quantity' => 0, 'created_at' => now(), 'updated_at' => now()]);
@@ -1793,6 +1812,7 @@ class SharedOperationsService
             return $stocktakeId;
         });
     }
+
     public function applyBranchTransferInventory(
         int $workspaceId,
         User $actor,
@@ -1922,7 +1942,9 @@ class SharedOperationsService
             if ($partyId) {
                 $party = DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $partyId)->where('status', 'active')->first();
                 $expectedType = $kind === 'purchase' ? ['supplier', 'both'] : ['customer', 'both'];
-                if (! $party || ! in_array($party->type, $expectedType, true)) throw ValidationException::withMessages(['party_id' => 'طرف تجاری برای این نوع سند معتبر نیست.']);
+                if (! $party || ! in_array($party->type, $expectedType, true)) {
+                    throw ValidationException::withMessages(['party_id' => 'طرف تجاری برای این نوع سند معتبر نیست.']);
+                }
             }
             $warehouse = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->id)
@@ -1975,8 +1997,12 @@ class SharedOperationsService
             $lines = [];
             foreach ($data['items'] as $line) {
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $line['product_id'])->where('status', 'active')->first();
-                if (! $product) throw ValidationException::withMessages(['items' => 'یکی از کالاها یا خدمات معتبر نیست.']);
-                if ($kind === 'sale' && $product->type === 'service' && $product->track_inventory) throw ValidationException::withMessages(['items' => 'خدمت نباید موجودی داشته باشد.']);
+                if (! $product) {
+                    throw ValidationException::withMessages(['items' => 'یکی از کالاها یا خدمات معتبر نیست.']);
+                }
+                if ($kind === 'sale' && $product->type === 'service' && $product->track_inventory) {
+                    throw ValidationException::withMessages(['items' => 'خدمت نباید موجودی داشته باشد.']);
+                }
                 $quantity = (string) $line['quantity'];
                 if ($priceList !== null) {
                     $listedPrice = $priceListItems->get($product->id);
@@ -1994,7 +2020,9 @@ class SharedOperationsService
                 $total = Decimal::add($total, $lineTotal);
                 $lines[] = ['product_id' => $product->id, 'quantity' => $quantity, 'unit_price' => $price, 'returned_quantity' => '0.0000'];
             }
-            if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
+            if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
+            }
             $number = strtoupper($kind).'-'.now()->format('YmdHis').'-'.strtoupper(bin2hex(random_bytes(3)));
             $orderValues = [
                 'tenant_id' => $tenant->id,
@@ -2014,17 +2042,27 @@ class SharedOperationsService
                 $orderValues['price_list_id'] = $priceList?->id;
             }
             $id = DB::table($table)->insertGetId($orderValues);
-            foreach ($lines as $line) DB::table($itemsTable)->insert([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
-                $kind.'_order_id' => $id, ...$line, 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            foreach ($lines as $line) {
+                DB::table($itemsTable)->insert([
+                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
+                    $kind.'_order_id' => $id, ...$line, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.'.$kind.'.draft_created', 'operations_'.$kind.'_order', $id);
+
             return $id;
         });
     }
 
-    public function createPurchase(int $workspaceId, User $actor, array $data): int { return $this->createOrder($workspaceId, $actor, $data, 'purchase'); }
-    public function createSale(int $workspaceId, User $actor, array $data): int { return $this->createOrder($workspaceId, $actor, $data, 'sale'); }
+    public function createPurchase(int $workspaceId, User $actor, array $data): int
+    {
+        return $this->createOrder($workspaceId, $actor, $data, 'purchase');
+    }
+
+    public function createSale(int $workspaceId, User $actor, array $data): int
+    {
+        return $this->createOrder($workspaceId, $actor, $data, 'sale');
+    }
 
     public function receivePurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
@@ -2032,8 +2070,12 @@ class SharedOperationsService
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
-            if (! $order || ! in_array($order->status, ['draft', 'ordered', 'partially_received'], true)) throw ValidationException::withMessages(['order' => 'سفارش خرید قابل دریافت نیست.']);
-            if (DB::table('operations_purchase_receipts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این دریافت قبلاً ثبت شده است.']);
+            if (! $order || ! in_array($order->status, ['draft', 'ordered', 'partially_received'], true)) {
+                throw ValidationException::withMessages(['order' => 'سفارش خرید قابل دریافت نیست.']);
+            }
+            if (DB::table('operations_purchase_receipts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                throw ValidationException::withMessages(['idempotency_key' => 'این دریافت قبلاً ثبت شده است.']);
+            }
             $receiptId = DB::table('operations_purchase_receipts')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
                 'warehouse_id' => $order->warehouse_id, 'idempotency_key' => $data['idempotency_key'],
@@ -2042,12 +2084,18 @@ class SharedOperationsService
             $received = false;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
-                if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
+                if (! $item) {
+                    throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
+                }
                 $quantity = (string) $line['quantity'];
                 $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
-                if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
+                if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) {
+                    throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
+                }
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
-                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id);
+                if ($product->track_inventory) {
+                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id);
+                }
                 DB::table('operations_purchase_receipt_items')->insert([
                     'tenant_id' => $tenant->id,
                     'workspace_id' => $workspace->id,
@@ -2061,12 +2109,16 @@ class SharedOperationsService
                 ]);
                 $received = true;
             }
-            if (! $received) throw ValidationException::withMessages(['items' => 'حداقل یک قلم برای دریافت لازم است.']);
+            if (! $received) {
+                throw ValidationException::withMessages(['items' => 'حداقل یک قلم برای دریافت لازم است.']);
+            }
             $allItems = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->get();
             $complete = true;
             foreach ($allItems as $orderedItem) {
                 $receivedQty = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $orderedItem->id)->sum('quantity');
-                if (Decimal::compare((string) $receivedQty, (string) $orderedItem->quantity) < 0) $complete = false;
+                if (Decimal::compare((string) $receivedQty, (string) $orderedItem->quantity) < 0) {
+                    $complete = false;
+                }
             }
             DB::table('operations_purchase_orders')->where('id', $orderId)->update(['status' => $complete ? 'received' : 'partially_received', 'updated_at' => now()]);
             $this->financialDocuments->createDraftPayableForReceipt(
@@ -2085,7 +2137,9 @@ class SharedOperationsService
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
-            if (! $order || $order->status !== 'draft') throw ValidationException::withMessages(['order' => 'سفارش فروش قبلاً ثبت شده یا معتبر نیست.']);
+            if (! $order || $order->status !== 'draft') {
+                throw ValidationException::withMessages(['order' => 'سفارش فروش قبلاً ثبت شده یا معتبر نیست.']);
+            }
             $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->first();
             $lines = DB::table('operations_sales_order_items')
                 ->where('tenant_id', $tenant->id)
@@ -2244,15 +2298,18 @@ class SharedOperationsService
         });
     }
 
-
     public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
-            if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
-            if (DB::table('operations_purchase_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این برگشت خرید قبلاً ثبت شده است.']);
+            if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
+                throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
+            }
+            if (DB::table('operations_purchase_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                throw ValidationException::withMessages(['idempotency_key' => 'این برگشت خرید قبلاً ثبت شده است.']);
+            }
             $returnId = DB::table('operations_purchase_returns')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
                 'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
@@ -2261,13 +2318,19 @@ class SharedOperationsService
             $returnTotal = '0.0000';
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
-                if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
+                if (! $item) {
+                    throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
+                }
                 $received = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
                 $available = Decimal::subtract((string) $received, (string) $item->returned_quantity);
-                if (Decimal::compare((string) $line['quantity'], $available) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار دریافت‌شده باقی‌مانده بیشتر است.']);
+                if (Decimal::compare((string) $line['quantity'], $available) > 0) {
+                    throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار دریافت‌شده باقی‌مانده بیشتر است.']);
+                }
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
-                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
+                if ($product->track_inventory) {
+                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
+                }
                 DB::table('operations_purchase_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_purchase_return_items')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_return_id' => $returnId,
@@ -2277,9 +2340,13 @@ class SharedOperationsService
             if (isset($data['refund_amount'])) {
                 $this->assertFinanceWritePermission($workspace->getKey(), $actor);
 
-                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
+                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
+                    throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
+                }
                 $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'income')->where('is_active', true)->first();
-                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
+                if (! $category) {
+                    throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
+                }
                 $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.purchase-return:'.$returnId)]);
                 DB::table('operations_purchase_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
             }
@@ -2293,8 +2360,12 @@ class SharedOperationsService
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
-            if (! $order || $order->status !== 'posted') throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
-            if (DB::table('operations_sales_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این برگشت فروش قبلاً ثبت شده است.']);
+            if (! $order || $order->status !== 'posted') {
+                throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
+            }
+            if (DB::table('operations_sales_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                throw ValidationException::withMessages(['idempotency_key' => 'این برگشت فروش قبلاً ثبت شده است.']);
+            }
             $returnId = DB::table('operations_sales_returns')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_order_id' => $orderId,
                 'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
@@ -2303,12 +2374,18 @@ class SharedOperationsService
             $returnTotal = '0.0000';
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
-                if (! $item) throw ValidationException::withMessages(['items' => 'قلم فروش معتبر نیست.']);
+                if (! $item) {
+                    throw ValidationException::withMessages(['items' => 'قلم فروش معتبر نیست.']);
+                }
                 $available = Decimal::subtract((string) $item->quantity, (string) $item->returned_quantity);
-                if (Decimal::compare((string) $line['quantity'], $available) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار فروخته‌شده باقی‌مانده بیشتر است.']);
+                if (Decimal::compare((string) $line['quantity'], $available) > 0) {
+                    throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار فروخته‌شده باقی‌مانده بیشتر است.']);
+                }
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
-                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'sale_return', 'sale_return', $returnId);
+                if ($product->track_inventory) {
+                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'sale_return', 'sale_return', $returnId);
+                }
                 DB::table('operations_sales_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_sales_return_items')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
@@ -2318,9 +2395,13 @@ class SharedOperationsService
             if (isset($data['refund_amount'])) {
                 $this->assertFinanceWritePermission($workspace->getKey(), $actor);
 
-                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش اقلام برگشتی باشد.']);
+                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
+                    throw ValidationException::withMessages(['refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش اقلام برگشتی باشد.']);
+                }
                 $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'expense')->where('is_active', true)->first();
-                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
+                if (! $category) {
+                    throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
+                }
                 $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.sale-return:'.$returnId)]);
                 DB::table('operations_sales_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
             }
@@ -2335,17 +2416,26 @@ class SharedOperationsService
             $branchIds = ! empty($data['branch_id']) ? [(int) $data['branch_id']] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $account = DB::table('financial_accounts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['financial_account_id'])->where('is_active', true)->lockForUpdate()->first();
-            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) throw ValidationException::withMessages(['branch_id' => 'شعبه صندوق معتبر نیست.']);
-            if ($account && $account->branch_id !== null && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
-            if (! $account) throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و معتبر نیست.']);
+            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
+                throw ValidationException::withMessages(['branch_id' => 'شعبه صندوق معتبر نیست.']);
+            }
+            if ($account && $account->branch_id !== null && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) {
+                throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
+            }
+            if (! $account) {
+                throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و معتبر نیست.']);
+            }
             $exists = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('financial_account_id', $account->id)->where('status', 'open')->lockForUpdate()->exists();
-            if ($exists) throw ValidationException::withMessages(['financial_account_id' => 'برای این حساب صندوق شیفت باز وجود دارد.']);
+            if ($exists) {
+                throw ValidationException::withMessages(['financial_account_id' => 'برای این حساب صندوق شیفت باز وجود دارد.']);
+            }
             $id = DB::table('operations_cash_shifts')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'branch_id' => $data['branch_id'] ?? null,
                 'financial_account_id' => $account->id, 'opened_by' => $actor->id, 'opening_amount' => $data['opening_amount'],
                 'status' => 'open', 'opened_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.opened', 'operations_cash_shift', $id);
+
             return $id;
         });
     }
@@ -2363,7 +2453,9 @@ class SharedOperationsService
             $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
-            if (! $shift || $shift->status !== 'open') throw ValidationException::withMessages(['shift' => 'شیفت صندوق باز و معتبر نیست.']);
+            if (! $shift || $shift->status !== 'open') {
+                throw ValidationException::withMessages(['shift' => 'شیفت صندوق باز و معتبر نیست.']);
+            }
             $existingMovement = DB::table('operations_cash_movements')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -2420,7 +2512,9 @@ class SharedOperationsService
             $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
-            if (! $shift || $shift->status !== 'open') throw ValidationException::withMessages(['shift' => 'این شیفت قبلاً بسته شده است.']);
+            if (! $shift || $shift->status !== 'open') {
+                throw ValidationException::withMessages(['shift' => 'این شیفت قبلاً بسته شده است.']);
+            }
             DB::table('operations_cash_shifts')->where('id', $shiftId)->update(['status' => 'closed', 'closing_amount' => $data['closing_amount'], 'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.closed', 'operations_cash_shift', $shiftId);
         });
