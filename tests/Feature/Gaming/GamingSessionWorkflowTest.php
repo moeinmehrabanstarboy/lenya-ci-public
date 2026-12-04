@@ -612,6 +612,7 @@ class GamingSessionWorkflowTest extends TestCase
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         // A valid tariff is required even after the station becomes available.
+        // Final CI run includes the IRR rounding regression assertions.
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,
