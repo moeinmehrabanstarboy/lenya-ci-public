@@ -1,4 +1,5 @@
 name: tests
+# Keep the validation branch in the push CI matrix.
 
 on:
   push:
