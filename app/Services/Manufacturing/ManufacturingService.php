@@ -500,11 +500,16 @@ final class ManufacturingService
             ]);
 
             foreach ($canonicalItems as $item) {
+                $itemKey = 'mfg-bom-item-'.substr(hash('sha256', $key.':'.$item['line_number']), 0, 48);
+                $itemHash = hash('sha256', json_encode($item, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
                 DB::table('manufacturing_bom_items')->insert([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'bom_id' => $bomId,
                     ...$item,
+                    'idempotency_key' => $itemKey,
+                    'payload_hash' => $itemHash,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -1119,6 +1124,18 @@ final class ManufacturingService
                 if (Decimal::compare((string) $order->produced_quantity, (string) $order->planned_quantity) < 0) {
                     throw ValidationException::withMessages(['produced_quantity' => 'برای تکمیل سفارش باید مقدار محصول نهایی به میزان برنامه‌ریزی‌شده ثبت شود.']);
                 }
+
+                $unconsumedMaterials = DB::table('manufacturing_production_order_materials')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->whereRaw('consumed_quantity < required_quantity')
+                    ->exists();
+
+                if ($unconsumedMaterials) {
+                    throw ValidationException::withMessages(['materials' => 'برای تکمیل سفارش، مصرف تمام مواد موردنیاز باید ثبت شده باشد.']);
+                }
+
                 $unfinishedOperations = DB::table('manufacturing_production_order_operations')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
