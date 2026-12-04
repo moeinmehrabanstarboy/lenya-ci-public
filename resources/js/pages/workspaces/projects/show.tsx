@@ -60,10 +60,11 @@ type Props = {
     flash?: { success?: string };
 };
 type ContractForm = { contract_number: string; contract_type: 'main' | 'subcontract'; counterparty_party_id: string; idempotency_key: string };
+type ContractMilestoneForm = { title: string; amount: string; planned_on: string };
 type RevisionForm = {
     contract_amount: string; currency: string; advance_percent: string; retention_percent: string;
     guarantee_amount: string; starts_on: string; ends_on: string; terms: string;
-    change_summary: string; idempotency_key: string;
+    change_summary: string; milestones: ContractMilestoneForm[]; idempotency_key: string;
 };
 type StageForm = {
     parent_stage_id: string; code: string; title: string; weight_percent: string;
@@ -137,6 +138,7 @@ export default function ProjectShow() {
     const revisionForm = useForm<RevisionForm>({
         contract_amount: '', currency: project.currency, advance_percent: '0', retention_percent: '0',
         guarantee_amount: '0', starts_on: '', ends_on: '', terms: '', change_summary: '',
+        milestones: [],
         idempotency_key: key('project-revision'),
     });
     const stageForm = useForm<StageForm>({
@@ -214,7 +216,7 @@ export default function ProjectShow() {
         revisionForm.post(base + '/contracts/' + selectedContract + '/revisions', {
             preserveScroll: true,
             onSuccess: () => {
-                revisionForm.reset('contract_amount', 'starts_on', 'ends_on', 'terms', 'change_summary');
+                revisionForm.reset('contract_amount', 'starts_on', 'ends_on', 'terms', 'change_summary', 'milestones');
                 revisionForm.setData('idempotency_key', key('project-revision'));
             },
         });
@@ -353,6 +355,24 @@ export default function ProjectShow() {
                             <Field label="تاریخ پایان" type="date" value={revisionForm.data.ends_on} onChange={(v) => revisionForm.setData('ends_on', v)} />
                             <Field label="خلاصه تغییر / الحاقیه" value={revisionForm.data.change_summary} onChange={(v) => revisionForm.setData('change_summary', v)} />
                             <div className="sm:col-span-2"><Label htmlFor="contract-terms">شرایط قرارداد</Label><textarea id="contract-terms" value={revisionForm.data.terms} onChange={(event) => revisionForm.setData('terms', event.target.value)} className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm" /></div>
+                            <div className="space-y-3 rounded-lg border p-3 sm:col-span-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p className="font-medium">برنامه پرداخت‌های مرحله‌ای</p>
+                                        <p className="text-xs text-muted-foreground">مجموع مبالغ مراحل نباید از مبلغ همین نسخه قرارداد بیشتر شود؛ کنترل نهایی در سرور انجام می‌شود.</p>
+                                    </div>
+                                    <Button type="button" size="sm" variant="outline" onClick={() => revisionForm.setData('milestones', [...revisionForm.data.milestones, { title: '', amount: '', planned_on: '' }])}>افزودن مرحله پرداخت</Button>
+                                </div>
+                                {revisionForm.data.milestones.length === 0 && <p className="rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">برای این نسخه پرداخت مرحله‌ای تعریف نشده است.</p>}
+                                {revisionForm.data.milestones.map((milestone, index) => (
+                                    <div key={index} className="grid gap-3 rounded-md bg-muted/30 p-3 sm:grid-cols-[1.4fr_1fr_1fr_auto]">
+                                        <Field label="عنوان مرحله پرداخت" required value={milestone.title} onChange={(value) => revisionForm.setData('milestones', revisionForm.data.milestones.map((item, i) => i === index ? { ...item, title: value } : item))} />
+                                        <Field label={'مبلغ (' + project.currency + ')'} required type="number" min="0.0001" step="0.0001" value={milestone.amount} onChange={(value) => revisionForm.setData('milestones', revisionForm.data.milestones.map((item, i) => i === index ? { ...item, amount: value } : item))} />
+                                        <Field label="تاریخ برنامه‌ای" type="date" value={milestone.planned_on} onChange={(value) => revisionForm.setData('milestones', revisionForm.data.milestones.map((item, i) => i === index ? { ...item, planned_on: value } : item))} />
+                                        <div className="flex items-end"><Button type="button" size="sm" variant="destructive" onClick={() => revisionForm.setData('milestones', revisionForm.data.milestones.filter((_, i) => i !== index))}>حذف</Button></div>
+                                    </div>
+                                ))}
+                            </div>
                             <div className="sm:col-span-2"><Button disabled={revisionForm.processing || !selectedContract}>ثبت نسخه پیش‌نویس</Button></div>
                         </form></CardContent>
                     </Card>
