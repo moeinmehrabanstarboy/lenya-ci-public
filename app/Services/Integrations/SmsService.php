@@ -202,7 +202,7 @@ final class SmsService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $partyId)
-                ->whereIn('type', ['customer', 'both'])
+                ->whereIn('type', ['customer', 'supplier', 'both'])
                 ->lockForUpdate()
                 ->first();
 
@@ -290,7 +290,7 @@ final class SmsService
                 ->first(['id', 'phone']);
 
             if (! $party || trim((string) $party->phone) === '') {
-                throw ValidationException::withMessages(['party_id' => 'مشتری معتبر با شماره تلفن ثبت‌شده انتخاب نشده است.']);
+                throw ValidationException::withMessages(['party_id' => 'طرف‌حساب معتبر با شماره تلفن ثبت‌شده انتخاب نشده است.']);
             }
 
             $consent = $this->currentConsent($tenant, $workspace, $partyId, $category);
