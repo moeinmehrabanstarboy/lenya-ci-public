@@ -269,12 +269,12 @@ void test('catalog and inventory workflows are wired through immutable backend r
     );
     assert.match(
         component,
-        /disabled=\{editingWarehouseId !== null && !canManage\}/,
+        /disabled=\{\s*editingWarehouseId !== null && !canManage\s*\}/,
     );
     assert.match(component, /required=\{!canManage\}/);
     assert.match(
         component,
-        /inventoryWriteWarehouses = warehouses\.filter\(\(warehouse\) => warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\)/,
+        /inventoryWriteWarehouses = warehouses\.filter\(\s*\(warehouse\)\s*=>\s*warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\s*,?\s*\)/,
     );
     assert.match(
         component,
@@ -297,7 +297,7 @@ void test('POS loads active price lists and enforces branch, currency and date c
     );
     assert.match(
         component,
-        /setStorePriceLists\(Array\.isArray\(payload\.priceLists\) \? payload\.priceLists : \[\]\)/,
+        /setStorePriceLists\(\s*Array\.isArray\(payload\.priceLists\)\s*\?\s*payload\.priceLists\s*:\s*\[\]\s*\)/,
     );
     assert.match(component, /list\.status === 'active'/);
     assert.match(
