@@ -236,6 +236,43 @@ final class ManufacturingService
 
         $orderQuery = $scope(DB::table('manufacturing_production_orders as orders'));
         $applyBranchScope($orderQuery, 'orders.branch_id');
+        $visibleBomIds = $boms->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $bomItems = $visibleBomIds === [] ? collect() : $scope(DB::table('manufacturing_bom_items as items'))
+            ->join('manufacturing_boms as boms', function ($join): void {
+                $join->on('boms.id', '=', 'items.bom_id')
+                    ->on('boms.tenant_id', '=', 'items.tenant_id')
+                    ->on('boms.workspace_id', '=', 'items.workspace_id');
+            })
+            ->join('operations_products as components', function ($join): void {
+                $join->on('components.id', '=', 'items.product_id')
+                    ->on('components.tenant_id', '=', 'items.tenant_id')
+                    ->on('components.workspace_id', '=', 'items.workspace_id');
+            })
+            ->whereIn('items.bom_id', $visibleBomIds)
+            ->orderBy('boms.id')
+            ->orderBy('items.line_number')
+            ->get([
+                'items.id', 'items.bom_id', 'items.product_id', 'items.unit_id',
+                'items.quantity', 'items.scrap_percent', 'items.supply_mode', 'items.line_number',
+                'boms.version', 'boms.status as bom_status', 'boms.product_id as output_product_id',
+                'components.name as component_name', 'components.sku as component_sku', 'components.unit as component_unit',
+            ]);
+
+        $bomItemIds = $bomItems->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $bomAlternatives = $bomItemIds === [] ? collect() : $scope(DB::table('manufacturing_bom_item_alternatives as alternatives'))
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'alternatives.product_id')
+                    ->on('products.tenant_id', '=', 'alternatives.tenant_id')
+                    ->on('products.workspace_id', '=', 'alternatives.workspace_id');
+            })
+            ->whereIn('alternatives.bom_item_id', $bomItemIds)
+            ->orderBy('alternatives.bom_item_id')
+            ->orderBy('products.name')
+            ->get([
+                'alternatives.id', 'alternatives.bom_item_id', 'alternatives.product_id',
+                'alternatives.quantity_factor', 'alternatives.notes', 'products.name as product_name', 'products.sku',
+            ]);
+
         $orders = $orderQuery
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'orders.product_id')
@@ -285,6 +322,8 @@ final class ManufacturingService
             'workCenters' => $centers,
             'workStations' => $stations,
             'boms' => $boms,
+            'bomItems' => $bomItems,
+            'bomAlternatives' => $bomAlternatives,
             'orders' => $orders,
             'costingPolicy' => $policy ?? (object) ['inventory_valuation_method' => 'unselected', 'selected_at' => null],
             'costingNotice' => 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب روش ارزش‌گذاری موجودی، قابل محاسبه و ثبت قطعی نیست.',
@@ -866,7 +905,7 @@ final class ManufacturingService
             ->first();
     }
 
-    private function expandRequirements(int $tenantId, int $workspaceId, int $bomId, string $plannedQuantity, array &$requirements, array $path = [], int $level = 1): void
+    private function expandRequirements(int $tenantId, int $workspaceId, int $bomId, string $plannedQuantity, array &$requirements, array $alternatives = [], array $path = [], int $level = 1): void
     {
         if ($level > 12) {
             throw ValidationException::withMessages(['bom_id' => 'عمق فرمول چندسطحی نمی‌تواند بیشتر از ۱۲ سطح باشد.']);
@@ -889,23 +928,55 @@ final class ManufacturingService
             ->where('bom_id', $bomId)->orderBy('line_number')->get();
 
         foreach ($items as $item) {
-            $baseQuantity = Decimal::multiply($plannedQuantity, (string) $item->quantity);
+            $selectedAlternativeId = $alternatives[(int) $item->id] ?? $alternatives[(string) $item->id] ?? null;
+            $componentProductId = (int) $item->product_id;
+            $alternativeFactor = '1.0000';
+
+            if ($selectedAlternativeId !== null) {
+                $alternative = DB::table('manufacturing_bom_item_alternatives')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('bom_item_id', $item->id)
+                    ->where('product_id', (int) $selectedAlternativeId)
+                    ->first(['product_id', 'quantity_factor']);
+
+                if (! $alternative) {
+                    throw ValidationException::withMessages([
+                        'alternatives.'.$item->id => 'کالای جایگزین انتخاب‌شده به این ردیف فرمول تعلق ندارد.',
+                    ]);
+                }
+
+                $component = $this->assertProduct($tenantId, $workspaceId, (int) $alternative->product_id);
+                if ((int) $component->unit_id !== (int) $item->unit_id) {
+                    throw ValidationException::withMessages([
+                        'alternatives.'.$item->id => 'واحد کالای جایگزین با واحد ردیف فرمول یکسان نیست.',
+                    ]);
+                }
+
+                $componentProductId = (int) $alternative->product_id;
+                $alternativeFactor = (string) $alternative->quantity_factor;
+            }
+
+            $baseQuantity = Decimal::multiply(
+                Decimal::multiply($plannedQuantity, (string) $item->quantity),
+                $alternativeFactor,
+            );
             $scrapPercent = Decimal::add((string) $item->scrap_percent, (string) $bom->allowed_scrap_percent);
             $scrapFactor = Decimal::add('1.0000', Decimal::multiply($scrapPercent, '0.0100'));
             $quantity = Decimal::multiply($baseQuantity, $scrapFactor);
             $allowedScrapQuantity = Decimal::subtract($quantity, $baseQuantity);
-            $nestedBom = $this->activeBomForProduct($tenantId, $workspaceId, (int) $item->product_id);
+            $nestedBom = $this->activeBomForProduct($tenantId, $workspaceId, $componentProductId);
 
             if ($item->supply_mode === 'manufacture' && ! $nestedBom) {
                 throw ValidationException::withMessages(['bom_id' => 'برای کالای نیمه‌ساخته با روش تأمین ساخت، فرمول تأییدشده لازم است.']);
             }
 
             if ($item->supply_mode === 'explode' && $nestedBom) {
-                $this->expandRequirements($tenantId, $workspaceId, (int) $nestedBom->id, $quantity, $requirements, $path, $level + 1);
+                $this->expandRequirements($tenantId, $workspaceId, (int) $nestedBom->id, $quantity, $requirements, $alternatives, $path, $level + 1);
                 continue;
             }
 
-            $key = (int) $item->product_id;
+            $key = $componentProductId;
             if (! isset($requirements[$key])) {
                 $requirements[$key] = [
                     'product_id' => $key,
@@ -958,6 +1029,32 @@ final class ManufacturingService
                 }
             }
 
+            $rootBomItems = DB::table('manufacturing_bom_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bom_id', $bomId)
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            $selectedAlternatives = $data['alternatives'] ?? [];
+            if (! is_array($selectedAlternatives) || count($selectedAlternatives) > 100) {
+                throw ValidationException::withMessages(['alternatives' => 'فهرست مواد جایگزین معتبر نیست.']);
+            }
+
+            $normalizedAlternatives = [];
+            foreach ($selectedAlternatives as $itemId => $alternativeProductId) {
+                $itemId = filter_var((string) $itemId, FILTER_VALIDATE_INT);
+                $alternativeProductId = filter_var($alternativeProductId, FILTER_VALIDATE_INT);
+                if ($itemId === false || $alternativeProductId === false
+                    || ! in_array((int) $itemId, $rootBomItems, true)
+                    || (int) $alternativeProductId < 1) {
+                    throw ValidationException::withMessages(['alternatives' => 'هر جایگزین باید به یک ردیف معتبر از فرمول انتخاب‌شده مربوط باشد.']);
+                }
+                $normalizedAlternatives[(int) $itemId] = (int) $alternativeProductId;
+            }
+            ksort($normalizedAlternatives);
+
             $start = $data['planned_start_on'] ?? null;
             $finish = $data['planned_finish_on'] ?? null;
             if ($start && $finish && $finish < $start) {
@@ -968,6 +1065,7 @@ final class ManufacturingService
                 'product_id' => $productId, 'bom_id' => $bomId, 'warehouse_id' => $warehouseId,
                 'work_center_id' => $centerId, 'planned_quantity' => $quantity,
                 'planned_start_on' => $start, 'planned_finish_on' => $finish,
+                'alternatives' => $normalizedAlternatives,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('manufacturing_production_orders')
@@ -996,7 +1094,7 @@ final class ManufacturingService
             ]);
 
             $requirements = [];
-            $this->expandRequirements((int) $tenant->getKey(), (int) $workspace->getKey(), $bomId, $quantity, $requirements);
+            $this->expandRequirements((int) $tenant->getKey(), (int) $workspace->getKey(), $bomId, $quantity, $requirements, $normalizedAlternatives);
             if ($requirements === []) {
                 throw ValidationException::withMessages(['bom_id' => 'فرمول انتخاب‌شده ماده اولیه قابل برنامه‌ریزی ندارد.']);
             }
