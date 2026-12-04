@@ -59,7 +59,7 @@ class StripeWebhookController extends Controller
                             ->first();
 
                         if ($payment) {
-                            Subscription::query()
+                            Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->where('status', Subscription::STATUS_ACTIVE)
                                 ->update(['status' => Subscription::STATUS_PAST_DUE]);
@@ -82,7 +82,7 @@ class StripeWebhookController extends Controller
                         if ($originalPayment && $originalPayment->status === 'paid'
                             && ! Payment::query()->where('provider_payment_id', $paymentIntent)->exists()) {
                             $periodEnd = data_get($invoice, 'lines.data.0.period.end');
-                            $subscription = Subscription::query()
+                            $subscription = Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $originalPayment->tenant_id)
                                 ->lockForUpdate()
                                 ->first();
@@ -141,7 +141,7 @@ class StripeWebhookController extends Controller
                             ->first();
 
                         if ($payment) {
-                            Subscription::query()
+                            Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->update([
                                     'status' => Subscription::STATUS_CANCELED,
@@ -168,7 +168,7 @@ class StripeWebhookController extends Controller
                             $planId = (int) ($session['metadata']['plan_id'] ?? 0);
 
                             if ($tenantId === (int) $payment->tenant_id && $planId === (int) $payment->plan_id) {
-                                $subscription = Subscription::query()
+                                $subscription = Subscription::withoutGlobalScopes()
                                     ->where('tenant_id', $payment->tenant_id)
                                     ->lockForUpdate()
                                     ->first();
