@@ -263,20 +263,22 @@ export default function PlansIndex({
                                             ? plan.stripeYearlyPurchasable
                                             : plan.stripeMonthlyPurchasable
                                     ) && !isCurrent && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={stripeCheckout.processing}
-                                            onClick={() => startStripeCheckout(plan.code)}
-                                        >
-                                            {stripeCheckout.processing
-                                                ? 'در حال انتقال به Stripe...'
-                                                : 'پرداخت با Stripe'}
-                                        </Button>
-                                        <p className="text-center text-xs leading-5 text-muted-foreground">
-                                            مبلغ Stripe از Price تنظیم‌شده در حساب پذیرنده خوانده می‌شود و ممکن است
-                                            با قیمت ریالی نمایش‌داده‌شده متفاوت باشد.
-                                        </p>
+                                        <div className="space-y-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={stripeCheckout.processing}
+                                                onClick={() => startStripeCheckout(plan.code)}
+                                            >
+                                                {stripeCheckout.processing
+                                                    ? 'در حال انتقال به Stripe...'
+                                                    : 'پرداخت با Stripe'}
+                                            </Button>
+                                            <p className="text-center text-xs leading-5 text-muted-foreground">
+                                                مبلغ Stripe از Price تنظیم‌شده در حساب پذیرنده خوانده می‌شود و ممکن است
+                                                با قیمت ریالی نمایش‌داده‌شده متفاوت باشد.
+                                            </p>
+                                        </div>
                                     )}
                                     {directDebitEnabled && !isCurrent && billingInterval === 'month' && (
                                         <div className="space-y-2 rounded-lg border p-3">
