@@ -2,6 +2,22 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\AuthenticateApiToken;
+use App\Http\Middleware\RequireApiScope;
+use App\Http\Middleware\VerifySmsDeliveryReportSignature;
+use App\Services\DataExchange\ExportAdapterRegistry;
+use App\Services\DataExchange\ImportAdapterRegistry;
+use App\Services\DataExchange\InventoryExportAdapter;
+use App\Services\DataExchange\LedgerExportAdapter;
+use App\Services\DataExchange\PartyExportAdapter;
+use App\Services\DataExchange\PartyImportAdapter;
+use App\Services\DataExchange\ProductExportAdapter;
+use App\Services\DataExchange\ProductImportAdapter;
+use App\Services\DataExchange\PurchaseExportAdapter;
+use App\Services\DataExchange\SalesExportAdapter;
+use App\Services\Integrations\HttpSmsProvider;
+use App\Services\Integrations\SmsProvider;
+
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -18,10 +34,10 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
-use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Passkeys\Events\PasskeyDeleted;
@@ -36,27 +52,27 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(
-            \App\Services\Integrations\SmsProvider::class,
-            \App\Services\Integrations\HttpSmsProvider::class,
+            SmsProvider::class,
+            HttpSmsProvider::class,
         );
 
         $this->app->singleton(
-            \App\Services\DataExchange\ImportAdapterRegistry::class,
+            ImportAdapterRegistry::class,
             fn ($app) => new \App\Services\DataExchange\ImportAdapterRegistry([
-                $app->make(\App\Services\DataExchange\PartyImportAdapter::class),
-                $app->make(\App\Services\DataExchange\ProductImportAdapter::class),
+                $app->make(PartyImportAdapter::class),
+                $app->make(ProductImportAdapter::class),
             ]),
         );
 
         $this->app->singleton(
-            \App\Services\DataExchange\ExportAdapterRegistry::class,
+            ExportAdapterRegistry::class,
             fn ($app) => new \App\Services\DataExchange\ExportAdapterRegistry([
-                $app->make(\App\Services\DataExchange\PartyExportAdapter::class),
-                $app->make(\App\Services\DataExchange\ProductExportAdapter::class),
-                $app->make(\App\Services\DataExchange\InventoryExportAdapter::class),
-                $app->make(\App\Services\DataExchange\SalesExportAdapter::class),
-                $app->make(\App\Services\DataExchange\PurchaseExportAdapter::class),
-                $app->make(\App\Services\DataExchange\LedgerExportAdapter::class),
+                $app->make(PartyExportAdapter::class),
+                $app->make(ProductExportAdapter::class),
+                $app->make(InventoryExportAdapter::class),
+                $app->make(SalesExportAdapter::class),
+                $app->make(PurchaseExportAdapter::class),
+                $app->make(LedgerExportAdapter::class),
             ]),
         );
     }
@@ -187,7 +203,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * @param array<string, scalar|null> $metadata
+     * @param  array<string, scalar|null>  $metadata
      */
     private function writeSecurityEvent(
         string $event,
