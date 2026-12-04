@@ -3,8 +3,6 @@
 namespace Tests\Feature\Subscriptions;
 
 use App\Models\Payment;
-use App\Models\Subscription;
-use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Subscriptions\ManageSubscriptionCancellation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
