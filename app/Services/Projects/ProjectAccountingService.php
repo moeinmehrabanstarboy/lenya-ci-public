@@ -1810,15 +1810,8 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $valuation || ! in_array($valuation->status, ['approved', 'partially_paid'], true)) {
-                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت تأییدشده با مانده قابل تسویه است.']);
-            }
-            if (DB::table('project_accounting_valuations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('correction_of_id', $valuationId)
-                ->exists()) {
-                throw ValidationException::withMessages(['valuation' => 'صورت‌وضعیت اصلاح شده و دیگر قابل تسویه نیست.']);
+            if (! $valuation) {
+                abort(404);
             }
 
             $contract = DB::table('project_accounting_contracts')
@@ -1829,23 +1822,6 @@ final class ProjectAccountingService
 
             $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
-            $account = DB::table('financial_accounts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $financialAccountId)
-                ->where('is_active', true)
-                ->first();
-
-            if (! $account || strtoupper((string) $account->currency) !== strtoupper((string) $valuation->currency)) {
-                throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و هم‌ارز صورت‌وضعیت انتخاب کنید.']);
-            }
-
-            $totalDue = Decimal::add((string) $valuation->net_amount, (string) $valuation->retention_amount);
-            $remaining = Decimal::subtract($totalDue, (string) $valuation->received_amount);
-            if (Decimal::compare($amount, $remaining) > 0) {
-                throw ValidationException::withMessages(['amount' => 'مبلغ تسویه از مانده صورت‌وضعیت بیشتر است.']);
-            }
-
             $hash = hash('sha256', json_encode([
                 'valuation_id' => $valuationId,
                 'financial_account_id' => $financialAccountId,
@@ -1868,7 +1844,35 @@ final class ProjectAccountingService
                 return (int) $existing->id;
             }
 
-            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $valuation->project_id, false, $actor, (string) $membership->role);
+            if (! in_array($valuation->status, ['approved', 'partially_paid'], true)) {
+                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت تأییدشده با مانده قابل تسویه است.']);
+            }
+            if (DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('correction_of_id', $valuationId)
+                ->exists()) {
+                throw ValidationException::withMessages(['valuation' => 'صورت‌وضعیت اصلاح شده و دیگر قابل تسویه نیست.']);
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $financialAccountId)
+                ->where('is_active', true)
+                ->first();
+
+            if (! $account || strtoupper((string) $account->currency) !== strtoupper((string) $valuation->currency)) {
+                throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و هم‌ارز صورت‌وضعیت انتخاب کنید.']);
+            }
+
+            $totalDue = Decimal::add((string) $valuation->net_amount, (string) $valuation->retention_amount);
+            $remaining = Decimal::subtract($totalDue, (string) $valuation->received_amount);
+            if (Decimal::compare($amount, $remaining) > 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ تسویه از مانده صورت‌وضعیت بیشتر است.']);
+            }
+
+            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $valuation->project_id, true, $actor, (string) $membership->role, true);
             $this->chart->ensure($workspace, $actor);
             $cashChartId = $this->chart->idForFinancialAccount(
                 (int) $tenant->getKey(),
