@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - development
+      - assistant-3-customer-data-integrations
       - 'verify/**'
     paths:
       - 'app/**'
