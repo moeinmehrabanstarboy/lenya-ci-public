@@ -22,6 +22,28 @@ class VandarDirectDebitService
         return $response->json('result.banks');
     }
 
+    public function activeBanks(): array
+    {
+        $this->assertConfigured();
+
+        $response = $this->client()->get(
+            $this->businessUrl('subscription/banks/actives'),
+        );
+        $banks = $response->json('result.banks');
+
+        if ($response->successful() === false || is_array($banks) === false) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'فهرست بانک‌های فعال پذیرنده از وندار دریافت نشد.',
+            ]);
+        }
+
+        return array_values(array_filter(
+            $banks,
+            fn (array $bank): bool => ($bank['has_direct_debit_ability'] ?? false) === true
+                && ($bank['is_healthy_on_direct_debit'] ?? false) === true,
+        ));
+    }
+
     public function requestAuthorization(
         string $bankCode,
         string $mobile,
