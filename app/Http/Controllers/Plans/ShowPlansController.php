@@ -26,7 +26,8 @@ class ShowPlansController extends Controller
             ? ($snapshot['subscription']['plan']['code'] ?? null)
             : null;
 
-        $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true;
+        $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true
+            && config('services.vandar.tax_policy_confirmed') === true;
         $directDebitBanks = [];
 
         if ($directDebitEnabled) {
