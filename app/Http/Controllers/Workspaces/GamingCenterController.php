@@ -503,5 +503,4 @@ class GamingCenterController extends Controller
 
         return back()->with('status', 'gaming-session-payment-recorded')->with('ledger_entry_id', $entryId);
     }
-
 }
