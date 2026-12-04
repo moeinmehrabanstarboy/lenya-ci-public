@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 final class WeightMeasurement
 {
     /**
-     * @param array<string, mixed> $line
+     * @param  array<string, mixed>  $line
      * @return array{quantity:string,gross_weight:?string,tare_weight:?string,net_weight:?string,weight_unit:?string,weight_method:?string,weight_recorded_by:?int,weight_recorded_at:mixed}
      */
     public function normalize(array $line, string $productUnit, int $actorId): array
