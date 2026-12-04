@@ -1,0 +1,356 @@
+<?php
+
+namespace App\Http\Controllers\Payments;
+
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Models\PaymentWebhookEvent;
+use App\Models\Subscription;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class StripeWebhookController extends Controller
+{
+    public function __invoke(Request $request): JsonResponse
+    {
+        $payload = $request->getContent();
+        $signature = (string) $request->header('Stripe-Signature');
+        $secret = (string) config('services.stripe.webhook_secret');
+
+        if ($secret === '' || $this->validSignature($payload, $signature, $secret) === false) {
+            return response()->json(['message' => 'Invalid signature.'], 400);
+        }
+
+        $event = json_decode($payload, true);
+
+        if (is_array($event) === false || is_string($event['id'] ?? null) === false || is_string($event['type'] ?? null) === false) {
+            return response()->json(['message' => 'Invalid event.'], 400);
+        }
+
+        try {
+            DB::transaction(function () use ($event): void {
+                $alreadyProcessed = PaymentWebhookEvent::query()
+                    ->where('provider', 'stripe')
+                    ->where('event_id', $event['id'])
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($alreadyProcessed) {
+                    return;
+                }
+
+                $record = PaymentWebhookEvent::query()->create([
+                    'provider' => 'stripe',
+                    'event_id' => $event['id'],
+                    'event_type' => $event['type'],
+                ]);
+
+                if ($event['type'] === 'invoice.payment_failed') {
+                    $invoice = $event['data']['object'] ?? [];
+                    $stripeSubscriptionId = $this->subscriptionIdFromInvoice($invoice);
+
+                    if (is_string($stripeSubscriptionId)) {
+                        $payment = Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->latest('id')
+                            ->first();
+
+                        if ($payment !== null) {
+                            Subscription::withoutGlobalScopes()
+                                ->where('tenant_id', $payment->tenant_id)
+                                ->where('status', Subscription::STATUS_ACTIVE)
+                                ->update(['status' => Subscription::STATUS_PAST_DUE]);
+                        }
+                    }
+                }
+
+                if ($event['type'] === 'invoice.paid') {
+                    $invoice = $event['data']['object'] ?? [];
+                    $stripeSubscriptionId = $invoice['subscription'] ?? null;
+                    $paymentIntent = $this->paymentIntentFromInvoice($invoice);
+
+                    if (is_string($stripeSubscriptionId) && is_string($paymentIntent)) {
+                        $originalPayment = Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->latest('id')
+                            ->first();
+
+                        if ($originalPayment !== null && $originalPayment->status === 'paid') {
+                            $periodEnd = data_get($invoice, 'lines.data.0.period.end');
+                            $subscription = Subscription::withoutGlobalScopes()
+                                ->where('tenant_id', $originalPayment->tenant_id)
+                                ->lockForUpdate()
+                                ->first();
+
+                            $existingPayment = Payment::query()
+                                ->where('provider_payment_id', $paymentIntent)
+                                ->first();
+
+                            $invoiceAttributes = [
+                                'provider_invoice_id' => $invoice['id'] ?? null,
+                                'provider_invoice_number' => $invoice['number'] ?? null,
+                                'hosted_invoice_url' => $invoice['hosted_invoice_url'] ?? null,
+                                'invoice_pdf_url' => $invoice['invoice_pdf'] ?? null,
+                                'tax_amount' => $this->invoiceTaxAmount($invoice),
+                            ];
+
+                            if ($existingPayment !== null) {
+                                $existingPayment->forceFill($invoiceAttributes)->save();
+                            } else {
+                                Payment::query()->create([
+                                    'tenant_id' => $originalPayment->tenant_id,
+                                    'subscription_id' => $subscription?->getKey(),
+                                    'plan_id' => $originalPayment->plan_id,
+                                    'provider' => 'stripe',
+                                    'provider_payment_id' => $paymentIntent,
+                                    'provider_subscription_id' => $stripeSubscriptionId,
+                                    'status' => 'paid',
+                                    'amount' => (int) ($invoice['amount_paid'] ?? 0),
+                                    'currency' => strtoupper((string) ($invoice['currency'] ?? $originalPayment->currency)),
+                                    'billing_interval' => $originalPayment->billing_interval,
+                                    'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                                    'paid_at' => now(),
+                                    'tax_snapshot' => ['stripe_invoice_id' => $invoice['id'] ?? null],
+                                    ...$invoiceAttributes,
+                                ]);
+                            }
+
+                            if ($subscription !== null && is_numeric($periodEnd)) {
+                                $subscription->forceFill([
+                                    'status' => Subscription::STATUS_ACTIVE,
+                                    'starts_at' => now(),
+                                    'ends_at' => now()->setTimestamp((int) $periodEnd),
+                                ])->save();
+                            }
+                        }
+                    }
+                }
+
+                if ($event['type'] === 'charge.refunded') {
+                    $charge = $event['data']['object'] ?? [];
+                    $paymentIntent = $charge['payment_intent'] ?? null;
+
+                    if (is_string($paymentIntent)) {
+                        Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_payment_id', $paymentIntent)
+                            ->whereIn('status', ['paid', 'refund_pending'])
+                            ->update([
+                                'status' => 'refunded',
+                                'refunded_at' => now(),
+                            ]);
+                    }
+                }
+
+                if ($event['type'] === 'customer.subscription.deleted') {
+                    $stripeSubscriptionId = data_get($event, 'data.object.id');
+
+                    if (is_string($stripeSubscriptionId)) {
+                        $payment = Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->latest('id')
+                            ->first();
+
+                        if ($payment) {
+                            Subscription::withoutGlobalScopes()
+                                ->where('tenant_id', $payment->tenant_id)
+                                ->update([
+                                    'status' => Subscription::STATUS_CANCELED,
+                                    'cancel_at_period_end' => false,
+                                    'canceled_at' => now(),
+                                ]);
+                        }
+                    }
+                }
+
+                if ($event['type'] === 'checkout.session.completed') {
+                    $session = $event['data']['object'] ?? [];
+                    $paymentId = filter_var($session['metadata']['payment_id'] ?? null, FILTER_VALIDATE_INT);
+
+                    if ($paymentId) {
+                        $payment = Payment::query()->lockForUpdate()->find($paymentId);
+
+                        if ($payment !== null && $payment->status === 'pending'
+                            && ($session['payment_status'] ?? null) === 'paid'
+                            && (int) ($session['amount_subtotal'] ?? -1) === (int) $payment->amount
+                            && ($session['id'] ?? null) === $payment->provider_checkout_id
+                            && strtolower((string) ($session['currency'] ?? '')) === strtolower($payment->currency)) {
+                            $tenantId = (int) ($session['metadata']['tenant_id'] ?? 0);
+                            $planId = (int) ($session['metadata']['plan_id'] ?? 0);
+
+                            if ($tenantId === (int) $payment->tenant_id && $planId === (int) $payment->plan_id) {
+                                $subscription = Subscription::withoutGlobalScopes()
+                                    ->where('tenant_id', $payment->tenant_id)
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                if ($subscription) {
+                                    $subscription->forceFill([
+                                        'plan_id' => $payment->plan_id,
+                                        'status' => Subscription::STATUS_ACTIVE,
+                                        'starts_at' => now(),
+                                        'ends_at' => now()->add($payment->billing_interval === 'year' ? '1 year' : '1 month'),
+                                        'cancel_at_period_end' => false,
+                                        'canceled_at' => null,
+                                    ])->save();
+                                }
+
+                                if ($subscription === null) {
+                                    throw new \RuntimeException('A paid checkout references a tenant without a subscription record.');
+                                }
+
+                                $invoiceId = $session['invoice'] ?? null;
+                                $invoiceDetails = [];
+
+                                if (is_string($invoiceId) && filled(config('services.stripe.secret'))) {
+                                    $invoiceResponse = Http::withToken((string) config('services.stripe.secret'))
+                                        ->acceptJson()
+                                        ->timeout(10)
+                                        ->get('https://api.stripe.com/v1/invoices/'.rawurlencode($invoiceId));
+
+                                    if ($invoiceResponse->successful()) {
+                                        $invoiceDetails = $invoiceResponse->json();
+                                    }
+                                }
+
+                                $payment->forceFill([
+                                    'subscription_id' => $subscription?->getKey(),
+                                    'provider_payment_id' => $session['payment_intent'] ?? null,
+                                    'provider_subscription_id' => $session['subscription'] ?? null,
+                                    'provider_invoice_id' => $invoiceId,
+                                    'provider_invoice_number' => $invoiceDetails['number'] ?? null,
+                                    'hosted_invoice_url' => $invoiceDetails['hosted_invoice_url'] ?? null,
+                                    'invoice_pdf_url' => $invoiceDetails['invoice_pdf'] ?? null,
+                                    'tax_amount' => $this->invoiceTaxAmount($invoiceDetails),
+                                    'status' => 'paid',
+                                    'paid_at' => now(),
+                                    'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                                ])->save();
+                            }
+                        }
+                    }
+                }
+
+                $record->forceFill(['processed_at' => now()])->save();
+            });
+        } catch (QueryException $exception) {
+            if (PaymentWebhookEvent::query()
+                ->where('provider', 'stripe')
+                ->where('event_id', $event['id'])
+                ->exists() === false) {
+                throw $exception;
+            }
+        }
+
+        return response()->json(['received' => true]);
+    }
+
+    private function subscriptionIdFromInvoice(array $invoice): ?string
+    {
+        $subscriptionId = data_get($invoice, 'parent.subscription_details.subscription')
+            ?? ($invoice['subscription'] ?? null)
+            ?? data_get($invoice, 'lines.data.0.parent.subscription_item_details.subscription')
+            ?? data_get($invoice, 'lines.data.0.subscription');
+
+        return is_string($subscriptionId) ? $subscriptionId : null;
+    }
+
+    private function paymentIntentFromInvoice(array $invoice): ?string
+    {
+        $paymentIntent = $invoice['payment_intent'] ?? null;
+
+        if (is_string($paymentIntent)) {
+            return $paymentIntent;
+        }
+
+        $payments = data_get($invoice, 'payments.data', []);
+
+        foreach ($payments as $invoicePayment) {
+            if (data_get($invoicePayment, 'status') !== 'paid'
+                || data_get($invoicePayment, 'payment.type') !== 'payment_intent') {
+                continue;
+            }
+
+            $paymentIntent = data_get($invoicePayment, 'payment.payment_intent');
+            $paymentIntent = is_array($paymentIntent) ? ($paymentIntent['id'] ?? null) : $paymentIntent;
+
+            if (is_string($paymentIntent)) {
+                return $paymentIntent;
+            }
+        }
+
+        $invoiceId = $invoice['id'] ?? null;
+        $secret = (string) config('services.stripe.secret');
+
+        if (is_string($invoiceId) === false || $secret === '') {
+            return null;
+        }
+
+        $response = Http::withToken($secret)
+            ->acceptJson()
+            ->timeout(10)
+            ->get('https://api.stripe.com/v1/invoices/'.rawurlencode($invoiceId).'?expand%5B%5D=payments.data.payment.payment_intent');
+
+        if ($response->successful() === false) {
+            return null;
+        }
+
+        foreach (data_get($response->json(), 'payments.data', []) as $invoicePayment) {
+            if (data_get($invoicePayment, 'status') !== 'paid'
+                || data_get($invoicePayment, 'payment.type') !== 'payment_intent') {
+                continue;
+            }
+
+            $paymentIntent = data_get($invoicePayment, 'payment.payment_intent');
+            $paymentIntent = is_array($paymentIntent) ? ($paymentIntent['id'] ?? null) : $paymentIntent;
+
+            if (is_string($paymentIntent)) {
+                return $paymentIntent;
+            }
+        }
+
+        return null;
+    }
+
+    private function invoiceTaxAmount(array $invoice): int
+    {
+        $taxAmounts = $invoice['total_tax_amounts'] ?? $invoice['total_taxes'] ?? [];
+
+        return (int) collect($taxAmounts)->sum('amount');
+    }
+
+    private function validSignature(string $payload, string $header, string $secret): bool
+    {
+        $parts = [];
+        foreach (explode(',', $header) as $item) {
+            [$key, $value] = array_pad(explode('=', trim($item), 2), 2, null);
+            if ($key !== null && $value !== null) {
+                $parts[$key][] = $value;
+            }
+        }
+
+        $timestamp = filter_var($parts['t'][0] ?? null, FILTER_VALIDATE_INT);
+        $signatures = $parts['v1'] ?? [];
+
+        if ($timestamp === false || $timestamp === 0 || abs(time() - $timestamp) > 300 || $signatures === []) {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+
+        foreach ($signatures as $candidate) {
+            if (is_string($candidate) && hash_equals($expected, $candidate)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
