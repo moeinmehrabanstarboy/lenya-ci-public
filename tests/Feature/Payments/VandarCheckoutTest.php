@@ -87,6 +87,7 @@ class VandarCheckoutTest extends TestCase
         $this->assertSame(1200000, $payment->amount);
         $this->assertSame('IRR', $payment->currency);
         $this->assertSame('pending', $payment->status);
+        $this->assertSame('ipg', $payment->tax_snapshot['vandar_flow']);
 
         Http::assertSent(fn ($request): bool => $request->url() === 'https://ipg.vandar.io/api/v3/send'
             && (int) $request['amount'] === 1200000
