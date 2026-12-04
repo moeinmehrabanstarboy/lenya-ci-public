@@ -2065,6 +2065,15 @@ final class ProjectAccountingService
             ->orderByDesc('created_at')
             ->get(['id', 'original_name', 'mime_type', 'size_bytes', 'created_at', 'progress_report_id']);
 
+        $dailyLogs = DB::table('project_accounting_daily_logs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->orderByDesc('log_date')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
         $allocations = DB::table('project_accounting_ledger_allocations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2121,6 +2130,7 @@ final class ProjectAccountingService
             'contracts' => $contracts,
             'contractRevisions' => $contractRevisions,
             'documents' => $documents,
+            'dailyLogs' => $dailyLogs,
             'valuations' => $canViewFinance ? DB::table('project_accounting_valuations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
