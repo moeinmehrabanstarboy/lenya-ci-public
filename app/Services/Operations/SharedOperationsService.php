@@ -498,7 +498,7 @@ class SharedOperationsService
             ->join('operations_products', function ($join) use ($orderItemsTable) {
                 $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id');
             })
-            ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku');
+            ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku', 'operations_products.unit as product_unit');
         if ($section === 'purchasing') {
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
