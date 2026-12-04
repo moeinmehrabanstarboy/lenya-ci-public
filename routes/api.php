@@ -19,6 +19,9 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
         ->middleware('api.scope:imports:write');
     Route::get('/workspaces/{workspace}/imports/{import}', [PublicApiController::class, 'importStatus'])
         ->middleware('api.scope:imports:read');
+
+    Route::post('/workspaces/{workspace}/imports/{import}/confirm', [PublicApiController::class, 'confirmImport'])
+        ->middleware('api.scope:imports:write');
     Route::patch('/workspaces/{workspace}/imports/{import}/mapping', [PublicApiController::class, 'updateImportMapping'])
         ->middleware('api.scope:imports:write');
 
