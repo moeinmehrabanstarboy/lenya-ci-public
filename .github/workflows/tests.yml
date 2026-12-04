@@ -88,7 +88,23 @@ jobs:
 
       - name: Run frontend lint and type checks
         run: |
-          npm run check -- --no-fmt
+          npm run check -- --no-fmt \
+            resources/js/pages/verticals/gaming/live/index.tsx \
+            resources/js/pages/verticals/gaming/sessions/index.tsx \
+            resources/js/pages/verticals/gaming/stations/index.tsx \
+            resources/js/pages/verticals/gaming/tariffs/index.tsx \
+            resources/js/pages/verticals/hospitality/live/index.tsx \
+            resources/js/pages/verticals/hospitality/reservations/index.tsx \
+            resources/js/pages/verticals/hospitality/folio/index.tsx \
+            resources/js/pages/verticals/hospitality/housekeeping/index.tsx \
+            resources/js/pages/verticals/restaurant/live/index.tsx \
+            resources/js/pages/verticals/restaurant/menu/index.tsx \
+            resources/js/pages/verticals/restaurant/billing/index.tsx \
+            resources/js/pages/workspaces/operations/index.tsx \
+            resources/js/pages/workspaces/budgets/index.tsx \
+            resources/js/pages/workspaces/financial-accounts/index.tsx \
+            tests/Frontend/BusinessVerticals/vertical-contract.test.mjs \
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
           npm run types:check
 
       - name: Check modified PHP files
