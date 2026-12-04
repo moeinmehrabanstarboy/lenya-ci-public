@@ -585,6 +585,10 @@ final class SmsService
                 return;
             }
 
+            if ($message->status === 'failed' && ! $delivered) {
+                return;
+            }
+
             if (! in_array($message->status, ['sent', 'failed'], true)) {
                 return;
             }
