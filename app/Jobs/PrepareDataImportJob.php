@@ -8,6 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 final class PrepareDataImportJob implements ShouldQueue
 {
@@ -25,4 +26,9 @@ final class PrepareDataImportJob implements ShouldQueue
     {
         $imports->prepare($this->importId);
     }
+    public function failed(Throwable $exception): void
+    {
+        app(DataImportService::class)->markFailed($this->importId);
+    }
+
 }
