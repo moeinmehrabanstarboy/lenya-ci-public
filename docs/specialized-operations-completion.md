@@ -38,6 +38,12 @@ Gaming-centre equipment is not remotely controlled and does not require a physic
 - Support reconnect/resume, duplicate delivery, ordering/version checks, and periodic state reconciliation.
 - Keep a polling fallback when a realtime provider is unavailable.
 
+### Current implementation
+- The kitchen display now refreshes its branch-scoped queue every four seconds while the browser tab is visible.
+- Refresh requests use the authenticated same-origin endpoint, disable browser caching, reject mismatched workspace/branch payloads, and prevent overlapping requests.
+- A failed refresh preserves the last received queue and visibly marks synchronization as degraded; a successful refresh restores the connected status.
+- This is near-real-time polling, not a WebSocket/push integration. A true push provider remains a separate provider-dependent enhancement.
+
 ### Operational states
 Define explicit, validated transitions for accepted, preparing, ready, served, cancelled, and rejected states. Prevent stale clients from overwriting newer versions. Record actor, timestamps, and branch context for every transition.
 
