@@ -198,8 +198,10 @@ export default function ProjectShow() {
         event.preventDefault();
         contractForm.post(projectBase + '/contracts', {
             preserveScroll: true,
-            onSuccess: () => contractForm.reset('contract_number', 'counterparty_party_id'),
-            onFinish: () => contractForm.setData('idempotency_key', key('project-contract')),
+            onSuccess: () => {
+                contractForm.reset('contract_number', 'counterparty_party_id');
+                contractForm.setData('idempotency_key', key('project-contract'));
+            },
         });
     }
     function submitRevision(event: FormEvent<HTMLFormElement>) {
@@ -207,40 +209,50 @@ export default function ProjectShow() {
         if (!selectedContract) return;
         revisionForm.post(base + '/contracts/' + selectedContract + '/revisions', {
             preserveScroll: true,
-            onSuccess: () => revisionForm.reset('contract_amount', 'starts_on', 'ends_on', 'terms', 'change_summary'),
-            onFinish: () => revisionForm.setData('idempotency_key', key('project-revision')),
+            onSuccess: () => {
+                revisionForm.reset('contract_amount', 'starts_on', 'ends_on', 'terms', 'change_summary');
+                revisionForm.setData('idempotency_key', key('project-revision'));
+            },
         });
     }
     function submitStage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         stageForm.post(projectBase + '/stages', {
             preserveScroll: true,
-            onSuccess: () => stageForm.reset('parent_stage_id', 'code', 'title', 'planned_start_on', 'planned_finish_on'),
-            onFinish: () => stageForm.setData('idempotency_key', key('project-stage')),
+            onSuccess: () => {
+                stageForm.reset('parent_stage_id', 'code', 'title', 'planned_start_on', 'planned_finish_on');
+                stageForm.setData('idempotency_key', key('project-stage'));
+            },
         });
     }
     function submitProgress(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         progressForm.post(projectBase + '/progress', {
             preserveScroll: true,
-            onSuccess: () => progressForm.reset('summary'),
-            onFinish: () => progressForm.setData('idempotency_key', key('project-progress')),
+            onSuccess: () => {
+                progressForm.reset('summary');
+                progressForm.setData('idempotency_key', key('project-progress'));
+            },
         });
     }
     function submitDaily(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         dailyForm.post(projectBase + '/daily-logs', {
             preserveScroll: true,
-            onSuccess: () => dailyForm.reset('work_description', 'issues', 'weather'),
-            onFinish: () => dailyForm.setData('idempotency_key', key('project-daily')),
+            onSuccess: () => {
+                dailyForm.reset('work_description', 'issues', 'weather');
+                dailyForm.setData('idempotency_key', key('project-daily'));
+            },
         });
     }
     function submitTransaction(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         transactionForm.post(projectBase + '/transactions', {
             preserveScroll: true,
-            onSuccess: () => transactionForm.reset('amount', 'description'),
-            onFinish: () => transactionForm.setData('idempotency_key', key('project-txn')),
+            onSuccess: () => {
+                transactionForm.reset('amount', 'description');
+                transactionForm.setData('idempotency_key', key('project-txn'));
+            },
         });
     }
     function submitValuation(event: FormEvent<HTMLFormElement>) {
@@ -249,8 +261,10 @@ export default function ProjectShow() {
         if (!contract) return;
         valuationForm.post(base + '/' + project.id + '/contracts/' + contract.contract_id + '/valuations', {
             preserveScroll: true,
-            onSuccess: () => valuationForm.reset('contract_revision_id', 'due_on', 'correction_of_id'),
-            onFinish: () => valuationForm.setData('idempotency_key', key('project-valuation')),
+            onSuccess: () => {
+                valuationForm.reset('contract_revision_id', 'due_on', 'correction_of_id');
+                valuationForm.setData('idempotency_key', key('project-valuation'));
+            },
         });
     }
     function submitSettlement(event: FormEvent<HTMLFormElement>) {
@@ -258,8 +272,10 @@ export default function ProjectShow() {
         if (!settlementForm.data.valuation_id) return;
         settlementForm.post(base + '/valuations/' + settlementForm.data.valuation_id + '/settlements', {
             preserveScroll: true,
-            onSuccess: () => settlementForm.reset('amount', 'note'),
-            onFinish: () => settlementForm.setData('idempotency_key', key('project-settlement')),
+            onSuccess: () => {
+                settlementForm.reset('amount', 'note');
+                settlementForm.setData('idempotency_key', key('project-settlement'));
+            },
         });
     }
     function submitAllocation(event: FormEvent<HTMLFormElement>) {
@@ -267,8 +283,10 @@ export default function ProjectShow() {
         if (!allocationForm.data.ledger_entry_id) return;
         allocationForm.post(projectBase + '/ledger-entries/' + allocationForm.data.ledger_entry_id + '/allocate', {
             preserveScroll: true,
-            onSuccess: () => allocationForm.reset('ledger_entry_id', 'allocated_amount'),
-            onFinish: () => allocationForm.setData('idempotency_key', key('project-allocation')),
+            onSuccess: () => {
+                allocationForm.reset('ledger_entry_id', 'allocated_amount');
+                allocationForm.setData('idempotency_key', key('project-allocation'));
+            },
         });
     }
     function submitDocument(event: FormEvent<HTMLFormElement>) {
