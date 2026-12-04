@@ -31,7 +31,7 @@ class FinancialAccountAuthorization
     ): void {
         $role = $this->membershipRole($workspace, $tenant, $user);
 
-        if (! $this->permissions->allows($role, 'finance.view')) {
+        if (! $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey())) {
             throw new AuthorizationException(
                 'You are not authorized to view financial information in this workspace.'
             );
@@ -39,7 +39,7 @@ class FinancialAccountAuthorization
 
         if (
             $additionalPermission !== null
-            && ! $this->permissions->allows($role, $additionalPermission)
+            && ! $this->permissions->allows($role, $additionalPermission, (int) $workspace->getKey())
         ) {
             throw new AuthorizationException(
                 'You are not authorized to view this financial resource.'
@@ -55,7 +55,7 @@ class FinancialAccountAuthorization
     {
         $role = $this->membershipRole($workspace, $tenant, $user);
 
-        if (! $this->permissions->allows($role, 'finance.manage')) {
+        if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())) {
             return false;
         }
 
@@ -76,7 +76,7 @@ class FinancialAccountAuthorization
     ): void {
         $role = $this->membershipRole($workspace, $tenant, $user);
 
-        if (! $this->permissions->allows($role, 'finance.manage')) {
+        if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())) {
             throw new AuthorizationException(
                 'You are not authorized to manage financial information in this workspace.'
             );
