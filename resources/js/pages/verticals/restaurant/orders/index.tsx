@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChefHat, CheckCheck, CircleCheck, Clock3, Play, RefreshCw, XCircle } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -38,12 +38,71 @@ const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('restaurant-kds-'
 export default function RestaurantOrders() {
     const props = usePage().props as unknown as Props;
     const base = '/workspaces/' + props.workspace.id + '/branches/' + props.branch.id + '/restaurant';
+    const [orders, setOrders] = useState(props.orders);
+    const [serverTime, setServerTime] = useState(props.serverTime);
+    const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+    const [syncState, setSyncState] = useState<'connected' | 'degraded'>('connected');
+    const pollInFlight = useRef(false);
+    const mounted = useRef(false);
     const [busyOrder, setBusyOrder] = useState<number | null>(null);
     const [reasons, setReasons] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [filter, setFilter] = useState('active');
 
-    const visibleOrders = props.orders.filter((order) =>
+    const refreshQueue = useCallback(async () => {
+        if (pollInFlight.current) return;
+        pollInFlight.current = true;
+
+        try {
+            const response = await fetch(base + '/kitchen/queue', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'application/json' },
+            });
+
+            if (!response.ok) throw new Error('Kitchen queue refresh failed with HTTP ' + response.status);
+
+            const payload = await response.json() as {
+                workspace?: { id: number };
+                branch?: { id: number };
+                serverTime?: string;
+                orders?: Order[];
+            };
+
+            if (payload.workspace?.id !== props.workspace.id
+                || payload.branch?.id !== props.branch.id
+                || !Array.isArray(payload.orders)) {
+                throw new Error('Kitchen queue response scope or shape is invalid.');
+            }
+
+            if (mounted.current) {
+                setOrders(payload.orders);
+                if (payload.serverTime) setServerTime(payload.serverTime);
+                setLastSyncedAt(new Date().toLocaleTimeString('fa-IR'));
+                setSyncState('connected');
+            }
+        } catch {
+            if (mounted.current) setSyncState('degraded');
+        } finally {
+            pollInFlight.current = false;
+        }
+    }, [base, props.branch.id, props.workspace.id]);
+
+    useEffect(() => {
+        mounted.current = true;
+        void refreshQueue();
+        const interval = window.setInterval(() => {
+            if (document.visibilityState === 'visible') void refreshQueue();
+        }, 4000);
+
+        return () => {
+            mounted.current = false;
+            window.clearInterval(interval);
+        };
+    }, [refreshQueue]);
+
+    const visibleOrders = orders.filter((order) =>
         filter === 'all' || (filter === 'active' ? !['completed', 'cancelled'].includes(order.status) : order.status === filter),
     );
 
@@ -65,6 +124,7 @@ export default function RestaurantOrders() {
             onSuccess: () => {
                 setNotice('وضعیت سفارش به‌روزرسانی شد و رویداد آن در تاریخچه ثبت شد.');
                 setReasons((current) => ({ ...current, [order.id]: '' }));
+                void refreshQueue();
             },
             onError: () => setNotice('تغییر وضعیت رد شد؛ ممکن است سفارش هم‌زمان توسط کاربر دیگری تغییر کرده باشد.'),
             onFinish: () => setBusyOrder(null),
@@ -79,9 +139,10 @@ export default function RestaurantOrders() {
                     <div>
                         <Link href={base} className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground">بازگشت به عملیات رستوران</Link>
                         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف آماده‌سازی سفارش‌ها</h1><Badge variant="outline">{props.canManage ? 'داده زنده · دسترسی عملیاتی' : 'داده زنده · فقط مشاهده'}</Badge></div>
-                        <p className="mt-2 text-sm text-muted-foreground">{props.workspace.name} · {props.branch.name} · زمان سرور: {new Date(props.serverTime).toLocaleString('fa-IR')}</p>
+                        <p className="mt-2 text-sm text-muted-foreground">{props.workspace.name} · {props.branch.name} · زمان سرور: {new Date(serverTime).toLocaleString('fa-IR')}</p>
+                        <p className="mt-1 text-xs text-muted-foreground" role="status" aria-live="polite">{syncState === 'connected' ? 'همگام‌سازی خودکار هر ۴ ثانیه فعال است' : 'ارتباط ناپایدار است؛ آخرین داده دریافت‌شده نمایش داده می‌شود'} · آخرین دریافت: {lastSyncedAt ?? 'در حال دریافت'}</p>
                     </div>
-                    <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی صف</Button>
+                    <Button type="button" variant="outline" onClick={() => void refreshQueue()}><RefreshCw className="size-4" /> تازه‌سازی صف</Button>
                 </header>
 
                 {notice && <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{notice}</p>}
