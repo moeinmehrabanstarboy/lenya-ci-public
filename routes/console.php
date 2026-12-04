@@ -16,7 +16,6 @@ Schedule::command('payments:vandar-reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
 
-
 Schedule::command('loyalty:expire-points')
     ->dailyAt('02:15')
     ->withoutOverlapping(120);
