@@ -6,7 +6,6 @@ use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Container\Container;
 use Illuminate\Support\Facades\DB;
 
 final class WorkspacePermission
@@ -38,18 +37,18 @@ final class WorkspacePermission
         ],
     ];
 
-    public function allows(?string $role, string $permission): bool
+    public function allows(?string $role, string $permission, ?int $workspaceId = null): bool
     {
-        return in_array($permission, $this->permissionsFor($role), true);
+        return in_array($permission, $this->permissionsFor($role, $workspaceId), true);
     }
 
     /**
-     * Custom roles are resolved only inside the active Tenant. Their keys are
-     * generated UUIDs, never numeric IDs supplied by the client.
+     * Resolve built-in permissions globally, but resolve custom permissions
+     * only inside the exact active Tenant and Workspace.
      *
      * @return list<string>
      */
-    public function permissionsFor(?string $role): array
+    public function permissionsFor(?string $role, ?int $workspaceId = null): array
     {
         if ($role === null) {
             return [];
@@ -59,13 +58,11 @@ final class WorkspacePermission
             return self::ROLE_PERMISSIONS[$role];
         }
 
-        $container = Container::getInstance();
-
-        if (! $container->bound(CurrentTenant::class)) {
+        if ($workspaceId === null || $workspaceId < 1) {
             return [];
         }
 
-        $tenantId = $container->make(CurrentTenant::class)->id();
+        $tenantId = app(CurrentTenant::class)->id();
 
         if (! $tenantId) {
             return [];
@@ -73,6 +70,7 @@ final class WorkspacePermission
 
         $stored = DB::table('workspace_roles')
             ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
             ->where('role_key', $role)
             ->value('permissions');
 
@@ -108,9 +106,9 @@ final class WorkspacePermission
             ->exists();
     }
 
-    public function assert(string $role, string $permission): void
+    public function assert(string $role, string $permission, ?int $workspaceId = null): void
     {
-        if (! $this->allows($role, $permission)) {
+        if (! $this->allows($role, $permission, $workspaceId)) {
             throw new AuthorizationException('مجوز لازم برای این عملیات را ندارید.');
         }
     }

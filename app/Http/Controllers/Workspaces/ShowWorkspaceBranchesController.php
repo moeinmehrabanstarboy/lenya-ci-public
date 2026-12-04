@@ -42,9 +42,9 @@ class ShowWorkspaceBranchesController extends Controller
             ->contains((int) $workspace->getKey());
         $actorRole = (string) $actorMembership->pivot->role;
         $canManageBranches = ! $isReadOnly
-            && $permissions->allows($actorRole, 'branches.manage');
-        $canViewAllBranchStaff = $permissions->allows($actorRole, 'members.view')
-            || $permissions->allows($actorRole, 'branches.manage');
+            && $permissions->allows($actorRole, 'branches.manage', (int) $workspace->getKey());
+        $canViewAllBranchStaff = $permissions->allows($actorRole, 'members.view', (int) $workspace->getKey())
+            || $permissions->allows($actorRole, 'branches.manage', (int) $workspace->getKey());
         $organizationManager = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -73,8 +73,8 @@ class ShowWorkspaceBranchesController extends Controller
             in_array($businessType, ['hotel', 'hospitality', 'accommodation', 'lodging', 'guest_house', 'guesthouse', 'resort', 'hotel_guesthouse', 'هتل', 'اقامتگاه', 'هتل و اقامتگاه'], true) => 'hospitality.view',
             default => 'operations.view',
         };
-        $canViewWorkspaceOperations = $permissions->allows($actorRole, $modulePermission);
-        $canViewWorkspaceTransfers = $permissions->allows($actorRole, 'operations.view');
+        $canViewWorkspaceOperations = $permissions->allows($actorRole, $modulePermission, (int) $workspace->getKey());
+        $canViewWorkspaceTransfers = $permissions->allows($actorRole, 'operations.view', (int) $workspace->getKey());
 
         $filters = $request->validate([
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],

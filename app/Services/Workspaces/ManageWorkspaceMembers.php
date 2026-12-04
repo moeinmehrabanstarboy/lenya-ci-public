@@ -20,8 +20,7 @@ class ManageWorkspaceMembers
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $workspacePermissions,
-    ) {
-    }
+    ) {}
 
     public function add(Workspace $workspace, Tenant $tenant, User $actor, string $email, string $role): void
     {
@@ -153,8 +152,8 @@ class ManageWorkspaceMembers
                 return;
             }
 
-            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role);
-            $requestedPermissions = $this->workspacePermissions->permissionsFor($role);
+            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
+            $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
 
             // Downgrades and deactivations stay available in read-only workspaces.

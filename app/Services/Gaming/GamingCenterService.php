@@ -103,7 +103,7 @@ class GamingCenterService
         $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
             || (! $hasAnyBranchMembership
                 && ! $hasBranchManagerAssignment
-                && $this->permissions->allows($membership->role, 'gaming.view'));
+                && $this->permissions->allows($membership->role, 'gaming.view', (int) $workspace->getKey()));
         $branchMembership = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -126,7 +126,7 @@ class GamingCenterService
             ->where('branches.organization_id', $organization->id)
             ->exists();
 
-        $workspaceCanManage = $this->permissions->allows($membership->role, 'gaming.manage');
+        $workspaceCanManage = $this->permissions->allows($membership->role, 'gaming.manage', (int) $workspace->getKey());
         $branchCanManage = $organizationManager
             || ($branchMembership && $branchMembership->role === 'branch_manager');
         $canManage = $workspaceCanManage || $branchCanManage;
@@ -472,7 +472,7 @@ class GamingCenterService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows($role, 'finance.manage')) {
+        if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
             throw new AuthorizationException('برای تسویه نشست، مجوز مدیریت مالی فضای کاری لازم است.');
         }
     }
@@ -523,7 +523,7 @@ class GamingCenterService
 
         $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
             || ($branchMemberships->isEmpty()
-                && $this->permissions->allows($membership->role, 'gaming.view'));
+                && $this->permissions->allows($membership->role, 'gaming.view', (int) $workspace->getKey()));
 
         $organizationManager = DB::table('branch_memberships as branch_membership')
             ->join('branches', function ($join): void {
@@ -665,9 +665,9 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view');
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
         $canSettle = $isWorkspaceWritable
-            && $this->permissions->allows($workspaceRole, 'finance.manage');
+            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
 
         $tariffs = DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
@@ -706,7 +706,7 @@ class GamingCenterService
             ->where('status', 'active')
             ->value('role');
         $canManageWorkspaceTariffs = $isWorkspaceWritable
-            && $this->permissions->allows((string) $workspaceRole, 'gaming.manage');
+            && $this->permissions->allows((string) $workspaceRole, 'gaming.manage', (int) $workspace->getKey());
         $managedTariffs = $canManage
             ? DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
@@ -1123,7 +1123,7 @@ class GamingCenterService
                     ->where('status', 'active')
                     ->value('role');
 
-                if (! $this->permissions->allows((string) $workspaceRole, 'gaming.manage')) {
+                if (! $this->permissions->allows((string) $workspaceRole, 'gaming.manage', (int) $workspace->getKey())) {
                     throw new AuthorizationException('فقط مدیر دارای مجوز سطح Workspace می‌تواند تعرفه سراسری را تغییر دهد.');
                 }
             }
@@ -1273,7 +1273,7 @@ class GamingCenterService
                     ->where('status', 'active')
                     ->value('role');
 
-                if (! $this->permissions->allows((string) $workspaceRole, 'gaming.manage')) {
+                if (! $this->permissions->allows((string) $workspaceRole, 'gaming.manage', (int) $workspace->getKey())) {
                     throw new AuthorizationException('فقط مدیر دارای مجوز سطح Workspace می‌تواند تعرفه سراسری را تغییر دهد.');
                 }
             }
@@ -3063,7 +3063,7 @@ class GamingCenterService
             ->where('membership.status', 'active')
             ->where('branches.organization_id', $branch->organization_id)
             ->exists();
-        $canManage = $this->permissions->allows((string) $workspaceRole, 'gaming.manage')
+        $canManage = $this->permissions->allows((string) $workspaceRole, 'gaming.manage', (int) $workspace->getKey())
             || $branchManager
             || $organizationManager;
 
@@ -3193,7 +3193,7 @@ class GamingCenterService
             ->where('membership.status', 'active')
             ->where('branches.organization_id', $branch->organization_id)
             ->exists();
-        $canManage = $this->permissions->allows((string) $workspaceRole, 'gaming.manage')
+        $canManage = $this->permissions->allows((string) $workspaceRole, 'gaming.manage', (int) $workspace->getKey())
             || $branchManager
             || $organizationManager;
 

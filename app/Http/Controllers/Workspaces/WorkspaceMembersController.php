@@ -48,7 +48,7 @@ class WorkspaceMembersController extends Controller
         $actorRole = $actorMembership->pivot->role;
         $isReadOnly = ! $entitlements->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
-        $canManageMembers = $permissions->allows($actorRole, 'members.manage');
+        $canManageMembers = $permissions->allows($actorRole, 'members.manage', (int) $workspace->getKey());
         $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
         $customRoles = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
@@ -105,10 +105,10 @@ class WorkspaceMembersController extends Controller
             'members' => $workspace->users()
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])
-                ->map(function (User $user) use ($actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
+                ->map(function (User $user) use ($workspace, $actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
                     $currentRole = (string) $user->pivot->role;
                     $currentPermissions = $rolePermissions[$currentRole]
-                        ?? $permissions->permissionsFor($currentRole);
+                        ?? $permissions->permissionsFor($currentRole, (int) $workspace->getKey());
                     $currentPermissions = is_array($currentPermissions) ? $currentPermissions : [];
                     $rolePermissionMap = $rolePermissions;
                     $rolePermissionMap[$currentRole] = $currentPermissions;
@@ -476,6 +476,7 @@ class WorkspaceMembersController extends Controller
             $before = $metadata['before'] ?? [];
             $after = $metadata['after'] ?? [];
             $changedFields = $metadata['changed_fields'] ?? [];
+
             return 'نوع: '.$this->financialAccountTypeLabel($before['type'] ?? null)
                 .' ← '.$this->financialAccountTypeLabel($after['type'] ?? null)
                 .' · ارز: '.($before['currency'] ?? 'نامشخص')
@@ -507,6 +508,7 @@ class WorkspaceMembersController extends Controller
 
         if ($event->event_key === 'subscription.plan_changed') {
             $changeType = ($metadata['change_type'] ?? null) === 'upgrade' ? 'ارتقا' : 'کاهش';
+
             return $changeType.' پلن: '.($metadata['from_plan'] ?? 'نامشخص')
                 .' ← '.($metadata['to_plan'] ?? 'نامشخص')
                 .' · فضای کسب‌وکار موجود: '.($metadata['existing_business_workspaces'] ?? 0)

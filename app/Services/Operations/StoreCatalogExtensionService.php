@@ -5,10 +5,10 @@ namespace App\Services\Operations;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use App\Services\Subscriptions\EntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,16 +19,14 @@ class StoreCatalogExtensionService
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
-    ) {
-    }
+    ) {}
 
     private function context(
         int $workspaceId,
         User $actor,
         bool $write = false,
         ?int $requiredBranchId = null,
-    ): array
-    {
+    ): array {
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
@@ -68,8 +66,8 @@ class StoreCatalogExtensionService
         abort_unless($organization, 404);
 
         $workspaceRole = (string) $membership->role;
-        $canViewWorkspace = $this->permissions->allows($workspaceRole, 'operations.view');
-        $canManageWorkspace = $this->permissions->allows($workspaceRole, 'operations.manage');
+        $canViewWorkspace = $this->permissions->allows($workspaceRole, 'operations.view', (int) $workspace->getKey());
+        $canManageWorkspace = $this->permissions->allows($workspaceRole, 'operations.manage', (int) $workspace->getKey());
 
         $branchCanManage = $write && $requiredBranchId !== null
             && $this->canManageBranch(
@@ -107,18 +105,18 @@ class StoreCatalogExtensionService
             ->exists();
 
         $isOrganizationManager = DB::table('branch_memberships as membership')
-                ->join('branches', function ($join): void {
-                    $join->on('branches.id', '=', 'membership.branch_id')
-                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
-                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
-                })
-                ->where('membership.tenant_id', $tenant->getKey())
-                ->where('membership.workspace_id', $workspace->getKey())
-                ->where('membership.user_id', $actor->getKey())
-                ->where('membership.role', 'organization_manager')
-                ->where('membership.status', 'active')
-                ->where('branches.organization_id', $organization->id)
-                ->exists();
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
 
         $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
             || (! $hasAnyBranchMembership && $canViewWorkspace)
@@ -203,7 +201,7 @@ class StoreCatalogExtensionService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows((string) $workspaceRole, 'operations.manage')
+        if (! $this->permissions->allows((string) $workspaceRole, 'operations.manage', $workspaceId)
             && ! $this->canManageBranch($tenantId, $workspaceId, $branchId, (int) $actor->getKey())) {
             throw new AuthorizationException('مجوز مدیریت موجودی این شعبه را ندارید.');
         }
@@ -423,8 +421,8 @@ class StoreCatalogExtensionService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage');
-        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view');
+        $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
 
         $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
@@ -553,6 +551,7 @@ class StoreCatalogExtensionService
             $canViewFinance,
         ): array {
             $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
+
             return [
                 'id' => (int) $order->id,
                 'number' => $order->number,
@@ -568,25 +567,25 @@ class StoreCatalogExtensionService
                     || ($branchId !== null && in_array($branchId, $manageableBranchIds, true)),
                 'reservations' => $stockReservations->get($order->id, collect())->map(function (object $reservation) use ($reservationEvents): array {
                     return [
-                    'id' => (int) $reservation->id,
-                    'productId' => (int) $reservation->product_id,
-                    'productName' => $reservation->product_name,
-                    'sku' => $reservation->sku,
-                    'warehouseId' => (int) $reservation->warehouse_id,
-                    'quantity' => (string) $reservation->quantity,
-                    'status' => $reservation->status,
-                    'createdAt' => $reservation->created_at,
-                    'releasedAt' => $reservation->released_at,
-                    'consumedAt' => $reservation->consumed_at,
-                    'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
-                        'id' => (int) $event->id,
-                        'fromStatus' => $event->from_status,
-                        'toStatus' => $event->to_status,
-                        'eventKey' => $event->event_key,
-                        'requestKey' => $event->request_key,
-                        'actorName' => $event->actor_name,
-                        'occurredAt' => $event->occurred_at,
-                    ])->values(),
+                        'id' => (int) $reservation->id,
+                        'productId' => (int) $reservation->product_id,
+                        'productName' => $reservation->product_name,
+                        'sku' => $reservation->sku,
+                        'warehouseId' => (int) $reservation->warehouse_id,
+                        'quantity' => (string) $reservation->quantity,
+                        'status' => $reservation->status,
+                        'createdAt' => $reservation->created_at,
+                        'releasedAt' => $reservation->released_at,
+                        'consumedAt' => $reservation->consumed_at,
+                        'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
+                            'id' => (int) $event->id,
+                            'fromStatus' => $event->from_status,
+                            'toStatus' => $event->to_status,
+                            'eventKey' => $event->event_key,
+                            'requestKey' => $event->request_key,
+                            'actorName' => $event->actor_name,
+                            'occurredAt' => $event->occurred_at,
+                        ])->values(),
                     ];
                 })->values(),
             ];
@@ -905,6 +904,7 @@ class StoreCatalogExtensionService
                 if (! hash_equals((string) $existing->variant_payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تنوع دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -966,6 +966,7 @@ class StoreCatalogExtensionService
                 'sku' => $sku,
                 'barcode_present' => $barcode !== '',
             ]);
+
             return $id;
         });
     }
@@ -1092,7 +1093,6 @@ class StoreCatalogExtensionService
 
                 return;
             }
-
 
             if ((int) $product->revision !== $expectedRevision) {
                 abort(409, 'کالا توسط کاربر دیگری تغییر کرده است.');
@@ -1638,6 +1638,7 @@ class StoreCatalogExtensionService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای فهرست قیمت دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1652,6 +1653,7 @@ class StoreCatalogExtensionService
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.created', 'operations_price_list', $id, [
                 'branch_id' => $branchId, 'currency' => $currency,
             ]);
+
             return $id;
         });
     }
@@ -1784,6 +1786,7 @@ class StoreCatalogExtensionService
                 if (! hash_equals((string) $existing->first()->request_payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای رزرو موجودی دیگری استفاده شده است.']);
                 }
+
                 return $existing->map(fn (object $item): array => [
                     'id' => (int) $item->id, 'productId' => (int) $item->product_id,
                     'quantity' => (string) $item->quantity, 'status' => $item->status,
@@ -1875,6 +1878,7 @@ class StoreCatalogExtensionService
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.stock.reserved', 'operations_sales_order', $orderId, [
                 'reservation_count' => count($records),
             ]);
+
             return $records;
         });
     }
@@ -1927,6 +1931,7 @@ class StoreCatalogExtensionService
                         'idempotency_key' => 'این کلید برای آزادسازی موجودی دیگری استفاده شده است.',
                     ]);
                 }
+
                 return;
             }
 

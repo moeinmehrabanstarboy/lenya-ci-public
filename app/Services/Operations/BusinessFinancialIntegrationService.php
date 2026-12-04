@@ -21,8 +21,7 @@ class BusinessFinancialIntegrationService
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly RecordFinancialTransaction $financialTransactions,
-    ) {
-    }
+    ) {}
 
     /**
      * Resolve the active business workspace and the user's financial scope.
@@ -86,11 +85,11 @@ class BusinessFinancialIntegrationService
         $workspaceRole = (string) $membership->role;
         $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
             || $organizationManager
-            || (! $hasBranchMembership && $this->permissions->allows($workspaceRole, 'operations.view'));
+            || (! $hasBranchMembership && $this->permissions->allows($workspaceRole, 'operations.view', (int) $workspace->getKey()));
 
         if ($write) {
-            $this->permissions->assert($workspaceRole, 'operations.manage');
-            $this->permissions->assert($workspaceRole, 'finance.manage');
+            $this->permissions->assert($workspaceRole, 'operations.manage', (int) $workspace->getKey());
+            $this->permissions->assert($workspaceRole, 'finance.manage', (int) $workspace->getKey());
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
         } elseif (! $canViewAllBranches && ! $hasBranchMembership) {
             throw new AuthorizationException('برای مشاهده عملیات، عضویت فعال در شعبه لازم است.');
@@ -115,7 +114,7 @@ class BusinessFinancialIntegrationService
     public function purchasePaymentsPageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace, $role, $allowedBranchIds] = $this->context($workspaceId, $actor);
-        $canViewFinance = $this->permissions->allows($role, 'finance.view');
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey());
 
         $ordersQuery = DB::table('operations_purchase_orders as orders')
             ->join('operations_warehouses as warehouses', function ($join): void {
@@ -172,8 +171,8 @@ class BusinessFinancialIntegrationService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'canPay' => $this->permissions->allows($role, 'finance.manage')
-                && $this->permissions->allows($role, 'operations.manage'),
+            'canPay' => $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())
+                && $this->permissions->allows($role, 'operations.manage', (int) $workspace->getKey()),
             'orders' => $orders->map(function (object $order) use ($payments, $canViewFinance): array {
                 $paid = '0.0000';
                 foreach ($payments->get($order->id, collect()) as $payment) {
