@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Services\Payments\VandarRefundService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 class RequestPaymentRefundController extends Controller
 {
-    public function __invoke(Request $request, Payment $payment, CurrentTenant $currentTenant): RedirectResponse
+    public function __invoke(
+        Request $request,
+        Payment $payment,
+        CurrentTenant $currentTenant,
+        VandarRefundService $vandarRefunds,
+    ): RedirectResponse
     {
         $tenantId = $currentTenant->id();
         abort_unless($tenantId && (int) $payment->tenant_id === $tenantId, 404);
@@ -30,8 +36,28 @@ class RequestPaymentRefundController extends Controller
             ]);
         }
 
+        if ($payment->provider === 'vandar') {
+            $vandarRefunds->requestFullRefund($payment);
+
+            return back()->with('success', 'درخواست بازپرداخت وندار ثبت شد و تا تأیید نهایی در وضعیت انتظار باقی می‌ماند.');
+        }
+
+        if ($payment->provider !== 'stripe') {
+            throw ValidationException::withMessages([
+                'payment' => 'درگاه این پرداخت از بازپرداخت پشتیبانی نمی‌کند.',
+            ]);
+        }
+
+        $secret = (string) config('services.stripe.secret');
+
+        if ($secret === '') {
+            throw ValidationException::withMessages([
+                'payment' => 'اتصال درگاه پرداخت در دسترس نیست.',
+            ]);
+        }
+
         $response = Http::asForm()
-            ->withToken((string) config('services.stripe.secret'))
+            ->withToken($secret)
             ->withHeaders(['Idempotency-Key' => 'lenya-refund-'.$payment->getKey()])
             ->timeout(15)
             ->post('https://api.stripe.com/v1/refunds', [
