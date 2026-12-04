@@ -192,7 +192,7 @@ class RecordAuditEvent
         array $metadata = [],
     ): void {
         $subjectType = self::SUBJECT_TYPES[$eventKey]
-            ?? throw new InvalidArgumentException('Unsupported audit event.');
+            ?? throw new InvalidArgumentException('Unsupported audit event: '.$eventKey);
 
         if ($subjectId < 1) {
             throw new InvalidArgumentException('An audit subject is required.');
