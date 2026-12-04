@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsurePersonalFinanceEntitlement;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireApiScope;
 use App\Http\Middleware\SetCurrentTenant;
 use App\Http\Middleware\SetCurrentWorkspace;
+use App\Http\Middleware\VerifySmsDeliveryReportSignature;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,12 +30,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant.current' => SetCurrentTenant::class,
             'entitlement.personal-finance' => EnsurePersonalFinanceEntitlement::class,
-            'api.token' => \App\Http\Middleware\AuthenticateApiToken::class,
-            'api.scope' => \App\Http\Middleware\RequireApiScope::class,
-            'sms.delivery-signature' => \App\Http\Middleware\VerifySmsDeliveryReportSignature::class,
+            'api.token' => AuthenticateApiToken::class,
+            'api.scope' => RequireApiScope::class,
+            'sms.delivery-signature' => VerifySmsDeliveryReportSignature::class,
         ]);
         $middleware->appendToPriorityList(
-            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            AuthenticatesRequests::class,
             SetCurrentTenant::class,
         );
 
