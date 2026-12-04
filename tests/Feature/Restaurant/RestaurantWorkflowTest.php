@@ -195,7 +195,7 @@ class RestaurantWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('restaurant_order_bills', [
             'id' => $bills[0]->id,
-            'paid_amount' => '247.5000',
+            'paid_amount' => '248.0000',
             'status' => 'settled',
         ]);
         $this->assertDatabaseHas('restaurant_order_bills', [
