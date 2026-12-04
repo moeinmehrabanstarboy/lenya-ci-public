@@ -2,9 +2,14 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Models\Payment;
 use App\Models\PaymentWebhookEvent;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use App\Support\Tenancy\CurrentTenant;
 use Tests\TestCase;
 
 class StripeWebhookTest extends TestCase
@@ -54,6 +59,59 @@ class StripeWebhookTest extends TestCase
             1,
             PaymentWebhookEvent::query()->where('provider', 'stripe')->where('event_id', 'evt_test_replay')->count(),
         );
+    }
+
+
+    public function test_checkout_webhook_accepts_exact_plan_subtotal_with_additional_tax(): void
+    {
+        $secret = 'whsec_test';
+        Config::set('services.stripe.webhook_secret', $secret);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'provider_checkout_id' => 'cs_test_exact_amount',
+            'status' => 'pending',
+            'amount' => 1299,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $payload = json_encode([
+            'id' => 'evt_checkout_exact_amount',
+            'type' => 'checkout.session.completed',
+            'data' => ['object' => [
+                'id' => 'cs_test_exact_amount',
+                'payment_status' => 'paid',
+                'amount_subtotal' => 1299,
+                'amount_total' => 1540,
+                'currency' => 'eur',
+                'payment_intent' => 'pi_test_exact_amount',
+                'subscription' => 'sub_test_exact_amount',
+                'metadata' => [
+                    'payment_id' => (string) $payment->getKey(),
+                    'tenant_id' => (string) $tenant->getKey(),
+                    'plan_id' => (string) $plan->getKey(),
+                ],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+
+        $this->call('POST', '/webhooks/stripe', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('pi_test_exact_amount', $payment->fresh()->provider_payment_id);
+        $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
     }
 
     public function test_expired_webhook_timestamp_is_rejected(): void
