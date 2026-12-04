@@ -76,7 +76,7 @@ jobs:
             tests/Feature/Gaming/GamingSessionWorkflowTest.php
 
       - name: Run billiard and PlayStation result workflow test
-        run: php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser
+        run: php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
