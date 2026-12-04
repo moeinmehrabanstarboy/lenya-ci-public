@@ -107,8 +107,16 @@ await test('protected membership audit and shared operations surfaces remain int
     const operations = read('resources/js/pages/workspaces/operations/index.tsx');
     assert.match(members, /تاریخچه فعالیت‌ها/);
     assert.match(members, /auditEvents\.map/);
-    assert.match(operations, /OperationsShell/);
-    assert.match(operations, /نمای کلی عملیات/);
+    assert.match(operations, /type PageProps/);
+    assert.match(operations, /metrics/);
+    assert.match(operations, /recentSales/);
+    assert.match(operations, /recentPurchases/);
+    assert.match(operations, /recentMovements/);
+    assert.match(operations, /داده‌های واقعی فضای کاری/);
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    assert.match(controller, /public function dashboard/);
+    assert.match(controller, /pageData\(\$workspace, \$request->user\(\), 'inventory'\)/);
+    assert.match(controller, /pageData\(\$workspace, \$request->user\(\), 'purchasing'\)/);
 });
 
 await test('dashboard uses the existing tenant-switch endpoint rather than inventing workspace switching', () => {

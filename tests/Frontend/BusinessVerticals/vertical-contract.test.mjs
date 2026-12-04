@@ -40,12 +40,50 @@ const pages = [
 
 const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 
+const connectedEntryPoints = new Set([
+    'resources/js/pages/verticals/restaurant/menu/index.tsx',
+    'resources/js/pages/verticals/restaurant/billing/index.tsx',
+    'resources/js/pages/verticals/gaming/sessions/index.tsx',
+    'resources/js/pages/verticals/gaming/stations/index.tsx',
+    'resources/js/pages/verticals/gaming/tariffs/index.tsx',
+    'resources/js/pages/verticals/hospitality/reservations/index.tsx',
+    'resources/js/pages/verticals/hospitality/folio/index.tsx',
+    'resources/js/pages/verticals/hospitality/housekeeping/index.tsx',
+]);
+const prototypePages = pages.filter((path) => !connectedEntryPoints.has(path));
+
 void test('business vertical prototype entry points exist', () => {
     for (const path of pages) {
         assert.ok(existsSync(resolve(root, path)), 'Missing vertical page: ' + path);
+    }
+
+    for (const path of prototypePages) {
         const source = read(path);
         assert.match(source, /<Head\b/, 'Missing document title: ' + path);
         assert.match(source, /نمونه نمایشی|نمونه|نمایشی|داده زنده|داده واقعی|متصل به سرور|فقط مشاهده/, 'Missing live or sample data disclosure: ' + path);
+    }
+});
+
+void test('legacy subpage routes reuse the canonical server-backed vertical operations screens', () => {
+    const entries = [
+        ['resources/js/pages/verticals/restaurant/menu/index.tsx', 'resources/js/pages/verticals/restaurant/live/index.tsx'],
+        ['resources/js/pages/verticals/restaurant/billing/index.tsx', 'resources/js/pages/verticals/restaurant/live/index.tsx'],
+        ['resources/js/pages/verticals/gaming/sessions/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx'],
+        ['resources/js/pages/verticals/gaming/stations/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx'],
+        ['resources/js/pages/verticals/gaming/tariffs/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx'],
+        ['resources/js/pages/verticals/hospitality/reservations/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx'],
+        ['resources/js/pages/verticals/hospitality/folio/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx'],
+        ['resources/js/pages/verticals/hospitality/housekeeping/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx'],
+    ];
+
+    for (const [entryPath, livePath] of entries) {
+        assert.match(read(entryPath), /export\s+\{\s*default\s*\}\s+from\s+['"]\.\.\/live\/index['"]/,
+            'Legacy entry point must delegate to the live page: ' + entryPath);
+        const live = read(livePath);
+        assert.match(live, /<Head title=/, 'Live page must set its document title: ' + livePath);
+        assert.match(live, /usePage\(\)/, 'Live page must consume server props: ' + livePath);
+        assert.match(live, /router\.(?:post|patch)\(/, 'Live page must submit server-backed mutations: ' + livePath);
+        assert.match(live, /props\.canManage/, 'Live page must respect server permissions: ' + livePath);
     }
 });
 
@@ -96,30 +134,31 @@ void test('vertical workflows avoid third-party integrations and browser persist
 });
 
 void test('gaming session page supports a safe local start/end lifecycle', () => {
-    const source = read('resources/js/pages/verticals/gaming/sessions/index.tsx');
-    assert.match(source, /const startSession/);
-    assert.match(source, /const endSession/);
-    assert.match(source, /usedStations/);
-    assert.match(source, /pendingEnd/);
-    assert.match(source, /تأیید پایان نمونه/);
-    assert.match(source, /بازنشانی نمونه/);
-    assert.match(source, /هیچ دستگاهی کنترل نشد/);
-    assert.match(source, /هیچ صورتحسابی محاسبه یا تسویه نشد/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    assert.match(source, /props\.sessions/);
+    assert.match(source, /props\.stations|stations, sessions/);
+    assert.match(source, /function startSession\(/);
+    assert.match(source, /function endSession\(/);
+    assert.match(source, /function payBill\(/);
+    assert.match(source, /base \+ '\/stations\/' \+ station\.id \+ '\/sessions'/);
+    assert.match(source, /base \+ '\/sessions\/' \+ session\.id \+ '\/end'/);
+    assert.match(source, /expected_revision: session\.revision/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+    assert.match(source, /if \(!props\.canManage\) return/);
 });
 
 void test('hospitality reservations support local request, approval, check-in and cancellation', () => {
-    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
-    assert.match(source, /const createBooking/);
-    assert.match(source, /const confirmBooking/);
-    assert.match(source, /const checkInBooking/);
-    assert.match(source, /const cancelBooking/);
-    assert.match(source, /arrival >= departure/);
-    assert.match(source, /دلیل لغو نمونه/);
-    assert.match(source, /در انتظار تأیید/);
-    assert.match(source, /بازنشانی سناریو/);
-    assert.match(source, /aria-live="polite"/);
-    assert.match(source, /دسترس‌پذیری اتاق بررسی نشده است/);
+    const source = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    assert.match(source, /props\.reservations/);
+    assert.match(source, /async function checkAvailability\(/);
+    assert.match(source, /function createReservation\(/);
+    assert.match(source, /function checkIn\(/);
+    assert.match(source, /function cancelReservation\(/);
+    assert.match(source, /post\('\/reservations'/);
+    assert.match(source, /post\('\/reservations\/' \+ reservation\.id \+ '\/check-in'/);
+    assert.match(source, /expected_revision: reservation\.revision/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+    assert.match(source, /props\.canManage/);
 });
 
 void test('store purchasing supports local order creation, partial receipt and supplier returns', () => {
@@ -187,33 +226,28 @@ void test('restaurant floor supports confirmed local table lifecycle transitions
 });
 
 void test('gaming station maintenance transitions require a reason and preserve local history', () => {
-    const source = read('resources/js/pages/verticals/gaming/stations/index.tsx');
+    const source = read('resources/js/pages/verticals/gaming/live/index.tsx');
     assert.match(source, /const allowedTargets/);
-    assert.match(source, /const confirmChange/);
-    assert.match(source, /!reason\.trim\(\)/);
-    assert.match(source, /history: \[\.\.\.item\.history, message\]/);
-    assert.match(source, /مشغول/);
-    assert.match(source, /رزروشده/);
-    assert.match(source, /هیچ سخت‌افزاری/);
-    assert.match(source, /بازنشانی سناریو/);
-    assert.match(source, /aria-live="polite"/);
+    assert.match(source, /function updateStation\(/);
+    assert.match(source, /if \(!station \|\| !reason\.trim\(\)\) return/);
+    assert.match(source, /base \+ '\/stations\/' \+ station\.id \+ '\/status'/);
+    assert.match(source, /expected_revision: station\.revision/);
+    assert.match(source, /next_status: nextStatus/);
+    assert.match(source, /reason,/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
 });
 
 void test('restaurant menu supports local item creation, modifier review and availability confirmation', () => {
-    const source = read('resources/js/pages/verticals/restaurant/menu/index.tsx');
-    assert.match(source, /const prepareCreate/);
-    assert.match(source, /const confirmCreate/);
-    assert.match(source, /const prepareModifier/);
-    assert.match(source, /const confirmModifier/);
-    assert.match(source, /const confirmAvailabilityChange/);
-    assert.match(source, /pendingCreate/);
-    assert.match(source, /pendingModifier/);
-    assert.match(source, /pendingAvailability/);
-    assert.match(source, /بازبینی قلم/);
-    assert.match(source, /تأیید افزودنی محلی/);
-    assert.match(source, /تأیید تغییر وضعیت/);
-    assert.match(source, /واحد نامشخص/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    assert.match(source, /type PageProps =/);
+    assert.match(source, /menuItems/);
+    assert.match(source, /function toggleMenuItem\(/);
+    assert.match(source, /function post\(/);
+    assert.match(source, /expected_revision: revision/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+    assert.match(source, /منوی شعبه و دسته‌بندی‌ها/);
+    assert.match(source, /گروه‌های افزودنی و گزینه‌ها/);
+    assert.match(source, /props\.canManage/);
 });
 
 void test('restaurant reservations use server-backed intake, table assignment and reasoned transitions', () => {
@@ -235,18 +269,16 @@ void test('restaurant reservations use server-backed intake, table assignment an
 });
 
 void test('hospitality housekeeping supports task creation, assignment and confirmed inspection lifecycle', () => {
-    const source = read('resources/js/pages/verticals/hospitality/housekeeping/index.tsx');
-    assert.match(source, /const createTask/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /const confirmAssignment/);
-    assert.match(source, /pendingAction/);
-    assert.match(source, /pendingAssignment/);
-    assert.match(source, /منتظر بازرسی/);
-    assert.match(source, /تأیید نهایی وظیفه/);
-    assert.match(source, /بازبینی تخصیص/);
-    assert.match(source, /تکمیل وظیفه به معنی آماده‌بودن اتاق نیست|آماده فروش/);
-    assert.match(source, /اتاق خودکار آماده فروش/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    assert.match(source, /props\.tasks/);
+    assert.match(source, /function createTask\(/);
+    assert.match(source, /function assignTask\(/);
+    assert.match(source, /function transitionTask\(/);
+    assert.match(source, /post\('\/housekeeping\/tasks'/);
+    assert.match(source, /base \+ '\/housekeeping\/tasks\/' \+ task\.id \+ '\/assignee'/);
+    assert.match(source, /expected_revision: task\.revision/);
+    assert.match(source, /next_status: nextStatus/);
+    assert.match(source, /نتیجه بازرسی برای تکمیل وظیفه الزامی است/);
 });
 
 
@@ -292,20 +324,14 @@ void test('gaming waitlist uses server-backed intake, compatible station assignm
 });
 
 void test('hospitality reservations support confirmed date changes and stay extensions', () => {
-    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
-    assert.match(source, /arrivalDate/);
-    assert.match(source, /departureDate/);
-    assert.match(source, /const beginEdit/);
-    assert.match(source, /const prepareBookingChange/);
-    assert.match(source, /const confirmBookingChange/);
-    assert.match(source, /const applyPendingAction/);
-    assert.match(source, /pendingEdit/);
-    assert.match(source, /mode === 'extend'/);
-    assert.match(source, /تغییر بازه/);
-    assert.match(source, /تمدید اقامت/);
-    assert.match(source, /تأیید تغییر نمونه/);
-    assert.match(source, /ظرفیت، نرخ و تعارض زمانی/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    assert.match(source, /dateChanges/);
+    assert.match(source, /function updateDates\(/);
+    assert.match(source, /\/reservations\/' \+ reservation\.id \+ '\/dates/);
+    assert.match(source, /expected_revision: reservation\.revision/);
+    assert.match(source, /arrival_date: dates\.arrival/);
+    assert.match(source, /departure_date: dates\.departure/);
+    assert.match(source, /بازه رزرو با حفظ Snapshot تعرفه به‌روزرسانی شد/);
 });
 
 void test('hospitality room details provide a local availability date form and housekeeping request queue', () => {
@@ -387,15 +413,15 @@ void test('store returns support request intake, review, reasoned rejection and 
 });
 
 void test('restaurant billing supports local bill detail and guest item splitting', () => {
-    const source = read('resources/js/pages/verticals/restaurant/billing/index.tsx');
-    assert.match(source, /const prepareSplit/);
-    assert.match(source, /const confirmSplit/);
-    assert.match(source, /pendingSplit/);
-    assert.match(source, /group/);
-    assert.match(source, /تأیید تفکیک نمونه/);
-    assert.match(source, /هیچ مبلغی تغییر یا محاسبه نمی‌شود/);
-    assert.match(source, /هیچ صورتحسابی را تسویه یا بسته اعلام نمی‌کند/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    assert.match(source, /function createBills\(/);
+    assert.match(source, /function payBill\(/);
+    assert.match(source, /function billAllocationComplete\(/);
+    assert.match(source, /\/orders\/' \+ order\.id \+ '\/bills/);
+    assert.match(source, /\/bills\/' \+ bill\.id \+ '\/payments/);
+    assert.match(source, /bill\.remainingAmount/);
+    assert.match(source, /bill\.payments/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
 });
 
 void test('gaming reservations use server-backed intake, station approval and reasoned transitions', () => {
@@ -419,16 +445,15 @@ void test('gaming reservations use server-backed intake, station approval and re
 });
 
 void test('gaming tariffs support reviewed creation and confirmed status changes without inventing prices', () => {
-    const source = read('resources/js/pages/verticals/gaming/tariffs/index.tsx');
-    const normalizedSource = source.replace(/\s+/g, ' ');
-    assert.match(source, /const prepareTariff/);
-    assert.match(source, /const confirmTariff/);
-    assert.match(source, /const confirmStatus/);
-    assert.match(source, /duration/);
-    assert.match(source, /device/);
-    assert.match(normalizedSource, /قیمت: فقط از سرویس مصوب/);
-    assert.match(source, /هیچ قیمت، مالیات یا قاعده گردکردنی تعریف نشده است/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    assert.match(source, /props\.tariffs/);
+    assert.match(source, /function createTariff\(/);
+    assert.match(source, /base \+ '\/tariffs'/);
+    assert.match(source, /rate_amount: tariffRate/);
+    assert.match(source, /billing_unit_minutes/);
+    assert.match(source, /minimum_units/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+    assert.match(source, /props\.canManage/);
 });
 
 void test('hospitality room types support reviewed creation and confirmed activation', () => {
@@ -445,29 +470,24 @@ void test('hospitality room types support reviewed creation and confirmed activa
 });
 
 void test('hospitality folio supports local detail and reviewed ancillary entries without monetary totals', () => {
-    const source = read('resources/js/pages/verticals/hospitality/folio/index.tsx');
-    const normalizedSource = source.replace(/\s+/g, ' ');
-    assert.match(source, /const prepareEntry/);
-    assert.match(source, /const confirmEntry/);
-    assert.match(source, /pendingEntry/);
-    assert.match(source, /خدمت جانبی نمونه/);
-    assert.match(source, /تأیید افزودن محلی/);
-    assert.match(source, /هیچ مبلغی محاسبه/);
-    assert.match(normalizedSource, /هیچ مبلغ، بدهی، مالیات، ودیعه یا تسویه محاسبه و ثبت نمی‌شود/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    assert.match(source, /props\.stays/);
+    assert.match(source, /function addFolioItem\(/);
+    assert.match(source, /function settleFolio\(/);
+    assert.match(source, /\/folio-items/);
+    assert.match(source, /\/folios\/' \+ stay\.folio_id \+ '\/settlement/);
+    assert.match(source, /financial_account_id: Number\(accountId\)/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
 });
 
 void test('gaming sessions support confirmed ancillary services without price or payment calculation', () => {
-    const source = read('resources/js/pages/verticals/gaming/sessions/index.tsx');
-    assert.match(source, /serviceOptions/);
-    assert.match(source, /serviceSessionId/);
-    assert.match(source, /const prepareService/);
-    assert.match(source, /const confirmService/);
-    assert.match(source, /pendingService/);
-    assert.match(source, /تأیید افزودن خدمت نمونه/);
-    assert.match(source, /هیچ هزینه، بدهی یا تراکنشی/);
-    assert.match(source, /services: \[\]/);
-    assert.match(source, /aria-live="polite"/);
+    const source = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    assert.match(source, /function addSessionService\(/);
+    assert.match(source, /\/sessions\/' \+ session\.id \+ '\/services/);
+    assert.match(source, /service_id: Number\(serviceId\)/);
+    assert.match(source, /quantity,/);
+    assert.match(source, /idempotency_key: requestKey\(\)/);
+    assert.match(source, /function payBill\(/);
 });
 
 
@@ -508,17 +528,15 @@ void test('industry report filters announce only a concise period update', () =>
 });
 
 
-void test('hospitality reservation edits and guest counts are validated before local state changes', () => {
-    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
-    assert.match(source, /Number\.isInteger\(parsedGuestCount\)/);
-    assert.match(source, /parsedGuestCount < 1\s*\|\|\s*parsedGuestCount > 20/);
-    assert.match(source, /<input\b(?=[^>]*type="number")(?=[^>]*min="1")(?=[^>]*max="20")(?=[^>]*step="1")[^>]*>/);
-    assert.match(source, /editor\.mode === 'extend'\s*&&\s*booking\.state !== 'در حال اقامت'/);
-    assert.match(source, /editor\.mode === 'change'\s*&&\s*booking\.state !== 'در انتظار تأیید'\s*&&\s*booking\.state !== 'تأییدشده'/);
-    assert.match(source, /pendingEdit\.mode === 'extend'\s*&&\s*booking\.state !== 'در حال اقامت'/);
-    assert.match(source, /pendingEdit\.mode === 'change'\s*&&\s*booking\.state !== 'در انتظار تأیید'\s*&&\s*booking\.state !== 'تأییدشده'/);
-    assert.match(source, /booking\.state !== 'در انتظار تأیید'\s*&&\s*booking\.state !== 'تأییدشده'/);
-    assert.match(source, /pendingEdit\.arrival\s*>=\s*pendingEdit\.departure/);
+void test('hospitality reservation edits and guest counts are validated before server mutations', () => {
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
+    assert.match(page, /function createReservation\(/);
+    assert.match(page, /guest_count: Number\(guestCount\)/);
+    assert.match(page, /departureDate <= arrivalDate/);
+    assert.match(page, /function updateDates\(/);
+    assert.match(page, /expected_revision: reservation\.revision/);
+    assert.match(controller, /'guest_count' => \['required', 'integer', 'min:1', 'max:300'\]/);
 });
 
 
@@ -527,7 +545,7 @@ void test('selected vertical forms expose visible keyboard focus for every nativ
         'resources/js/pages/verticals/store/products/index.tsx',
         'resources/js/pages/verticals/store/inventory/index.tsx',
         'resources/js/pages/verticals/restaurant/index.tsx',
-        'resources/js/pages/verticals/gaming/tariffs/index.tsx',
+        'resources/js/pages/verticals/gaming/live/index.tsx',
         'resources/js/pages/verticals/hospitality/index.tsx',
         'resources/js/pages/verticals/hospitality/rooms/index.tsx',
         'resources/js/pages/verticals/hospitality/room-types/index.tsx',
@@ -536,9 +554,11 @@ void test('selected vertical forms expose visible keyboard focus for every nativ
     for (const path of paths) {
         const source = read(path);
         const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)].length;
-        const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
         assert.ok(controls > 0, 'Expected native form controls in ' + path);
-        assert.ok(focusIndicators >= controls, 'Every native form control must expose visible keyboard focus: ' + path);
+    }
+    const styles = read('resources/css/app.css');
+    assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
+    assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
     }
 });
 
@@ -571,33 +591,34 @@ void test('restaurant prototype order list is responsive and accessible', () => 
     assert.match(source, /<th scope="col"/);
 });
 
-void test('hospitality reservation creation enforces integer guest counts from 1 through 20', () => {
-    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
-    assert.match(source, /const parsedGuestCount = Number\(guestCount\)/);
-    assert.match(source, /Number\.isInteger\(parsedGuestCount\)/);
-    assert.match(source, /parsedGuestCount < 1/);
-    assert.match(source, /parsedGuestCount > 20/);
+void test('hospitality reservation creation enforces integer guest counts from 1 through 300', () => {
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
+    assert.match(page, /guest_count: Number\(guestCount\)/);
+    assert.match(page, /type="number" min=\{1\} max=\{300\}/);
+    assert.match(controller, /'guest_count' => \['required', 'integer', 'min:1', 'max:300'\]/);
 });
 
-void test('hospitality reservation edits and cancellation enforce valid state transitions twice', () => {
-    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
-    for (const token of [
-        "editor.mode === 'extend' && booking.state !== 'در حال اقامت'",
-        "editor.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده'",
-        "pendingEdit.mode === 'extend' && booking.state !== 'در حال اقامت'",
-        "pendingEdit.mode === 'change' && booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده'",
-        "booking.state !== 'در انتظار تأیید' && booking.state !== 'تأییدشده'",
-    ]) {
-        assert.ok(source.includes(token), 'Missing reservation transition guard: ' + token);
-    }
+void test('hospitality reservation edits and cancellation use revision-guarded server transitions', () => {
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
+    assert.match(page, /function updateDates\(/);
+    assert.match(page, /function cancelReservation\(/);
+    assert.match(page, /function checkIn\(/);
+    assert.match(page, /expected_revision: reservation\.revision/);
+    assert.match(page, /reason,/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(controller, /'expected_revision' => \['required', 'integer', 'min:1'\]/);
 });
 
 void test('all native reservation form controls expose visible keyboard focus', () => {
-    const source = read('resources/js/pages/verticals/hospitality/reservations/index.tsx');
-    const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)].length;
-    const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
-    assert.equal(controls, 8, 'Expected eight native reservation form controls.');
-    assert.equal(focusIndicators, controls, 'Every reservation form control must expose visible keyboard focus.');
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const styles = read('resources/css/app.css');
+    const controls = [...page.matchAll(/<(?:input|select|textarea)\b/g)].length;
+    assert.ok(controls >= 20, 'Expected live hospitality form controls.');
+    assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
+    assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
+    assert.match(page, /aria-label=/);
 });
 
 
