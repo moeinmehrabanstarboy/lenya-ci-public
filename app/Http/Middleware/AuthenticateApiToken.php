@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class AuthenticateApiToken
 {
+    public function __construct(private readonly WorkspacePermission $permissions) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $presented = $request->bearerToken();
@@ -89,6 +92,48 @@ final class AuthenticateApiToken
         $request->attributes->set('api_scopes', is_array($token->scopes) ? $token->scopes : (json_decode((string) $token->scopes, true) ?: []));
         $request->attributes->set('api_workspace_id', (int) $workspace->getKey());
         $request->attributes->set('api_workspace_role', (string) $workspaceMembership->role);
+
+        $role = (string) $workspaceMembership->role;
+        $allWorkspaceAccess = in_array($role, ['owner', 'admin', 'manager'], true);
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.user_id', $user->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
+            ->get(['memberships.branch_id', 'memberships.role', 'branches.organization_id']);
+
+        $organizationManager = $branchMemberships->firstWhere('role', 'organization_manager');
+        if ($allWorkspaceAccess) {
+            $allowedBranches = null;
+        } elseif ($organizationManager) {
+            $allowedBranches = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('organization_id', $organizationManager->organization_id)
+                ->where('status', 'active')
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+        } elseif ($branchMemberships->isNotEmpty()) {
+            $allowedBranches = $branchMemberships
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+        } elseif ($this->permissions->allows($role, 'operations.view', (int) $workspace->getKey())) {
+            $allowedBranches = null;
+        } else {
+            $allowedBranches = [];
+        }
+
+        $request->attributes->set('api_allowed_branch_ids', $allowedBranches);
 
         DB::table('api_tokens')
             ->where('id', (int) $token->id)
