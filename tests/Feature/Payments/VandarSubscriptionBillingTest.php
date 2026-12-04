@@ -20,6 +20,7 @@ class VandarSubscriptionBillingTest extends TestCase
     {
         config([
             'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.tax_policy_confirmed' => true,
             'services.vandar.subscription_token' => 'vandar_subscription_test',
             'services.vandar.business' => 'lenya',
         ]);
