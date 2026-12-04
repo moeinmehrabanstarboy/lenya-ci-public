@@ -38,6 +38,48 @@ class RestaurantController extends Controller
         );
     }
 
+    public function menuPage(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/menu/index',
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'menu',
+            ]),
+        );
+    }
+
+    public function floorPage(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/floor/index',
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'floor',
+            ]),
+        );
+    }
+
+    public function billingPage(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/billing/index',
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'billing',
+            ]),
+        );
+    }
+
     public function index(
         Request $request,
         int $workspace,

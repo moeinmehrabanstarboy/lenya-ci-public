@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing & Project Accounting Workstream
 
 > Last updated: 2026-12-04
-> Status: `PREPARATION` — awaiting the assistant-specific capability breakdown
+> Status: `PREPARATION` — scope received; planning and implementation in progress
 > Source of truth: live GitHub branch refs, repository tree, and files fetched from GitHub
 
 ## 1. Mission and boundaries
@@ -16,7 +16,7 @@
 - Integration owner: project coordinator. This workstream must not merge itself into `development`.
 - Never modify another assistant's branch, delete any branch, force-push, or rewrite shared history.
 
-The assigned domain is manufacturing and project accounting. The authoritative itemized capability list and acceptance criteria have not yet been supplied in this workstream conversation. No assumptions are promoted to requirements and no feature is marked implemented until that scope is received.
+The assigned domain is manufacturing and project accounting. The authoritative scope was received on 2026-12-04. It covers BOM/formula management, production orders and work centers, manufacturing costing and WIP, projects/contracts/subcontractors/valuations, and weighted progress reporting. Each capability is tracked in the matrix below.
 
 ## 2. Initial GitHub verification
 
@@ -34,10 +34,12 @@ The assigned domain is manufacturing and project accounting. The authoritative i
 
 | Capability | Status | Completion | Notes |
 |---|---|---:|---|
-| Manufacturing module | `PENDING_SCOPE` | 0% | Awaiting the detailed capability and workflow list |
-| Project accounting module | `PENDING_SCOPE` | 0% | Awaiting the detailed capability and workflow list |
-| Cross-module integration | `PENDING_SCOPE` | 0% | Must use existing Lenya accounting and operations primitives |
-| Frontend, authorization, audit, idempotency, tests and documentation | `PENDING_SCOPE` | 0% | Acceptance criteria to be mapped after scope arrives |
+| Manufacturing — BOM, versions, multi-level components, alternatives, yield/scrap and effective dates | `PLANNED` | 0% | No feature implementation yet |
+| Production orders, work centers, stages, reservations, material issues/receipts and operators | `PLANNED` | 0% | Must use existing stock movement and availability contracts |
+| Manufacturing costing, WIP and variance reporting | `PLANNED` | 0% | No valuation method selected; requires explicit product/accounting decision |
+| Projects, contracts, revisions, retentions, guarantees, subcontractors and valuations | `PLANNED` | 0% | No feature implementation yet |
+| WBS, weighted approved progress, daily reports and schedule variance | `PLANNED` | 0% | Total progress must use approved weights |
+| Cross-module integration, security, audit, idempotency, UI, tests and docs | `PLANNED` | 0% | Reuse shared inventory and financial Ledger |
 
 Overall feature implementation: **0%**. Repository reconnaissance and this recovery checkpoint are setup work, not feature completion.
 
