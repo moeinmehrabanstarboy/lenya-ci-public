@@ -92,6 +92,7 @@ class RecordAuditEvent
         'gaming.session.bill_paid' => 'gaming_session_bill',
         'gaming.session.ended' => 'gaming_session',
         'gaming.session.result_recorded' => 'gaming_session_result',
+        'gaming.session.result_corrected' => 'gaming_session_result_correction',
         'gaming.reservation.created' => 'gaming_reservation',
         'gaming.reservation.confirmed' => 'gaming_reservation',
         'gaming.reservation.status_changed' => 'gaming_reservation',
@@ -178,6 +179,7 @@ class RecordAuditEvent
         'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
         'gaming.session.ended' => ['duration_seconds'],
         'gaming.session.result_recorded' => ['branch_id', 'session_id'],
+        'gaming.session.result_corrected' => ['branch_id', 'session_id', 'revision'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
         'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
@@ -389,6 +391,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_session_result_correction' => DB::table('gaming_session_result_corrections')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_reservation' => DB::table('gaming_reservations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -442,7 +449,7 @@ class RecordAuditEvent
             );
         }
 
-        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added', 'gaming.session.result_recorded'], true)) {
+        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added', 'gaming.session.result_recorded', 'gaming.session.result_corrected'], true)) {
             $branchId = $metadata['branch_id'] ?? null;
 
             if (! is_int($branchId)
@@ -474,6 +481,30 @@ class RecordAuditEvent
 
             if (! $sessionMatches || ! $resultMatches) {
                 throw new AuthorizationException('The gaming session result does not belong to this workspace branch.');
+            }
+        }
+
+        if ($eventKey === 'gaming.session.result_corrected') {
+            $sessionId = $metadata['session_id'] ?? 0;
+            $branchId = $metadata['branch_id'] ?? 0;
+            $revision = $metadata['revision'] ?? 0;
+            $sessionMatches = DB::table('gaming_sessions')
+                ->where('id', $sessionId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->exists();
+            $correctionMatches = DB::table('gaming_session_result_corrections')
+                ->where('id', $subjectId)
+                ->where('session_id', $sessionId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('revision', $revision)
+                ->exists();
+
+            if (! $sessionMatches || ! $correctionMatches) {
+                throw new AuthorizationException('The gaming result correction does not belong to this workspace branch.');
             }
         }
 
@@ -1070,6 +1101,14 @@ class RecordAuditEvent
             return [
                 'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.session.result_corrected') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
+                'revision' => $this->positiveIdentifier($metadata['revision'] ?? null),
             ];
         }
 

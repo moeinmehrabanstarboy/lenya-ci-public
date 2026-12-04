@@ -230,8 +230,9 @@ class FinancialDocumentService
                 ->get([
                     'receipt_items.id as receipt_item_id',
                     'receipt_items.quantity',
+                    'receipt_items.unit_cost_snapshot',
+                    'receipt_items.currency as currency_snapshot',
                     'order_items.product_id',
-                    'order_items.unit_price',
                     'products.name as product_name',
                     'products.track_inventory',
                 ]);
@@ -241,17 +242,38 @@ class FinancialDocumentService
             }
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
-            $currency = $this->currencyPolicy->assertCurrency((string) $order->currency);
+            $currency = null;
             $lineTotals = [];
             $total = '0.0000';
+
             foreach ($receiptItems as $item) {
+                if ($item->unit_cost_snapshot === null || $item->currency_snapshot === null) {
+                    throw ValidationException::withMessages([
+                        'receipt' => 'Snapshot بهای خرید یا ارز این رسید ناقص است؛ ابتدا اطلاعات تاریخی را تطبیق دهید.',
+                    ]);
+                }
+
+                $itemCurrency = $this->currencyPolicy->assertCurrency((string) $item->currency_snapshot);
+                if ($currency !== null && $currency !== $itemCurrency) {
+                    throw ValidationException::withMessages([
+                        'receipt' => 'ارز اقلام یک رسید با یکدیگر سازگار نیست؛ سند پرداختنی ایجاد نشد.',
+                    ]);
+                }
+
+                $currency = $itemCurrency;
                 $lineTotal = $this->normalizeAmount(
-                    Decimal::multiply((string) $item->quantity, (string) $item->unit_price),
+                    Decimal::multiply((string) $item->quantity, (string) $item->unit_cost_snapshot),
                     $currency,
                     $organization,
                 );
                 $lineTotals[(int) $item->receipt_item_id] = $lineTotal;
                 $total = Decimal::add($total, $lineTotal);
+            }
+
+            if ($currency === null) {
+                throw ValidationException::withMessages([
+                    'receipt' => 'ارز Snapshot رسید برای ایجاد سند پرداختنی موجود نیست.',
+                ]);
             }
 
             if (Decimal::compare($total, '0') <= 0) {
@@ -289,7 +311,7 @@ class FinancialDocumentService
                     'items' => $receiptItems->map(fn ($item): array => [
                         'receipt_item_id' => (int) $item->receipt_item_id,
                         'quantity' => (string) $item->quantity,
-                        'unit_price' => (string) $item->unit_price,
+                        'unit_cost_snapshot' => (string) $item->unit_cost_snapshot,
                     ])->all(),
                 ], JSON_THROW_ON_ERROR)),
                 'created_by' => $actor->getKey(),
@@ -307,7 +329,7 @@ class FinancialDocumentService
                     'product_id' => $item->product_id,
                     'description' => (string) $item->product_name,
                     'quantity' => $item->quantity,
-                    'unit_price' => $item->unit_price,
+                    'unit_price' => $item->unit_cost_snapshot,
                     'total_amount' => $lineTotal,
                     'is_inventory' => (bool) $item->track_inventory,
                     'created_at' => now(),
