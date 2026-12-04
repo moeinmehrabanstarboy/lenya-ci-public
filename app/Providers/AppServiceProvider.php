@@ -39,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
             \App\Services\Integrations\SmsProvider::class,
             \App\Services\Integrations\HttpSmsProvider::class,
         );
+
+        $this->app->singleton(
+            \App\Services\DataExchange\ImportAdapterRegistry::class,
+            fn ($app) => new \App\Services\DataExchange\ImportAdapterRegistry([
+                $app->make(\App\Services\DataExchange\PartyImportAdapter::class),
+                $app->make(\App\Services\DataExchange\ProductImportAdapter::class),
+            ]),
+        );
     }
 
     /**
