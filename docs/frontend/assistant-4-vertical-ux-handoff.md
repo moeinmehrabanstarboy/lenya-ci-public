@@ -40,7 +40,7 @@ Legacy files such as `verticals/store/products/index.tsx`, `verticals/restaurant
 
 ### A. Customer / Supplier directory
 
-Current frontend entry points `/workspaces/{workspace}/store/customers` and `/suppliers` both render `OperationsLivePage section="parties"`. The backend currently returns the same party query for both pages. `SharedOperationsService::pageData` paginates all parties but does not filter by party type; `SharedOperationsController::storePage` passes only `search` and `status`. Current routes support creating a party and changing its active status, but no party update endpoint exists.
+Current frontend entry points `/workspaces/{workspace}/store/customers` and `/suppliers` both render the shared `OperationsLivePage` with distinct `partyKind` props. The UI now uses the correct page title and a customer/supplier default when creating a record, and visibly discloses that the returned directory still includes all Workspace parties. This is intentional: `SharedOperationsService::pageData` paginates all parties but does not filter by party type; `SharedOperationsController::storePage` passes only `search` and `status`. Current routes support creating a party and changing its active status, but no party update endpoint exists. The UI does not pretend to filter the paginated results locally.
 
 Required backend contract:
 1. Add a validated customer/supplier type filter to the party query **before pagination** (for example `type=customer` or `type=supplier`), so page totals and results are correct.
@@ -70,13 +70,13 @@ Keep both gates until PR #54 is merged into `development` and its migrations/end
 
 ## QA boundary
 
-The GitHub CI failures listed above are historical results from PR #42's old head. For Assistant 4 branch head `9f027ba9439556fba57ed01339312a8915f22130`, the recorded Frontend CI results are:
+The GitHub CI failures listed above are historical results from PR #42's old head. For Assistant 4 branch head `e1e7373aa9388c0358c3a8fbb6f30cc15d8bfdd9`, the recorded Frontend CI results are:
 - Static Quality / TypeScript / lint / repository formatting: passed; no warnings or lint errors in 170 files.
-- Frontend Contract tests: 123 passed, 0 failed.
+- Frontend Contract tests: **124 passed, 0 failed**.
 - Production Frontend build: passed.
 - Dependency Security Audit: passed.
-- MySQL 8.4 migrations: passed. Full Laravel suite: 476 passed, 1 skipped, 1 failed (3,229 assertions). The sole failure is `GamingSessionWorkflowTest.php:631`, which expects a `status` validation error when attempting a station status change during an active session. The service rejects the operation under `station_id`. PR #54 fixes the test contract to `station_id`; its subsequent full MySQL run on head `7dd7af45a478fe2b07655c1173c7e5a16f3075e8` passed **482 tests, 1 skipped, 3,372 assertions**. The PR #55 MySQL check still runs against the older `development` base, so it remains blocked on that stale test until the Backend update reaches `development`.
+- MySQL 8.4 migrations: passed. Full Laravel suite: 476 passed, 1 skipped, 1 failed (3,229 assertions). The sole failure is `GamingSessionWorkflowTest.php:631`, which expects a `status` validation error when attempting a station status change during an active session. The service rejects the operation under `station_id`. PR #54 on its current Backend branch has the corrected test contract and a green MySQL 8.4 suite; the PR #55 run still uses the older `development` base, so rerun MySQL after the Backend change reaches `development`.
 
-Assistant 3's Backend PR #54 Frontend Contract workflow on head `7dd7af45a478fe2b07655c1173c7e5a16f3075e8` still had three inherited failures (workspace member quota, POS list compatibility and inventory-transfer restrictions): 112 passed, 3 failed. PR #55 contains the corresponding Frontend/contract fixes and passes 123/123. The current PR #54 head is `beecec883b52dda01d68a8a1b481ae6a8f435635` and CI is re-running; do not treat the preceding green MySQL run as proof that the newer head has completed CI.
+Assistant 3's Backend PR #54 MySQL suite passed on head `beecec883b52dda01d68a8a1b481ae6a8f435635` (482 passed, 1 skipped, 3,372 assertions). Its Frontend Contract workflow still has three inherited failures (workspace member quota, POS list compatibility and inventory-transfer restrictions): 112 passed, 3 failed. PR #55 now contains the corresponding frontend/contract fixes and passes 124/124.
 
 These source-contract and CI checks are not a substitute for browser-based RTL, mobile, keyboard, screen-reader, Inertia navigation/scroll and real form-flow review. Those visual/browser reviews remain outstanding; do not mark the PR Ready for Review until PR #54 and its updated base are integrated, all required CI suites pass, and the browser QA is completed.
