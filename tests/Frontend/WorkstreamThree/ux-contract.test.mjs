@@ -14,7 +14,6 @@ const reportPages = [
     'resources/js/pages/verticals/hospitality/reports/index.tsx',
 ];
 
-
 void test('business report pages use shared live data and server-backed date filters', () => {
     for (const path of reportPages) {
         const source = read(path);
@@ -22,15 +21,18 @@ void test('business report pages use shared live data and server-backed date fil
         assert.doesNotMatch(source, /snapshots|const periods|نمونه نمایشی/);
     }
 
-    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    const shared = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
     assert.match(shared, /router\.get\(\s*props\.reportUrl/);
     assert.match(shared, /type="date"/);
     assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-
 void test('recurring finance rules use server-backed previews and manually reviewed reminders only', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/recurring/index.tsx');
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+    );
     assert.match(source, /const openCreate/);
     assert.match(source, /const openEdit/);
     assert.match(source, /const submitRule/);
@@ -41,15 +43,22 @@ void test('recurring finance rules use server-backed previews and manually revie
     assert.match(source, /actionLock\.current/);
     assert.match(source, /expected_revision/);
     assert.match(source, /idempotency_key/);
-    assert.match(source, /هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود/);
+    assert.match(
+        source,
+        /هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود/,
+    );
     assert.match(source, /هیچ تراکنش مالی ثبت نمی‌شود/);
     assert.match(source, /aria-live/);
 });
 
-
 void test('shared operational report date filters are a labelled control group', () => {
-    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
-    assert.match(shared, /<div\b(?=[^>]*role="group")(?=[^>]*aria-label="انتخاب بازه گزارش")[^>]*>/s);
+    const shared = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    assert.match(
+        shared,
+        /<div\b(?=[^>]*role="group")(?=[^>]*aria-label="انتخاب بازه گزارش")[^>]*>/s,
+    );
 });
 
 void test('supporting vertical list pages provide accessible filters, live result counts and reset actions', () => {
@@ -257,7 +266,6 @@ void test('live operations render readable record cards on mobile and tables on 
         /<dd className="min-w-0 (?:break-words text-sm|text-sm break-words)">/,
     );
 });
-
 
 // final formatter trigger
 

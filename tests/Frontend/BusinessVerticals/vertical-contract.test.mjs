@@ -560,7 +560,6 @@ void test('gaming sessions support confirmed ancillary services without price or
     assert.match(source, /aria-live="polite"/);
 });
 
-
 void test('industry reports use shared database-backed report data and accessible date filters', () => {
     const reports = [
         'resources/js/pages/verticals/store/reports/index.tsx',
@@ -575,16 +574,22 @@ void test('industry reports use shared database-backed report data and accessibl
         assert.doesNotMatch(source, /snapshots|const periods|نمونه نمایشی/);
     }
 
-    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    const shared = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
     assert.match(shared, /router\.get\(\s*props\.reportUrl/);
     assert.match(shared, /type="date"/);
     assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-
 void test('shared operational report filters announce concise updates without live-announcing the full report', () => {
-    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
-    assert.match(shared, /className="sr-only" aria-live="polite" aria-atomic="true"/);
+    const shared = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    assert.match(
+        shared,
+        /className="sr-only" aria-live="polite" aria-atomic="true"/,
+    );
     assert.match(shared, /بازه گزارش به‌روزرسانی شد/);
     assert.doesNotMatch(shared, /<section[^>]*aria-live="polite"/);
 });
@@ -788,4 +793,3 @@ void test('live restaurant billing uses server-issued split bills, immutable tax
     assert.match(source, /مبالغ و مالیات در هر فاکتور ثابت شده‌اند/);
     assert.match(source, /aria-live="polite"/);
 });
-

@@ -67,7 +67,9 @@ export function OperationalReportsPage(props: OperationalReportProps) {
         <>
             <Head title={props.title + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-                <p className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>
+                <p className="sr-only" aria-live="polite" aria-atomic="true">
+                    {announcement}
+                </p>
                 <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
