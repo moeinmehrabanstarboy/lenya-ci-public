@@ -28,6 +28,7 @@ The Inertia page is returned by `GamingCenterController::show`; `GET {base}/data
 | Start session | POST `/stations/{station}/sessions` | Manager starts it from the panel; include the selected tariff/package and idempotency key |
 | Add service to session | POST `/sessions/{session}/services` | Quantity and active session are validated by the server |
 | End session and record result | PATCH `/sessions/{session}/end` | Revision and idempotency key; billiard/PlayStation require distinct `winner_name` and `loser_name` |
+| Correct a recorded result | POST `/sessions/{session}/result/corrections` | Manager authorization, current `expected_revision`, distinct winner/loser, correction reason and idempotency key; appends a correction and never updates the original row |
 | Settle session | POST `/sessions/{session}/settlement` | Requires settlement authorization and financial account validation |
 | Pay session bill | POST `/sessions/{session}/bills/{bill}/payments` | Partial/full payments are validated and posted by Backend |
 | Reservations | GET `/reservations`, GET `/reservations/data`, POST `/reservations`, POST `/reservations/{reservation}/confirm`, PATCH `/reservations/{reservation}/status` | Station/time availability, status and revision validated server-side |
@@ -36,7 +37,7 @@ The Inertia page is returned by `GamingCenterController::show`; `GET {base}/data
 
 The branch report returns completed-session count, total and average duration, recorded match-result count and generation time. Its `financial` summary (currency, billed, paid and outstanding amounts) is present only when the actor has `finance.view`; it is `null` otherwise.
 
-For billiard and PlayStation, the session-end transaction records one immutable match result with winner, loser, actor, timestamp and the exact tenant/workspace/branch/session scope. Duplicate results are rejected. Result rows cannot be updated or deleted through the database. A correction must not overwrite the original result; any future correction workflow must append a separately audited correction record.
+For billiard and PlayStation, the session-end transaction records one immutable match result with winner, loser, actor, timestamp and the exact tenant/workspace/branch/session scope. Duplicate results are rejected. Result rows and correction-history rows cannot be updated or deleted through the database. An authorized manager may submit a correction using the current result `expected_revision` and a reason. The backend appends the previous and replacement values, actor, timestamp, reason, idempotency key and incremented revision to `gaming_session_result_corrections`, and records `gaming.session.result_corrected` in Audit. Stale revisions return a conflict; exact request replays are idempotent. The data response exposes the current effective result plus its complete append-only history.
 
 ## Restaurant
 
