@@ -184,7 +184,7 @@ class VandarSubscriptionBillingTest extends TestCase
                 return Http::response(['status' => 1], 200);
             }
 
-            if (str_ends_with($url, '/subscription/withdrawal/track-id/lenya-initial-payment-1')) {
+            if (str_contains($url, '/subscription/withdrawal/track-id/lenya-initial-payment-')) {
                 return Http::response([], 404);
             }
 
