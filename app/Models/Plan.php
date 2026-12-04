@@ -17,6 +17,7 @@ class Plan extends Model
         'is_active',
         'sort_order',
         'price_amount',
+        'yearly_price_amount',
         'price_currency',
         'billing_interval',
         'stripe_price_id',
@@ -30,6 +31,7 @@ class Plan extends Model
             'is_active' => 'boolean',
             'sort_order' => 'integer',
             'price_amount' => 'integer',
+            'yearly_price_amount' => 'integer',
             'tax_inclusive' => 'boolean',
         ];
     }
