@@ -16,6 +16,7 @@ return new class extends Migration
             $table->unsignedBigInteger('sale_order_id');
             $table->unsignedBigInteger('return_id');
             $table->decimal('returned_amount', 20, 4);
+            $table->decimal('net_spend_reduced', 20, 4)->default('0.0000');
             $table->unsignedBigInteger('points_reversed')->default(0);
             $table->unsignedBigInteger('points_restored')->default(0);
             $table->unsignedBigInteger('created_by')->nullable();
