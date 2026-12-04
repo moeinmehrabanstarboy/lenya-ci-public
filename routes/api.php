@@ -13,3 +13,8 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
     Route::get('/workspaces/{workspace}/sales', [PublicApiController::class, 'sales'])
         ->middleware('api.scope:sales:read');
 });
+
+
+Route::post('/v1/sms/delivery-report', \App\Http\Controllers\Api\V1\SmsDeliveryReportController::class)
+    ->middleware(['sms.delivery-signature', 'throttle:120,1'])
+    ->name('api.v1.sms.delivery-report');
