@@ -79,6 +79,7 @@ final class ActivatePayrollRuleSet
                 || $host === ''
                 || ! is_array($allowedHosts)
                 || ! in_array($host, $allowedHosts, true)
+                || (isset($parts['port']) && (int) $parts['port'] !== 443)
                 || isset($parts['user'])
                 || isset($parts['pass'])) {
                 throw ValidationException::withMessages([
