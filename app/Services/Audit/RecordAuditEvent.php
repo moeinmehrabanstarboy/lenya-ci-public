@@ -91,6 +91,7 @@ class RecordAuditEvent
         'gaming.session.service_added' => 'gaming_session',
         'gaming.session.bill_paid' => 'gaming_session_bill',
         'gaming.session.ended' => 'gaming_session',
+        'gaming.session.result_recorded' => 'gaming_session_result',
         'gaming.reservation.created' => 'gaming_reservation',
         'gaming.reservation.confirmed' => 'gaming_reservation',
         'gaming.reservation.status_changed' => 'gaming_reservation',
@@ -176,6 +177,7 @@ class RecordAuditEvent
         'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
         'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
         'gaming.session.ended' => ['duration_seconds'],
+        'gaming.session.result_recorded' => ['branch_id', 'session_id'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
         'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
@@ -382,6 +384,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_session_result' => DB::table('gaming_session_results')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_reservation' => DB::table('gaming_reservations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -435,7 +442,7 @@ class RecordAuditEvent
             );
         }
 
-        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added'], true)) {
+        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added', 'gaming.session.result_recorded'], true)) {
             $branchId = $metadata['branch_id'] ?? null;
 
             if (! is_int($branchId)
@@ -445,6 +452,28 @@ class RecordAuditEvent
                     ->where('workspace_id', $workspace->getKey())
                     ->exists()) {
                 throw new AuthorizationException('The gaming event branch does not belong to this workspace.');
+            }
+        }
+
+        if ($eventKey === 'gaming.session.result_recorded') {
+            $sessionId = $metadata['session_id'] ?? 0;
+            $branchId = $metadata['branch_id'] ?? 0;
+            $sessionMatches = DB::table('gaming_sessions')
+                ->where('id', $sessionId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->exists();
+            $resultMatches = DB::table('gaming_session_results')
+                ->where('id', $subjectId)
+                ->where('session_id', $sessionId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->exists();
+
+            if (! $sessionMatches || ! $resultMatches) {
+                throw new AuthorizationException('The gaming session result does not belong to this workspace branch.');
             }
         }
 
@@ -1035,6 +1064,13 @@ class RecordAuditEvent
             }
 
             return ['duration_seconds' => $duration];
+        }
+
+        if ($eventKey === 'gaming.session.result_recorded') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
+            ];
         }
 
         if ($eventKey === 'restaurant.menu_category.created') {

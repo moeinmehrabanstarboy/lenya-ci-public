@@ -613,6 +613,16 @@ class GamingCenterService
             ->get();
         $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
 
+        $sessionResults = Schema::hasTable('gaming_session_results')
+            ? DB::table('gaming_session_results')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->get()
+                ->keyBy('session_id')
+            : collect();
+
         $stationEvents = DB::table('gaming_station_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
             ->where('events.tenant_id', $tenant->getKey())
@@ -807,7 +817,7 @@ class GamingCenterService
                     ? $this->sessionPayload($activeByStation[$station->id], $now)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems): array {
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults): array {
                 $payload = $this->sessionPayload($session, $now);
                 $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
                     'id' => (int) $payment->id,
@@ -835,6 +845,13 @@ class GamingCenterService
                         'unitPrice' => (string) $item->unit_price,
                         'totalAmount' => (string) $item->total_amount,
                     ])->values(),
+                ] : null;
+
+                $result = $sessionResults->get($session->id);
+                $payload['result'] = $result ? [
+                    'winnerName' => $result->winner_name,
+                    'loserName' => $result->loser_name,
+                    'recordedAt' => $result->recorded_at,
                 ] : null;
 
                 return $payload;
@@ -2436,6 +2453,7 @@ class GamingCenterService
         User $actor,
         int $expectedRevision,
         string $idempotencyKey,
+        ?array $matchResult = null,
     ): void {
         DB::transaction(function () use (
             $workspaceId,
@@ -2444,15 +2462,24 @@ class GamingCenterService
             $actor,
             $expectedRevision,
             $idempotencyKey,
+            $matchResult,
         ): void {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
 
             $this->assertIdempotencyKey($idempotencyKey);
-            $payloadHash = hash('sha256', json_encode([
+            $matchResult = $matchResult === null ? null : [
+                'winner_name' => trim((string) ($matchResult['winner_name'] ?? '')),
+                'loser_name' => trim((string) ($matchResult['loser_name'] ?? '')),
+            ];
+            $payload = [
                 'actor_id' => $actor->getKey(),
                 'session_id' => $sessionId,
                 'expected_revision' => $expectedRevision,
-            ], JSON_THROW_ON_ERROR));
+            ];
+            if ($matchResult !== null) {
+                $payload['match_result'] = $matchResult;
+            }
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
             $existingEvent = DB::table('gaming_session_events')
                 ->where('tenant_id', $tenant->getKey())
@@ -2508,6 +2535,28 @@ class GamingCenterService
                 ]);
             }
 
+            $requiresMatchResult = in_array($station->device_type, ['billiard', 'playstation'], true);
+            if ($requiresMatchResult) {
+                if (! $matchResult
+                    || $matchResult['winner_name'] === ''
+                    || $matchResult['loser_name'] === '') {
+                    throw ValidationException::withMessages([
+                        'winner_name' => 'برای پایان این نشست، نام برنده و بازنده را ثبت کنید.',
+                        'loser_name' => 'ثبت نام برنده و بازنده الزامی است.',
+                    ]);
+                }
+
+                if (mb_strtolower($matchResult['winner_name'], 'UTF-8') === mb_strtolower($matchResult['loser_name'], 'UTF-8')) {
+                    throw ValidationException::withMessages([
+                        'loser_name' => 'نام برنده و بازنده باید متفاوت باشد.',
+                    ]);
+                }
+            } elseif ($matchResult !== null) {
+                throw ValidationException::withMessages([
+                    'winner_name' => 'ثبت نتیجه مسابقه فقط برای میز بیلیارد و پلی‌استیشن مجاز است.',
+                ]);
+            }
+
             $endedAt = now();
             $currencySettings = $this->currencySettings($tenant, $workspace, (string) $session->currency_snapshot);
             $startedAt = CarbonImmutable::parse((string) $session->started_at, config('app.timezone'));
@@ -2539,6 +2588,39 @@ class GamingCenterService
 
             if ($chargeAmount !== null) {
                 $chargeAmount = $this->normalizeCurrencyAmount($chargeAmount, $currencySettings);
+            }
+
+            if ($requiresMatchResult && ! Schema::hasTable('gaming_session_results')) {
+                throw ValidationException::withMessages([
+                    'match_result' => 'ثبت نتیجه مسابقه تا زمان آماده‌سازی ساختار ثبت نتایج در دسترس نیست.',
+                ]);
+            }
+
+            if ($requiresMatchResult) {
+                $resultId = (int) DB::table('gaming_session_results')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->id,
+                    'session_id' => $session->id,
+                    'winner_name' => $matchResult['winner_name'],
+                    'loser_name' => $matchResult['loser_name'],
+                    'recorded_by' => $actor->getKey(),
+                    'recorded_at' => $endedAt,
+                    'created_at' => $endedAt,
+                    'updated_at' => $endedAt,
+                ]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'gaming.session.result_recorded',
+                    $resultId,
+                    [
+                        'branch_id' => (int) $branch->id,
+                        'session_id' => (int) $session->id,
+                    ],
+                );
             }
 
             DB::table('gaming_sessions')
