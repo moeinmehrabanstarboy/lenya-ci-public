@@ -815,7 +815,7 @@ class GamingSessionWorkflowTest extends TestCase
                     ->update(['winner_name' => 'نتیجه دست‌کاری‌شده']);
 
                 $this->fail('A recorded gaming result must be immutable.');
-            } catch (\\Illuminate\\Database\\QueryException) {
+            } catch (QueryException) {
                 $this->assertDatabaseHas('gaming_session_results', [
                     'id' => $result->id,
                     'winner_name' => $case['winner'],
@@ -829,7 +829,7 @@ class GamingSessionWorkflowTest extends TestCase
                     ->delete();
 
                 $this->fail('A recorded gaming result must not be deleted.');
-            } catch (\\Illuminate\\Database\\QueryException) {
+            } catch (QueryException) {
                 $this->assertDatabaseHas('gaming_session_results', [
                     'id' => $result->id,
                     'winner_name' => $case['winner'],
