@@ -17,6 +17,7 @@ class Payment extends Model
         'provider_subscription_id',
         'provider_withdrawal_id',
         'billing_period_key',
+        'billing_attempt',
         'status',
         'amount',
         'currency',
@@ -35,6 +36,7 @@ class Payment extends Model
     protected function casts(): array
     {
         return [
+            'billing_attempt' => 'integer',
             'amount' => 'integer',
             'tax_amount' => 'integer',
             'tax_snapshot' => 'array',

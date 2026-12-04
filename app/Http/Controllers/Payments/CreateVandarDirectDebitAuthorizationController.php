@@ -22,6 +22,7 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
             'plan' => ['required', 'string', 'exists:plans,code'],
             'bank_code' => ['required', 'string', 'max:10'],
             'mobile' => ['required', 'regex:/^09\d{9}$/'],
+            'direct_debit_consent' => ['accepted'],
         ]);
 
         $availableBank = collect($directDebit->activeBanks())
@@ -49,6 +50,9 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
                 $request->user(),
                 $data['bank_code'],
                 $data['mobile'],
+                true,
+                $request->ip() ? hash_hmac('sha256', $request->ip(), (string) config('app.key')) : null,
+                $request->userAgent() ? hash_hmac('sha256', $request->userAgent(), (string) config('app.key')) : null,
             ),
         );
     }

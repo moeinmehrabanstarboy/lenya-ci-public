@@ -15,6 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 class VandarSubscriptionBillingService
 {
+    private const CONSENT_VERSION = 'lenya-vandar-direct-debit-v1';
+
+    private const CONSENT_TEXT = 'I authorize Vandar to debit my selected bank account for the subscription amount and billing period displayed by Lenya. I understand that this authorization remains active until revoked and that withdrawals are subject to the bank and Vandar terms. I can request cancellation of future renewals; cancellation does not erase amounts already due.';
+
     public function __construct(
         private readonly VandarDirectDebitService $directDebit,
     ) {}
@@ -25,7 +29,16 @@ class VandarSubscriptionBillingService
         User $user,
         string $bankCode,
         string $mobile,
+        bool $consentAccepted,
+        ?string $ipHash,
+        ?string $userAgentHash,
     ): string {
+        if ($consentAccepted !== true) {
+            throw ValidationException::withMessages([
+                'direct_debit_consent' => 'برای فعال‌سازی برداشت خودکار، رضایت صریح شما الزامی است.',
+            ]);
+        }
+
         if (config('services.vandar.tax_policy_confirmed') !== true
             || $plan->is_active !== true || (int) $plan->price_amount < 1
             || strtoupper((string) $plan->price_currency) !== 'IRR'
@@ -35,7 +48,7 @@ class VandarSubscriptionBillingService
             ]);
         }
 
-        $payment = DB::transaction(function () use ($tenant, $plan): Payment {
+        $payment = DB::transaction(function () use ($tenant, $plan, $user, $ipHash, $userAgentHash): Payment {
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $hasPendingAuthorization = Payment::query()
@@ -52,7 +65,7 @@ class VandarSubscriptionBillingService
                 ]);
             }
 
-            return Payment::query()->create([
+            $payment = Payment::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'plan_id' => $plan->getKey(),
                 'provider' => 'vandar',
@@ -64,9 +77,26 @@ class VandarSubscriptionBillingService
                     'country' => 'IR',
                     'currency_unit' => 'rial',
                     'vandar_flow' => 'direct_debit_initial',
+                    'consent_version' => self::CONSENT_VERSION,
                     'tax_policy' => 'manual_configuration_required',
                 ],
             ]);
+
+            $now = now();
+            DB::table('vandar_direct_debit_consents')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'payment_id' => $payment->getKey(),
+                'user_id' => $user->getKey(),
+                'consent_version' => self::CONSENT_VERSION,
+                'terms_sha256' => hash('sha256', self::CONSENT_TEXT),
+                'ip_sha256' => $ipHash,
+                'user_agent_sha256' => $userAgentHash,
+                'consented_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            return $payment;
         }, attempts: 1);
 
         try {
@@ -333,42 +363,72 @@ class VandarSubscriptionBillingService
         $periodStart = $subscription->ends_at->copy();
         $periodEnd = $periodStart->copy()->add($plan->billing_interval === 'year' ? '1 year' : '1 month');
         $periodKey = 'vandar:subscription:'.$subscription->getKey().':'.$periodStart->format('Ymd');
-        $trackId = 'lenya-renewal-'.$subscription->getKey().'-'.$periodStart->format('Ymd');
 
-        $payment = Payment::query()->firstOrCreate(
-            ['billing_period_key' => $periodKey],
-            [
-                'tenant_id' => $subscription->tenant_id,
-                'subscription_id' => $subscription->getKey(),
+        // Keep canceled and failed attempts as immutable history. A new withdrawal
+        // receives a distinct idempotency key and stable provider tracking ID.
+        [$payment, $trackId] = DB::transaction(function () use (
+            $subscription, $plan, $periodStart, $periodEnd, $periodKey,
+        ): array {
+            $lockedSubscription = Subscription::withoutGlobalScopes()
+                ->whereKey($subscription->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $latestAttempt = Payment::query()
+                ->where('subscription_id', $lockedSubscription->getKey())
+                ->where(function ($query) use ($periodKey): void {
+                    $query->where('billing_period_key', $periodKey)
+                        ->orWhere('billing_period_key', 'like', $periodKey.':attempt:%');
+                })
+                ->orderByDesc('billing_attempt')
+                ->lockForUpdate()
+                ->first();
+
+            if ($latestAttempt !== null
+                && ! in_array($latestAttempt->status, ['canceled', 'failed', 'expired'], true)) {
+                return [
+                    $latestAttempt,
+                    (string) ($latestAttempt->tax_snapshot['vandar_track_id'] ?? ''),
+                ];
+            }
+
+            $attempt = $latestAttempt === null ? 1 : ((int) $latestAttempt->billing_attempt + 1);
+            $attemptKey = $attempt === 1 ? $periodKey : $periodKey.':attempt:'.$attempt;
+            $trackId = 'lenya-renewal-'.$lockedSubscription->getKey().'-'.$periodStart->format('Ymd').'-a'.$attempt;
+
+            $payment = Payment::query()->create([
+                'tenant_id' => $lockedSubscription->tenant_id,
+                'subscription_id' => $lockedSubscription->getKey(),
                 'plan_id' => $plan->getKey(),
                 'provider' => 'vandar',
-                'provider_subscription_id' => $subscription->provider_subscription_id,
+                'provider_subscription_id' => $lockedSubscription->provider_subscription_id,
+                'billing_period_key' => $attemptKey,
+                'billing_attempt' => $attempt,
                 'status' => 'pending',
                 'amount' => (int) $plan->price_amount,
                 'currency' => 'IRR',
                 'billing_interval' => $plan->billing_interval,
                 'tax_snapshot' => [
                     'vandar_flow' => 'direct_debit_renewal',
+                    'billing_period_base_key' => $periodKey,
+                    'billing_attempt' => $attempt,
                     'period_start' => $periodStart->toIso8601String(),
                     'period_end' => $periodEnd->toIso8601String(),
                     'vandar_track_id' => $trackId,
                 ],
-            ],
-        );
+            ]);
 
-        if ($payment->status === 'canceled') {
-            $trackId .= '-'.Str::lower(Str::random(8));
-            $payment->forceFill([
-                'status' => 'pending',
-                'provider_withdrawal_id' => null,
-                'tax_snapshot' => [
-                    ...($payment->tax_snapshot ?? []),
-                    'vandar_track_id' => $trackId,
-                    'vandar_cancelled_withdrawal_id' => $payment->tax_snapshot['vandar_cancelled_withdrawal_id'] ?? null,
-                ],
-            ])->save();
-        } else {
-            $trackId = $payment->tax_snapshot['vandar_track_id'] ?? $trackId;
+            return [$payment, $trackId];
+        }, attempts: 1);
+
+        if ($payment->status === 'paid' || filled($payment->provider_withdrawal_id)) {
+            return $payment;
+        }
+
+        if ($trackId === '') {
+            throw ValidationException::withMessages([
+                'subscription' => 'شناسه پیگیری برداشت خودکار موجود نیست؛ از ایجاد درخواست جدید جلوگیری شد.',
+            ]);
         }
 
         if ($payment->provider_withdrawal_id !== null) {
@@ -385,6 +445,15 @@ class VandarSubscriptionBillingService
                 withdrawalDate: $periodStart->toDateString(),
                 maxRetryCount: 3,
             );
+
+        if (! is_string($withdrawal['id'] ?? null)
+            || ! hash_equals((string) $subscription->provider_subscription_id, (string) ($withdrawal['authorization_id'] ?? ''))
+            || ! hash_equals($trackId, (string) ($withdrawal['track_id'] ?? ''))
+            || (int) ($withdrawal['amount'] ?? 0) !== (int) $plan->price_amount) {
+            throw ValidationException::withMessages([
+                'subscription' => 'اطلاعات برداشت برگشتی با مجوز، مبلغ یا شناسه پیگیری مطابقت ندارد.',
+            ]);
+        }
 
         $payment->forceFill([
             'provider_withdrawal_id' => $withdrawal['id'],
@@ -429,7 +498,7 @@ class VandarSubscriptionBillingService
 
         Payment::query()
             ->where('provider', 'vandar')
-            ->where('status', 'pending')
+            ->whereIn('status', ['pending', 'gateway_unknown'])
             ->orderBy('id')
             ->chunkById(max(1, min(500, $chunkSize)), function ($payments) use (&$processed): void {
                 foreach ($payments as $payment) {

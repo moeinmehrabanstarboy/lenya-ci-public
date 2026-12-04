@@ -60,6 +60,7 @@ class VandarSubscriptionBillingTest extends TestCase
             'amount' => 1200000,
             'currency' => 'IRR',
             'billing_interval' => 'month',
+            'billing_attempt' => 1,
             'tax_snapshot' => [
                 'vandar_flow' => 'direct_debit_renewal',
                 'period_start' => $periodStart->toIso8601String(),
@@ -103,13 +104,20 @@ class VandarSubscriptionBillingTest extends TestCase
         $this->assertSame('withdrawal-old', $payment->fresh()->tax_snapshot['vandar_cancelled_withdrawal_id']);
         $this->assertSame('pending', $resumedPayment->status);
         $this->assertSame('withdrawal-new', $resumedPayment->provider_withdrawal_id);
+        $this->assertSame(2, $resumedPayment->billing_attempt);
+        $this->assertSame(
+            'vandar:subscription:'.$subscription->getKey().':'.$periodStart->format('Ymd').':attempt:2',
+            $resumedPayment->billing_period_key,
+        );
         $this->assertNotSame('lenya-renewal-old', $resumedPayment->tax_snapshot['vandar_track_id']);
+        $this->assertDatabaseCount('payments', 2);
     }
 
     public function test_customer_authorizes_bank_debit_and_successful_first_charge_schedules_the_next_period(): void
     {
         config([
             'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.tax_policy_confirmed' => true,
             'services.vandar.subscription_token' => 'vandar_subscription_test',
             'services.vandar.business' => 'lenya',
         ]);
@@ -182,9 +190,18 @@ class VandarSubscriptionBillingTest extends TestCase
             $user,
             '012',
             '09120000000',
+            true,
+            hash('sha256', '127.0.0.1'),
+            hash('sha256', 'test-agent'),
         );
 
         $payment = Payment::query()->sole();
+        $this->assertDatabaseHas('vandar_direct_debit_consents', [
+            'tenant_id' => $tenant->getKey(),
+            'payment_id' => $payment->getKey(),
+            'user_id' => $user->getKey(),
+            'consent_version' => 'lenya-vandar-direct-debit-v1',
+        ]);
         $this->assertSame(
             'https://subscription.vandar.io/authorizations/authorization-token-1',
             $checkoutUrl,
