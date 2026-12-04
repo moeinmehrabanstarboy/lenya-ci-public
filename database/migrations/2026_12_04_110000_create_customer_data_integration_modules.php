@@ -62,7 +62,7 @@ return new class extends Migration
             $table->unsignedBigInteger('tier_id')->nullable();
             $table->string('member_number', 40);
             $table->string('status', 20)->default('active');
-            $table->unsignedBigInteger('points_balance')->default(0);
+            $table->bigInteger('points_balance')->default(0);
             $table->unsignedBigInteger('lifetime_points_earned')->default(0);
             $table->unsignedBigInteger('lifetime_points_redeemed')->default(0);
             $table->decimal('lifetime_spend', 20, 4)->default('0.0000');
@@ -86,7 +86,7 @@ return new class extends Migration
             $table->unsignedBigInteger('membership_id');
             $table->string('entry_type', 24);
             $table->bigInteger('points_delta');
-            $table->unsignedBigInteger('balance_after');
+            $table->bigInteger('balance_after');
             $table->string('source_type', 40);
             $table->unsignedBigInteger('source_id')->nullable();
             $table->string('idempotency_key', 120);
