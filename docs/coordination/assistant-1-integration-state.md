@@ -144,5 +144,82 @@ These are evidence paths, not permission to assume full equivalence:
 - Initial discovery phase: complete.
 - Source branches fully verified: 0 / 6.
 - Source branches fully reconciled: 0 / 6.
-- Mission completion: 10% (baseline recovery and initial evidence gathering only; no source branch is yet marked complete).
-- Do not increase completion percentage until path-level reconciliation and evidence-backed testing are completed.
+- Mission completion: 15% (baseline recovery, PR state, branch ancestry, and first path/blob comparison completed; no source branch is yet marked complete).
+- Do not increase completion percentage until semantic reconciliation and evidence-backed testing are completed.
+
+## 9. Path/blob comparison checkpoint (2026-12-04)
+
+Git tree comparison was performed between the current `development` commit `16a8a6a5445254dd32883734e92e6f5f2cff37fc` and each source branch head, limited to paths listed as changed by its corresponding PR. All six source trees were complete (GitHub did not mark them truncated).
+
+| Source branch / PR | PR paths | Exact same blobs in development | Different blobs | Missing paths |
+|---|---:|---:|---:|---:|
+| `assistant-1-platform-security-ci` / #53 | 26 | 22 | 4 | 0 |
+| `assistant-3-specialized-backend` / #54 | 21 | 18 | 3 | 0 |
+| `assistant-4-vertical-ux` / #55 | 12 | 11 | 1 | 0 |
+| `feat/real-payment-gateway` / #44 | 38 | 16 | 22 | 0 |
+| `feat/specialized-operations-completion` / #43 | 19 | 1 | 17 | 1 |
+| `feat/connected-vertical-subpages` / #42 | 35 | 1 | 34 | 0 |
+
+Exact same blob SHA proves that file content is byte-identical between that source ref and current development. A different blob SHA does not prove a feature is missing; a later implementation may intentionally supersede it. Path presence is also not functional equivalence.
+
+The 4 non-identical files for PR #53 are:
+- `app/Services/Financial/FinancialDocumentService.php`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+
+The 3 non-identical files for PR #54 are:
+- `app/Support/Workspaces/WorkspacePermission.php`
+- `database/migrations/2026_12_03_140000_add_purchase_receipt_cost_snapshots.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+
+The one non-identical file for PR #55 is `package.json`.
+
+The 22 non-identical files for PR #44 are:
+- `.env.example`
+- `.github/workflows/operations-mysql.yml`
+- `.github/workflows/payment-gateway.yml`
+- `app/Console/Commands/ExpireSubscriptions.php`
+- `app/Http/Controllers/Payments/CreateVandarDirectDebitAuthorizationController.php`
+- `app/Http/Controllers/Payments/RequestPaymentRefundController.php`
+- `app/Http/Controllers/Payments/StripeWebhookController.php`
+- `app/Http/Controllers/Plans/ShowPlansController.php`
+- `app/Models/Payment.php`
+- `app/Models/Plan.php`
+- `app/Models/Subscription.php`
+- `app/Services/Payments/StripeCheckoutService.php`
+- `app/Services/Payments/VandarCheckoutService.php`
+- `app/Services/Payments/VandarRefundService.php`
+- `app/Services/Payments/VandarSubscriptionBillingService.php`
+- `resources/js/pages/plans/index.tsx`
+- `routes/console.php`
+- `routes/web.php`
+- `tests/Feature/Payments/StripeCheckoutTest.php`
+- `tests/Feature/Payments/StripeWebhookTest.php`
+- `tests/Feature/Payments/VandarRefundTest.php`
+- `tests/Feature/Payments/VandarSubscriptionBillingTest.php`
+
+For PR #43, the source has 17 non-identical files and the one path absent from current development is `.github/workflows/specialized-operations.yml`. The exact shared file is `database/migrations/2026_12_03_130000_create_gaming_session_results.php`.
+
+For PR #42, the 34 non-identical files are:
+- `.github/workflows/operations-mysql.yml`, `.github/workflows/tests.yml`
+- Controllers: GamingCenterController, HospitalityController, Operations/SharedOperationsController, RestaurantController
+- `app/Services/Audit/RecordAuditEvent.php`
+- `resources/css/app.css`
+- Gaming pages: live, sessions, stations, tariffs
+- Hospitality pages: folio, housekeeping, live, reservations
+- Restaurant pages: billing, live, menu
+- Workspace pages: budgets, financial-accounts, members, operations
+- Routes: gaming, hospitality, operations, restaurant
+- Feature tests: GamingSessionWorkflowTest, HospitalityBillingWorkflowTest, StoreVerticalRoutesTest, RestaurantWorkflowTest
+- Frontend tests: BusinessVerticals/vertical-contract, CoreWorkspace/core-workspace, WorkstreamThree/ux-contract
+
+All changed paths from the source PRs exist in current development except the specialized-operations workflow above. The full trees of the six source branches otherwise have no paths absent from development. Continue semantic review rather than merging old branches wholesale.
+
+The documented recovery session attempted a public Git clone, but DNS resolution for github.com failed. Local PHP/Node binaries exist in the container, but no repository checkout or local dependencies are available. Remote GitHub reads/writes work; use GitHub Actions for executable validation until repository checkout is available.
+
+### Updated NEXT ACTION
+1. Inspect semantic changes in the 4 security files, 3 backend files, and `package.json`; then inspect payment webhook/checkout/refund/subscription implementations and compare them to the merged assistant-2 billing implementation.
+2. Review the 17 changed specialized-operation files and 34 changed connected-page files; identify whether they are newer refinements, superseded code, or genuine gaps.
+3. Do not copy stale workflows or migrations unless their intent and current CI/schema position are verified.
+4. Only after code-level reconciliation, update each branch status; then add missing fixes directly to `development`, run the relevant GitHub Actions, and record the tested SHA/results here.
