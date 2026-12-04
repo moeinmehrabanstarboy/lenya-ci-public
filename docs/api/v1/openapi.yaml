@@ -365,7 +365,7 @@ paths:
                   minItems: 1
                   items:
                     type: string
-                    enum: [sale.posted, sale.returned, purchase.received, loyalty.member.enrolled]
+                    enum: [sale.posted, sale.returned, purchase.received, financial.receivable.payment_recorded, financial.payable.payment_recorded, financial.receivable.due_reminder, financial.payable.due_reminder, hospitality.reservation.confirmed, hospitality.reservation.cancelled, hospitality.reservation.updated, hospitality.stay.checked_in, hospitality.stay.checked_out, hospitality.folio.payment_recorded, loyalty.member.enrolled]
                 max_attempts:
                   type: integer
                   minimum: 1
