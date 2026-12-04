@@ -295,7 +295,7 @@ final class ProjectAccountingService
         $tenantId = (int) $tenant->getKey();
         $workspaceKey = (int) $workspace->getKey();
         $canManage = $this->permissions->allows($membership->role, 'projects.manage', $workspaceKey);
-        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', $workspaceKey);
+        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', $workspaceKey);
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
         $workspaceCurrency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenantId)
@@ -2006,7 +2006,7 @@ final class ProjectAccountingService
             && $project->status !== 'completed';
 
         $canManage = $this->permissions->allows($membership->role, 'projects.manage', (int) $workspace->getKey());
-        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
 
         $parties = DB::table('operations_parties')
