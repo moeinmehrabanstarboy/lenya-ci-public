@@ -332,6 +332,25 @@ final class SmsService
         array $variables = [],
     ): ?int {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        $settings = DB::table('sms_workspace_settings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+
+        if (! $settings || ! $settings->enabled || ! $settings->transactional_enabled || ! config('services.sms.enabled')) {
+            return null;
+        }
+
+        $consent = $this->currentConsent($tenant, $workspace, $partyId, 'transactional');
+        if (! $consent || $consent->status !== 'granted') {
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
+                'event_key' => $eventKey,
+                'reason' => 'transactional_consent_missing',
+            ]);
+
+            return null;
+        }
+
         $template = DB::table('sms_templates')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -350,16 +369,26 @@ final class SmsService
             return is_scalar($value) ? (string) $value : '';
         }, (string) $template->body) ?? '';
 
-        return $this->queueMessage(
-            $workspaceId,
-            $partyId,
-            $actor,
-            'transactional',
-            $body,
-            'event:'.$eventKey.':'.$sourceId,
-            (int) $template->id,
-            $eventKey,
-        );
+        try {
+            return $this->queueMessage(
+                $workspaceId,
+                $partyId,
+                $actor,
+                'transactional',
+                $body,
+                'event:'.$eventKey.':'.$sourceId,
+                (int) $template->id,
+                $eventKey,
+            );
+        } catch (ValidationException) {
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
+                'event_key' => $eventKey,
+                'source_id' => $sourceId,
+                'reason' => 'workspace_policy_or_rate_limit',
+            ]);
+
+            return null;
+        }
     }
 
     public function sendBulk(int $workspaceId, User $actor, array $partyIds, string $body, string $category, string $batchKey): array
@@ -429,7 +458,7 @@ final class SmsService
             DB::table('sms_messages')->where('id', $messageId)->update([
                 'status' => 'retrying',
                 'attempts' => $attempt,
-                'provider_status_code' => method_exists($exception, 'response') ? (int) ($exception->response?->status() ?? 0) : null,
+                'provider_status_code' => method_exists($exception, 'response') ? (int) ($exception->response()?->status() ?? 0) : null,
                 'last_error' => mb_substr($exception instanceof \RuntimeException ? $exception->getMessage() : 'خطای نامشخص در ارسال پیامک.', 0, 500),
                 'updated_at' => now(),
             ]);
