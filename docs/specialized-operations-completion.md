@@ -63,6 +63,9 @@ Parallel kitchen stations receive updates without cross-branch leakage; duplicat
 ### Acceptance criteria
 Unit conversions are deterministic; recipe cost reconciles to ingredient ledger movements; historical reports do not change when a recipe or supplier price is edited; concurrent consumption cannot oversell stock.
 
+### Current implementation gap
+The existing inventory ledger records quantities and purchase-line prices, but this branch has not yet added recipe-to-ingredient links, cost valuation layers, weighted-average/FIFO valuation, recipe version snapshots, or COGS postings for restaurant sales. Do not infer a production COGS figure from purchase prices alone. Completion requires selecting the valuation method, defining opening-stock valuation, and connecting recipe consumption to the branch warehouse and sale lifecycle.
+
 ## 4. Hospitality reservation and external management integrations
 
 ### Required adapter boundary
@@ -76,6 +79,9 @@ Unit conversions are deterministic; recipe cost reconciles to ingredient ledger 
 ### External prerequisites
 Provider(s) to support, API documentation, sandbox credentials, webhook configuration, rate limits, and the source-of-truth policy for availability and pricing. Until supplied, integrations remain disabled and only contract tests/mocks are appropriate.
 
+### Current implementation gap
+The application already supports internal reservation, availability, check-in/check-out, and folio workflows. This branch does not claim an OTA, channel-manager, booking-engine, or property-management-system connector is live. A concrete provider and its sandbox/API contract are required before outbound synchronization or incoming webhook processing can be verified.
+
 ## 5. Financial and invoicing workflows dependent on policy
 
 ### Required policy model
@@ -88,6 +94,9 @@ Provider(s) to support, API documentation, sandbox credentials, webhook configur
 
 ### External prerequisites
 Operating jurisdictions, entity tax registrations, invoice legal requirements, numbering rules, rounding rules, and accountant-approved treatment of discounts, deposits, cancellations, and refunds.
+
+### Current implementation gap
+Existing application billing, partial-payment, and tax-calculation workflows do not by themselves establish legal fiscal compliance. No jurisdiction, tax registration, invoice numbering policy, or certified fiscal-provider contract is assumed by this branch. Invoice issuance must remain policy-gated until those values are approved for the operating legal entity.
 
 ## Cross-cutting security and reliability requirements
 
