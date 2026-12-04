@@ -125,4 +125,77 @@ class StripeWebhookTest extends TestCase
 
         $this->assertDatabaseCount('payment_webhook_events', 0);
     }
+    public function test_invoice_payment_failed_creates_a_failed_payment_record_and_marks_subscription_past_due(): void
+    {
+        $secret = 'whsec_test';
+        config(['services.stripe.webhook_secret' => $secret]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => \App\Models\Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'stripe',
+            'provider_subscription_id' => 'sub_test_failed_invoice',
+            'starts_at' => now()->subMonth(),
+            'ends_at' => now()->addMonth(),
+        ])->save();
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'provider_payment_id' => 'pi_test_initial',
+            'provider_subscription_id' => 'sub_test_failed_invoice',
+            'status' => 'paid',
+            'amount' => 1299,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+            'invoice_number' => 'LEN-INITIAL-TEST',
+        ]);
+
+        $payload = json_encode([
+            'id' => 'evt_invoice_payment_failed',
+            'type' => 'invoice.payment_failed',
+            'data' => ['object' => [
+                'id' => 'in_test_failed_invoice',
+                'number' => 'INV-FAILED-01',
+                'subscription' => 'sub_test_failed_invoice',
+                'amount_due' => 1299,
+                'currency' => 'eur',
+                'attempt_count' => 2,
+                'hosted_invoice_url' => 'https://invoice.stripe.com/test',
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+
+        $this->call('POST', '/webhooks/stripe', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $failedPayment = Payment::query()
+            ->where('provider_invoice_id', 'in_test_failed_invoice')
+            ->sole();
+
+        $this->assertSame('failed', $failedPayment->status);
+        $this->assertSame(1299, $failedPayment->amount);
+        $this->assertSame('EUR', $failedPayment->currency);
+        $this->assertSame('past_due', $subscription->fresh()->status);
+
+        $this->call('POST', '/webhooks/stripe', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $this->assertSame(
+            1,
+            Payment::query()->where('provider_invoice_id', 'in_test_failed_invoice')->count(),
+        );
+    }
+
 }

@@ -101,3 +101,5 @@ jobs:
           tests/Feature/Payments/VandarDirectDebitTest.php
           tests/Feature/Payments/VandarRefundTest.php
           tests/Feature/Payments/VandarSubscriptionBillingTest.php
+          tests/Feature/Payments/StripeCheckoutTest.php
+          tests/Feature/Payments/StripeWebhookTest.php

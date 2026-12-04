@@ -61,6 +61,35 @@ class StripeWebhookController extends Controller
                             ->first();
 
                         if ($payment !== null) {
+                            $invoiceId = $invoice['id'] ?? null;
+
+                            if (is_string($invoiceId) && $invoiceId !== '') {
+                                Payment::query()->firstOrCreate(
+                                    ['provider_invoice_id' => $invoiceId],
+                                    [
+                                        'tenant_id' => $payment->tenant_id,
+                                        'subscription_id' => $payment->subscription_id,
+                                        'plan_id' => $payment->plan_id,
+                                        'provider' => 'stripe',
+                                        'provider_subscription_id' => $stripeSubscriptionId,
+                                        'status' => 'failed',
+                                        'amount' => (int) ($invoice['amount_due'] ?? $invoice['total'] ?? 0),
+                                        'currency' => strtoupper((string) ($invoice['currency'] ?? $payment->currency)),
+                                        'billing_interval' => $payment->billing_interval,
+                                        'provider_invoice_number' => $invoice['number'] ?? null,
+                                        'hosted_invoice_url' => $invoice['hosted_invoice_url'] ?? null,
+                                        'invoice_pdf_url' => $invoice['invoice_pdf'] ?? null,
+                                        'tax_amount' => $this->invoiceTaxAmount($invoice),
+                                        'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                                        'tax_snapshot' => [
+                                            'stripe_invoice_id' => $invoiceId,
+                                            'stripe_payment_attempt_failed' => true,
+                                            'attempt_count' => (int) ($invoice['attempt_count'] ?? 0),
+                                        ],
+                                    ],
+                                );
+                            }
+
                             Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->where('status', Subscription::STATUS_ACTIVE)
@@ -145,6 +174,42 @@ class StripeWebhookController extends Controller
                                 'status' => 'refunded',
                                 'refunded_at' => now(),
                             ]);
+                    }
+                }
+
+
+                if ($event['type'] === 'customer.subscription.updated') {
+                    $stripeSubscription = $event['data']['object'] ?? [];
+                    $stripeSubscriptionId = $stripeSubscription['id'] ?? null;
+
+                    if (is_string($stripeSubscriptionId)) {
+                        $payment = Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->latest('id')
+                            ->first();
+
+                        if ($payment !== null) {
+                            $providerStatus = $stripeSubscription['status'] ?? null;
+                            $mappedStatus = match ($providerStatus) {
+                                'active', 'trialing' => Subscription::STATUS_ACTIVE,
+                                'past_due', 'unpaid', 'paused' => Subscription::STATUS_PAST_DUE,
+                                'canceled', 'incomplete_expired' => Subscription::STATUS_CANCELED,
+                                default => null,
+                            };
+
+                            if ($mappedStatus !== null) {
+                                Subscription::withoutGlobalScopes()
+                                    ->where('tenant_id', $payment->tenant_id)
+                                    ->update([
+                                        'status' => $mappedStatus,
+                                        'cancel_at_period_end' => (bool) ($stripeSubscription['cancel_at_period_end'] ?? false),
+                                        'canceled_at' => $mappedStatus === Subscription::STATUS_CANCELED
+                                            ? now()
+                                            : null,
+                                    ]);
+                            }
+                        }
                     }
                 }
 
