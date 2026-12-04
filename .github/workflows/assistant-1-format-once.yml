@@ -1,11 +1,11 @@
-name: Assistant 1 temporary frontend formatter
+name: Assistant 1 temporary dashboard formatter
 
 on:
   push:
     branches:
       - development
     paths:
-      - 'tests/Frontend/BusinessVerticals/vertical-contract.test.mjs'
+      - 'resources/js/pages/workspaces/operations/index.tsx'
 
 permissions:
   contents: write
@@ -25,16 +25,16 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Format the vertical contract file
-        run: vp fmt tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+      - name: Format the live operations dashboard
+        run: npm exec -- vp fmt resources/js/pages/workspaces/operations/index.tsx
       - name: Commit formatter output
         run: |
-          if git diff --quiet -- tests/Frontend/BusinessVerticals/vertical-contract.test.mjs; then
+          if git diff --quiet -- resources/js/pages/workspaces/operations/index.tsx; then
             echo "File already formatted."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
-          git commit -m "style(tests): apply repository frontend formatter"
+          git add resources/js/pages/workspaces/operations/index.tsx
+          git commit -m "style(operations): format live workspace dashboard"
           git push origin HEAD:development
