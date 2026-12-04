@@ -168,18 +168,31 @@ class VandarCheckoutService
                     'token' => $token,
                 ]);
 
-            $verifiedAmount = $verifyResponse->json('realAmount', $verifyResponse->json('amount'));
+            $verifyStatus = (int) $verifyResponse->json('status', 0);
+            $transactionCode = (int) $transactionResponse->json('code', 0);
+            $alreadyVerified = $verifyStatus === 2 && $transactionCode === 2;
+            $verifiedAmount = $verifyResponse->json(
+                'realAmount',
+                $verifyResponse->json('amount', $transactionResponse->json('amount')),
+            );
+            $verifiedFactor = $verifyResponse->json(
+                'factorNumber',
+                $transactionResponse->json('factorNumber'),
+            );
 
-            if ($verifyResponse->successful() === false
-                || ! in_array((int) $verifyResponse->json('status'), [1, 2], true)
+            if (($verifyResponse->successful() === false && $alreadyVerified === false)
+                || ($verifyStatus !== 1 && $alreadyVerified === false)
                 || (int) $verifiedAmount !== (int) $payment->amount
-                || (string) $verifyResponse->json('factorNumber') !== (string) $payment->getKey()) {
+                || (string) $verifiedFactor !== (string) $payment->getKey()) {
                 throw ValidationException::withMessages([
                     'payment' => 'تأیید نهایی درگاه موفق نبود یا مبلغ پرداختی صحیح نیست.',
                 ]);
             }
 
-            $transactionId = (string) $verifyResponse->json('transId');
+            $transactionId = (string) $verifyResponse->json(
+                'transId',
+                $transactionResponse->json('transId'),
+            );
 
             if ($transactionId === '') {
                 throw ValidationException::withMessages([
