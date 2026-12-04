@@ -88,6 +88,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+        $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
         $this->assertDatabaseHas('project_accounting_contract_revisions', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -121,6 +122,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $projects->approveStageWeights($workspace->getKey(), $projectId, $owner);
+        $projects->approveStageWeights($workspace->getKey(), $projectId, $owner);
         $this->assertSame(2, DB::table('project_accounting_stages')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -140,6 +142,8 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $approved = $projects->approveProgressReport($workspace->getKey(), $reportId, $owner);
+        $approvedRetry = $projects->approveProgressReport($workspace->getKey(), $reportId, $owner);
+        $this->assertSame($approved, $approvedRetry);
         $this->assertSame(0, Decimal::compare((string) $approved['physical_progress'], '70.0000'));
         $this->assertSame(0, Decimal::compare((string) $approved['financial_progress'], '44.0000'));
         $this->assertDatabaseHas('project_accounting_progress_reports', [
