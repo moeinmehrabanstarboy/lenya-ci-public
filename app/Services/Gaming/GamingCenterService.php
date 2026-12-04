@@ -737,30 +737,36 @@ class GamingCenterService
                 ->values()
             : collect();
 
-        $sessionPayments = DB::table('gaming_session_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('session_id', $sessions->pluck('id'))
-            ->orderBy('id')
-            ->get()
-            ->groupBy('session_id');
+        $sessionPayments = $canViewFinance
+            ? DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->orderBy('id')
+                ->get()
+                ->groupBy('session_id')
+            : collect();
 
-        $sessionBills = DB::table('gaming_session_bills')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
-            ->whereIn('session_id', $sessions->pluck('id'))
-            ->get()
-            ->keyBy('session_id');
+        $sessionBills = $canViewFinance
+            ? DB::table('gaming_session_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->get()
+                ->keyBy('session_id')
+            : collect();
 
-        $billItems = DB::table('gaming_session_bill_items')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
-            ->whereIn('bill_id', $sessionBills->pluck('id'))
-            ->orderBy('id')
-            ->get()
-            ->groupBy('bill_id');
+        $billItems = $canViewFinance && $sessionBills->isNotEmpty()
+            ? DB::table('gaming_session_bill_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('bill_id', $sessionBills->pluck('id'))
+                ->orderBy('id')
+                ->get()
+                ->groupBy('bill_id')
+            : collect();
 
         $accounts = $canViewFinance
             ? DB::table('financial_accounts')
@@ -798,6 +804,7 @@ class GamingCenterService
             'managedTariffs' => $managedTariffs,
             'timePackages' => $timePackages,
             'catalogServices' => $catalogServices,
+            'canViewFinance' => $canViewFinance,
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
@@ -812,38 +819,45 @@ class GamingCenterService
                 'status' => $station->status,
                 'revision' => (int) $station->revision,
                 'activeSession' => isset($activeByStation[$station->id])
-                    ? $this->sessionPayload($activeByStation[$station->id], $now)
+                    ? $this->sessionPayload($activeByStation[$station->id], $now, $canViewFinance)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults): array {
-                $payload = $this->sessionPayload($session, $now);
-                $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
-                    'id' => (int) $payment->id,
-                    'amount' => (string) $payment->amount,
-                    'currency' => $payment->currency,
-                    'paidAt' => $payment->paid_at,
-                    'ledgerEntryId' => (int) $payment->ledger_entry_id,
-                ])->values();
-                $payload['payments'] = $payments;
-                $payload['payment'] = $payments->first();
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $canViewFinance): array {
+                $payload = $this->sessionPayload($session, $now, $canViewFinance);
 
-                $bill = $sessionBills->get($session->id);
-                $payload['bill'] = $bill ? [
-                    'id' => (int) $bill->id,
-                    'totalAmount' => (string) $bill->total_amount,
-                    'paidAmount' => (string) $bill->paid_amount,
-                    'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
-                    'currency' => $bill->currency,
-                    'status' => $bill->status,
-                    'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
-                        'id' => (int) $item->id,
-                        'type' => $item->line_type,
-                        'description' => $item->description,
-                        'quantity' => (string) $item->quantity,
-                        'unitPrice' => (string) $item->unit_price,
-                        'totalAmount' => (string) $item->total_amount,
-                    ])->values(),
-                ] : null;
+                if ($canViewFinance) {
+                    $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
+                        'id' => (int) $payment->id,
+                        'amount' => (string) $payment->amount,
+                        'currency' => $payment->currency,
+                        'paidAt' => $payment->paid_at,
+                        'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                    ])->values();
+                    $payload['payments'] = $payments;
+                    $payload['payment'] = $payments->first();
+
+                    $bill = $sessionBills->get($session->id);
+                    $payload['bill'] = $bill ? [
+                        'id' => (int) $bill->id,
+                        'totalAmount' => (string) $bill->total_amount,
+                        'paidAmount' => (string) $bill->paid_amount,
+                        'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
+                        'currency' => $bill->currency,
+                        'status' => $bill->status,
+                        'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
+                            'id' => (int) $item->id,
+                            'type' => $item->line_type,
+                            'description' => $item->description,
+                            'quantity' => (string) $item->quantity,
+                            'unitPrice' => (string) $item->unit_price,
+                            'totalAmount' => (string) $item->total_amount,
+                        ])->values(),
+                    ] : null;
+                } else {
+                    $payload['payments'] = collect();
+                    $payload['payment'] = null;
+                    $payload['bill'] = null;
+                }
 
                 $result = $sessionResults->get($session->id);
                 $payload['result'] = $result ? [
@@ -2962,7 +2976,7 @@ class GamingCenterService
         });
     }
 
-    private function sessionPayload(object $session, int $now): array
+    private function sessionPayload(object $session, int $now, bool $canViewFinance): array
     {
         $startedAt = strtotime((string) $session->started_at);
         $elapsed = $session->status === 'active'
@@ -2989,8 +3003,8 @@ class GamingCenterService
                 ? null
                 : (int) $session->duration_seconds,
             'tariffId' => $session->tariff_id === null ? null : (int) $session->tariff_id,
-            'chargeAmount' => $session->charge_amount === null ? null : (string) $session->charge_amount,
-            'currency' => $session->currency_snapshot,
+            'chargeAmount' => ! $canViewFinance || $session->charge_amount === null ? null : (string) $session->charge_amount,
+            'currency' => $canViewFinance ? $session->currency_snapshot : null,
         ];
     }
 
