@@ -132,8 +132,8 @@ export default function ManufacturingOrderPage() {
             onSuccess: () => {
                 materialForm.reset('material_id', 'quantity', 'note');
                 materialForm.setData('scrap_quantity', '0');
+                materialForm.setData('idempotency_key', key('mfg-issue'));
             },
-            onFinish: () => materialForm.setData('idempotency_key', key('mfg-issue')),
         });
     }
     function recordOutput(event: FormEvent<HTMLFormElement>) {
@@ -143,8 +143,8 @@ export default function ManufacturingOrderPage() {
             onSuccess: () => {
                 outputForm.reset('quantity', 'note');
                 outputForm.setData('scrap_quantity', '0');
+                outputForm.setData('idempotency_key', key('mfg-output'));
             },
-            onFinish: () => outputForm.setData('idempotency_key', key('mfg-output')),
         });
     }
     function updateOperation(event: FormEvent<HTMLFormElement>) {
@@ -153,8 +153,10 @@ export default function ManufacturingOrderPage() {
         router.post(orderUrl + '/operations/' + operationForm.data.operation_id + '/status/' + operationForm.data.action,
             { idempotency_key: operationForm.data.idempotency_key }, {
                 preserveScroll: true,
-                onSuccess: () => operationForm.setData('idempotency_key', key('mfg-operation')),
-                onFinish: () => operationForm.setData('operation_id', ''),
+                onSuccess: () => {
+                    operationForm.setData('idempotency_key', key('mfg-operation'));
+                    operationForm.setData('operation_id', '');
+                },
             });
     }
     function recordTime(event: FormEvent<HTMLFormElement>) {
@@ -162,16 +164,20 @@ export default function ManufacturingOrderPage() {
         if (!timeForm.data.operation_id) return;
         timeForm.post(orderUrl + '/operations/' + timeForm.data.operation_id + '/time', {
             preserveScroll: true,
-            onSuccess: () => timeForm.reset('operation_id', 'operator_user_id', 'started_at', 'ended_at', 'note'),
-            onFinish: () => timeForm.setData('idempotency_key', key('mfg-time')),
+            onSuccess: () => {
+                timeForm.reset('operation_id', 'operator_user_id', 'started_at', 'ended_at', 'note');
+                timeForm.setData('idempotency_key', key('mfg-time'));
+            },
         });
     }
     function recordCost(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         costForm.post(orderUrl + '/direct-costs', {
             preserveScroll: true,
-            onSuccess: () => costForm.reset('amount', 'description'),
-            onFinish: () => costForm.setData('idempotency_key', key('mfg-cost')),
+            onSuccess: () => {
+                costForm.reset('amount', 'description');
+                costForm.setData('idempotency_key', key('mfg-cost'));
+            },
         });
     }
 
