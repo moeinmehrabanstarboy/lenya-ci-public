@@ -320,8 +320,16 @@ final class DataExportService
             return;
         }
 
-        [$tenant, $workspace, $actor] = $this->jobContext($export);
+        try {
+            [$tenant, $workspace, $actor] = $this->jobContext($export);
+        } catch (Throwable) {
+            $this->markFailed($exportId);
+
+            return;
+        }
+
         $this->currentTenant->set($tenant);
+        $relative = null;
 
         try {
             $filters = json_decode((string) $export->filters, true) ?: [];
@@ -405,6 +413,10 @@ final class DataExportService
                 'format' => $export->format,
             ]);
         } catch (Throwable $exception) {
+            if (is_string($relative) && $relative !== '') {
+                Storage::disk('local')->delete($relative);
+            }
+
             DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -511,12 +523,93 @@ final class DataExportService
 
     public function markFailed(int $exportId): void
     {
-        DB::table('data_exports')->where('id', $exportId)->update([
-            'status' => 'failed',
-            'processing_at' => null,
-            'error_message' => 'ساخت خروجی پس از تلاش‌های مجاز ناموفق بود.',
-            'updated_at' => now(),
-        ]);
+        $export = DB::table('data_exports')
+            ->where('id', $exportId)
+            ->whereIn('status', ['queued', 'processing'])
+            ->first();
+
+        if (! $export) {
+            return;
+        }
+
+        DB::table('data_exports')
+            ->where('tenant_id', $export->tenant_id)
+            ->where('workspace_id', $export->workspace_id)
+            ->where('id', $exportId)
+            ->whereIn('status', ['queued', 'processing'])
+            ->update([
+                'status' => 'failed',
+                'processing_at' => null,
+                'error_message' => 'ساخت خروجی پس از تلاش‌های مجاز ناموفق بود.',
+                'updated_at' => now(),
+            ]);
+
+        $this->audit(
+            (int) $export->tenant_id,
+            (int) $export->workspace_id,
+            null,
+            'data.export.failed',
+            $exportId,
+            ['resource_key' => $export->resource_key, 'format' => $export->format],
+        );
+    }
+
+    public function pruneExpired(): int
+    {
+        $expired = DB::table('data_exports')
+            ->where('status', 'completed')
+            ->whereNotNull('download_expires_at')
+            ->where('download_expires_at', '<=', now())
+            ->whereNotNull('file_path')
+            ->orderBy('id')
+            ->limit(500)
+            ->get();
+
+        $removed = 0;
+        foreach ($expired as $export) {
+            $expectedPrefix = 'data-exchange/'.$export->tenant_id.'/'.$export->workspace_id.'/exports/';
+            $relative = (string) $export->file_path;
+
+            if (! str_starts_with($relative, $expectedPrefix)
+                || str_contains($relative, '..')
+                || str_starts_with($relative, '/')) {
+                $this->audit(
+                    (int) $export->tenant_id,
+                    (int) $export->workspace_id,
+                    null,
+                    'data.export.cleanup_skipped',
+                    (int) $export->id,
+                    ['reason' => 'stored_path_outside_workspace_export_directory'],
+                );
+
+                continue;
+            }
+
+            Storage::disk((string) $export->disk)->delete($relative);
+
+            DB::table('data_exports')
+                ->where('tenant_id', $export->tenant_id)
+                ->where('workspace_id', $export->workspace_id)
+                ->where('id', $export->id)
+                ->where('status', 'completed')
+                ->update([
+                    'status' => 'expired',
+                    'file_path' => null,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $export->tenant_id,
+                (int) $export->workspace_id,
+                null,
+                'data.export.expired',
+                (int) $export->id,
+                ['format' => $export->format, 'resource_key' => $export->resource_key],
+            );
+            $removed++;
+        }
+
+        return $removed;
     }
 
     private function jobContext(object $export): array
