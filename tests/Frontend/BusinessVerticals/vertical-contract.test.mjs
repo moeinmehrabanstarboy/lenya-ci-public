@@ -128,21 +128,21 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const routes = read('routes/gaming.php');
-    assert.match(page, /function startSession\(/);
-    assert.match(page, /function endSession\(/);
+    assert.ok(page.includes('function startSession('));
+    assert.ok(page.includes('function endSession('));
     assert.ok(page.includes("base + '/stations/' + station.id + '/sessions'"));
     assert.ok(page.includes("base + '/sessions/' + session.id + '/end'"));
-    assert.match(page, /expected_revision: session\\.revision/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
-    assert.match(page, /if \\(!props\\.canManage\\) return/);
-    assert.match(page, /زمان مرجع سرور/);
-    assert.match(controller, /public function startSession\\(/);
-    assert.match(controller, /public function endSession\\(/);
-    assert.match(routes, /Route::post\\('\\/stations\\/\\{station\\}\\/sessions'/);
-    assert.match(routes, /Route::patch\\('\\/sessions\\/\\{session\\}\\/end'/);
-    assert.match(page, /stationEvents/);
-    assert.match(page, /sessionEvents/);
-});
+    assert.ok(page.includes('expected_revision: session.revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
+    assert.ok(page.includes('if (!props.canManage) return'));
+    assert.ok(page.includes('زمان مرجع سرور'));
+    assert.ok(controller.includes('public function startSession('));
+    assert.ok(controller.includes('public function endSession('));
+    assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));
+    assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
+    assert.ok(page.includes('stationEvents'));
+    assert.ok(page.includes('sessionEvents'));
+});;
 
 
 void test('hospitality reservations use the server for availability, creation, cancellation and check-in', () => {
