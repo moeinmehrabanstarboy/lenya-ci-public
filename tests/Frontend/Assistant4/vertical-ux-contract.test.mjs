@@ -178,3 +178,22 @@ void test('All four operational report pages use scoped database metrics', () =>
     assert.ok(page.includes('props.financialTotals'));
     assert.ok(page.includes('aria-live="polite"'));
 });
+
+void test('Gaming match results remain explicitly disabled without a persisted Backend contract', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const routes = read('routes/gaming.php');
+
+    assert.ok(page.includes('نتایج مسابقات'));
+    assert.ok(page.includes('ثبت نتیجه مسابقه'));
+    assert.ok(page.includes('gaming-match-results-dependency'));
+    assert.ok(
+        page.includes(
+            'هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود.',
+        ),
+    );
+    assert.match(
+        page,
+        /<Button[\s\S]*?disabled[\s\S]*?aria-describedby="gaming-match-results-dependency"[\s\S]*?>\s*ثبت نتیجه مسابقه/,
+    );
+    assert.doesNotMatch(routes, /match-results|match-results/);
+});

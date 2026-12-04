@@ -1967,6 +1967,36 @@ export default function GamingLiveOperations() {
                     </CardContent>
                 </Card>
 
+                <Card className="border-dashed">
+                    <CardHeader>
+                        <CardTitle>نتایج مسابقات</CardTitle>
+                        <CardDescription>
+                            ثبت نتیجه، برنده و بازنده پس از آماده‌شدن قرارداد
+                            ذخیره‌سازی و مجوزهای Backend فعال خواهد شد.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <p
+                            id="gaming-match-results-dependency"
+                            role="status"
+                            className="text-sm leading-6 text-muted-foreground"
+                        >
+                            در حال حاضر API معتبر برای ثبت و دریافت نتیجه مسابقه
+                            وجود ندارد. هیچ برنده یا بازنده‌ای از وضعیت ایستگاه،
+                            نشست یا دستگاه استنتاج نمی‌شود.
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled
+                            aria-describedby="gaming-match-results-dependency"
+                            title="پس از ارائه API و مجوز ثبت نتیجه فعال می‌شود."
+                        >
+                            ثبت نتیجه مسابقه
+                        </Button>
+                    </CardContent>
+                </Card>
+
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
                     رزرو و صف انتظار به گردش‌کار واقعی متصل‌اند. بسته زمانی در
                     شروع نشست ثبت می‌شود، اضافه‌مصرف با همان تعرفه محاسبه می‌گردد،
