@@ -54,6 +54,7 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
+        'payroll.employee.created' => 'payroll_employee',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
         'financial.account.status_changed' => 'financial_account',
@@ -141,6 +142,7 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => ['has_reason'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -278,6 +280,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_employee' => DB::table('payroll_employees')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -793,6 +800,26 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'financial.transaction.recorded') {
+        if ($eventKey === 'payroll.employee.created') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+            $costCenterId = $metadata['cost_center_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || ($costCenterId !== null && (! is_int($costCenterId) || $costCenterId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll employee audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'branch_id' => $branchId,
+                'cost_center_id' => $costCenterId,
+                'has_national_id' => $this->boolean($metadata['has_national_id'] ?? null),
+            ];
+        }
+
             return [
                 'type' => $this->financialTransactionType($metadata['type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
