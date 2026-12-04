@@ -82,6 +82,7 @@ class RecordAuditEvent
         'gaming.tariff.updated' => 'gaming_tariff',
         'gaming.tariff.status_changed' => 'gaming_tariff',
         'gaming.time_package.created' => 'gaming_time_package',
+        'gaming.service.created' => 'gaming_catalog_service',
         'gaming.station.created' => 'gaming_station',
         'gaming.station.updated' => 'gaming_station',
         'gaming.station.status_changed' => 'gaming_station',
@@ -165,6 +166,7 @@ class RecordAuditEvent
         'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
         'gaming.tariff.status_changed' => ['is_active', 'revision'],
         'gaming.time_package.created' => ['branch_id', 'tariff_id', 'included_minutes', 'currency'],
+        'gaming.service.created' => ['branch_id', 'category', 'currency'],
         'gaming.station.created' => ['device_type', 'capacity'],
         'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
@@ -345,6 +347,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_catalog_service' => DB::table('gaming_catalog_services')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_time_package' => DB::table('gaming_time_packages')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -421,6 +428,19 @@ class RecordAuditEvent
                 $tenant,
                 $workspace,
             );
+        }
+
+        if ($eventKey === 'gaming.service.created') {
+            $service = DB::table('gaming_catalog_services')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->exists();
+
+            if (! $service) {
+                throw new AuthorizationException('The gaming service does not match the audited workspace and branch.');
+            }
         }
 
         if ($eventKey === 'gaming.time_package.created') {
@@ -778,6 +798,20 @@ class RecordAuditEvent
                 'from_status' => 'active',
                 'to_status' => $expectedStatus,
                 'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.service.created') {
+            $category = $metadata['category'] ?? null;
+
+            if (! is_string($category) || ! in_array($category, ['food', 'drink', 'accessory', 'rental', 'other'], true)) {
+                throw new InvalidArgumentException('Invalid gaming service audit category.');
+            }
+
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'category' => $category,
+                'currency' => $this->currency($metadata['currency'] ?? null),
             ];
         }
 
