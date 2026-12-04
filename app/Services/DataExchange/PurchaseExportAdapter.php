@@ -6,9 +6,20 @@ use Illuminate\Support\Facades\DB;
 
 final class PurchaseExportAdapter implements ExportAdapter
 {
-    public function key(): string { return 'purchases'; }
-    public function label(): string { return 'خرید و دریافت‌ها'; }
-    public function permission(): string { return 'finance.view'; }
+    public function key(): string
+    {
+        return 'purchases';
+    }
+
+    public function label(): string
+    {
+        return 'خرید و دریافت‌ها';
+    }
+
+    public function permission(): string
+    {
+        return 'finance.view';
+    }
 
     public function columns(): array
     {
