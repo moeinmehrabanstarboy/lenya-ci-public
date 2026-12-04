@@ -44,6 +44,10 @@ The current development baseline already provides branch-scoped menu/category/mo
 
 The current development baseline already provides room types, rooms, rates, availability, reservations, date changes, cancellation, check-in/check-out, folios, deposits, settlements, housekeeping, maintenance-state support, and audit history. Date overlap, capacity, room status, tenant/workspace/branch scope, and optimistic revisions are enforced in backend services. External booking/channel-provider synchronization remains disabled until a provider contract and sandbox credentials are supplied.
 
+## Store customer and supplier directory
+
+Customer and supplier pages now filter the shared Workspace party directory on the server before pagination. Customer pages include `customer` and `both`; supplier pages include `supplier` and `both`. Party updates are available through a Workspace-authorized, tenant/workspace-scoped route, validate duplicate names and codes, preserve omitted optional contact fields, and emit an Audit event. Branch-scoped users continue to receive an empty Workspace-wide party directory and cannot update party records.
+
 ## Shared operations and financial boundaries
 
 Store, restaurant and hospitality share the existing inventory, purchase, sales, returns, POS, cash register, stock transfer, stocktake, party, catalog, and financial services. No parallel vertical-specific inventory or ledger is introduced. Accounting valuation policy, COGS method, tax rates, and legal invoice policy must remain explicitly configured and approved; no defaults are invented here.
