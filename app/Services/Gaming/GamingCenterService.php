@@ -621,6 +621,17 @@ class GamingCenterService
                 ->keyBy('session_id')
             : collect();
 
+        $sessionResultCorrections = Schema::hasTable('gaming_session_result_corrections')
+            ? DB::table('gaming_session_result_corrections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->orderBy('revision')
+                ->get()
+                ->groupBy('session_id')
+            : collect();
+
         $stationEvents = DB::table('gaming_station_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
             ->where('events.tenant_id', $tenant->getKey())
@@ -737,30 +748,36 @@ class GamingCenterService
                 ->values()
             : collect();
 
-        $sessionPayments = DB::table('gaming_session_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('session_id', $sessions->pluck('id'))
-            ->orderBy('id')
-            ->get()
-            ->groupBy('session_id');
+        $sessionPayments = $canViewFinance
+            ? DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->orderBy('id')
+                ->get()
+                ->groupBy('session_id')
+            : collect();
 
-        $sessionBills = DB::table('gaming_session_bills')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
-            ->whereIn('session_id', $sessions->pluck('id'))
-            ->get()
-            ->keyBy('session_id');
+        $sessionBills = $canViewFinance
+            ? DB::table('gaming_session_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->get()
+                ->keyBy('session_id')
+            : collect();
 
-        $billItems = DB::table('gaming_session_bill_items')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
-            ->whereIn('bill_id', $sessionBills->pluck('id'))
-            ->orderBy('id')
-            ->get()
-            ->groupBy('bill_id');
+        $billItems = $canViewFinance && $sessionBills->isNotEmpty()
+            ? DB::table('gaming_session_bill_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('bill_id', $sessionBills->pluck('id'))
+                ->orderBy('id')
+                ->get()
+                ->groupBy('bill_id')
+            : collect();
 
         $accounts = $canViewFinance
             ? DB::table('financial_accounts')
@@ -794,10 +811,14 @@ class GamingCenterService
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $currency],
             'canManage' => $canManage,
+            'matchResultsEnabled' => Schema::hasTable('gaming_session_results'),
+            'canCorrectMatchResults' => $canManage
+                && Schema::hasTable('gaming_session_result_corrections'),
             'tariffs' => $tariffs->values(),
             'managedTariffs' => $managedTariffs,
             'timePackages' => $timePackages,
             'catalogServices' => $catalogServices,
+            'canViewFinance' => $canViewFinance,
             'canSettle' => $canSettle,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
@@ -812,45 +833,75 @@ class GamingCenterService
                 'status' => $station->status,
                 'revision' => (int) $station->revision,
                 'activeSession' => isset($activeByStation[$station->id])
-                    ? $this->sessionPayload($activeByStation[$station->id], $now)
+                    ? $this->sessionPayload($activeByStation[$station->id], $now, $canViewFinance)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults): array {
-                $payload = $this->sessionPayload($session, $now);
-                $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
-                    'id' => (int) $payment->id,
-                    'amount' => (string) $payment->amount,
-                    'currency' => $payment->currency,
-                    'paidAt' => $payment->paid_at,
-                    'ledgerEntryId' => (int) $payment->ledger_entry_id,
-                ])->values();
-                $payload['payments'] = $payments;
-                $payload['payment'] = $payments->first();
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance): array {
+                $payload = $this->sessionPayload($session, $now, $canViewFinance);
 
-                $bill = $sessionBills->get($session->id);
-                $payload['bill'] = $bill ? [
-                    'id' => (int) $bill->id,
-                    'totalAmount' => (string) $bill->total_amount,
-                    'paidAmount' => (string) $bill->paid_amount,
-                    'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
-                    'currency' => $bill->currency,
-                    'status' => $bill->status,
-                    'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
-                        'id' => (int) $item->id,
-                        'type' => $item->line_type,
-                        'description' => $item->description,
-                        'quantity' => (string) $item->quantity,
-                        'unitPrice' => (string) $item->unit_price,
-                        'totalAmount' => (string) $item->total_amount,
-                    ])->values(),
-                ] : null;
+                if ($canViewFinance) {
+                    $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
+                        'id' => (int) $payment->id,
+                        'amount' => (string) $payment->amount,
+                        'currency' => $payment->currency,
+                        'paidAt' => $payment->paid_at,
+                        'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                    ])->values();
+                    $payload['payments'] = $payments;
+                    $payload['payment'] = $payments->first();
+
+                    $bill = $sessionBills->get($session->id);
+                    $payload['bill'] = $bill ? [
+                        'id' => (int) $bill->id,
+                        'totalAmount' => (string) $bill->total_amount,
+                        'paidAmount' => (string) $bill->paid_amount,
+                        'remainingAmount' => Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount),
+                        'currency' => $bill->currency,
+                        'status' => $bill->status,
+                        'items' => $billItems->get($bill->id, collect())->map(fn (object $item): array => [
+                            'id' => (int) $item->id,
+                            'type' => $item->line_type,
+                            'description' => $item->description,
+                            'quantity' => (string) $item->quantity,
+                            'unitPrice' => (string) $item->unit_price,
+                            'totalAmount' => (string) $item->total_amount,
+                        ])->values(),
+                    ] : null;
+                } else {
+                    $payload['payments'] = collect();
+                    $payload['payment'] = null;
+                    $payload['bill'] = null;
+                }
 
                 $result = $sessionResults->get($session->id);
-                $payload['result'] = $result ? [
-                    'winnerName' => $result->winner_name,
-                    'loserName' => $result->loser_name,
-                    'recordedAt' => $result->recorded_at,
-                ] : null;
+                $corrections = $sessionResultCorrections->get($session->id, collect());
+                if ($result) {
+                    $history = collect([[
+                        'revision' => 1,
+                        'winnerName' => $result->winner_name,
+                        'loserName' => $result->loser_name,
+                        'recordedAt' => $result->recorded_at,
+                        'actorUserId' => (int) $result->recorded_by,
+                        'reason' => null,
+                    ]])->concat($corrections->map(fn (object $correction): array => [
+                        'revision' => (int) $correction->revision,
+                        'winnerName' => $correction->winner_name,
+                        'loserName' => $correction->loser_name,
+                        'recordedAt' => $correction->occurred_at,
+                        'actorUserId' => (int) $correction->actor_user_id,
+                        'reason' => $correction->reason,
+                        'previousWinnerName' => $correction->previous_winner_name,
+                        'previousLoserName' => $correction->previous_loser_name,
+                    ]))->values();
+
+                    $effectiveResult = $history->last();
+                    $payload['result'] = [
+                        ...$effectiveResult,
+                        'history' => $history,
+                    ];
+                } else {
+                    $payload['result'] = null;
+                }
 
                 return $payload;
             })->values(),
@@ -872,6 +923,269 @@ class GamingCenterService
                 'actorName' => $event->actor_name,
                 'occurredAt' => $event->occurred_at,
             ])->values(),
+        ];
+    }
+
+    public function correctSessionResult(
+        int $workspaceId,
+        int $branchId,
+        int $sessionId,
+        User $actor,
+        int $expectedRevision,
+        string $winnerName,
+        string $loserName,
+        string $reason,
+        string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $sessionId,
+            $actor,
+            $expectedRevision,
+            $winnerName,
+            $loserName,
+            $reason,
+            $idempotencyKey,
+        ): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $winnerName = trim($winnerName);
+            $loserName = trim($loserName);
+            $reason = trim($reason);
+
+            if ($winnerName === '' || $loserName === '' || mb_strtolower($winnerName, 'UTF-8') === mb_strtolower($loserName, 'UTF-8')) {
+                throw ValidationException::withMessages([
+                    'loser_name' => 'نام برنده و بازنده باید غیرخالی و متفاوت باشد.',
+                ]);
+            }
+
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'reason' => 'دلیل اصلاح نتیجه الزامی است.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => (int) $actor->getKey(),
+                'session_id' => $sessionId,
+                'expected_revision' => $expectedRevision,
+                'winner_name' => $winnerName,
+                'loser_name' => $loserName,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $session = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($session, 404);
+
+            if ($session->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'session' => 'فقط نتیجه نشست تکمیل‌شده قابل اصلاح است.',
+                ]);
+            }
+
+            $existingCorrection = DB::table('gaming_session_result_corrections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingCorrection) {
+                if (! hash_equals((string) $existingCorrection->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای اصلاح متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $originalResult = DB::table('gaming_session_results')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($originalResult, 404);
+
+            $latestCorrection = DB::table('gaming_session_result_corrections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $sessionId)
+                ->orderByDesc('revision')
+                ->lockForUpdate()
+                ->first();
+
+            $currentRevision = $latestCorrection ? (int) $latestCorrection->revision : 1;
+            if ($currentRevision !== $expectedRevision) {
+                abort(409, 'نتیجه مسابقه توسط کاربر دیگری اصلاح شده است؛ تاریخچه را تازه‌سازی کنید.');
+            }
+
+            $previousWinner = $latestCorrection?->winner_name ?? $originalResult->winner_name;
+            $previousLoser = $latestCorrection?->loser_name ?? $originalResult->loser_name;
+            if (mb_strtolower($previousWinner, 'UTF-8') === mb_strtolower($winnerName, 'UTF-8')
+                && mb_strtolower($previousLoser, 'UTF-8') === mb_strtolower($loserName, 'UTF-8')) {
+                throw ValidationException::withMessages([
+                    'winner_name' => 'نتیجه جدید با آخرین نتیجه ثبت‌شده تفاوتی ندارد.',
+                ]);
+            }
+
+            $occurredAt = now();
+            $correctionId = (int) DB::table('gaming_session_result_corrections')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'session_id' => $sessionId,
+                'revision' => $currentRevision + 1,
+                'previous_winner_name' => $previousWinner,
+                'previous_loser_name' => $previousLoser,
+                'winner_name' => $winnerName,
+                'loser_name' => $loserName,
+                'reason' => $reason,
+                'actor_user_id' => $actor->getKey(),
+                'occurred_at' => $occurredAt,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'gaming.session.result_corrected',
+                $correctionId,
+                [
+                    'branch_id' => (int) $branch->id,
+                    'session_id' => (int) $sessionId,
+                    'revision' => $currentRevision + 1,
+                ],
+            );
+        });
+    }
+
+    public function reportData(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'timezone']);
+
+        abort_unless($organization, 404);
+
+        $timezone = is_string($organization->timezone) && $organization->timezone !== ''
+            ? $organization->timezone
+            : config('app.timezone');
+
+        $fromAt = CarbonImmutable::parse($from, $timezone)->startOfDay()->utc();
+        $toAt = CarbonImmutable::parse($to, $timezone)->endOfDay()->utc();
+
+        $summary = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('status', 'completed')
+            ->whereNotNull('ended_at')
+            ->whereBetween('ended_at', [$fromAt, $toAt])
+            ->selectRaw('COUNT(*) as completed_sessions')
+            ->selectRaw('COALESCE(SUM(duration_seconds), 0) as duration_seconds')
+            ->selectRaw('COALESCE(AVG(duration_seconds), 0) as average_duration_seconds')
+            ->first();
+
+        $matchResults = DB::table('gaming_session_results as results')
+            ->join('gaming_sessions as sessions', function ($join): void {
+                $join->on('sessions.id', '=', 'results.session_id')
+                    ->on('sessions.tenant_id', '=', 'results.tenant_id')
+                    ->on('sessions.workspace_id', '=', 'results.workspace_id')
+                    ->on('sessions.branch_id', '=', 'results.branch_id');
+            })
+            ->where('results.tenant_id', $tenant->getKey())
+            ->where('results.workspace_id', $workspace->getKey())
+            ->where('results.branch_id', $branch->id)
+            ->where('sessions.status', 'completed')
+            ->whereBetween('sessions.ended_at', [$fromAt, $toAt])
+            ->count();
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
+
+        $financial = null;
+        if ($canViewFinance) {
+            $bills = DB::table('gaming_session_bills as bills')
+                ->join('gaming_sessions as sessions', function ($join): void {
+                    $join->on('sessions.id', '=', 'bills.session_id')
+                        ->on('sessions.tenant_id', '=', 'bills.tenant_id')
+                        ->on('sessions.workspace_id', '=', 'bills.workspace_id')
+                        ->on('sessions.branch_id', '=', 'bills.branch_id');
+                })
+                ->where('bills.tenant_id', $tenant->getKey())
+                ->where('bills.workspace_id', $workspace->getKey())
+                ->where('bills.branch_id', $branch->id)
+                ->where('sessions.status', 'completed')
+                ->whereBetween('sessions.ended_at', [$fromAt, $toAt])
+                ->selectRaw('COALESCE(SUM(bills.total_amount), 0) as billed_amount')
+                ->selectRaw('COALESCE(SUM(bills.paid_amount), 0) as paid_amount')
+                ->first();
+
+            $billedAmount = (string) ($bills->billed_amount ?? '0');
+            $paidAmount = (string) ($bills->paid_amount ?? '0');
+
+            $financial = [
+                'currency' => strtoupper((string) $organization->currency),
+                'billedAmount' => $billedAmount,
+                'paidAmount' => $paidAmount,
+                'outstandingAmount' => Decimal::subtract($billedAmount, $paidAmount),
+            ];
+        }
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => $workspace->name,
+            ],
+            'branch' => [
+                'id' => (int) $branch->id,
+                'name' => $branch->name,
+            ],
+            'filters' => [
+                'from' => $from,
+                'to' => $to,
+                'timezone' => $timezone,
+            ],
+            'canViewFinance' => $canViewFinance,
+            'summary' => [
+                'completedSessions' => (int) ($summary->completed_sessions ?? 0),
+                'durationSeconds' => (int) ($summary->duration_seconds ?? 0),
+                'averageDurationSeconds' => (int) round((float) ($summary->average_duration_seconds ?? 0)),
+                'matchResults' => (int) $matchResults,
+            ],
+            'financial' => $financial,
+            'generatedAt' => now()->utc()->toIso8601String(),
         ];
     }
 
@@ -2962,7 +3276,7 @@ class GamingCenterService
         });
     }
 
-    private function sessionPayload(object $session, int $now): array
+    private function sessionPayload(object $session, int $now, bool $canViewFinance): array
     {
         $startedAt = strtotime((string) $session->started_at);
         $elapsed = $session->status === 'active'
@@ -2989,8 +3303,8 @@ class GamingCenterService
                 ? null
                 : (int) $session->duration_seconds,
             'tariffId' => $session->tariff_id === null ? null : (int) $session->tariff_id,
-            'chargeAmount' => $session->charge_amount === null ? null : (string) $session->charge_amount,
-            'currency' => $session->currency_snapshot,
+            'chargeAmount' => ! $canViewFinance || $session->charge_amount === null ? null : (string) $session->charge_amount,
+            'currency' => $canViewFinance ? $session->currency_snapshot : null,
         ];
     }
 
