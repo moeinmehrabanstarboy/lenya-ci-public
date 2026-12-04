@@ -24,6 +24,10 @@ type ContractRevision = {
     currency: string; advance_percent: string; retention_percent: string;
     guarantee_amount: string; status: string; starts_on: string | null; ends_on: string | null;
 };
+type ContractMilestone = {
+    id: number; contract_revision_id: number; sequence: number;
+    title: string; amount: string; planned_on: string | null;
+};
 type Stage = {
     id: number; parent_stage_id: number | null; code: string; title: string;
     weight_percent: string; budget_amount: string | null; status: string;
@@ -55,7 +59,7 @@ type Props = {
     parties: Party[]; financialAccounts: Account[]; financialCategories: Category[];
     ledgerEntries: LedgerEntryOption[];
     financial: { income: string; expenses: string; profit: string; budget: string; currency: string } | null;
-    contracts: Contract[]; contractRevisions: ContractRevision[]; valuations: Valuation[];
+    contracts: Contract[]; contractRevisions: ContractRevision[]; contractMilestones: ContractMilestone[]; valuations: Valuation[];
     stages: Stage[]; progressReports: ProgressReport[]; documents: DocumentRow[]; dailyLogs: DailyLog[];
     flash?: { success?: string };
 };
@@ -384,7 +388,16 @@ export default function ProjectShow() {
                         {props.contracts.length === 0 ? <Empty>قراردادی ثبت نشده است.</Empty> : props.contracts.map((contract) => <div key={contract.id} className="space-y-2 rounded-xl border p-4">
                             <div className="flex flex-wrap justify-between gap-2"><div><p className="font-semibold">{contract.contract_number}</p><p className="text-xs text-muted-foreground">{contract.contract_type === 'main' ? 'قرارداد اصلی' : 'پیمان جزء'} · طرف حساب #{contract.counterparty_party_id}</p></div><Badge variant="secondary">{statusLabels[contract.status] ?? contract.status}</Badge></div>
                             {props.contractRevisions.filter((revision) => revision.contract_id === contract.id).map((revision) => <div key={revision.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
-                                <span>نسخه {revision.revision_number.toLocaleString('fa-IR')} · {revision.contract_amount} {revision.currency} · پیش‌پرداخت {revision.advance_percent}% · سپرده {revision.retention_percent}%</span>
+                                <div className="min-w-0">
+                                    <p>نسخه {revision.revision_number.toLocaleString('fa-IR')} · {revision.contract_amount} {revision.currency} · پیش‌پرداخت {revision.advance_percent}% · سپرده {revision.retention_percent}%</p>
+                                    {props.contractMilestones.filter((milestone) => milestone.contract_revision_id === revision.id).length > 0 && (
+                                        <div className="mt-2 flex flex-wrap gap-2">
+                                            {props.contractMilestones.filter((milestone) => milestone.contract_revision_id === revision.id).map((milestone) => (
+                                                <span key={milestone.id} className="rounded-md bg-muted px-2 py-1 text-xs">{milestone.sequence.toLocaleString('fa-IR')}. {milestone.title} · {milestone.amount} {revision.currency} · {milestone.planned_on ?? 'بدون تاریخ'}</span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                                 <div className="flex items-center gap-2"><Badge variant={revision.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[revision.status] ?? revision.status}</Badge>
                                     {props.canManageFinance && revision.status === 'draft' && <Button size="sm" variant="outline" onClick={() => send(base + '/contract-revisions/' + revision.id + '/approve', 'contract-approve')}>تأیید نسخه</Button>}
                                 </div>
