@@ -51,6 +51,7 @@ class StripeCheckoutService
                 'success_url' => route('payments.success').'?session_id={CHECKOUT_SESSION_ID}',
                 'cancel_url' => route('plans.index', absolute: true),
                 'customer_email' => $email,
+                'billing_address_collection' => 'required',
                 'client_reference_id' => (string) $payment->getKey(),
                 'line_items[0][price]' => $priceId,
                 'line_items[0][quantity]' => 1,
