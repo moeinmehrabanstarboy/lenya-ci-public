@@ -96,7 +96,7 @@ jobs:
 
       - name: Inspect exact frontend formatter output
         run: |
-          vp fmt pint.json resources/js/pages/plans/index.tsx
+          npm exec -- vp fmt pint.json resources/js/pages/plans/index.tsx
           echo '--- FORMATTED pint.json ---'
           cat pint.json
           echo '--- FORMATTED plans page ---'
