@@ -294,7 +294,8 @@ export default function PlansIndex({
                                             </p>
                                         </div>
                                     )}
-                                    {!plan.purchasable && (
+                                    {!plan.purchasable
+                                        && !(billingInterval === 'year' ? plan.stripeYearlyPurchasable : plan.stripeMonthlyPurchasable) && (
                                         <p className="text-center text-xs leading-5 text-muted-foreground">
                                             خرید این پلن پس از ثبت قیمت ریالی و تأیید اطلاعات پذیرنده و سیاست مالیاتی فعال می‌شود.
                                         </p>

@@ -107,7 +107,7 @@ class VandarDirectDebitService
             $this->businessUrl('subscription/authorization/'.rawurlencode($authorizationId).'/verify'),
         );
 
-        if ($response->successful() === false) {
+        if ($response->successful() === false || $response->json('status') !== 1) {
             throw ValidationException::withMessages([
                 'payment_method' => 'تأیید مجوز برداشت بانکی موفق نبود.',
             ]);

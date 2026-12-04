@@ -141,6 +141,17 @@ class VandarSubscriptionBillingService
                 return $payment;
             }
 
+            $hasConsent = DB::table('vandar_direct_debit_consents')
+                ->where('tenant_id', $payment->tenant_id)
+                ->where('payment_id', $payment->getKey())
+                ->exists();
+
+            if (! $hasConsent) {
+                throw ValidationException::withMessages([
+                    'payment' => 'برای این مجوز برداشت، رضایت معتبر و ثبت‌شده‌ای وجود ندارد.',
+                ]);
+            }
+
             if ($payment->status !== 'pending'
                 || ($payment->tax_snapshot['vandar_flow'] ?? null) !== 'direct_debit_initial') {
                 throw ValidationException::withMessages([
@@ -190,6 +201,15 @@ class VandarSubscriptionBillingService
                     $trackId,
                     route('payments.vandar.withdrawal.notify', absolute: true),
                 );
+
+            if (! is_string($withdrawal['id'] ?? null)
+                || ! hash_equals($authorizationId, (string) ($withdrawal['authorization_id'] ?? ''))
+                || ! hash_equals($trackId, (string) ($withdrawal['track_id'] ?? ''))
+                || (int) ($withdrawal['amount'] ?? 0) !== (int) $payment->amount) {
+                throw ValidationException::withMessages([
+                    'payment' => 'اطلاعات برداشت اولیه با مجوز، مبلغ یا شناسه پیگیری مطابقت ندارد.',
+                ]);
+            }
 
             $payment->forceFill([
                 'subscription_id' => $subscription->getKey(),

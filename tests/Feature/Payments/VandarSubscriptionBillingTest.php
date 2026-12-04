@@ -113,6 +113,43 @@ class VandarSubscriptionBillingTest extends TestCase
         $this->assertDatabaseCount('payments', 2);
     }
 
+    public function test_direct_debit_cannot_start_without_explicit_customer_consent(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $plan->forceFill([
+            'price_amount' => 1200000,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'month',
+            'is_active' => true,
+        ])->save();
+
+        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+
+        app(VandarSubscriptionBillingService::class)->beginAuthorization(
+            $tenant,
+            $plan,
+            $user,
+            '012',
+            '09120000000',
+            false,
+            null,
+            null,
+        );
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('vandar_direct_debit_consents', 0);
+        Http::assertNothingSent();
+    }
+
     public function test_customer_authorizes_bank_debit_and_successful_first_charge_schedules_the_next_period(): void
     {
         config([
