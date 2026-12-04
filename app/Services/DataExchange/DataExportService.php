@@ -381,9 +381,9 @@ final class DataExportService
     /**
      * @param iterable<array<string,mixed>> $rows
      * @param array<int,string> $selectedColumns
-     * @return \\Generator<int,array<int,mixed>>
+     * @return \Generator<int,array<int,mixed>>
      */
-    private function mappedRows(iterable $rows, array $selectedColumns): \\Generator
+    private function mappedRows(iterable $rows, array $selectedColumns): \Generator
     {
         foreach ($rows as $row) {
             yield array_map(static fn (string $key): mixed => $row[$key] ?? null, $selectedColumns);
