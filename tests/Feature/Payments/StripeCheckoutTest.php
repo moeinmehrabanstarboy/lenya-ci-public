@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Payments\StripeCheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class StripeCheckoutTest extends TestCase
@@ -106,7 +107,7 @@ class StripeCheckoutTest extends TestCase
         try {
             app(StripeCheckoutService::class)->create($tenant, $plan, $user->email, 'month');
             $this->fail('A yearly Stripe Price must not be used for monthly checkout.');
-        } catch (\\Illuminate\\Validation\\ValidationException) {
+        } catch (ValidationException) {
             $this->assertDatabaseCount('payments', 0);
             Http::assertNotSent(fn ($request): bool => $request->url() === 'https://api.stripe.com/v1/checkout/sessions');
         }
