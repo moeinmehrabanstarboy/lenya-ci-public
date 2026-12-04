@@ -375,6 +375,83 @@ class HospitalityBillingWorkflowTest extends TestCase
         $this->assertSame('cancelled', $cancelledReservation->status);
 
         $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.housekeeping.store', $base), [
+                'room_id' => $rooms['102']->id,
+                'task_type' => 'maintenance',
+                'priority' => 'urgent',
+                'title' => 'تعمیر سیستم تهویه',
+                'description' => 'بررسی و تعمیر سیستم تهویه اتاق',
+                'idempotency_key' => 'hotel-maintenance-task-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $maintenanceTask = DB::table('hospitality_housekeeping_tasks')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('room_id', $rooms['102']->id)
+            ->where('task_type', 'maintenance')
+            ->firstOrFail();
+
+        $this->assertSame('out_of_service', DB::table('hospitality_rooms')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $rooms['102']->id)
+            ->value('operational_status'));
+
+        $this->actingAs($owner)->withSession($session)
+            ->patch(route('workspaces.hospitality.housekeeping.assignee', [
+                ...$base,
+                $maintenanceTask->id,
+            ]), [
+                'expected_revision' => 1,
+                'assignee_user_id' => $owner->getKey(),
+                'idempotency_key' => 'hotel-maintenance-assign-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        foreach ([
+            ['status' => 'in_progress', 'revision' => 2, 'key' => 'hotel-maintenance-start-0001', 'reason' => 'شروع تعمیر'],
+            ['status' => 'inspection', 'revision' => 3, 'key' => 'hotel-maintenance-inspection-0001', 'reason' => 'پایان کار فنی و ورود به بازرسی'],
+            ['status' => 'completed', 'revision' => 4, 'key' => 'hotel-maintenance-complete-0001', 'reason' => 'بازرسی ایمنی و عملکرد با موفقیت انجام شد'],
+        ] as $transition) {
+            $this->actingAs($owner)->withSession($session)
+                ->patch(route('workspaces.hospitality.housekeeping.status', [
+                    ...$base,
+                    $maintenanceTask->id,
+                ]), [
+                    'expected_revision' => $transition['revision'],
+                    'next_status' => $transition['status'],
+                    'reason' => $transition['reason'],
+                    'idempotency_key' => $transition['key'],
+                ])->assertRedirect()->assertSessionHasNoErrors();
+        }
+
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'id' => $maintenanceTask->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'task_type' => 'maintenance',
+            'status' => 'completed',
+            'assignee_user_id' => $owner->getKey(),
+            'completed_by' => $owner->getKey(),
+            'revision' => 5,
+        ]);
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $rooms['102']->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'operational_status' => 'ready',
+        ]);
+        $this->assertSame(4, DB::table('hospitality_housekeeping_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('task_id', $maintenanceTask->id)
+            ->count());
+
+        $this->actingAs($owner)->withSession($session)
             ->get(route('workspaces.hospitality.show', $base))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
