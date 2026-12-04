@@ -1,0 +1,79 @@
+name: specialized-operations
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Http/Controllers/Workspaces/GamingCenterController.php'
+      - 'app/Services/Gaming/**'
+      - 'app/Services/Restaurant/**'
+      - 'database/migrations/*gaming*'
+      - 'database/migrations/2026_12_03_130000_create_gaming_session_results.php'
+      - 'resources/js/pages/verticals/gaming/**'
+      - 'resources/js/pages/verticals/restaurant/orders/**'
+      - 'tests/Feature/Gaming/**'
+      - 'tests/Frontend/SpecializedOperations/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/specialized-operations.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: specialized-operations-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  focused-operations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run billiard and PlayStation result workflow test
+        run: php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run specialized frontend contract tests
+        run: node --test tests/Frontend/SpecializedOperations/specialized-operations.test.mjs
+
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Check TypeScript
+        run: npm run types:check
+
+      - name: Build frontend
+        run: npm run build
