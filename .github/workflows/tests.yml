@@ -94,6 +94,11 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
+      - name: Format billing page and print exact output
+        run: |
+          npm exec -- vp fmt resources/js/pages/plans/index.tsx
+          echo '--- FORMATTED PLANS PAGE ---'
+          cat resources/js/pages/plans/index.tsx
       - name: Run static quality checks
         run: composer ci:check:static
 
