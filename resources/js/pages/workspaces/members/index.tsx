@@ -48,7 +48,7 @@ type AuditActivity = {
 
 type Props = {
     workspace: { id: number; name: string };
-    memberQuota: { limit: number; used: number; remaining: number };
+    memberQuota: { limit: number | null; used: number; remaining: number | null };
     canManageMembers: boolean;
     canInviteMembers: boolean;
     isReadOnly: boolean;
@@ -327,7 +327,7 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     <h1 className="text-2xl font-bold">مدیریت اعضا</h1>
                     <p className="text-sm text-muted-foreground">{workspace.name}</p>
                     <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
-                        اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')} از {memberQuota.limit.toLocaleString('fa-IR')}
+                        اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')} از {memberQuota.limit === null ? 'نامحدود' : memberQuota.limit.toLocaleString('fa-IR')}
                         {memberQuota.remaining === 0 && ' · ظرفیت تکمیل شده است'}
                     </p>
                     {isReadOnly && (
@@ -348,9 +348,11 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     <p className="text-sm text-muted-foreground">
                         با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود. ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است؛ تا پیش از تکمیل آن، دریافت ایمیل را قطعی فرض نکنید.
                         دعوت‌نامه تا ۷۲ ساعت برای پذیرش معتبر است و پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
-                        {memberQuota.remaining === 0
-                            ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
-                            : ' ظرفیت باقی‌مانده: ' + memberQuota.remaining.toLocaleString('fa-IR') + ' عضو.'}
+                        {memberQuota.remaining === null
+                            ? ' ظرفیت اعضا در پلن فعلی نامحدود است.'
+                            : memberQuota.remaining === 0
+                              ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
+                              : ' ظرفیت باقی‌مانده: ' + memberQuota.remaining.toLocaleString('fa-IR') + ' عضو.'}
                     </p>
                     <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
                         <div className="md:col-span-3"><InputError message={invitationErrors.plan} /></div>
