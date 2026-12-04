@@ -19,3 +19,7 @@ Schedule::command('payments:vandar-reconcile')
 Schedule::command('loyalty:expire-points')
     ->dailyAt('02:15')
     ->withoutOverlapping(120);
+
+Schedule::command('financial:send-due-reminders')
+    ->hourlyAt(15)
+    ->withoutOverlapping(55);
