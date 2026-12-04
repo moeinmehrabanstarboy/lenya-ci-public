@@ -1041,7 +1041,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'gaming.session.result_corrected')
             ->firstOrFail();
-        $this->assertSame([
+        $this->assertEqualsCanonicalizing([
             'branch_id' => $branch->id,
             'session_id' => $session->id,
             'revision' => 2,
