@@ -76,6 +76,7 @@ jobs:
             app/Http/Controllers/Workspaces/GamingCenterController.php \
             app/Services/Audit/RecordAuditEvent.php \
             app/Services/Gaming/GamingCenterService.php \
+            app/Services/Hospitality/HospitalityService.php \
             database/migrations/2026_12_03_130000_create_gaming_session_results.php \
             tests/Feature/Gaming/GamingSessionWorkflowTest.php \
             tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php
@@ -83,6 +84,7 @@ jobs:
             app/Http/Controllers/Workspaces/GamingCenterController.php \
             app/Services/Audit/RecordAuditEvent.php \
             app/Services/Gaming/GamingCenterService.php \
+            app/Services/Hospitality/HospitalityService.php \
             database/migrations/2026_12_03_130000_create_gaming_session_results.php \
             tests/Feature/Gaming/GamingSessionWorkflowTest.php \
             tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php
@@ -90,6 +92,7 @@ jobs:
             app/Http/Controllers/Workspaces/GamingCenterController.php \
             app/Services/Audit/RecordAuditEvent.php \
             app/Services/Gaming/GamingCenterService.php \
+            app/Services/Hospitality/HospitalityService.php \
             database/migrations/2026_12_03_130000_create_gaming_session_results.php \
             tests/Feature/Gaming/GamingSessionWorkflowTest.php \
             tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php
@@ -99,6 +102,9 @@ jobs:
 
       - name: Run restaurant workflow tests
         run: php artisan test tests/Feature/Restaurant/RestaurantWorkflowTest.php
+
+      - name: Run hospitality billing workflow tests
+        run: php artisan test tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php
 
       - name: Run operations inventory workflow tests
         run: php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php
