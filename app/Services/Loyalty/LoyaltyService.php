@@ -177,15 +177,7 @@ final class LoyaltyService
         ?string $expiresAt = null,
         array $metadata = [],
     ): void {
-        if ($delta === 0) {
-            return;
-        }
-
         $next = (int) $membership->points_balance + $delta;
-
-        if ($next < 0) {
-            throw ValidationException::withMessages(['points' => 'موجودی امتیاز مشتری کافی نیست.']);
-        }
 
         DB::table('loyalty_points_ledger')->insert([
             'tenant_id' => $tenant->getKey(),
@@ -445,16 +437,14 @@ final class LoyaltyService
             $membership->lifetime_points_earned = (int) $membership->lifetime_points_earned + $points;
             $membership->lifetime_spend = Decimal::add((string) $membership->lifetime_spend, (string) $order->total_amount);
 
-            if ($points > 0) {
-                $expiresAt = $program->points_expire_days
-                    ? now()->addDays((int) $program->points_expire_days)->toDateTimeString()
-                    : null;
-                $this->appendLedger($tenant, $workspace, $membership, 'earned', $points, 'sale', $saleOrderId, $key, $actor->getKey(), null, $expiresAt, [
-                    'sale_number' => $order->number,
-                    'amount' => (string) $order->total_amount,
-                    'currency' => $order->currency,
-                ]);
-            }
+            $expiresAt = $program->points_expire_days
+                ? now()->addDays((int) $program->points_expire_days)->toDateTimeString()
+                : null;
+            $this->appendLedger($tenant, $workspace, $membership, 'earned', $points, 'sale', $saleOrderId, $key, $actor->getKey(), null, $expiresAt, [
+                'sale_number' => $order->number,
+                'amount' => (string) $order->total_amount,
+                'currency' => $order->currency,
+            ]);
 
             $this->refreshTier($tenant, $workspace, $membership);
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.points.earned', 'loyalty_membership', (int) $membership->id, ['sale_order_id' => $saleOrderId, 'points' => $points]);
@@ -586,7 +576,7 @@ final class LoyaltyService
                     ? $remaining
                     : $this->boundedPoints($this->divideIntegerStrings(
                         $this->multiplyIntegerString($this->scaledAmount($returnAmount), $remaining),
-                        $this->scaledAmount((string) $order->total_amount),
+                        $this->scaledAmount(Decimal::add((string) $order->total_amount, (string) ($order->loyalty_discount_amount ?? '0.0000'))),
                     ));
                 $reversal = min($remaining, $proportional);
 
