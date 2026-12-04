@@ -99,7 +99,7 @@ final class WebhookService
                 ])
                 ->map(static function (object $endpoint): array {
                     return [
-                        ... (array) $endpoint,
+                        ...(array) $endpoint,
                         'events' => is_array($endpoint->events)
                             ? $endpoint->events
                             : (json_decode((string) $endpoint->events, true) ?: []),
