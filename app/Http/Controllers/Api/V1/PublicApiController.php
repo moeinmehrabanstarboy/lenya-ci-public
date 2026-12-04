@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\DataExchange\DataExportService;
+use App\Services\DataExchange\DataImportService;
 use App\Services\Operations\SharedOperationsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PublicApiController extends Controller
@@ -254,4 +257,140 @@ final class PublicApiController extends Controller
             ],
         ]);
     }
+    public function createImport(Request $request, int $workspace, DataImportService $imports): JsonResponse
+    {
+        $resourceKeys = array_keys($imports->resourceCatalog());
+        $data = $request->validate([
+            'resource_key' => ['required', 'string', Rule::in($resourceKeys)],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:10240'],
+        ]);
+
+        $idempotencyKey = trim((string) $request->header('Idempotency-Key'));
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 120 || ! preg_match('/^[A-Za-z0-9._:-]+$/', $idempotencyKey)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'idempotency_key_required',
+                    'message' => 'هدر Idempotency-Key معتبر برای بارگذاری فایل الزامی است.',
+                ],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $importId = $imports->upload(
+            $workspace,
+            $request->user(),
+            $data['file'],
+            $data['resource_key'],
+            $idempotencyKey,
+        );
+        $status = $imports->apiStatus($workspace, $importId, $request->user());
+
+        return response()->json([
+            'data' => [
+                'id' => $importId,
+                'status' => $status['data']->status,
+                'resource_key' => $status['data']->resource_key,
+                'status_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$importId),
+                'mapping_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$importId.'/mapping'),
+            ],
+        ], Response::HTTP_ACCEPTED);
+    }
+
+    public function updateImportMapping(Request $request, int $workspace, int $import, DataImportService $imports): JsonResponse
+    {
+        $data = $request->validate([
+            'mapping' => ['required', 'array', 'min:1', 'max:20'],
+            'mapping.*' => ['required', 'string', 'max:180'],
+            'duplicate_policy' => ['required', Rule::in(['skip', 'update', 'reject'])],
+        ]);
+
+        $imports->updateMapping(
+            $workspace,
+            $import,
+            $request->user(),
+            $data['mapping'],
+            $data['duplicate_policy'],
+        );
+
+        return response()->json([
+            'data' => [
+                'id' => $import,
+                'status' => 'validating',
+                'status_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$import),
+            ],
+        ], Response::HTTP_ACCEPTED);
+    }
+
+    public function importStatus(Request $request, int $workspace, int $import, DataImportService $imports): JsonResponse
+    {
+        return response()->json($imports->apiStatus($workspace, $import, $request->user()));
+    }
+
+    public function createExport(Request $request, int $workspace, DataExportService $exports): JsonResponse
+    {
+        $resourceKeys = array_keys($exports->resourceCatalog());
+        $data = $request->validate([
+            'resource_key' => ['required', 'string', Rule::in($resourceKeys)],
+            'format' => ['required', Rule::in(['csv', 'xlsx'])],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'status' => ['nullable', 'string', 'max:32'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'search' => ['nullable', 'string', 'max:120'],
+            'columns' => ['nullable', 'array', 'max:40'],
+            'columns.*' => ['required', 'string', 'max:80'],
+        ]);
+
+        $idempotencyKey = trim((string) $request->header('Idempotency-Key'));
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 120 || ! preg_match('/^[A-Za-z0-9._:-]+$/', $idempotencyKey)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'idempotency_key_required',
+                    'message' => 'هدر Idempotency-Key معتبر برای درخواست خروجی الزامی است.',
+                ],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $exportId = $exports->create(
+            $workspace,
+            $request->user(),
+            $data['resource_key'],
+            $data['format'],
+            [
+                'from' => $data['from'] ?? null,
+                'to' => $data['to'] ?? null,
+                'status' => $data['status'] ?? null,
+                'branch_id' => $data['branch_id'] ?? null,
+                'search' => $data['search'] ?? null,
+            ],
+            $data['columns'] ?? [],
+            $idempotencyKey,
+        );
+
+        $status = $exports->apiStatus($workspace, $exportId, $request->user());
+
+        return response()->json([
+            'data' => [
+                ...$status['data'],
+                'status_url' => url('/api/v1/workspaces/'.$workspace.'/exports/'.$exportId),
+            ],
+        ], Response::HTTP_ACCEPTED);
+    }
+
+    public function exportStatus(Request $request, int $workspace, int $export, DataExportService $exports): JsonResponse
+    {
+        return response()->json($exports->apiStatus($workspace, $export, $request->user()));
+    }
+
+    public function downloadExport(Request $request, int $workspace, int $export, DataExportService $exports): BinaryFileResponse
+    {
+        $path = $exports->download($workspace, $export, $request->user());
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return response()->download($path, 'lenya-api-export-'.$export.'.'.$extension, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+
 }
