@@ -413,6 +413,22 @@ class SharedOperationsServiceTest extends TestCase
             'unit_cost_snapshot' => '2.0000',
             'currency' => 'USD',
         ]);
+        try {
+            DB::table('operations_purchase_receipt_items')
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_item_id', $item)
+                ->update(['unit_cost_snapshot' => '999.0000']);
+
+            $this->fail('A historical receipt cost snapshot must be immutable.');
+        } catch (QueryException $exception) {
+            $this->assertDatabaseHas('operations_purchase_receipt_items', [
+                'workspace_id' => $workspace->id,
+                'purchase_order_item_id' => $item,
+                'unit_cost_snapshot' => '2.0000',
+                'currency' => 'USD',
+            ]);
+        }
+
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'partially_received']);
 
         try {
