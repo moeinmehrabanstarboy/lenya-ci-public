@@ -889,6 +889,118 @@ class GamingCenterService
         ];
     }
 
+    public function reportData(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'timezone']);
+
+        abort_unless($organization, 404);
+
+        $timezone = is_string($organization->timezone) && $organization->timezone !== ''
+            ? $organization->timezone
+            : config('app.timezone');
+
+        $fromAt = CarbonImmutable::parse($from, $timezone)->startOfDay()->utc();
+        $toAt = CarbonImmutable::parse($to, $timezone)->endOfDay()->utc();
+
+        $summary = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('status', 'completed')
+            ->whereNotNull('ended_at')
+            ->whereBetween('ended_at', [$fromAt, $toAt])
+            ->selectRaw('COUNT(*) as completed_sessions')
+            ->selectRaw('COALESCE(SUM(duration_seconds), 0) as duration_seconds')
+            ->selectRaw('COALESCE(AVG(duration_seconds), 0) as average_duration_seconds')
+            ->first();
+
+        $matchResults = DB::table('gaming_session_results as results')
+            ->join('gaming_sessions as sessions', function ($join): void {
+                $join->on('sessions.id', '=', 'results.session_id')
+                    ->on('sessions.tenant_id', '=', 'results.tenant_id')
+                    ->on('sessions.workspace_id', '=', 'results.workspace_id')
+                    ->on('sessions.branch_id', '=', 'results.branch_id');
+            })
+            ->where('results.tenant_id', $tenant->getKey())
+            ->where('results.workspace_id', $workspace->getKey())
+            ->where('results.branch_id', $branch->id)
+            ->where('sessions.status', 'completed')
+            ->whereBetween('sessions.ended_at', [$fromAt, $toAt])
+            ->count();
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view');
+
+        $financial = null;
+        if ($canViewFinance) {
+            $bills = DB::table('gaming_session_bills as bills')
+                ->join('gaming_sessions as sessions', function ($join): void {
+                    $join->on('sessions.id', '=', 'bills.session_id')
+                        ->on('sessions.tenant_id', '=', 'bills.tenant_id')
+                        ->on('sessions.workspace_id', '=', 'bills.workspace_id')
+                        ->on('sessions.branch_id', '=', 'bills.branch_id');
+                })
+                ->where('bills.tenant_id', $tenant->getKey())
+                ->where('bills.workspace_id', $workspace->getKey())
+                ->where('bills.branch_id', $branch->id)
+                ->where('sessions.status', 'completed')
+                ->whereBetween('sessions.ended_at', [$fromAt, $toAt])
+                ->selectRaw('COALESCE(SUM(bills.total_amount), 0) as billed_amount')
+                ->selectRaw('COALESCE(SUM(bills.paid_amount), 0) as paid_amount')
+                ->first();
+
+            $billedAmount = (string) ($bills->billed_amount ?? '0');
+            $paidAmount = (string) ($bills->paid_amount ?? '0');
+
+            $financial = [
+                'currency' => strtoupper((string) $organization->currency),
+                'billedAmount' => $billedAmount,
+                'paidAmount' => $paidAmount,
+                'outstandingAmount' => Decimal::subtract($billedAmount, $paidAmount),
+            ];
+        }
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => $workspace->name,
+            ],
+            'branch' => [
+                'id' => (int) $branch->id,
+                'name' => $branch->name,
+            ],
+            'filters' => [
+                'from' => $from,
+                'to' => $to,
+                'timezone' => $timezone,
+            ],
+            'canViewFinance' => $canViewFinance,
+            'summary' => [
+                'completedSessions' => (int) ($summary->completed_sessions ?? 0),
+                'durationSeconds' => (int) ($summary->duration_seconds ?? 0),
+                'averageDurationSeconds' => (int) round((float) ($summary->average_duration_seconds ?? 0)),
+                'matchResults' => (int) $matchResults,
+            ],
+            'financial' => $financial,
+            'generatedAt' => now()->utc()->toIso8601String(),
+        ];
+    }
+
     private function recordConfigurationEvent(
         int $tenantId,
         int $workspaceId,
