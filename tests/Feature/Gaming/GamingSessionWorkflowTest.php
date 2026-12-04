@@ -777,3 +777,5 @@ class GamingSessionWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace, $branch];
     }
 }
+
+// Trigger final canonical workflow dispatch.
