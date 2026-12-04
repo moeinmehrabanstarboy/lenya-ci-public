@@ -38,6 +38,7 @@ class VandarDirectDebitService
             || $bankCode === '' || $monthlyCount < 1
             || preg_match('/^\d{4}-\d{2}-\d{2}$/', $expirationDate) !== 1
             || $expirationDate <= now()->toDateString()
+            || filter_var($callbackUrl, FILTER_VALIDATE_URL) === false
             || strlen($callbackUrl) > 255) {
             throw ValidationException::withMessages([
                 'payment_method' => 'اطلاعات مجوز برداشت بانکی معتبر نیست.',
@@ -51,6 +52,7 @@ class VandarDirectDebitService
             'count' => $monthlyCount,
             'limit' => $amount,
             'expiration_date' => $expirationDate,
+            'wage_type' => 'APPLICATION_SELF',
         ];
 
         if (filled($name)) {
@@ -102,6 +104,7 @@ class VandarDirectDebitService
         $this->assertConfigured();
 
         if ($amount < 1 || $authorizationId === '' || $trackId === ''
+            || filter_var($notifyUrl, FILTER_VALIDATE_URL) === false
             || strlen($notifyUrl) > 2048 || $maxRetryCount < 1 || $maxRetryCount > 16
             || ($instant === false && ($withdrawalDate === null
                 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $withdrawalDate) !== 1
