@@ -220,7 +220,9 @@ final class ManufacturingService
             ->orderBy('name')
             ->get();
 
-        $boms = $scope(DB::table('manufacturing_boms as boms'))
+        $boms = DB::table('manufacturing_boms as boms')
+            ->where('boms.tenant_id', $tenant->getKey())
+            ->where('boms.workspace_id', $workspace->getKey())
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'boms.product_id')
                     ->on('products.tenant_id', '=', 'boms.tenant_id')
@@ -234,7 +236,9 @@ final class ManufacturingService
                 'boms.valid_from', 'boms.valid_until', 'products.name as product_name', 'products.sku',
             ]);
 
-        $orderQuery = $scope(DB::table('manufacturing_production_orders as orders'));
+        $orderQuery = DB::table('manufacturing_production_orders as orders')
+            ->where('orders.tenant_id', $tenant->getKey())
+            ->where('orders.workspace_id', $workspace->getKey());
         $applyBranchScope($orderQuery, 'orders.branch_id');
         $visibleBomIds = $boms->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $bomItems = $visibleBomIds === [] ? collect() : DB::table('manufacturing_bom_items as items')
