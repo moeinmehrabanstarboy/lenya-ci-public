@@ -723,28 +723,42 @@ final class ManufacturingService
             if ($item->supply_mode === 'stock') {
                 continue;
             }
-            if (in_array((int) $item->product_id, $path, true)) {
-                throw ValidationException::withMessages(['items' => 'چرخه بین فرمول‌های چندسطحی مجاز نیست.']);
-            }
-            $nested = DB::table('manufacturing_boms')
+
+            $candidateProductIds = [(int) $item->product_id];
+            $candidateAlternatives = DB::table('manufacturing_bom_item_alternatives')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
-                ->where('product_id', $item->product_id)
-                ->where('status', 'approved')
-                ->where(function ($query): void {
-                    $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', today());
-                })
-                ->where(function ($query): void {
-                    $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', today());
-                })
-                ->orderByDesc('version')
-                ->first(['id', 'product_id']);
+                ->where('bom_item_id', $item->id)
+                ->pluck('product_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $candidateProductIds = array_values(array_unique([...$candidateProductIds, ...$candidateAlternatives]));
 
-            if ($item->supply_mode === 'manufacture' && ! $nested) {
-                throw ValidationException::withMessages(['items' => 'برای کالای نیمه‌ساخته با روش ساخت، فرمول تأییدشده لازم است.']);
-            }
-            if ($nested) {
-                $this->assertBomHasNoCycle($tenantId, $workspaceId, (int) $nested->id, (int) $nested->product_id, $path, $depth + 1);
+            foreach ($candidateProductIds as $candidateProductId) {
+                if (in_array($candidateProductId, $path, true)) {
+                    throw ValidationException::withMessages(['items' => 'چرخه بین فرمول‌های چندسطحی یا مواد جایگزین مجاز نیست.']);
+                }
+
+                $nested = DB::table('manufacturing_boms')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('product_id', $candidateProductId)
+                    ->where('status', 'approved')
+                    ->where(function ($query): void {
+                        $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', today());
+                    })
+                    ->where(function ($query): void {
+                        $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', today());
+                    })
+                    ->orderByDesc('version')
+                    ->first(['id', 'product_id']);
+
+                if ($item->supply_mode === 'manufacture' && ! $nested) {
+                    throw ValidationException::withMessages(['items' => 'برای کالای نیمه‌ساخته اصلی و جایگزین‌های آن با روش ساخت، فرمول تأییدشده لازم است.']);
+                }
+                if ($nested) {
+                    $this->assertBomHasNoCycle($tenantId, $workspaceId, (int) $nested->id, (int) $nested->product_id, $path, $depth + 1);
+                }
             }
         }
     }
