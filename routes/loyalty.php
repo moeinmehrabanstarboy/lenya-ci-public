@@ -8,4 +8,9 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/loyalty
     Route::patch('/program', [LoyaltyController::class, 'configure'])->middleware('throttle:10,1')->name('workspaces.loyalty.program.update');
     Route::post('/tiers', [LoyaltyController::class, 'storeTier'])->middleware('throttle:20,1')->name('workspaces.loyalty.tiers.store');
     Route::post('/memberships', [LoyaltyController::class, 'enroll'])->middleware('throttle:20,1')->name('workspaces.loyalty.memberships.store');
+    Route::get('/members/{membership}', [LoyaltyController::class, 'member'])->name('workspaces.loyalty.members.show');
+    Route::post('/rewards', [LoyaltyController::class, 'storeReward'])->middleware('throttle:10,1')->name('workspaces.loyalty.rewards.store');
+    Route::post('/campaigns', [LoyaltyController::class, 'storeCampaign'])->middleware('throttle:10,1')->name('workspaces.loyalty.campaigns.store');
+    Route::post('/campaigns/{campaign}/activate', [LoyaltyController::class, 'activateCampaign'])->middleware('throttle:5,1')->name('workspaces.loyalty.campaigns.activate');
+    Route::post('/sales/{sale}/rewards/redeem', [LoyaltyController::class, 'redeemReward'])->middleware('throttle:10,1')->name('workspaces.loyalty.sales.rewards.redeem');
 });
