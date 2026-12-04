@@ -46,6 +46,7 @@ export type OperationalReportProps = {
 export function OperationalReportsPage(props: OperationalReportProps) {
     const [from, setFrom] = useState(props.filters.from);
     const [to, setTo] = useState(props.filters.to);
+    const [announcement, setAnnouncement] = useState('');
     const maximum = Math.max(1, ...props.trend.map((item) => item.count));
 
     const submitFilters = (event: FormEvent<HTMLFormElement>) => {
@@ -55,8 +56,9 @@ export function OperationalReportsPage(props: OperationalReportProps) {
             { from: from || undefined, to: to || undefined },
             {
                 preserveScroll: true,
-                preserveState: false,
+                preserveState: true,
                 replace: true,
+                onSuccess: () => setAnnouncement('بازه گزارش به‌روزرسانی شد.'),
             },
         );
     };
@@ -65,6 +67,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
         <>
             <Head title={props.title + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+                <p className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>
                 <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
