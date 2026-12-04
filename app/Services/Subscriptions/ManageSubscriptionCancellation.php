@@ -46,7 +46,7 @@ class ManageSubscriptionCancellation
                 ->lockForUpdate()
                 ->first();
 
-            if (!$membership || $membership->role !== 'owner') {
+            if ($membership === null || $membership->role !== 'owner') {
                 throw new AuthorizationException(
                     'Only a tenant owner can manage subscription cancellation.'
                 );
@@ -57,7 +57,7 @@ class ManageSubscriptionCancellation
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$subscription->isActive()) {
+            if ($subscription->isActive() === false) {
                 throw ValidationException::withMessages([
                     'subscription' => 'برای مدیریت لغو، اشتراک فعال لازم است.',
                 ]);
@@ -73,7 +73,7 @@ class ManageSubscriptionCancellation
                 if ($subscription->cancel_at_period_end) {
                     return $subscription->load('plan');
                 }
-            } elseif (!$subscription->cancel_at_period_end) {
+            } elseif ($subscription->cancel_at_period_end === false) {
                 return $subscription->load('plan');
             }
 
@@ -103,7 +103,7 @@ class ManageSubscriptionCancellation
                         'cancel_at_period_end' => $schedule ? 'true' : 'false',
                     ]);
 
-                if (!$providerResponse->successful()) {
+                if ($providerResponse->successful() === false) {
                     report(new \RuntimeException('Stripe subscription update failed: '.$providerResponse->status()));
 
                     throw ValidationException::withMessages([
