@@ -248,8 +248,16 @@ final class ProjectAccountingController extends Controller
         $data = $request->validate([
             'file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,docx,xlsx'],
             'progress_report_id' => ['nullable', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
         ]);
-        $this->projects->attachDocument($workspace, $project, $this->actor($request), $data['file'], isset($data['progress_report_id']) ? (int) $data['progress_report_id'] : null);
+        $this->projects->attachDocument(
+            $workspace,
+            $project,
+            $this->actor($request),
+            $data['file'],
+            $data['idempotency_key'],
+            isset($data['progress_report_id']) ? (int) $data['progress_report_id'] : null,
+        );
 
         return back()->with('success', 'مدرک به پرونده پروژه اضافه شد.');
     }
