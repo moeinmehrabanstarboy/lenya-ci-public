@@ -12,10 +12,8 @@ use Inertia\Response;
 
 class SharedOperationsController extends Controller
 {
-    public function __construct(
-        private readonly SharedOperationsService $operations,
-    ) {
-    }
+
+    public function __construct(private readonly SharedOperationsService $operations) {}
 
     public function dashboard(Request $request, int $workspace): Response
     {

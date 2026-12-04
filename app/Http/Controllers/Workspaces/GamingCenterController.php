@@ -12,6 +12,7 @@ use Inertia\Response;
 
 class GamingCenterController extends Controller
 {
+
     public function workspaceEntry(
         Request $request,
         int $workspace,

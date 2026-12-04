@@ -13,6 +13,7 @@ use Inertia\Response;
 
 class RestaurantController extends Controller
 {
+
     public function workspaceEntry(
         Request $request,
         int $workspace,
