@@ -328,3 +328,90 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - The `tests` workflow is being extended to run the receipt Feature tests against PHPUnit's in-memory SQLite database, so the SQLite path is executable CI coverage rather than an untested compatibility claim.
 - `assistant-3-specialized-backend` remains `IN_PROGRESS` until the new SQLite migration and targeted SQLite tests pass; the parent-order validation and MySQL tests are already successful.
 
+## 18. SQLite first-run finding — 2026-12-04
+- The first targeted SQLite run of `SharedOperationsServiceTest.php --filter=receipt` exposed 3 failures. The new guarded trigger correctly blocked ordinary updates, but it also blocked the SQLite AFTER INSERT trigger from re-writing the exact snapshot values already supplied by `SharedOperationsService::receivePurchase`.
+- MySQL 8.4 migration and complete suite had passed on `d6a0d470`; this SQLite-only incompatibility was not visible in the MySQL run.
+- A follow-up migration `2026_12_04_130000_allow_sqlite_receipt_snapshot_noop.php` is being added. It permits only a no-op snapshot refresh where cost and currency remain equal to the existing values and still match the same receipt/order line; quantity, identity, timestamps, later cost/currency changes and deletion remain immutable.
+- The targeted SQLite receipt tests must pass before this branch is marked `VERIFIED`. Re-run MySQL 8.4 as well after the follow-up migration.
+
+## 19. SQLite decimal assertion correction — 2026-12-04
+- The guarded SQLite trigger behavior is now correct: the targeted run passed the direct parent-order rejection test and the supplier payable snapshot test. The remaining test failed only because SQLite returns DECIMAL values as numeric integers while MySQL returns fixed-scale strings.
+- The assertion now normalizes values with the project's exact decimal arithmetic helper `Decimal::add($value, '0')`; no float conversion or weaker comparison is used.
+- Re-run the targeted SQLite receipt tests, full MySQL 8.4 suite, static quality, frontend contracts/build and security audit on the next commit.
+
+## 20. Final rollback coverage — 2026-12-04
+- On `1e8cff56c92fc382ea7d9b057e8044965114ebdb`, the tests workflow passed: SQLite receipt Feature tests 3/3 (20 assertions), static quality, all frontend contracts and Vite build. The MySQL 8.4 workflow passed the full Laravel suite: 519 passed, 1 skipped, 3,745 assertions. The dependency vulnerability audit passed on `d6af3711b3ff6ba48f2e75ab44db4e492a9e2481` (same dependency and production-code tree; later commit changed only test normalization and documentation).
+- The mission explicitly requires migration rollback verification, so the two CI workflows are being extended to roll back and reapply the latest three receipt-snapshot migrations on SQLite and MySQL 8.4. The current successful suite results do not yet include this rollback step.
+- Keep the assistant-3 backend branch and connected-subpages branch `IN_PROGRESS` until these new rollback/reapply steps pass on the resulting SHA.
+
+---
+
+## 21. FINAL VERIFIED CHECKPOINT — 2026-12-04
+
+### Mission status
+- Remote integration mission: `COMPLETE` — 100% of the six-branch review, reconciliation, implementation, automated validation and permanent checkpoint work is complete.
+- Release gate: `PENDING_USER_LOCAL_VERIFICATION`. Do not merge or modify `main` until the user completes local verification and explicitly approves.
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Verified code/CI commit: `af759f0ccc532f7d31e05bef6b98a4aa0976b537`
+- Live `development` HEAD revalidated on 2026-12-04: `1490a1d7103208a0c05395bb77f25f925656c031` (documentation-only commit `docs(integration): finalize recovery checkpoint reference`; its diff changes only this state file). The verified code/CI SHA remains `af759f0ccc532f7d31e05bef6b98a4aa0976b537`; current `development` includes later documentation checkpoints only.
+- `main`: `b76c84292493a9a5f5baa17396952be5247ae864` — unchanged throughout.
+- Temporary formatter workflow: absent.
+- All six source branches: preserved; none deleted or force-pushed.
+- Unresolved merge conflicts: none.
+
+### Final disposition of all six source branches
+| Source branch | Final status | Evidence |
+|---|---|---|
+| `assistant-1-platform-security-ci` | `SUPERSEDED` | PR #58 merged; all 26 PR #53 paths exist in current development. `BuildVerticalOperationalReport.php` retains the source branch's report implementation; current WorkspacePermission adds stricter workspace binding. Security and tenant-isolation suites passed. |
+| `assistant-3-specialized-backend` | `VERIFIED` | All 21 PR #54 paths exist (11 identical, 10 extended/reconciled). Added parent-order receipt validation and SQLite snapshot compatibility migrations; MySQL and SQLite tests plus rollback/reapply passed. |
+| `assistant-4-vertical-ux` | `SUPERSEDED` | PR #60 merged; all 13 PR #55 paths exist. Live vertical contracts, responsive page contracts and Vite build passed. |
+| `feat/real-payment-gateway` | `SUPERSEDED` | PR #56 merged and supersedes PR #44; all 38 original paths exist. Full Laravel suite passed. Provider callbacks/webhooks are covered with test doubles; no live payment transaction was attempted without provider credentials. |
+| `feat/specialized-operations-completion` | `SUPERSEDED` | PRs #52 and #59 merged; 18 of 19 PR #43 paths are present. The old focused workflow is intentionally replaced by the current full `tests` and `operations-mysql` workflows, which execute the relevant contracts and complete Laravel suite. |
+| `feat/connected-vertical-subpages` | `VERIFIED` | All 35 PR #42 paths exist. Restaurant menu/floor/billing routes and modes, Gaming/Hospitality subpages and the live Workspace Operations dashboard are connected and covered by tests. |
+
+### Final CI evidence
+- `tests` on `af759f0`: **SUCCESS**
+  - SQLite purchase-receipt Feature tests: 3 passed, 20 assertions.
+  - SQLite migration fresh / rollback / reapply: passed.
+  - PHP static quality, Pint, lint and Oxfmt: passed.
+  - Frontend contract suite: passed.
+  - Vite production build: passed.
+- `operations-mysql` on `af759f0`: **SUCCESS**
+  - MySQL 8.4.13 migrations: passed.
+  - Full Laravel suite: 519 passed, 1 skipped, 3,745 assertions.
+  - Latest three MySQL migrations rollback / reapply: passed.
+- `security-audit` on `d6af371`: **SUCCESS**
+  - Composer dependency audit and npm high-severity audit passed.
+  - No dependency manifests or production application code changed after this audit; subsequent commits only adjusted test assertions, CI workflow coverage and documentation.
+
+### Final files / capabilities reconciled
+- Tenant and workspace authorization, branch-scoped operations and audit history.
+- Restaurant menu, floor/table lifecycle, orders, reservations and split-bill payments.
+- Gaming stations, sessions, ancillary services, results/corrections and ledger settlement.
+- Hospitality rooms, reservations, check-in, folio and housekeeping.
+- Shared Operations live dashboard, inventory, purchasing and sales.
+- Payment provider callbacks/webhooks, idempotency, subscription lifecycle and mocked integration tests.
+- Purchase receipt cost/currency snapshots, immutable history, parent purchase-order validation, and SQLite/MySQL trigger compatibility.
+- CI now validates migration rollback/reapply on both SQLite and MySQL 8.4.
+
+### Remaining external/local gates
+- No real Stripe/Vandar transaction was sent; provider behavior was validated through test doubles and configured test flows. Real provider credentials must remain in environment secrets, never source control.
+- GitHub Actions used disposable MySQL 8.4.13 and SQLite databases; no production or user database was touched.
+- User's local final smoke test is the only remaining release gate. Keep `main` untouched until that test and explicit approval.
+
+### 22. NEXT ACTION — authoritative
+1. No further remote code changes are required for this mission.
+2. Update the user's local `development` branch from the `lenya-ci-public` remote using the single PowerShell sequence supplied in the final chat report.
+3. Run the final local smoke test against the user's isolated local MySQL 8.4 database; do not reset or modify real user data.
+4. Keep `main` unchanged. Only after explicit user approval may a separate release/merge task be started.
+5. On restart, first re-read this section, verify remote `development` and `main` SHAs, and continue only if the user requests further work.
+
+
+
+## 23. Live recovery revalidation — 2026-12-04
+- Re-read this file from `development` and compared all six required source refs against the live branch. Their current ahead counts remain 17, 91, 42, 155, 79 and 33 respectively; no new source-side commits were observed relative to the prior recorded heads. Target-side behind counts have increased as `development` advanced, so stale whole-branch merges remain prohibited.
+- Live `development` HEAD before this checkpoint update: `1490a1d7103208a0c05395bb77f25f925656c031`. Its only changed path is this state file; no application code changed in that commit.
+- Live `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`; `main` was not modified.
+- Reconfirmed workflow runs on tested code SHA `af759f0ccc532f7d31e05bef6b98a4aa0976b537`: `tests` run 529 SUCCESS and `operations-mysql` run 465 SUCCESS. No push-triggered workflow runs are attached to the documentation-only HEAD. This does not replace local smoke testing.
+- No code, migrations, secrets, or source branches were modified during this revalidation.
+- `NEXT ACTION`: user must pull `development` and run the isolated local smoke test; keep `main` untouched pending explicit approval. If further remote changes are requested, re-fetch `development` and inspect new commits first.

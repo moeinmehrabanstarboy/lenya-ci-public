@@ -503,6 +503,7 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('purchase_order_item_id', $item)
                 ->orderBy('id')
                 ->pluck('unit_cost_snapshot')
+                ->map(static fn ($value): string => Decimal::add($value, '0'))
                 ->all(),
         );
         $this->assertSame(
