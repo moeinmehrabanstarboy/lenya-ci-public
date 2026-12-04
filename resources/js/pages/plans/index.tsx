@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import { ArrowRight, Check, CircleX, Layers3 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -17,9 +18,9 @@ type Plan = {
     tagline: string;
     description: string | null;
     level: number;
-    priceAmount: number | null;
+    monthlyPriceAmount: number | null;
+    yearlyPriceAmount: number | null;
     priceCurrency: string;
-    billingInterval: 'month' | 'year';
     purchasable: boolean;
     personalFinanceEnabled: boolean;
     businessWorkspaceMode: 'none' | 'limited' | 'multi';
@@ -41,10 +42,9 @@ type Props = {
     directDebitBanks: VandarBank[];
 };
 
-function formatPlanPrice(plan: Plan): string {
-    if (plan.priceAmount === null) return 'قیمت به‌زودی اعلام می‌شود';
-    const digits = new Intl.NumberFormat('en', { style: 'currency', currency: plan.priceCurrency }).resolvedOptions().maximumFractionDigits;
-    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency: plan.priceCurrency }).format(plan.priceAmount / (10 ** digits));
+function formatPlanPrice(amount: number | null): string {
+    if (amount === null) return 'قیمت به‌زودی اعلام می‌شود';
+    return new Intl.NumberFormat('fa-IR').format(amount / 10) + ' تومان';
 }
 
 function businessWorkspaceText(plan: Plan): string {
@@ -64,7 +64,11 @@ export default function PlansIndex({
     directDebitEnabled,
     directDebitBanks,
 }: Props) {
-    const checkout = useForm<{ plan: string }>({ plan: '' });
+    const [billingInterval, setBillingInterval] = useState<'month' | 'year'>('month');
+    const checkout = useForm<{ plan: string; billing_interval: 'month' | 'year' }>({
+        plan: '',
+        billing_interval: 'month',
+    });
     const directDebit = useForm<{ plan: string; bank_code: string; mobile: string }>({
         plan: '',
         bank_code: '',
@@ -72,7 +76,8 @@ export default function PlansIndex({
     });
 
     const startCheckout = (planCode: string) => {
-        checkout.transform(() => ({ plan: planCode })).post('/plans/checkout');
+        checkout.transform(() => ({ plan: planCode, billing_interval: billingInterval }))
+            .post('/plans/checkout');
     };
 
     const startDirectDebit = (planCode: string) => {
@@ -109,9 +114,22 @@ export default function PlansIndex({
                 </header>
 
                 {plans.length > 0 ? (
+                <>
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="دوره پرداخت">
+                    <Button type="button" variant={billingInterval === 'month' ? 'default' : 'outline'} onClick={() => setBillingInterval('month')}>
+                        پرداخت ماهانه
+                    </Button>
+                    <Button type="button" variant={billingInterval === 'year' ? 'default' : 'outline'} onClick={() => setBillingInterval('year')}>
+                        پرداخت سالانه
+                    </Button>
+                    <span className="text-xs text-muted-foreground">مبلغ سالانه معادل ۱۲ ماه است و تخفیف جداگانه ندارد.</span>
+                </div>
                 <section className="grid gap-5 md:grid-cols-3">
                     {plans.map((plan) => {
                         const isCurrent = plan.code === currentPlanCode;
+                        const selectedPrice = billingInterval === 'year'
+                            ? plan.yearlyPriceAmount
+                            : plan.monthlyPriceAmount;
 
                         return (
                             <Card
@@ -148,9 +166,9 @@ export default function PlansIndex({
                                     <div className="space-y-3 border-t pt-4 text-sm">
                                         <div className="rounded-lg bg-muted/50 p-3">
                                             <p className="text-xl font-bold">
-                                                {formatPlanPrice(plan)}
+                                                {formatPlanPrice(selectedPrice)}
                                             </p>
-                                            {plan.priceAmount !== null && <p className="mt-1 text-xs text-muted-foreground">به‌ازای هر {plan.billingInterval === 'year' ? 'سال' : 'ماه'}</p>}
+                                            {selectedPrice !== null && <p className="mt-1 text-xs text-muted-foreground">به‌ازای هر {billingInterval === 'year' ? 'سال' : 'ماه'}</p>}
                                         </div>
                                         <div className="flex items-start gap-2">
                                             {plan.personalFinanceEnabled ? (
@@ -191,12 +209,12 @@ export default function PlansIndex({
                                     <Button
                                         type="button"
                                         variant={isCurrent ? 'outline' : 'default'}
-                                        disabled={isCurrent || !plan.purchasable || checkout.processing}
+                                        disabled={isCurrent || !plan.purchasable || selectedPrice === null || checkout.processing}
                                         onClick={() => startCheckout(plan.code)}
                                     >
                                         {isCurrent ? 'پلن فعال' : checkout.processing ? 'در حال انتقال...' : 'پرداخت آنلاین'}
                                     </Button>
-                                    {directDebitEnabled && !isCurrent && (
+                                    {directDebitEnabled && !isCurrent && billingInterval === 'month' && (
                                         <div className="space-y-2 rounded-lg border p-3">
                                             <p className="text-sm font-medium">تمدید خودکار از حساب بانکی</p>
                                             <select
@@ -245,6 +263,7 @@ export default function PlansIndex({
                         );
                     })}
                 </section>
+                </>
                 ) : (
                     <section className="rounded-xl border border-dashed p-8 text-center" role="status" aria-live="polite">
                         <h2 className="font-semibold">فعلاً پلنی برای نمایش در دسترس نیست</h2>
