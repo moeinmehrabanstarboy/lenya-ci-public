@@ -308,7 +308,10 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'weight_method' => ['required', Rule::in(['gross_tare', 'net'])],
-            ...$this->weightRules(''),
+            'weight_unit' => ['required', 'string', 'max:12'],
+            'gross_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'tare_weight' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
+            'net_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
 
         $this->operations->updateOrderItemWeight($workspace, $order, $item, $request->user(), 'purchase', $data);
@@ -320,7 +323,10 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'weight_method' => ['required', Rule::in(['gross_tare', 'net'])],
-            ...$this->weightRules(''),
+            'weight_unit' => ['required', 'string', 'max:12'],
+            'gross_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'tare_weight' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
+            'net_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
 
         $this->operations->updateOrderItemWeight($workspace, $order, $item, $request->user(), 'sale', $data);
