@@ -6,9 +6,20 @@ use Illuminate\Support\Facades\DB;
 
 final class LedgerExportAdapter implements ExportAdapter
 {
-    public function key(): string { return 'ledger'; }
-    public function label(): string { return 'گردش دفترکل مجاز'; }
-    public function permission(): string { return 'finance.view'; }
+    public function key(): string
+    {
+        return 'ledger';
+    }
+
+    public function label(): string
+    {
+        return 'گردش دفترکل مجاز';
+    }
+
+    public function permission(): string
+    {
+        return 'finance.view';
+    }
 
     public function columns(): array
     {
