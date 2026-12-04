@@ -196,7 +196,7 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     );
     assert.match(
         source,
-        /<Field label="تعداد" type="number" min=\{0\.0001\} step="any"/,
+        /label=\{line\.weight_method \? 'مقدار خالص \(محاسبه سرور\)' : 'تعداد \/ مقدار'\}\s*type="number"\s*min=\{0\.0001\}\s*step="any"/,
     );
     assert.match(
         source,
