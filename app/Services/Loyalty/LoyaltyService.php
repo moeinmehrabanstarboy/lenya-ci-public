@@ -424,11 +424,15 @@ final class LoyaltyService
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'program' => $program,
             'tiers' => $scope(DB::table('loyalty_tiers'))->orderBy('sort_order')->get(),
+            'rewards' => $scope(DB::table('loyalty_rewards'))->orderBy('name')->get(),
+            'campaigns' => $scope(DB::table('loyalty_campaigns'))->orderByDesc('id')->limit(50)->get(),
             'members' => $members,
             'summary' => [
                 'members' => $scope(DB::table('loyalty_memberships'))->where('status', 'active')->count(),
                 'pointsEarned' => (int) $scope(DB::table('loyalty_points_ledger'))->where('points_delta', '>', 0)->sum('points_delta'),
                 'pointsSpent' => (int) abs((int) $scope(DB::table('loyalty_points_ledger'))->whereIn('entry_type', ['redemption', 'expiry', 'return_reversal'])->sum('points_delta')),
+                'activeCampaigns' => $scope(DB::table('loyalty_campaigns'))->where('status', 'active')->count(),
+                'customerLifetimeValue' => (string) $scope(DB::table('loyalty_memberships'))->where('status', 'active')->sum('lifetime_spend'),
             ],
         ];
     }
@@ -712,32 +716,39 @@ final class LoyaltyService
 
     public function activateCampaign(int $workspaceId, int $campaignId, User $actor): int
     {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
-        $campaign = DB::table('loyalty_campaigns')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $campaignId)
-            ->lockForUpdate()
-            ->first();
+        return DB::transaction(function () use ($workspaceId, $campaignId, $actor): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $campaign = DB::table('loyalty_campaigns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $campaignId)
+                ->lockForUpdate()
+                ->first();
 
-        if (! $campaign || $campaign->status !== 'draft') {
-            throw ValidationException::withMessages(['campaign' => 'کمپین فقط از وضعیت پیش‌نویس قابل فعال‌سازی است.']);
-        }
+            if (! $campaign || $campaign->status !== 'draft') {
+                throw ValidationException::withMessages(['campaign' => 'کمپین فقط از وضعیت پیش‌نویس قابل فعال‌سازی است.']);
+            }
 
-        if (($campaign->starts_at !== null && now()->lessThan($campaign->starts_at))
-            || ($campaign->ends_at !== null && now()->greaterThan($campaign->ends_at))) {
-            throw ValidationException::withMessages(['campaign' => 'کمپین در بازه زمانی فعال قرار ندارد.']);
-        }
+            if ($campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)) {
+                throw ValidationException::withMessages(['campaign' => 'زمان پایان کمپین گذشته است.']);
+            }
 
-        DB::table('loyalty_campaigns')->where('id', $campaignId)->update([
-            'status' => 'active',
-            'updated_at' => now(),
-        ]);
+            DB::table('loyalty_campaigns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $campaignId)
+                ->update(['status' => 'active', 'updated_at' => now()]);
 
-        AwardLoyaltyCampaignJob::dispatch($campaignId)->afterCommit();
-        $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.campaign.activated', 'loyalty_campaign', $campaignId);
+            $job = AwardLoyaltyCampaignJob::dispatch($campaignId);
+            if ($campaign->starts_at !== null && now()->lessThan($campaign->starts_at)) {
+                $job->delay($campaign->starts_at);
+            }
+            $job->afterCommit();
 
-        return $campaignId;
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.campaign.activated', 'loyalty_campaign', $campaignId);
+
+            return $campaignId;
+        });
     }
 
     public function awardCampaign(int $campaignId): void
