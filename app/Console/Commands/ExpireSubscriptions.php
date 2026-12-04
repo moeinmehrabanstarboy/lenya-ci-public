@@ -5,7 +5,9 @@ namespace App\Console\Commands;
 use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Payments\VandarSubscriptionBillingService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ExpireSubscriptions extends Command
@@ -14,8 +16,10 @@ class ExpireSubscriptions extends Command
 
     protected $description = 'Expire ended subscriptions and apply scheduled period-end cancellations';
 
-    public function handle(RecordAuditEvent $auditEvents): int
-    {
+    public function handle(
+        RecordAuditEvent $auditEvents,
+        VandarSubscriptionBillingService $vandarBilling,
+    ): int {
         $chunkSize = max(1, min(1000, (int) $this->option('chunk')));
         $processed = 0;
         $now = now();
@@ -42,7 +46,7 @@ class ExpireSubscriptions extends Command
 
                         $scheduledCancellation = (bool) $subscription->cancel_at_period_end;
                         $targetStatus = $scheduledCancellation ? 'canceled' : 'expired';
-                        $effectiveAt = \Illuminate\Support\Carbon::parse($subscription->ends_at)->toIso8601String();
+                        $effectiveAt = Carbon::parse($subscription->ends_at)->toIso8601String();
                         $occurredAt = now();
 
                         DB::table('subscriptions')
@@ -100,7 +104,9 @@ class ExpireSubscriptions extends Command
                 }
             });
 
-        $this->info("Processed {$processed} ended subscription(s).");
+        $revokedMandates = $vandarBilling->revokeExpiredMandates($chunkSize);
+
+        $this->info("Processed {$processed} ended subscription(s) and revoked {$revokedMandates} Vandar mandate(s).");
 
         return self::SUCCESS;
     }

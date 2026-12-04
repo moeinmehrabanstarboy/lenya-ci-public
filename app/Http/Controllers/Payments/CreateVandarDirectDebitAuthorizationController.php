@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers\Payments;
+
+use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Services\Payments\VandarDirectDebitService;
+use App\Services\Payments\VandarSubscriptionBillingService;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class CreateVandarDirectDebitAuthorizationController extends Controller
+{
+    public function __invoke(
+        Request $request,
+        CurrentTenant $currentTenant,
+        VandarSubscriptionBillingService $billing,
+        VandarDirectDebitService $directDebit,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'plan' => ['required', 'string', 'exists:plans,code'],
+            'bank_code' => ['required', 'string', 'max:10'],
+            'mobile' => ['required', 'regex:/^09\d{9}$/'],
+            'direct_debit_consent' => ['accepted'],
+        ]);
+
+        $tenant = $currentTenant->require();
+        $owner = $tenant->users()
+            ->where('users.id', $request->user()->getKey())
+            ->wherePivot('role', 'owner')
+            ->exists();
+
+        abort_unless($owner, 403);
+
+        $availableBank = collect($directDebit->activeBanks())
+            ->contains(fn (array $bank): bool => ($bank['code'] ?? null) === $data['bank_code']);
+
+        abort_unless($availableBank, 422, 'بانک انتخاب‌شده در حال حاضر برای برداشت خودکار فعال نیست.');
+
+        $plan = Plan::query()
+            ->where('code', $data['plan'])
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        return redirect()->away(
+            $billing->beginAuthorization(
+                $tenant,
+                $plan,
+                $request->user(),
+                $data['bank_code'],
+                $data['mobile'],
+                true,
+                $request->ip() ? hash_hmac('sha256', $request->ip(), (string) config('app.key')) : null,
+                $request->userAgent() ? hash_hmac('sha256', $request->userAgent(), (string) config('app.key')) : null,
+            ),
+        );
+    }
+}

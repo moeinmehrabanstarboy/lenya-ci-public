@@ -51,4 +51,9 @@ class Tenant extends Model
     {
         return $this->hasOne(Subscription::class);
     }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
 }

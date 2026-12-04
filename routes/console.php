@@ -8,7 +8,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-
 Schedule::command('subscriptions:expire')
     ->hourly()
     ->withoutOverlapping(90);
+
+Schedule::command('payments:vandar-reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

@@ -1,37 +1,37 @@
 <?php
 
-use App\Http\Controllers\LandingController;
-use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
+use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Plans\ShowPlansController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
-use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
-use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
-use App\Http\Controllers\Workspaces\DeleteBranchController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
+use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
+use App\Http\Controllers\Workspaces\DeleteBranchController;
 use App\Http\Controllers\Workspaces\OrganizationBranchReportController;
-use App\Http\Controllers\Workspaces\StoreBranchController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceBranchesController;
+use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
+use App\Http\Controllers\Workspaces\StoreBranchController;
 use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
+use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
 use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
-use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
-use App\Http\Controllers\Workspaces\WorkspaceMembersController;
-use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
-use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
-use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
-use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
+use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
+use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
+use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
+use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
+use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -220,3 +220,5 @@ require __DIR__.'/restaurant.php';
 require __DIR__.'/gaming.php';
 
 require __DIR__.'/settings.php';
+
+require __DIR__.'/payments.php';

@@ -1,0 +1,108 @@
+name: payment-gateway
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Http/Controllers/Payments/**'
+      - 'app/Services/Payments/**'
+      - 'app/Services/Subscriptions/**'
+      - 'app/Console/Commands/**'
+      - 'resources/js/**'
+      - 'app/Models/Payment.php'
+      - 'app/Models/Plan.php'
+      - 'config/services.php'
+      - 'database/**'
+      - 'routes/web.php'
+      - 'routes/payments.php'
+      - 'routes/console.php'
+      - 'tests/Feature/Payments/**'
+      - '.github/workflows/payment-gateway.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vandar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lenya
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: lenya
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run database migrations
+        run: php artisan migrate --force
+
+      - name: Run Vandar payment tests
+        run: php artisan test tests/Feature/Payments/StripeCheckoutTest.php tests/Feature/Payments/StripeRefundTest.php tests/Feature/Payments/PaymentEventHistoryTest.php tests/Feature/Payments/StripeWebhookTest.php tests/Feature/Payments/VandarCheckoutTest.php tests/Feature/Payments/VandarDirectDebitTest.php tests/Feature/Payments/VandarRefundTest.php tests/Feature/Payments/VandarSubscriptionBillingTest.php
+
+      - name: Check payment integration formatting
+        run: >-
+          vendor/bin/pint --test
+          app/Http/Controllers/Payments/CreateCheckoutController.php
+          app/Http/Controllers/Payments/VandarPaymentCallbackController.php
+          app/Http/Controllers/Payments/VandarAuthorizationCallbackController.php
+          app/Http/Controllers/Payments/VandarWithdrawalNotifyController.php
+          app/Http/Controllers/Payments/CreateVandarDirectDebitAuthorizationController.php
+          app/Http/Controllers/Plans/ShowPlansController.php
+          app/Services/Payments/StripeCheckoutService.php
+          app/Services/Payments/StripeRefundService.php
+          app/Http/Controllers/Payments/CreateStripeCheckoutController.php
+          app/Services/Payments/VandarCheckoutService.php
+          app/Services/Payments/VandarDirectDebitService.php
+          app/Services/Payments/VandarRefundService.php
+          app/Services/Payments/VandarSubscriptionBillingService.php
+          app/Console/Commands/ReconcileVandarWithdrawals.php
+          app/Console/Commands/ExpireSubscriptions.php
+          app/Services/Subscriptions/ManageSubscriptionCancellation.php
+          routes/web.php
+          routes/console.php
+          database/migrations/2026_12_03_100100_add_vandar_direct_debit_references.php
+          app/Http/Controllers/Payments/RequestPaymentRefundController.php
+          tests/Feature/Payments/VandarCheckoutTest.php
+          tests/Feature/Payments/VandarDirectDebitTest.php
+          tests/Feature/Payments/VandarRefundTest.php
+          tests/Feature/Payments/VandarSubscriptionBillingTest.php
+          tests/Feature/Payments/StripeCheckoutTest.php
+          tests/Feature/Payments/StripeRefundTest.php
+          tests/Feature/Payments/PaymentEventHistoryTest.php
+          tests/Feature/Payments/StripeWebhookTest.php

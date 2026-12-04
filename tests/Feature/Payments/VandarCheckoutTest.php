@@ -1,0 +1,245 @@
+<?php
+
+namespace Tests\Feature\Payments;
+
+use App\Models\Payment;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Payments\VandarCheckoutService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class VandarCheckoutTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_vandar_checkout_is_blocked_until_merchant_tax_policy_is_confirmed(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => false,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+
+        $this->expectException(ValidationException::class);
+
+        app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+    }
+
+    public function test_retry_reuses_a_recent_pending_vandar_checkout_without_creating_another_payment(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-existing-token',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        $url = app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+
+        $this->assertSame('https://ipg.vandar.io/v3/vandar-existing-token', $url);
+        $this->assertDatabaseCount('payments', 1);
+        Http::assertNothingSent();
+    }
+
+    public function test_vandar_checkout_creates_iranian_rial_payment_and_redirect_url(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+
+        Http::fake([
+            'ipg.vandar.io/api/v3/send' => Http::response([
+                'status' => 1,
+                'token' => 'vandar-token-123',
+            ], 200),
+        ]);
+
+        $url = app(VandarCheckoutService::class)->create(
+            $tenant,
+            $plan,
+            '09120000000',
+        );
+
+        $payment = Payment::query()->sole();
+
+        $this->assertSame('https://ipg.vandar.io/v3/vandar-token-123', $url);
+        $this->assertSame('vandar', $payment->provider);
+        $this->assertSame('vandar-token-123', $payment->provider_checkout_id);
+        $this->assertSame(1200000, $payment->amount);
+        $this->assertSame('IRR', $payment->currency);
+        $this->assertSame('pending', $payment->status);
+        $this->assertSame('ipg', $payment->tax_snapshot['vandar_flow']);
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://ipg.vandar.io/api/v3/send'
+            && (int) $request['amount'] === 1200000
+            && $request['factorNumber'] === (string) $payment->getKey()
+            && $request['mobile_number'] === '09120000000');
+    }
+
+    public function test_monthly_and_yearly_prices_are_seeded_for_all_three_plans_in_rial(): void
+    {
+        $prices = Plan::query()
+            ->whereIn('code', ['personal', 'business', 'growth'])
+            ->get()
+            ->keyBy('code');
+
+        $this->assertSame(2_000_000, $prices['personal']->price_amount);
+        $this->assertSame(24_000_000, $prices['personal']->yearly_price_amount);
+        $this->assertSame(3_800_000, $prices['business']->price_amount);
+        $this->assertSame(45_600_000, $prices['business']->yearly_price_amount);
+        $this->assertSame(4_900_000, $prices['growth']->price_amount);
+        $this->assertSame(58_800_000, $prices['growth']->yearly_price_amount);
+        $this->assertSame('IRR', $prices['personal']->price_currency);
+        $this->assertSame('IRR', $prices['business']->price_currency);
+        $this->assertSame('IRR', $prices['growth']->price_currency);
+    }
+
+    public function test_vandar_yearly_checkout_uses_the_configured_yearly_rial_price(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+
+        Http::fake([
+            'ipg.vandar.io/api/v3/send' => Http::response([
+                'status' => 1,
+                'token' => 'vandar-yearly-token',
+            ], 200),
+        ]);
+
+        $url = app(VandarCheckoutService::class)->create(
+            $tenant,
+            $plan,
+            '09120000000',
+            'year',
+        );
+
+        $payment = Payment::query()->sole();
+
+        $this->assertSame('https://ipg.vandar.io/v3/vandar-yearly-token', $url);
+        $this->assertSame(45_600_000, $payment->amount);
+        $this->assertSame('year', $payment->billing_interval);
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://ipg.vandar.io/api/v3/send'
+            && (int) $request['amount'] === 45_600_000
+            && $request['factorNumber'] === (string) $payment->getKey());
+    }
+
+    public function test_vandar_callback_verifies_amount_and_activates_subscription_once(): void
+    {
+        config(['services.vandar.api_key' => 'vandar_test_key']);
+
+        [$user, $tenant, $plan] = $this->billingContext();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-token-456',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake([
+            'ipg.vandar.io/api/v3/transaction' => Http::response([
+                'status' => 1,
+                'code' => 1,
+                'amount' => '1200000',
+                'factorNumber' => (string) $payment->getKey(),
+            ], 200),
+            'ipg.vandar.io/api/v3/verify' => Http::response([
+                'status' => 1,
+                'amount' => '1200000',
+                'realAmount' => 1200000,
+                'factorNumber' => (string) $payment->getKey(),
+                'transId' => 987654321,
+                'trackingCode' => 'track-123',
+                'refnumber' => 'ref-123',
+            ], 200),
+        ]);
+
+        $service = app(VandarCheckoutService::class);
+        $confirmed = $service->complete('vandar-token-456', true);
+        $replayed = $service->complete('vandar-token-456', true);
+
+        $this->assertSame('paid', $confirmed->status);
+        $this->assertSame('paid', $replayed->status);
+        $this->assertSame('987654321', $confirmed->provider_payment_id);
+        $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
+        $this->assertDatabaseCount('payments', 1);
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_vandar_callback_rejects_a_mismatched_verified_amount(): void
+    {
+        config(['services.vandar.api_key' => 'vandar_test_key']);
+
+        [, $tenant, $plan] = $this->billingContext();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-token-wrong-amount',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake([
+            'ipg.vandar.io/api/v3/transaction' => Http::response([
+                'status' => 1,
+                'code' => 1,
+                'amount' => '1100000',
+                'factorNumber' => (string) $payment->getKey(),
+            ], 200),
+        ]);
+
+        try {
+            app(VandarCheckoutService::class)->complete('vandar-token-wrong-amount', true);
+            $this->fail('A mismatched transaction amount must not be accepted.');
+        } catch (ValidationException) {
+            $this->assertSame('pending', $payment->fresh()->status);
+            $this->assertSame('personal', $tenant->subscription()->firstOrFail()->plan->code);
+        }
+    }
+
+    private function billingContext(): array
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $plan->forceFill([
+            'price_amount' => 1200000,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'month',
+            'is_active' => true,
+        ])->save();
+
+        return [$user, $tenant, $plan];
+    }
+}

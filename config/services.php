@@ -14,6 +14,19 @@ return [
     |
     */
 
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
+    'vandar' => [
+        'api_key' => env('VANDAR_API_KEY'),
+        'business' => env('VANDAR_BUSINESS'),
+        'subscription_token' => env('VANDAR_SUBSCRIPTION_TOKEN'),
+        'direct_debit_enabled' => env('VANDAR_DIRECT_DEBIT_ENABLED', false),
+        'tax_policy_confirmed' => env('VANDAR_TAX_POLICY_CONFIRMED', false),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

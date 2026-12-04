@@ -16,6 +16,13 @@ class Plan extends Model
         'level',
         'is_active',
         'sort_order',
+        'price_amount',
+        'yearly_price_amount',
+        'price_currency',
+        'billing_interval',
+        'stripe_price_id',
+        'stripe_yearly_price_id',
+        'tax_inclusive',
     ];
 
     protected function casts(): array
@@ -24,6 +31,9 @@ class Plan extends Model
             'level' => 'integer',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
+            'price_amount' => 'integer',
+            'yearly_price_amount' => 'integer',
+            'tax_inclusive' => 'boolean',
         ];
     }
 
