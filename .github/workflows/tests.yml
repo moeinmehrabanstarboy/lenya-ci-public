@@ -1,4 +1,5 @@
 name: tests
+# Re-run quality checks after the final gaming and restaurant test corrections.
 # Re-run quality checks after the final UX contract formatting.
 # Keep the validation branch in the push CI matrix.
 
