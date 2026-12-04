@@ -278,7 +278,7 @@ void test('catalog and inventory workflows are wired through immutable backend r
     );
     assert.match(
         component,
-        /inventoryWriteBranches = branches\.filter\(\(branch\) => canManage \|\| inventoryManageBranchIds\.includes\(Number\(branch\.id\)\)\)/,
+        /inventoryWriteBranches = branches\.filter\(\s*\(branch\)\s*=>\s*canManage \|\| inventoryManageBranchIds\.includes\(Number\(branch\.id\)\)\s*,?\s*\)/,
     );
 });
 
@@ -297,7 +297,7 @@ void test('POS loads active price lists and enforces branch, currency and date c
     );
     assert.match(
         component,
-        /setStorePriceLists\(\s*Array\.isArray\(payload\.priceLists\)\s*\?\s*payload\.priceLists\s*:\s*\[\]\s*\)/,
+        /setStorePriceLists\(\s*Array\.isArray\(payload\.priceLists\)\s*\?\s*payload\.priceLists\s*:\s*\[\]\s*,?\s*\)/,
     );
     assert.match(component, /list\.status === 'active'/);
     assert.match(
