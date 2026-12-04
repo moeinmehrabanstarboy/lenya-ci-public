@@ -379,8 +379,8 @@ final class DataExportService
     }
 
     /**
-     * @param iterable<array<string,mixed>> $rows
-     * @param array<int,string> $selectedColumns
+     * @param  iterable<array<string,mixed>>  $rows
+     * @param  array<int,string>  $selectedColumns
      * @return \Generator<int,array<int,mixed>>
      */
     private function mappedRows(iterable $rows, array $selectedColumns): \Generator
