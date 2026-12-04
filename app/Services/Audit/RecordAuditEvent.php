@@ -88,6 +88,7 @@ class RecordAuditEvent
         'gaming.time_package.created' => 'gaming_time_package',
         'gaming.session.started' => 'gaming_session',
         'gaming.session.service_added' => 'gaming_session',
+        'gaming.session.bill_paid' => 'gaming_session_bill',
         'gaming.session.ended' => 'gaming_session',
         'gaming.reservation.created' => 'gaming_reservation',
         'gaming.reservation.confirmed' => 'gaming_reservation',
@@ -172,6 +173,7 @@ class RecordAuditEvent
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
         'gaming.session.started' => ['station_id', 'device_type'],
         'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
+        'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'], 
         'gaming.session.ended' => ['duration_seconds'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
@@ -369,6 +371,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_session_bill' => DB::table('gaming_session_bills')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_session' => DB::table('gaming_sessions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -427,7 +434,7 @@ class RecordAuditEvent
             );
         }
 
-        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added'], true)) {
+        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added', 'gaming.session.bill_paid'], true)) {
             $branchId = $metadata['branch_id'] ?? null;
 
             if (! is_int($branchId)
@@ -437,6 +444,26 @@ class RecordAuditEvent
                     ->where('workspace_id', $workspace->getKey())
                     ->exists()) {
                 throw new AuthorizationException('The gaming event branch does not belong to this workspace.');
+            }
+        }
+
+        if ($eventKey === 'gaming.session.bill_paid') {
+            $bill = DB::table('gaming_session_bills')
+                ->where('id', $subjectId)
+                ->where('session_id', $metadata['session_id'] ?? 0)
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first();
+
+            $ledgerEntryExists = DB::table('ledger_entries')
+                ->where('id', $metadata['ledger_entry_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $bill || ! $ledgerEntryExists || strtoupper((string) $bill->currency) !== strtoupper((string) ($metadata['currency'] ?? ''))) {
+                throw new AuthorizationException('The gaming bill payment does not belong to this workspace bill.');
             }
         }
 
@@ -941,6 +968,28 @@ class RecordAuditEvent
             }
 
             return ['station_id' => $stationId, 'device_type' => $deviceType];
+        }
+
+        if ($eventKey === 'gaming.session.bill_paid') {
+            $amount = $metadata['amount'] ?? null;
+            $status = $metadata['status'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0
+                || ! is_string($status)
+                || ! in_array($status, ['partial', 'settled'], true)) {
+                throw new InvalidArgumentException('Invalid gaming bill payment audit metadata.');
+            }
+
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
+                'ledger_entry_id' => $this->positiveIdentifier($metadata['ledger_entry_id'] ?? null),
+                'amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'status' => $status,
+            ];
         }
 
         if ($eventKey === 'gaming.session.service_added') {
