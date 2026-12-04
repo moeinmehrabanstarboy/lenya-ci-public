@@ -22,7 +22,7 @@ void test('gaming sessions use manager-operated PlayStation and billiard station
     assert.match(page, /winner_name/);
     assert.match(page, /loser_name/);
     assert.match(page, /ثبت نتیجه و پایان/);
-    assert.match(page, /session\.result\.winnerName/);
+        assert.match(page, /session\.result\?\.winnerName/);
     assert.match(service, /gaming_session_results/);
     assert.match(service, /requiresMatchResult/);
     assert.match(service, /winner_name/);
@@ -40,11 +40,11 @@ void test('kitchen queue auto-refresh stays within the authenticated workspace a
     );
     const service = read('app/Services/Restaurant/RestaurantService.php');
 
-    assert.match(page, /window\\.setInterval\\(refreshQueue, 4000\\)/);
-    assert.match(page, /props\\.workspace\\.id \\+ '\\/branches\\/' \\+ props\\.branch\\.id/);
-    assert.match(page, /router\\.reload\\(\\{ only: \\['orders', 'serverTime'\\]/);
-    assert.match(page, /document\\.visibilityState !== 'visible'/);
-    assert.match(page, /pollingRef\\.current/);
+    assert.match(page, /window\.setInterval\(refreshQueue, 4000\)/);
+    assert.match(page, /props\.workspace\.id \+ '\/branches\/' \+ props\.branch\.id/);
+    assert.match(page, /router\.reload\(\{ only: \['orders', 'serverTime'\]/);
+    assert.match(page, /document\.visibilityState !== 'visible'/);
+    assert.match(page, /pollingRef\.current/);
     assert.match(service, /public function kitchenQueueData/);
     assert.match(service, /where\('tenant_id', \$tenant->getKey\(\)\)/);
     assert.match(service, /where\('branch_id', \$branch->id\)/);
