@@ -18,6 +18,7 @@ class PayrollRun extends Model
         'workspace_id',
         'period_id',
         'branch_id',
+        'run_scope_key',
         'revision',
         'status',
         'currency',

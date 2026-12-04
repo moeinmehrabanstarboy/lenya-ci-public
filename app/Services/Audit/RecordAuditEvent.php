@@ -57,6 +57,8 @@ class RecordAuditEvent
         'payroll.employee.created' => 'payroll_employee',
         'payroll.contract.activated' => 'payroll_contract',
         'payroll.contract.created' => 'payroll_contract',
+        'payroll.period.created' => 'payroll_period',
+        'payroll.run.created' => 'payroll_run',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
         'financial.account.status_changed' => 'financial_account',
@@ -147,6 +149,8 @@ class RecordAuditEvent
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
         'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
+        'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
+        'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -294,6 +298,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'payroll_contract' => DB::table('payroll_contracts')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_period' => DB::table('payroll_periods')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_run' => DB::table('payroll_runs')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -869,6 +883,41 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'financial.transaction.recorded') {
+        if ($eventKey === 'payroll.period.created') {
+            $periodCode = $metadata['period_code'] ?? null;
+
+            if (! is_string($periodCode)
+                || preg_match('/^[A-Z0-9._-]{1,40}$/', $periodCode) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll period audit metadata.');
+            }
+
+            return [
+                'period_code' => $periodCode,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'ends_on' => $this->date($metadata['ends_on'] ?? null),
+                'has_payable_date' => $this->boolean($metadata['has_payable_date'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.created') {
+            $periodId = $metadata['period_id'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+            $revision = $metadata['revision'] ?? null;
+
+            if (! is_int($periodId) || $periodId < 1
+                || ! is_int($revision) || $revision < 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll run audit metadata.');
+            }
+
+            return [
+                'period_id' => $periodId,
+                'branch_id' => $branchId,
+                'revision' => $revision,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
             return [
                 'type' => $this->financialTransactionType($metadata['type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
