@@ -133,6 +133,7 @@ final class WebhookService
 
     public function createEndpoint(int $workspaceId, User $actor, array $data): array
     {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
         $resolved = $this->urlPolicy->resolve((string) $data['url']);
         $events = array_values(array_unique($data['events'] ?? []));
 
@@ -140,8 +141,7 @@ final class WebhookService
             throw ValidationException::withMessages(['events' => 'حداقل یک رویداد معتبر باید انتخاب شود.']);
         }
 
-        return DB::transaction(function () use ($workspaceId, $actor, $data, $resolved, $events): array {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $resolved, $events): array {
 
             $secret = Str::random(64);
             $id = (int) DB::table('api_webhook_endpoints')->insertGetId([
@@ -231,18 +231,7 @@ final class WebhookService
                 }
 
                 $idempotencyKey = 'webhook:'.$endpoint->id.':'.$eventKey.':'.$sourceId;
-                $existing = DB::table('api_webhook_deliveries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('idempotency_key', $idempotencyKey)
-                    ->first();
-
-                if ($existing) {
-                    $queued[] = (int) $existing->id;
-                    continue;
-                }
-
-                $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+                $inserted = DB::table('api_webhook_deliveries')->insertOrIgnore([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'endpoint_id' => $endpoint->id,
@@ -257,12 +246,21 @@ final class WebhookService
                     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'status' => 'queued',
                     'attempts' => 0,
+                    'manual_retry_count' => 0,
                     'next_attempt_at' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
 
-                SendWebhookDeliveryJob::dispatch($deliveryId)->afterCommit();
+                $deliveryId = (int) DB::table('api_webhook_deliveries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->value('id');
+
+                if ($inserted > 0) {
+                    SendWebhookDeliveryJob::dispatch($deliveryId)->afterCommit();
+                }
                 $queued[] = $deliveryId;
             }
 
@@ -468,7 +466,8 @@ final class WebhookService
     ): void {
         $maxAttempts = (int) $endpoint->max_attempts;
         $canRetry = $retryable && $attempt < $maxAttempts;
-        $delay = min(3600, 60 * (2 ** min(6, max(0, $attempt - 1))));
+        $retryDelays = [60, 120, 240, 480, 900];
+        $delay = $retryDelays[min(count($retryDelays) - 1, max(0, $attempt - 1))];
 
         DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
             'status' => $canRetry ? 'retrying' : 'failed',
