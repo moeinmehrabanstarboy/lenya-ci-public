@@ -15,7 +15,8 @@ class VandarRefundService
         $business = (string) config('services.vandar.business');
 
         if ($token === '' || $business === '' || $payment->provider !== 'vandar'
-            || $payment->status !== 'paid' || ! filled($payment->provider_payment_id)) {
+            || $payment->status !== 'paid' || ! filled($payment->provider_payment_id)
+            || ($payment->tax_snapshot['vandar_flow'] ?? null) !== 'ipg') {
             throw ValidationException::withMessages([
                 'payment' => 'این پرداخت برای بازپرداخت وندار آماده نیست.',
             ]);
