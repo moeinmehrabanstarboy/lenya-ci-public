@@ -27,3 +27,7 @@ Schedule::command('financial:send-due-reminders')
 Schedule::command('data-exchange:recover-stuck-exports')
     ->everyFifteenMinutes()
     ->withoutOverlapping(20);
+
+Schedule::command('data-exchange:prune-expired-exports')
+    ->dailyAt('03:30')
+    ->withoutOverlapping(60);
