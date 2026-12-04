@@ -32,10 +32,11 @@ final class WeightMeasurement
         }
 
         $method = (string) ($line['weight_method'] ?? '');
-        $unit = trim((string) ($line['weight_unit'] ?? ''));
-        if ($unit === '' || mb_strtolower($unit) !== mb_strtolower(trim($productUnit))) {
+        $unit = strtolower(trim((string) ($line['weight_unit'] ?? '')));
+        $targetUnit = strtolower(trim($productUnit));
+        if ($unit === '' || $targetUnit === '') {
             throw ValidationException::withMessages([
-                'weight_unit' => 'واحد وزن باید با واحد تعریف‌شده برای کالا یکسان باشد.',
+                'weight_unit' => 'واحد وزن الزامی است.',
             ]);
         }
 
@@ -53,9 +54,10 @@ final class WeightMeasurement
             }
 
             $net = Decimal::subtract($gross, $tare);
+            $quantity = $this->convertToProductUnit($net, $unit, $targetUnit);
 
             return [
-                'quantity' => $net,
+                'quantity' => $quantity,
                 'gross_weight' => $gross,
                 'tare_weight' => $tare,
                 'net_weight' => $net,
@@ -71,7 +73,7 @@ final class WeightMeasurement
             $this->assertPositive($net, 'net_weight');
 
             return [
-                'quantity' => $net,
+                'quantity' => $this->convertToProductUnit($net, $unit, $targetUnit),
                 'gross_weight' => null,
                 'tare_weight' => null,
                 'net_weight' => $net,
@@ -84,6 +86,25 @@ final class WeightMeasurement
 
         throw ValidationException::withMessages([
             'weight_method' => 'روش ثبت وزن معتبر نیست.',
+        ]);
+    }
+
+    private function convertToProductUnit(string $amount, string $inputUnit, string $productUnit): string
+    {
+        if ($inputUnit === $productUnit) {
+            return $amount;
+        }
+
+        if ($inputUnit === 'g' && $productUnit === 'kg') {
+            return Decimal::multiply($amount, '0.001');
+        }
+
+        if ($inputUnit === 'kg' && $productUnit === 'g') {
+            return Decimal::multiply($amount, '1000');
+        }
+
+        throw ValidationException::withMessages([
+            'weight_unit' => 'تبدیل این واحد وزن به واحد کالای انتخاب‌شده پشتیبانی نمی‌شود. از g یا kg سازگار استفاده کنید.',
         ]);
     }
 
