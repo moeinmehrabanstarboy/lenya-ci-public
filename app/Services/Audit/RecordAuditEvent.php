@@ -175,7 +175,6 @@ class RecordAuditEvent
         'gaming.session.started' => ['station_id', 'device_type'],
         'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
         'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
-
         'gaming.session.ended' => ['duration_seconds'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
@@ -457,19 +456,28 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->first();
 
-            $ledgerEntryExists = DB::table('ledger_entries')
-                ->where('id', $metadata['ledger_entry_id'] ?? 0)
+            $payment = $bill ? DB::table('gaming_session_payments')
+                ->where('bill_id', $bill->id)
+                ->where('session_id', $metadata['session_id'] ?? 0)
+                ->where('ledger_entry_id', $metadata['ledger_entry_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first() : null;
+
+            $branchBelongsToWorkspace = $payment && DB::table('branches')
+                ->where('id', $payment->branch_id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists();
 
-            $branchBelongsToWorkspace = $bill && DB::table('branches')
-                ->where('id', $bill->branch_id)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->exists();
+            $paymentMatches = $payment
+                && Decimal::compare((string) $payment->amount, (string) ($metadata['amount'] ?? '0')) === 0
+                && strtoupper((string) $payment->currency) === strtoupper((string) ($metadata['currency'] ?? ''));
 
-            if (! $bill || ! $branchBelongsToWorkspace || ! $ledgerEntryExists || strtoupper((string) $bill->currency) !== strtoupper((string) ($metadata['currency'] ?? ''))) {
+            if (! $bill
+                || ! $payment
+                || ! $branchBelongsToWorkspace
+                || ! $paymentMatches) {
                 throw new AuthorizationException('The gaming bill payment does not belong to this workspace bill.');
             }
         }
