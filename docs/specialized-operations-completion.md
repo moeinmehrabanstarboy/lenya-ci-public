@@ -22,7 +22,7 @@ Billiard and PlayStation sessions require distinct winner and loser names before
 
 ## Purchase receipt snapshots
 
-Each accepted receipt item snapshots the purchase-order line unit cost and order currency. The service writes both values explicitly, while database insert triggers enforce the matching parent order and populate the snapshot for other supported write paths. Update triggers prevent later changes to the historical cost/currency. Existing receipt items are backfilled only when their receipt, order item, and parent order match and the order currency is a valid three-letter uppercase code. Invalid or orphaned legacy references are left null for reconciliation; no product-catalog price is substituted.
+Each accepted receipt item snapshots the purchase-order line unit cost and order currency. The service writes both values explicitly, while database insert triggers enforce the matching parent order and populate the snapshot for other supported write paths. Database triggers make receipt-item history immutable after insertion: receipt/order-item links, quantity, cost snapshot and currency cannot be changed. SQLite permits only the internal one-time snapshot population immediately after insert. Existing receipt items are backfilled only when their receipt, order item, and parent order match and the order currency is a valid three-letter uppercase code. Invalid or orphaned legacy references are left null for reconciliation; no product-catalog price is substituted.
 
 Receipt acceptance, stock movement, payable creation, idempotency, and order status changes remain in the existing shared operations transaction. Partial receipt and return quantities continue to use the purchase-order line and received quantities.
 
@@ -34,7 +34,7 @@ The backend exposes a branch-scoped date-range report endpoint. It returns compl
 
 ## Gaming result corrections
 
-Billiard and PlayStation result history is append-only. A manager with gaming-management permission can submit a correction with an expected revision, a reason and an idempotency key. The original result is never changed; each correction stores the previous and replacement participants, actor, timestamp and revision in a separate append-only table, and emits an Audit event. Stale revisions are rejected and exact retries do not duplicate correction rows.
+Billiard and PlayStation result history is append-only. A manager with gaming-management permission can submit a correction with an expected revision, a reason and an idempotency key. The original result is never changed; each correction stores the previous and replacement participants, actor, timestamp and revision in a separate append-only table, and emits an Audit event. `pageData` exposes `matchResultsEnabled` and `canCorrectMatchResults` so the frontend can gate result entry and correction against the installed schema and effective management permission. Stale revisions are rejected and exact retries do not duplicate correction rows.
 
 ## Restaurant
 
@@ -47,6 +47,17 @@ The current development baseline already provides room types, rooms, rates, avai
 ## Shared operations and financial boundaries
 
 Store, restaurant and hospitality share the existing inventory, purchase, sales, returns, POS, cash register, stock transfer, stocktake, party, catalog, and financial services. No parallel vertical-specific inventory or ledger is introduced. Accounting valuation policy, COGS method, tax rates, and legal invoice policy must remain explicitly configured and approved; no defaults are invented here.
+
+## Validation snapshot
+
+- MySQL 8.4 migrations: passed.
+- Complete Laravel suite on MySQL 8.4: **482 passed, 1 skipped, 3,372 assertions**.
+- Static quality checks, including PHP formatting and dependency audit: passed; Composer reported zero known vulnerabilities.
+- Frontend Contract suite on this Backend branch: **112 passed, 3 failed**. The remaining failures are in workspace member quota, POS price-list compatibility, and same-branch inventory transfer UX; they are owned by assistant four and have been handed off in PR #54 comments.
+
+## Workspace permission isolation
+
+Custom permission lookups in Gaming, Restaurant, Hospitality, Shared Operations and supplier payable workflows now include the active Workspace ID. A custom role defined in one Workspace cannot grant finance or operational permissions in another Workspace. Feature coverage verifies cross-workspace denial.
 
 ## Frontend integration
 
