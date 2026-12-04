@@ -628,7 +628,7 @@ class GamingSessionWorkflowTest extends TestCase
             'next_status' => 'needs_review',
             'reason' => 'تغییر نامعتبر هنگام نشست فعال',
             'idempotency_key' => 'gaming-status-busy-blocked-01',
-        ])->assertSessionHasErrors('status');
+        ])->assertSessionHasErrors('station_id');
 
         $this->assertDatabaseHas('gaming_stations', [
             'id' => $station->id,
