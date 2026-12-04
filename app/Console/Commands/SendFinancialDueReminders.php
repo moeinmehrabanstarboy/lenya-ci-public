@@ -28,8 +28,7 @@ final class SendFinancialDueReminders extends Command
 
     public function handle(): int
     {
-        $sentEvents = 0;
-        $todayUtc = now()->toDateString();
+        $processedReminders = 0;
 
         $workspaces = DB::table('workspaces')
             ->where('type', 'business')
@@ -124,7 +123,7 @@ final class SendFinancialDueReminders extends Command
                         $payload,
                         true,
                     );
-                    $sentEvents++;
+                    $processedReminders++;
                 }
 
                 $payables = DB::table('financial_payables')
@@ -165,14 +164,14 @@ final class SendFinancialDueReminders extends Command
                         $payload,
                         true,
                     );
-                    $sentEvents++;
+                    $processedReminders++;
                 }
             } finally {
                 $this->currentTenant->set(null);
             }
         }
 
-        $this->info("Processed {$sentEvents} due reminder event(s).");
+        $this->info("Processed {$processedReminders} due reminder event(s).");
 
         return self::SUCCESS;
     }
