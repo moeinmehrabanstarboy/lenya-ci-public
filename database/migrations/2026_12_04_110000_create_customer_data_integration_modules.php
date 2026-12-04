@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -99,8 +100,10 @@ return new class extends Migration
             $this->workspaceForeign($table, 'loyalty_ledger_workspace_fk');
             $table->foreign(['tenant_id', 'workspace_id', 'membership_id'], 'loyalty_ledger_membership_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_memberships')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'reverses_entry_id'], 'loyalty_ledger_reversal_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_points_ledger')->restrictOnDelete();
+            // The self-reference targets the globally unique primary key. The service
+            // additionally verifies tenant/workspace ownership before creating reversals.
+            $table->foreign('reverses_entry_id', 'loyalty_ledger_reversal_fk')
+                ->references('id')->on('loyalty_points_ledger')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
             $this->scopedId($table, 'loyalty_ledger_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'loyalty_ledger_idempotency_unique');
@@ -389,9 +392,55 @@ return new class extends Migration
             $table->index(['tenant_id', 'workspace_id', 'status', 'next_attempt_at'], 'api_webhook_deliveries_retry_index');
         });
 
-        foreach (['operations_sales_order_items', 'operations_purchase_order_items'] as $tableName) {
-            Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
-                $prefix = $tableName === 'operations_sales_order_items' ? 'sale_weight' : 'purchase_weight';
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            // SQLite's Schema::table rebuild renames existing operation tables. Existing
+            // immutability triggers reference those tables, so add nullable columns in place.
+            foreach (['operations_sales_order_items', 'operations_purchase_order_items', 'operations_purchase_receipt_items'] as $tableName) {
+                foreach ([
+                    'gross_weight DECIMAL(20,4) NULL',
+                    'tare_weight DECIMAL(20,4) NULL',
+                    'net_weight DECIMAL(20,4) NULL',
+                    'weight_unit VARCHAR(12) NULL',
+                    'weight_method VARCHAR(20) NULL',
+                    'weight_recorded_by BIGINT NULL',
+                    'weight_recorded_at DATETIME NULL',
+                    'weight_finalized_by BIGINT NULL',
+                    'weight_finalized_at DATETIME NULL',
+                ] as $definition) {
+                    $column = strtoupper(strtok($definition, ' '));
+                    DB::statement("ALTER TABLE {$tableName} ADD COLUMN {$definition}");
+                }
+
+                $prefix = match ($tableName) {
+                    'operations_sales_order_items' => 'sale_weight',
+                    'operations_purchase_order_items' => 'purchase_weight',
+                    default => 'purchase_receipt_weight',
+                };
+                DB::statement("CREATE INDEX IF NOT EXISTS {$prefix}_recorded_index ON {$tableName} (tenant_id, workspace_id, weight_recorded_at)");
+            }
+
+            DB::statement("ALTER TABLE operations_sales_orders ADD COLUMN loyalty_points_redeemed INTEGER NOT NULL DEFAULT 0");
+            DB::statement("ALTER TABLE operations_sales_orders ADD COLUMN loyalty_discount_amount DECIMAL(20,4) NOT NULL DEFAULT 0.0000");
+        } else {
+            foreach (['operations_sales_order_items', 'operations_purchase_order_items'] as $tableName) {
+                Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
+                    $prefix = $tableName === 'operations_sales_order_items' ? 'sale_weight' : 'purchase_weight';
+                    $table->decimal('gross_weight', 20, 4)->nullable()->after('quantity');
+                    $table->decimal('tare_weight', 20, 4)->nullable()->after('gross_weight');
+                    $table->decimal('net_weight', 20, 4)->nullable()->after('tare_weight');
+                    $table->string('weight_unit', 12)->nullable()->after('net_weight');
+                    $table->string('weight_method', 20)->nullable()->after('weight_unit');
+                    $table->unsignedBigInteger('weight_recorded_by')->nullable()->after('weight_method');
+                    $table->timestamp('weight_recorded_at')->nullable()->after('weight_recorded_by');
+                    $table->unsignedBigInteger('weight_finalized_by')->nullable()->after('weight_recorded_at');
+                    $table->timestamp('weight_finalized_at')->nullable()->after('weight_finalized_by');
+                    $table->foreign('weight_recorded_by', $prefix.'_recorded_by_fk')->references('id')->on('users')->nullOnDelete();
+                    $table->foreign('weight_finalized_by', $prefix.'_finalized_by_fk')->references('id')->on('users')->nullOnDelete();
+                    $table->index(['tenant_id', 'workspace_id', 'weight_recorded_at'], $prefix.'_recorded_index');
+                });
+            }
+    
+            Schema::table('operations_purchase_receipt_items', function (Blueprint $table): void {
                 $table->decimal('gross_weight', 20, 4)->nullable()->after('quantity');
                 $table->decimal('tare_weight', 20, 4)->nullable()->after('gross_weight');
                 $table->decimal('net_weight', 20, 4)->nullable()->after('tare_weight');
@@ -401,38 +450,49 @@ return new class extends Migration
                 $table->timestamp('weight_recorded_at')->nullable()->after('weight_recorded_by');
                 $table->unsignedBigInteger('weight_finalized_by')->nullable()->after('weight_recorded_at');
                 $table->timestamp('weight_finalized_at')->nullable()->after('weight_finalized_by');
-                $table->foreign('weight_recorded_by', $prefix.'_recorded_by_fk')->references('id')->on('users')->nullOnDelete();
-                $table->foreign('weight_finalized_by', $prefix.'_finalized_by_fk')->references('id')->on('users')->nullOnDelete();
-                $table->index(['tenant_id', 'workspace_id', 'weight_recorded_at'], $prefix.'_recorded_index');
+                $table->foreign('weight_recorded_by', 'purchase_receipt_weight_recorded_by_fk')->references('id')->on('users')->nullOnDelete();
+                $table->foreign('weight_finalized_by', 'purchase_receipt_weight_finalized_by_fk')->references('id')->on('users')->nullOnDelete();
+                $table->index(['tenant_id', 'workspace_id', 'weight_recorded_at'], 'purchase_receipt_weight_recorded_index');
+            });
+    
+            Schema::table('operations_sales_orders', function (Blueprint $table): void {
+                $table->unsignedBigInteger('loyalty_points_redeemed')->default(0);
+                $table->decimal('loyalty_discount_amount', 20, 4)->default('0.0000');
             });
         }
-
-        Schema::table('operations_purchase_receipt_items', function (Blueprint $table): void {
-            $table->decimal('gross_weight', 20, 4)->nullable()->after('quantity');
-            $table->decimal('tare_weight', 20, 4)->nullable()->after('gross_weight');
-            $table->decimal('net_weight', 20, 4)->nullable()->after('tare_weight');
-            $table->string('weight_unit', 12)->nullable()->after('net_weight');
-            $table->string('weight_method', 20)->nullable()->after('weight_unit');
-            $table->unsignedBigInteger('weight_recorded_by')->nullable()->after('weight_method');
-            $table->timestamp('weight_recorded_at')->nullable()->after('weight_recorded_by');
-            $table->unsignedBigInteger('weight_finalized_by')->nullable()->after('weight_recorded_at');
-            $table->timestamp('weight_finalized_at')->nullable()->after('weight_finalized_by');
-            $table->foreign('weight_recorded_by', 'purchase_receipt_weight_recorded_by_fk')->references('id')->on('users')->nullOnDelete();
-            $table->foreign('weight_finalized_by', 'purchase_receipt_weight_finalized_by_fk')->references('id')->on('users')->nullOnDelete();
-            $table->index(['tenant_id', 'workspace_id', 'weight_recorded_at'], 'purchase_receipt_weight_recorded_index');
-        });
-
-        Schema::table('operations_sales_orders', function (Blueprint $table): void {
-            $table->unsignedBigInteger('loyalty_points_redeemed')->default(0);
-            $table->decimal('loyalty_discount_amount', 20, 4)->default('0.0000');
-        });
     }
 
     public function down(): void
     {
-        Schema::table('operations_sales_orders', function (Blueprint $table): void {
-            $table->dropColumn(['loyalty_points_redeemed', 'loyalty_discount_amount']);
-        });
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            foreach ([
+                'operations_sales_order_items' => 'sale_weight',
+                'operations_purchase_order_items' => 'purchase_weight',
+                'operations_purchase_receipt_items' => 'purchase_receipt_weight',
+            ] as $tableName => $prefix) {
+                DB::statement("DROP INDEX IF EXISTS {$prefix}_recorded_index");
+                foreach ([
+                    'weight_finalized_at',
+                    'weight_finalized_by',
+                    'weight_recorded_at',
+                    'weight_recorded_by',
+                    'weight_method',
+                    'weight_unit',
+                    'net_weight',
+                    'tare_weight',
+                    'gross_weight',
+                ] as $column) {
+                    DB::statement("ALTER TABLE {$tableName} DROP COLUMN {$column}");
+                }
+            }
+
+            DB::statement("ALTER TABLE operations_sales_orders DROP COLUMN loyalty_discount_amount");
+            DB::statement("ALTER TABLE operations_sales_orders DROP COLUMN loyalty_points_redeemed");
+        } else {
+            Schema::table('operations_sales_orders', function (Blueprint $table): void {
+                $table->dropColumn(['loyalty_points_redeemed', 'loyalty_discount_amount']);
+            });
+        }
 
         Schema::table('operations_purchase_receipt_items', function (Blueprint $table): void {
             $table->dropForeign('purchase_receipt_weight_recorded_by_fk');
