@@ -33,14 +33,33 @@ class VandarCheckoutService
             $pending = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('provider', 'vandar')
-                ->whereIn('status', ['pending', 'gateway_unknown'])
-                ->where('created_at', '>=', now()->subMinutes(20))
+                ->where('status', 'pending')
+                ->where('tax_snapshot->vandar_flow', 'ipg')
                 ->lockForUpdate()
                 ->first();
 
             if ($pending !== null) {
+                if ($pending->created_at?->greaterThanOrEqualTo(now()->subMinutes(20))
+                    && filled($pending->provider_checkout_id)) {
+                    return 'https://ipg.vandar.io/v3/'.rawurlencode($pending->provider_checkout_id);
+                }
+
                 throw ValidationException::withMessages([
-                    'payment' => 'یک پرداخت قبلی هنوز تعیین تکلیف نشده است؛ برای جلوگیری از برداشت تکراری، ابتدا وضعیت آن باید بررسی شود.',
+                    'payment' => 'یک پرداخت قبلی هنوز تعیین تکلیف نشده است؛ برای جلوگیری از برداشت تکراری، ابتدا وضعیت آن باید از پنل درگاه بررسی شود.',
+                ]);
+            }
+
+            $unknownPayment = Payment::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('provider', 'vandar')
+                ->where('status', 'gateway_unknown')
+                ->where('tax_snapshot->vandar_flow', 'ipg')
+                ->lockForUpdate()
+                ->exists();
+
+            if ($unknownPayment) {
+                throw ValidationException::withMessages([
+                    'payment' => 'وضعیت درخواست قبلی نامشخص است؛ پیش از ایجاد پرداخت جدید باید از پنل درگاه استعلام شود.',
                 ]);
             }
 
