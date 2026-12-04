@@ -1,0 +1,24 @@
+name: format-validation-branch
+
+on:
+  push:
+    branches:
+      - verify/development-final-ci-2026-12-03
+    paths:
+      - 'tests/Feature/Gaming/GamingSessionWorkflowTest.php'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch canonical CI workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run tests.yml --ref "${GITHUB_REF_NAME}"
+          gh workflow run operations-mysql.yml --ref "${GITHUB_REF_NAME}"
+          gh workflow run security-audit.yml --ref "${GITHUB_REF_NAME}"
