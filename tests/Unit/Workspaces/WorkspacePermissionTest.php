@@ -10,7 +10,7 @@ class WorkspacePermissionTest extends TestCase
 {
     public function test_owner_has_all_platform_workspace_permissions(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         foreach ([
             'workspace.manage',
@@ -32,7 +32,7 @@ class WorkspacePermissionTest extends TestCase
 
     public function test_manager_can_manage_day_to_day_modules_but_not_workspace_ownership(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         foreach ([
             'finance.manage', 'tax_invoices.view', 'tax_invoices.manage',
@@ -52,7 +52,7 @@ class WorkspacePermissionTest extends TestCase
 
     public function test_member_is_read_only_for_operational_areas_and_cannot_access_financial_data(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         $this->assertTrue($permissions->allows('member', 'workspace.view'));
         $this->assertTrue($permissions->allows('member', 'branches.view'));
@@ -71,7 +71,7 @@ class WorkspacePermissionTest extends TestCase
 
     public function test_store_and_hospitality_permissions_are_module_specific(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         foreach (['store.view', 'hospitality.view'] as $permission) {
             $this->assertTrue($permissions->allows('member', $permission), $permission);
@@ -88,7 +88,7 @@ class WorkspacePermissionTest extends TestCase
 
     public function test_custom_role_catalog_exposes_module_permissions_but_not_privileged_controls(): void
     {
-        $catalog = new WorkspacePermissionCatalog();
+        $catalog = new WorkspacePermissionCatalog;
         $assignable = $catalog->assignableKeys();
 
         foreach ([
@@ -110,7 +110,7 @@ class WorkspacePermissionTest extends TestCase
 
     public function test_custom_manage_permissions_automatically_include_the_matching_read_permission(): void
     {
-        $catalog = new WorkspacePermissionCatalog();
+        $catalog = new WorkspacePermissionCatalog;
 
         $normalized = $catalog->normalize([
             'store.manage',
@@ -132,7 +132,7 @@ class WorkspacePermissionTest extends TestCase
 
     public function test_unknown_roles_fail_closed(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         $this->assertSame([], $permissions->permissionsFor('custom'));
         $this->assertFalse($permissions->allows('custom', 'operations.view'));
