@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
 use App\Services\Gaming\GamingCenterService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,6 +47,30 @@ class GamingCenterController extends Controller
     ): JsonResponse {
         return response()->json(
             $gaming->pageData($workspace, $branch, $request->user()),
+        );
+    }
+
+    public function reportsData(
+        Request $request,
+        int $workspace,
+        int $branch,
+        GamingCenterService $gaming,
+    ): JsonResponse {
+        $data = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        $from = CarbonImmutable::parse($data['from']);
+        $to = CarbonImmutable::parse($data['to']);
+        if ($from->diffInDays($to) > 365) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش نمی‌تواند بیش از ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        return response()->json(
+            $gaming->reportData($workspace, $branch, $request->user(), $data['from'], $data['to']),
         );
     }
 
