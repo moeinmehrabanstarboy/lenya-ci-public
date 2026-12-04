@@ -18,8 +18,7 @@ class ManageSubscriptionCancellation
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function schedule(Tenant $tenant, User $actor): Subscription
     {
