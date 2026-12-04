@@ -153,7 +153,10 @@ final class DataExportService
                 ->withQueryString(),
             'exports' => $exportsQuery
                 ->orderByDesc('id')
-                ->paginate(15, ['*'], 'exports_page')
+                ->paginate(15, [
+                    'id', 'resource_key', 'format', 'status', 'rows_exported',
+                    'created_at', 'completed_at', 'download_expires_at', 'error_message',
+                ], 'exports_page')
                 ->withQueryString(),
         ];
     }
