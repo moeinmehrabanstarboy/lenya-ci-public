@@ -48,7 +48,7 @@ final class ProjectAccountingService
         }
 
         $workspace = $query->first();
-        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        abort_unless($workspace && $workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
@@ -540,8 +540,6 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['contract_id' => 'قرارداد برای افزودن نسخه معتبر نیست.']);
             }
             $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
-
-            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
             $amount = $this->decimal($data['contract_amount'] ?? null, 'contract_amount', false);
             $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
             if (preg_match('/^[A-Z]{3}$/', $currency) !== 1 || $currency !== strtoupper((string) $project->currency)) {
@@ -739,9 +737,6 @@ final class ProjectAccountingService
             $budget = $this->decimal($data['budget_amount'] ?? '0', 'budget_amount');
             if (Decimal::compare($budget, '0') > 0 && ! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
                 throw new AuthorizationException('برای ثبت بودجه مرحله پروژه مجوز مدیریت مالی لازم است.');
-            }
-            if (Decimal::compare($budget, '0') > 0 && ! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
-                throw new AuthorizationException('برای ثبت بودجه پروژه مجوز مدیریت مالی لازم است.');
             }
             $startsOn = $data['planned_start_on'] ?? null;
             $finishOn = $data['planned_finish_on'] ?? null;
@@ -1302,10 +1297,6 @@ final class ProjectAccountingService
             if (strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $project->currency)) {
                 throw ValidationException::withMessages(['currency' => 'ارز تراکنش باید با ارز پایه پروژه یکسان باشد.']);
             }
-
-            if (strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $project->currency)) {
-                throw ValidationException::withMessages(['currency' => 'ارز تراکنش باید با ارز پایه پروژه یکسان باشد.']);
-            }
             $entry = $this->financialTransactions->execute($workspace, $actor, [
                 'type' => $type,
                 'amount' => $this->decimal($data['amount'] ?? null, 'amount', false),
@@ -1592,9 +1583,6 @@ final class ProjectAccountingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $valuation->contract_id)
                 ->first();
-            if (! $contract) {
-                throw ValidationException::withMessages(['contract_id' => 'قرارداد صورت‌وضعیت یافت نشد.']);
-            }
             if (! $contract) {
                 throw ValidationException::withMessages(['contract_id' => 'قرارداد صورت‌وضعیت یافت نشد.']);
             }
