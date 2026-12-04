@@ -19,6 +19,11 @@ return [
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
+    'vandar' => [
+        'api_key' => env('VANDAR_API_KEY'),
+        'business' => env('VANDAR_BUSINESS'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
