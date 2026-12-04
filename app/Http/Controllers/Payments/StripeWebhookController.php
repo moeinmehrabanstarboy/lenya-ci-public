@@ -56,8 +56,9 @@ class StripeWebhookController extends Controller
 
                         if ($payment && $payment->status === 'pending'
                             && ($session['payment_status'] ?? null) === 'paid'
-                            && (int) ($session['amount_total'] ?? 0) > 0
-                            && strtoupper((string) ($session['currency'] ?? '')) === strtolower($payment->currency)) {
+                            && (int) ($session['amount_total'] ?? 0) >= (int) $payment->amount
+                            && ($session['id'] ?? null) === $payment->provider_checkout_id
+                            && strtolower((string) ($session['currency'] ?? '')) === strtolower($payment->currency)) {
                             $tenantId = (int) ($session['metadata']['tenant_id'] ?? 0);
                             $planId = (int) ($session['metadata']['plan_id'] ?? 0);
 
