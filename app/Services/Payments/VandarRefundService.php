@@ -104,17 +104,79 @@ class VandarRefundService
             ]);
         }
 
+        $normalizedRefunds = [];
+        $refundedAmount = 0;
+        $invalidRefundResult = false;
+
+        foreach ($refunds as $refund) {
+            if (! is_array($refund)) {
+                $invalidRefundResult = true;
+
+                break;
+            }
+
+            $refundId = $refund['id'] ?? null;
+            $gatewayTransactionId = filter_var(
+                $refund['gateway_transaction_id'] ?? null,
+                FILTER_VALIDATE_INT,
+            );
+            $refundAmount = filter_var($refund['amount'] ?? null, FILTER_VALIDATE_INT);
+            $refundStatus = strtoupper((string) ($refund['status'] ?? ''));
+
+            if (! is_string($refundId)
+                || $refundId === ''
+                || $gatewayTransactionId === false
+                || $gatewayTransactionId <= 0
+                || $refundAmount === false
+                || $refundAmount <= 0
+                || $refundStatus !== 'PENDING') {
+                $invalidRefundResult = true;
+
+                break;
+            }
+
+            $refundedAmount += $refundAmount;
+            $normalizedRefunds[] = [
+                'id' => $refundId,
+                'gateway_transaction_id' => (string) $gatewayTransactionId,
+                'amount' => $refundAmount,
+                'status' => $refundStatus,
+            ];
+        }
+
+        if ($invalidRefundResult
+            || $normalizedRefunds === []
+            || $refundedAmount !== (int) $lockedPayment->amount) {
+            $lockedPayment->forceFill([
+                'tax_snapshot' => [
+                    ...($lockedPayment->tax_snapshot ?? []),
+                    'vandar_refund_requests' => $normalizedRefunds,
+                    'refund_provider_status' => 'manual_review_required',
+                    'refund_provider_total' => $refundedAmount,
+                    'refund_expected_total' => (int) $lockedPayment->amount,
+                    'refund_response_received_at' => now()->toIso8601String(),
+                ],
+            ])->save();
+
+            report(new \\RuntimeException('Vandar refund result totals or references do not match the original payment.'));
+
+            throw ValidationException::withMessages([
+                'payment' => 'مجموع و شناسه‌های بازپرداخت وندار با پرداخت اصلی مطابقت ندارد؛ وضعیت در انتظار بررسی دستی باقی ماند.',
+            ]);
+        }
+
         $lockedPayment->forceFill([
             'tax_snapshot' => [
                 ...($lockedPayment->tax_snapshot ?? []),
-                'vandar_refund_requests' => $refunds,
+                'vandar_refund_requests' => $normalizedRefunds,
                 'refund_provider_status' => 'accepted_pending_bank',
+                'refund_provider_total' => $refundedAmount,
                 'refund_response_received_at' => now()->toIso8601String(),
             ],
         ])->save();
 
         // Vandar submits refunds asynchronously. Do not mark the payment refunded
         // until a provider-confirmed final status is available.
-        return $refunds;
+        return $normalizedRefunds;
     }
 }
