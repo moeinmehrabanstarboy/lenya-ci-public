@@ -91,7 +91,14 @@ final class DataImportService
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'resources' => $this->adapters->catalog(),
-            'imports' => $scope(DB::table('data_imports'))->orderByDesc('id')->paginate(15)->withQueryString(),
+            'imports' => $scope(DB::table('data_imports'))
+                ->orderByDesc('id')
+                ->paginate(15, [
+                    'id', 'resource_key', 'format', 'original_name', 'status', 'rows_total',
+                    'rows_valid', 'rows_imported', 'rows_rejected', 'rows_skipped',
+                    'created_at', 'completed_at', 'error_message',
+                ])
+                ->withQueryString(),
             'exports' => $scope(DB::table('data_exports'))->orderByDesc('id')->paginate(15)->withQueryString(),
         ];
     }
@@ -205,9 +212,13 @@ final class DataImportService
 
         $preview = $this->reader->preview($filePath, (string) $import->format);
 
+        $safeImport = collect((array) $import)
+            ->except(['file_path', 'disk', 'file_sha256', 'column_mapping', 'options'])
+            ->all();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'import' => $import,
+            'import' => $safeImport,
             'preview' => $preview,
             'resource' => $this->adapters->catalog()[$import->resource_key] ?? null,
             'rows' => DB::table('data_import_rows')
