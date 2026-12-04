@@ -20,6 +20,11 @@ class Payment extends Model
         'currency',
         'billing_interval',
         'invoice_number',
+        'provider_invoice_id',
+        'provider_invoice_number',
+        'hosted_invoice_url',
+        'invoice_pdf_url',
+        'tax_amount',
         'tax_snapshot',
         'paid_at',
         'refunded_at',
@@ -29,6 +34,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'integer',
+            'tax_amount' => 'integer',
             'tax_snapshot' => 'array',
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',
