@@ -104,7 +104,7 @@ class ManageSubscriptionCancellation
                     ]);
 
                 if (! $providerResponse->successful()) {
-                    report(new \\RuntimeException('Stripe subscription update failed: '.$providerResponse->status()));
+                    report(new \RuntimeException('Stripe subscription update failed: '.$providerResponse->status()));
 
                     throw ValidationException::withMessages([
                         'subscription' => 'درگاه پرداخت نتوانست وضعیت تمدید را تغییر دهد.',
