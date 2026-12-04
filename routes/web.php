@@ -12,6 +12,7 @@ use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
 use App\Http\Controllers\Payments\CreateCheckoutController;
 use App\Http\Controllers\Payments\StripeWebhookController;
+use App\Http\Controllers\Payments\RequestPaymentRefundController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
@@ -72,6 +73,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
         Route::get('/personal-finance/calendar', PersonalFinanceCalendarController::class)->name('personal-finance.calendar.index');
     });
     Route::get('/plans', ShowPlansController::class)->name('plans.index');
+    Route::post('/payments/{payment}/refund', RequestPaymentRefundController::class)
+        ->middleware('throttle:3,60')
+        ->name('payments.refund');
     Route::post('/plans/checkout', CreateCheckoutController::class)
         ->middleware('throttle:5,1')
         ->name('payments.checkout');
