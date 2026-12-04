@@ -37,4 +37,5 @@ jobs:
             exit 0
           fi
           git commit -m "style: format validation contract tests"
+          git pull --rebase origin verify/development-final-ci-2026-12-03
           git push
