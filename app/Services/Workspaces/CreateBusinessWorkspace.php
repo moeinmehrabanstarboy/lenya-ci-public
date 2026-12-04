@@ -9,6 +9,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -96,6 +97,18 @@ class CreateBusinessWorkspace
                 $organizationAttributes['business_type'] = OrganizationBusinessType::normalize(
                     (string) $organizationAttributes['business_type'],
                 );
+            }
+
+            if (Schema::hasColumn('organizations', 'currency_precision')
+                && ! array_key_exists('currency_precision', $organizationAttributes)) {
+                $currency = strtoupper((string) ($organizationAttributes['currency'] ?? 'IRR'));
+                $organizationAttributes['currency_precision'] = match ($currency) {
+                    'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'IRR', 'JPY', 'KMF', 'KRW', 'PYG',
+                    'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF' => 0,
+                    'BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND' => 3,
+                    'CLF', 'UYW' => 4,
+                    default => 2,
+                };
             }
 
             Organization::create([
