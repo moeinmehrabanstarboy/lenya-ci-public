@@ -47,7 +47,6 @@ return new class extends Migration
                 }
             });
 
-
         $driver = DB::connection()->getDriverName();
 
         if ($driver === 'mysql') {
@@ -111,7 +110,6 @@ SQL);
 
     public function down(): void
     {
-
         $driver = DB::connection()->getDriverName();
 
         if ($driver === 'mysql') {
