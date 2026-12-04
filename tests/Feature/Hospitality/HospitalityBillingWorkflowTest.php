@@ -472,13 +472,14 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->get(route('workspaces.hospitality.show', $base))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('verticals/hospitality/live/index')
+                ->component('verticals/hospitality/'.$mode.'/index')
                 ->where('canSettle', true)
                 ->has('financialAccounts')
                 ->has('reservations', 2)
                 ->has('stays', 1)
             );
     }
+
     public function test_hospitality_subpages_render_the_persisted_live_component_in_the_requested_mode(): void
     {
         $owner = User::factory()->create();
@@ -512,6 +513,4 @@ class HospitalityBillingWorkflowTest extends TestCase
                     ->where('branch.id', $branch->getKey()));
         }
     }
-
-
 }

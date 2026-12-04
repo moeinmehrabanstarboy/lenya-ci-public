@@ -1231,6 +1231,7 @@ class GamingSessionWorkflowTest extends TestCase
 
         return [$owner, $tenant, $workspace, $branch];
     }
+
     public function test_gaming_subpages_render_the_persisted_live_component_in_the_requested_mode(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
@@ -1243,12 +1244,10 @@ class GamingSessionWorkflowTest extends TestCase
                 ->get(route('workspaces.gaming.'.$mode, $base))
                 ->assertOk()
                 ->assertInertia(fn ($page) => $page
-                    ->component('verticals/gaming/live/index')
+                    ->component('verticals/gaming/'.$mode.'/index')
                     ->where('pageMode', $mode)
                     ->where('workspace.id', $workspace->getKey())
                     ->where('branch.id', $branch->getKey()));
         }
     }
-
-
 }
