@@ -149,6 +149,62 @@ final class PostPayrollRunToLedger
                 ]);
             }
 
+            $accountIds = collect([
+                $mapping['payroll_expense'],
+                $mapping['employer_insurance_expense'],
+                $mapping['net_payable'],
+                $mapping['income_tax_payable'],
+                $mapping['employee_insurance_payable'],
+                $mapping['employer_insurance_payable'],
+                ...array_values($deductionAccounts),
+            ])->map(static fn ($id): int => (int) $id)->unique()->values();
+
+            $chartAccounts = DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $accountIds)
+                ->where('is_active', true)
+                ->get(['id', 'account_type', 'normal_side'])
+                ->keyBy('id');
+
+            if ($chartAccounts->count() !== $accountIds->count()) {
+                throw ValidationException::withMessages([
+                    'chart_accounts' => 'همه حساب‌های انتخاب‌شده باید فعال و متعلق به همین فضای کاری باشند.',
+                ]);
+            }
+
+            foreach (['payroll_expense', 'employer_insurance_expense'] as $key) {
+                $account = $chartAccounts[(int) $mapping[$key]];
+                if ($account->account_type !== 'expense' || $account->normal_side !== 'debit') {
+                    throw ValidationException::withMessages([
+                        'chart_accounts.'.$key => 'حساب هزینه حقوق و بیمه کارفرما باید از نوع هزینه و با ماهیت بدهکار باشد.',
+                    ]);
+                }
+            }
+
+            foreach ([
+                'net_payable',
+                'income_tax_payable',
+                'employee_insurance_payable',
+                'employer_insurance_payable',
+            ] as $key) {
+                $account = $chartAccounts[(int) $mapping[$key]];
+                if ($account->account_type !== 'liability' || $account->normal_side !== 'credit') {
+                    throw ValidationException::withMessages([
+                        'chart_accounts.'.$key => 'حساب پرداختنی حقوق، مالیات و بیمه باید از نوع بدهی و با ماهیت بستانکار باشد.',
+                    ]);
+                }
+            }
+
+            foreach ($deductionAccounts as $code => $accountId) {
+                $account = $chartAccounts[$accountId];
+                if (! in_array($account->account_type, ['asset', 'liability'], true)) {
+                    throw ValidationException::withMessages([
+                        'chart_accounts.deduction_accounts.'.$code => 'حساب کسورات باید از نوع دارایی یا بدهی باشد.',
+                    ]);
+                }
+            }
+
             $lines = [];
             $this->appendLine($lines, (int) $mapping['payroll_expense'], 'debit', (string) $run->gross_total);
             $this->appendLine(
