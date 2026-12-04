@@ -494,6 +494,124 @@ class SharedOperationsServiceTest extends TestCase
         }
     }
 
+    public function test_supplier_payables_use_immutable_receipt_cost_and_currency_snapshots(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('پرداختنی بر پایه رسید');
+
+        $product = $this->product($owner, $workspace, 'SNAPSHOT-PAYABLE-PRODUCT');
+        $warehouse = $this->warehouse($owner, $workspace, 'SNAPSHOT-PAYABLE-WAREHOUSE');
+        $supplierId = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'تأمین‌کننده Snapshot',
+            'type' => 'supplier',
+        ]);
+
+        $orderId = app(SharedOperationsService::class)->createPurchase($workspace->id, $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouse,
+            'currency' => 'USD',
+            'idempotency_key' => 'snapshot-payable-order-0001',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '2.0000',
+                'unit_price' => '2.0000',
+            ]],
+        ]);
+
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, [
+            'idempotency_key' => 'snapshot-payable-receipt-0001',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        $initialPayable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_receipt_id', $receiptId)
+            ->firstOrFail();
+
+        $this->assertSame('USD', $initialPayable->currency);
+        $this->assertSame(0, Decimal::compare((string) $initialPayable->total_amount, '4.0000'));
+
+        DB::table('financial_payable_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $initialPayable->id)
+            ->delete();
+
+        DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $initialPayable->id)
+            ->where('status', 'draft')
+            ->whereNull('journal_entry_id')
+            ->delete();
+
+        DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $orderId)
+            ->where('id', $orderItemId)
+            ->update(['unit_price' => '9.0000']);
+
+        DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderId)
+            ->update(['currency' => 'EUR']);
+
+        $payableId = app(FinancialDocumentService::class)->createDraftPayableForReceipt(
+            $workspace->getKey(),
+            $owner,
+            $orderId,
+            $receiptId,
+        );
+
+        $this->assertNotNull($payableId);
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->firstOrFail();
+
+        $this->assertSame('USD', $payable->currency);
+        $this->assertSame(0, Decimal::compare((string) $payable->total_amount, '4.0000'));
+
+        $this->assertDatabaseHas('financial_payable_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payableId,
+            'purchase_receipt_item_id' => DB::table('operations_purchase_receipt_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('receipt_id', $receiptId)
+                ->value('id'),
+            'unit_price' => '2.0000',
+            'total_amount' => '4.0000',
+        ]);
+
+        $this->assertDatabaseHas('operations_purchase_receipt_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'receipt_id' => $receiptId,
+            'unit_cost_snapshot' => '2.0000',
+            'currency' => 'USD',
+        ]);
+    }
+
     public function test_sale_finalization_is_single_use_and_sale_return_restores_stock(): void
     {
         [$owner, , $workspace] = $this->business();
