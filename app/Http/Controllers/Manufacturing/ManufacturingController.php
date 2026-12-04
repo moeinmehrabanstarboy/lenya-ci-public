@@ -132,6 +132,8 @@ final class ManufacturingController extends Controller
             'planned_quantity' => ['required', 'numeric', 'gt:0'],
             'planned_start_on' => ['nullable', 'date'],
             'planned_finish_on' => ['nullable', 'date', 'after_or_equal:planned_start_on'],
+            'alternatives' => ['nullable', 'array', 'max:100'],
+            'alternatives.*' => ['required', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
         ]);
