@@ -220,3 +220,6 @@ require __DIR__.'/restaurant.php';
 require __DIR__.'/gaming.php';
 
 require __DIR__.'/settings.php';
+
+
+require __DIR__.'/payments.php';
