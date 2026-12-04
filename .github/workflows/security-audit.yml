@@ -5,11 +5,13 @@ on:
     branches:
       - main
       - development
+      - 'verify/**'
     paths:
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
       - 'package-lock.json'
+      - 'app/Services/Audit/**'
       - '.github/workflows/security-audit.yml'
   pull_request:
     branches:
