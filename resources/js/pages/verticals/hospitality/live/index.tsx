@@ -197,6 +197,7 @@ type Props = {
     financialAccounts: FinancialAccount[];
     errors?: Record<string, string>;
     flash?: { success?: string };
+    pageMode?: 'all' | 'reservations' | 'folio' | 'housekeeping';
 };
 
 const requestKey = () =>
@@ -239,6 +240,12 @@ const taskStatus: Record<string, string> = {
 export default function HospitalityLiveOperations() {
     const props = usePage().props as unknown as Props;
     const { workspace, branch } = props;
+    const pageMode = props.pageMode ?? 'all';
+    const pageTitle =
+        pageMode === 'reservations' ? 'رزروهای اقامتگاه'
+            : pageMode === 'folio' ? 'صورتحساب و پرونده مهمان'
+                : pageMode === 'housekeeping' ? 'خانه‌داری اقامتگاه'
+                    : 'عملیات هتل و اقامتگاه';
     const base =
         '/workspaces/' +
         workspace.id +
@@ -794,16 +801,12 @@ export default function HospitalityLiveOperations() {
 
     return (
         <>
-            <Head
-                title={'مدیریت هتل و اقامتگاه | ' + workspace.name + ' | لنیا'}
-            />
+            <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                عملیات هتل و اقامتگاه
-                            </h1>
+                            <h1 className="text-2xl font-bold tracking-tight">{pageTitle}</h1>
                             <Badge variant="outline">متصل به سرور</Badge>
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">
@@ -813,6 +816,9 @@ export default function HospitalityLiveOperations() {
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/reservations'}>رزروها</Link></Button>
+                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/folio'}>صورتحساب</Link></Button>
+                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/housekeeping'}>خانه‌داری</Link></Button>
                         <Button type="button" variant="outline" asChild>
                             <Link href={base + '/reports'}>گزارش‌های هتل</Link>
                         </Button>
@@ -897,7 +903,8 @@ export default function HospitalityLiveOperations() {
                     قابل‌استرداد بدون بازپرداخت خودکار نمایش داده خواهد شد.
                 </div>
 
-                <section className="grid gap-4 xl:grid-cols-2">
+                {(pageMode === 'all') && (
+<section className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>
@@ -1104,8 +1111,11 @@ export default function HospitalityLiveOperations() {
                         </CardContent>
                     </Card>
                 </section>
+)}
 
-                <Card>
+
+                {(pageMode === 'all') && (
+<Card>
                     <CardHeader>
                         <CardTitle>اتاق‌های شعبه</CardTitle>
                         <CardDescription>
@@ -1155,9 +1165,12 @@ export default function HospitalityLiveOperations() {
                         )}
                     </CardContent>
                 </Card>
+)}
+
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    {(pageMode === 'all') && (
+<Card>
                         <CardHeader>
                             <CardTitle>تعریف تعرفه اتاق</CardTitle>
                             <CardDescription>
@@ -1321,8 +1334,11 @@ export default function HospitalityLiveOperations() {
                             </div>
                         </CardContent>
                     </Card>
+)}
 
-                    <Card>
+
+                    {(pageMode === 'all' || pageMode === 'reservations') && (
+<Card>
                         <CardHeader>
                             <CardTitle>
                                 <CalendarDays className="ml-2 inline size-5" />
@@ -1639,9 +1655,12 @@ export default function HospitalityLiveOperations() {
                             </form>
                         </CardContent>
                     </Card>
+)}
+
                 </section>
 
-                <Card>
+                {(pageMode === 'all' || pageMode === 'reservations') && (
+<Card>
                     <CardHeader>
                         <CardTitle>رزروها و پذیرش</CardTitle>
                         <CardDescription>
@@ -1942,8 +1961,11 @@ export default function HospitalityLiveOperations() {
                         )}
                     </CardContent>
                 </Card>
+)}
 
-                <Card>
+
+                {(pageMode === 'all' || pageMode === 'folio') && (
+<Card>
                     <CardHeader>
                         <CardTitle>اقامت و پرونده مهمان</CardTitle>
                         <CardDescription>
@@ -2383,8 +2405,11 @@ export default function HospitalityLiveOperations() {
                         )}
                     </CardContent>
                 </Card>
+)}
 
-                <section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+
+                {(pageMode === 'all' || pageMode === 'housekeeping') && (
+<section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
                     <Card>
                         <CardHeader>
                             <CardTitle>
@@ -2756,6 +2781,8 @@ export default function HospitalityLiveOperations() {
                         </CardContent>
                     </Card>
                 </section>
+)}
+
 
                 <p className="text-xs leading-5 text-muted-foreground">
                     اتاق‌ها، رزروها، نشست اقامت و وظایف با Tenant، Workspace و

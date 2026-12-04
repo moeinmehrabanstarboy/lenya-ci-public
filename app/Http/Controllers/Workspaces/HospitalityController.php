@@ -34,6 +34,30 @@ class HospitalityController extends Controller
         );
     }
 
+    public function reservationsPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render('verticals/hospitality/reservations/index', array_merge(
+            $hospitality->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'reservations'],
+        ));
+    }
+
+    public function folioPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render('verticals/hospitality/folio/index', array_merge(
+            $hospitality->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'folio'],
+        ));
+    }
+
+    public function housekeepingPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render('verticals/hospitality/housekeeping/index', array_merge(
+            $hospitality->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'housekeeping'],
+        ));
+    }
+
     public function data(Request $request, int $workspace, int $branch, HospitalityService $hospitality): JsonResponse
     {
         return response()->json($hospitality->pageData($workspace, $branch, $request->user()));

@@ -39,6 +39,30 @@ class GamingCenterController extends Controller
         );
     }
 
+    public function sessionsPage(Request $request, int $workspace, int $branch, GamingCenterService $gaming): Response
+    {
+        return Inertia::render('verticals/gaming/sessions/index', array_merge(
+            $gaming->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'sessions'],
+        ));
+    }
+
+    public function stationsPage(Request $request, int $workspace, int $branch, GamingCenterService $gaming): Response
+    {
+        return Inertia::render('verticals/gaming/stations/index', array_merge(
+            $gaming->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'stations'],
+        ));
+    }
+
+    public function tariffsPage(Request $request, int $workspace, int $branch, GamingCenterService $gaming): Response
+    {
+        return Inertia::render('verticals/gaming/tariffs/index', array_merge(
+            $gaming->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'tariffs'],
+        ));
+    }
+
     public function index(
         Request $request,
         int $workspace,

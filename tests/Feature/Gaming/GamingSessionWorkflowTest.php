@@ -1231,4 +1231,24 @@ class GamingSessionWorkflowTest extends TestCase
 
         return [$owner, $tenant, $workspace, $branch];
     }
+    public function test_gaming_subpages_render_the_persisted_live_component_in_the_requested_mode(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $base = [$workspace->getKey(), $branch->getKey()];
+
+        foreach (['sessions', 'stations', 'tariffs'] as $mode) {
+            $this->actingAs($owner)
+                ->withSession($session)
+                ->get(route('workspaces.gaming.'.$mode, $base))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->component('verticals/gaming/live/index')
+                    ->where('pageMode', $mode)
+                    ->where('workspace.id', $workspace->getKey())
+                    ->where('branch.id', $branch->getKey()));
+        }
+    }
+
+
 }

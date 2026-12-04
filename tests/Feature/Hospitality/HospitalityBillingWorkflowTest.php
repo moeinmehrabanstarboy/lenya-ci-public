@@ -479,4 +479,39 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->has('stays', 1)
             );
     }
+    public function test_hospitality_subpages_render_the_persisted_live_component_in_the_requested_mode(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $plan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'اقامتگاه آزمون مسیرها'],
+            ['name' => 'اقامتگاه آزمون مسیرها', 'business_type' => 'hotel', 'currency' => 'USD'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه آزمون',
+            'code' => 'HOTEL-ROUTES',
+            'status' => 'active',
+        ]);
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $base = [$workspace->getKey(), $branch->getKey()];
+
+        foreach (['reservations', 'folio', 'housekeeping'] as $mode) {
+            $this->actingAs($owner)
+                ->withSession($session)
+                ->get(route('workspaces.hospitality.'.$mode, $base))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->component('verticals/hospitality/live/index')
+                    ->where('pageMode', $mode)
+                    ->where('workspace.id', $workspace->getKey())
+                    ->where('branch.id', $branch->getKey()));
+        }
+    }
+
+
 }

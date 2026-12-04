@@ -38,6 +38,10 @@ Route::middleware($dashboardMiddleware)
         Route::get('/reports/data', [GamingCenterController::class, 'reportsData'])
             ->name('workspaces.gaming.reports.data');
 
+        Route::get('/sessions', [GamingCenterController::class, 'sessionsPage'])->name('workspaces.gaming.sessions');
+        Route::get('/stations', [GamingCenterController::class, 'stationsPage'])->name('workspaces.gaming.stations');
+        Route::get('/tariffs', [GamingCenterController::class, 'tariffsPage'])->name('workspaces.gaming.tariffs');
+
         Route::get('/reservations', [GamingCenterController::class, 'reservationsPage'])
             ->name('workspaces.gaming.reservations.page');
         Route::get('/reservations/data', [GamingCenterController::class, 'reservationsData'])

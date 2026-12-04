@@ -87,6 +87,23 @@ void test('Gaming entry point uses persisted session, station and tariff operati
         ),
     );
     assert.ok(controller.includes('verticals/gaming/live/index'));
+    for (const [section, method, mode] of [
+        ['sessions', 'sessionsPage', 'sessions'],
+        ['stations', 'stationsPage', 'stations'],
+        ['tariffs', 'tariffsPage', 'tariffs'],
+    ]) {
+        assert.ok(routes.includes(`Route::get('/${section}', [GamingCenterController::class, '${method}'])`));
+        assert.ok(controller.includes(`'pageMode' => '${mode}'`));
+        assert.ok(controller.includes(`verticals/gaming/${section}/index`));
+    }
+    assert.ok(page.includes("pageMode === 'sessions'"));
+    assert.ok(page.includes("pageMode === 'stations'"));
+    assert.ok(page.includes("pageMode === 'tariffs'"));
+    for (const path of [
+        'resources/js/pages/verticals/gaming/sessions/index.tsx',
+        'resources/js/pages/verticals/gaming/stations/index.tsx',
+        'resources/js/pages/verticals/gaming/tariffs/index.tsx',
+    ]) assert.ok(read(path).includes("export { default } from '../live/index'"), path);
 
     for (const endpoint of [
         "Route::post('/stations/{station}/sessions'",
@@ -121,12 +138,25 @@ void test('Hospitality legacy URLs use the live page and server operations', () 
         'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
 
-    assert.ok(
-        routes.includes(
-            "foreach (['reservations', 'rooms', 'room-types', 'rates', 'check-in', 'housekeeping', 'folio'] as $section)",
-        ),
-    );
+    for (const [section, method, mode] of [
+        ['reservations', 'reservationsPage', 'reservations'],
+        ['folio', 'folioPage', 'folio'],
+        ['housekeeping', 'housekeepingPage', 'housekeeping'],
+    ]) {
+        assert.ok(routes.includes(`Route::get('/${section}', [HospitalityController::class, '${method}'])`));
+        assert.ok(controller.includes(`'pageMode' => '${mode}'`));
+        assert.ok(controller.includes(`verticals/hospitality/${section}/index`));
+    }
+    assert.ok(routes.includes("foreach (['rooms', 'room-types', 'rates', 'check-in'] as $section)"));
     assert.ok(controller.includes('verticals/hospitality/live/index'));
+    assert.ok(page.includes("pageMode === 'reservations'"));
+    assert.ok(page.includes("pageMode === 'folio'"));
+    assert.ok(page.includes("pageMode === 'housekeeping'"));
+    for (const path of [
+        'resources/js/pages/verticals/hospitality/reservations/index.tsx',
+        'resources/js/pages/verticals/hospitality/folio/index.tsx',
+        'resources/js/pages/verticals/hospitality/housekeeping/index.tsx',
+    ]) assert.ok(read(path).includes("export { default } from '../live/index'"), path);
     assert.ok(routes.includes("Route::post('/reservations'"));
     assert.ok(
         routes.includes("Route::post('/reservations/{reservation}/check-in'"),

@@ -148,6 +148,7 @@ type PageProps = {
     financialAccounts: FinancialAccount[];
     incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
+    pageMode?: 'all' | 'sessions' | 'stations' | 'tariffs';
 };
 
 const requestKey = () =>
@@ -185,6 +186,12 @@ export default function GamingLiveOperations() {
         timePackages,
         catalogServices,
     } = props;
+    const pageMode = props.pageMode ?? 'all';
+    const pageTitle =
+        pageMode === 'sessions' ? 'مدیریت نشست‌های گیم‌نت'
+            : pageMode === 'stations' ? 'مدیریت ایستگاه‌های گیم‌نت'
+                : pageMode === 'tariffs' ? 'تعرفه‌ها و بسته‌های زمانی'
+                    : 'عملیات گیم‌نت';
     const base =
         '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
 
@@ -667,14 +674,12 @@ export default function GamingLiveOperations() {
 
     return (
         <>
-            <Head title={'عملیات گیم‌نت | ' + workspace.name + ' | لنیا'} />
+            <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                عملیات گیم‌نت
-                            </h1>
+                            <h1 className="text-2xl font-bold tracking-tight">{pageTitle}</h1>
                             <Badge variant="outline">
                                 {props.canManage
                                     ? 'متصل به سرور · دسترسی مدیریت'
@@ -687,6 +692,9 @@ export default function GamingLiveOperations() {
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/sessions'}>نشست‌ها</Link></Button>
+                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/stations'}>ایستگاه‌ها</Link></Button>
+                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/tariffs'}>تعرفه‌ها</Link></Button>
                         <Button type="button" variant="outline" asChild>
                             <Link href={base + '/reservations'}>
                                 رزرو ایستگاه
@@ -786,7 +794,8 @@ export default function GamingLiveOperations() {
                     </Card>
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
+                {(pageMode === 'all' || pageMode === 'stations' || pageMode === 'sessions') && (
+<section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
                     <Card>
                         <CardHeader>
                             <CardTitle>ایستگاه‌ها</CardTitle>
@@ -1091,8 +1100,11 @@ export default function GamingLiveOperations() {
                         </CardContent>
                     </Card>
                 </section>
+)}
 
-                <Card>
+
+                {(pageMode === 'all' || pageMode === 'tariffs') && (
+<Card>
                     <CardHeader>
                         <CardTitle>تعریف تعرفه زمانی</CardTitle>
                         <CardDescription>
@@ -1240,7 +1252,10 @@ export default function GamingLiveOperations() {
                         </div>
                     </CardContent>
                 </Card>
-                <section className="grid gap-4 xl:grid-cols-2">
+)}
+
+                {(pageMode === 'all' || pageMode === 'tariffs') && (
+<section className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>بسته‌های زمانی</CardTitle>
@@ -1509,7 +1524,10 @@ export default function GamingLiveOperations() {
                         </CardContent>
                     </Card>
                 </section>
-                <Card>
+)}
+
+                {(pageMode === 'all' || pageMode === 'stations') && (
+<Card>
                     <CardHeader>
                         <CardTitle>تغییر وضعیت ایستگاه</CardTitle>
                         <CardDescription>
@@ -1603,8 +1621,11 @@ export default function GamingLiveOperations() {
                         </form>
                     </CardContent>
                 </Card>
+)}
 
-                <section className="grid gap-4 xl:grid-cols-2">
+
+                {(pageMode === 'all' || pageMode === 'stations' || pageMode === 'sessions') && (
+<section className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>تاریخچه ایستگاه‌ها</CardTitle>
@@ -1688,8 +1709,11 @@ export default function GamingLiveOperations() {
                         </CardContent>
                     </Card>
                 </section>
+)}
 
-                <Card>
+
+                {(pageMode === 'all' || pageMode === 'sessions') && (
+<Card>
                     <CardHeader>
                         <CardTitle>نشست‌ها</CardTitle>
                         <CardDescription>
@@ -2548,8 +2572,11 @@ export default function GamingLiveOperations() {
                         )}
                     </CardContent>
                 </Card>
+)}
 
-                <Card className="border-dashed">
+
+                {(pageMode === 'all' || pageMode === 'sessions') && (
+<Card className="border-dashed">
                     <CardHeader>
                         <CardTitle>نتایج مسابقات</CardTitle>
                         <CardDescription>
@@ -2581,6 +2608,8 @@ export default function GamingLiveOperations() {
                         )}
                     </CardContent>
                 </Card>
+)}
+
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
                     رزرو و صف انتظار به گردش‌کار واقعی متصل‌اند. بسته زمانی در
