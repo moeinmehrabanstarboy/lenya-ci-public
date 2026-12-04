@@ -44,7 +44,7 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasTable('gaming_session_results')
-            && Schema::hasRows('gaming_session_results')) {
+            && DB::table('gaming_session_results')->exists()) {
             throw new RuntimeException(
                 'Gaming session results exist; export them before rolling back this migration.',
             );
