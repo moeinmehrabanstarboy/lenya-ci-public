@@ -457,6 +457,10 @@ final class WebhookService
             }
         } catch (Throwable $exception) {
             $currentStatus = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->value('status');
+            if ($currentStatus === 'retrying') {
+                throw $exception;
+            }
+
             if ($currentStatus === 'delivered' || $currentStatus === 'failed') {
                 return;
             }
