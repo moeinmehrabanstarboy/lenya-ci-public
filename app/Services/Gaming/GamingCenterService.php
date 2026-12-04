@@ -2589,7 +2589,7 @@ class GamingCenterService
             }
 
             if ($requiresMatchResult) {
-                DB::table('gaming_session_results')->insert([
+                $resultId = (int) DB::table('gaming_session_results')->insertGetId([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'branch_id' => $branch->id,
@@ -2601,6 +2601,15 @@ class GamingCenterService
                     'created_at' => $endedAt,
                     'updated_at' => $endedAt,
                 ]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'gaming.session.result_recorded',
+                    $resultId,
+                    ['session_id' => (int) $session->id],
+                );
             }
 
             DB::table('gaming_sessions')
