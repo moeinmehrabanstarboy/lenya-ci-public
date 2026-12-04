@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Loyalty\LoyaltyService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -2366,6 +2367,23 @@ class SharedOperationsService
                     );
                 }
             }
+            $loyaltyPoints = (int) ($data['loyalty_points_redeemed'] ?? 0);
+            if ($loyaltyPoints > 0) {
+                app(LoyaltyService::class)->redeemForSale(
+                    $workspaceId,
+                    $orderId,
+                    $actor,
+                    $loyaltyPoints,
+                    'sale-loyalty-redeem:'.$orderId,
+                );
+                $order = DB::table('operations_sales_orders')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $orderId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
+
             if (isset($data['payment_amount'])) {
                 $this->assertFinanceWritePermission($workspace->getKey(), $actor);
 
@@ -2397,6 +2415,8 @@ class SharedOperationsService
                     'ledger_entry_id' => $journalEntryId,
                     'updated_at' => now(),
                 ]);
+
+            app(LoyaltyService::class)->awardForPostedSale($workspaceId, $orderId, $actor);
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
         });
@@ -2509,6 +2529,15 @@ class SharedOperationsService
                 $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.sale-return:'.$returnId)]);
                 DB::table('operations_sales_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
             }
+
+            app(LoyaltyService::class)->reverseForSaleReturn(
+                $workspaceId,
+                $orderId,
+                $returnId,
+                $returnTotal,
+                $actor,
+            );
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
         });
     }
