@@ -1,4 +1,5 @@
 name: tests
+# Validate the merged development head on every development push.
 # Revalidate the exact final commit after IRR payment expectation correction.
 # Fresh final validation branch run after payment and station test corrections.
 # Re-run quality checks after the final gaming and restaurant test corrections.
