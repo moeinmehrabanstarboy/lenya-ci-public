@@ -90,16 +90,16 @@ class StripeCheckoutService
                     'customer_email' => $email,
                     'billing_address_collection' => 'required',
                     'client_reference_id' => (string) $payment->getKey(),
-                'line_items[0][price]' => $priceId,
-                'line_items[0][quantity]' => 1,
-                'metadata[payment_id]' => (string) $payment->getKey(),
-                'metadata[tenant_id]' => (string) $tenant->getKey(),
-                'metadata[plan_id]' => (string) $plan->getKey(),
-                'subscription_data[metadata][payment_id]' => (string) $payment->getKey(),
-                'subscription_data[metadata][tenant_id]' => (string) $tenant->getKey(),
-                'subscription_data[metadata][plan_id]' => (string) $plan->getKey(),
-                'automatic_tax[enabled]' => 'true',
-            ]);
+                    'line_items[0][price]' => $priceId,
+                    'line_items[0][quantity]' => 1,
+                    'metadata[payment_id]' => (string) $payment->getKey(),
+                    'metadata[tenant_id]' => (string) $tenant->getKey(),
+                    'metadata[plan_id]' => (string) $plan->getKey(),
+                    'subscription_data[metadata][payment_id]' => (string) $payment->getKey(),
+                    'subscription_data[metadata][tenant_id]' => (string) $tenant->getKey(),
+                    'subscription_data[metadata][plan_id]' => (string) $plan->getKey(),
+                    'automatic_tax[enabled]' => 'true',
+                ]);
         } catch (ConnectionException $exception) {
             report($exception);
 
