@@ -27,6 +27,8 @@ class VandarCheckoutService
         }
 
         return DB::transaction(function () use ($tenant, $plan, $email, $mobile, $apiKey, $amount): string {
+            Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
+
             $pending = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('provider', 'vandar')
