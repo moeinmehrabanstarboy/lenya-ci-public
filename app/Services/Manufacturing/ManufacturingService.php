@@ -1058,6 +1058,36 @@ final class ManufacturingService
         ]);
     }
 
+    private function hasRecordedOrderEvent($tenant, Workspace $workspace, int $orderId, string $event, string $key, array $metadata = []): bool
+    {
+        $eventKey = 'mfg-'.substr(hash('sha256', $event.':'.$orderId.':'.$key), 0, 60);
+        $existing = DB::table('manufacturing_order_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->where('idempotency_key', $eventKey)
+            ->first();
+
+        if (! $existing) {
+            return false;
+        }
+
+        $payloadHash = hash('sha256', json_encode([
+            $event,
+            $existing->from_status,
+            $existing->to_status,
+            $metadata,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+        if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'این شناسه قبلاً برای تغییر وضعیت متفاوتی در سفارش استفاده شده است.',
+            ]);
+        }
+
+        return true;
+    }
+
     public function reserveMaterials(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): void {
@@ -1066,8 +1096,8 @@ final class ManufacturingService
             $order = DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $orderId)->lockForUpdate()->first();
-            if (! $order || ! in_array($order->status, ['planned', 'reserved'], true)) {
-                throw ValidationException::withMessages(['order' => 'این سفارش در وضعیت قابل رزرو نیست.']);
+            if (! $order) {
+                abort(404);
             }
 
             $materials = DB::table('manufacturing_production_order_materials')
@@ -1075,6 +1105,14 @@ final class ManufacturingService
                 ->where('production_order_id', $orderId)->orderBy('product_id')->lockForUpdate()->get();
             if ($materials->isEmpty()) {
                 throw ValidationException::withMessages(['materials' => 'مواد موردنیاز سفارش تعریف نشده‌اند.']);
+            }
+
+            if ($this->hasRecordedOrderEvent($tenant, $workspace, $orderId, 'materials_reserved', $key, ['line_count' => $materials->count()])) {
+                return;
+            }
+
+            if (! in_array($order->status, ['planned', 'reserved'], true)) {
+                throw ValidationException::withMessages(['order' => 'این سفارش در وضعیت قابل رزرو نیست.']);
             }
 
             foreach ($materials as $material) {
@@ -1153,6 +1191,9 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['action' => 'عملیات سفارش تولید معتبر نیست.']);
             }
             [$allowed, $next] = $transitions[$action];
+            if ($this->hasRecordedOrderEvent($tenant, $workspace, $orderId, 'status_'.$action, $key)) {
+                return;
+            }
             if (is_array($allowed) ? ! in_array($order->status, $allowed, true) : $order->status !== $allowed) {
                 throw ValidationException::withMessages(['status' => 'تغییر وضعیت از حالت فعلی مجاز نیست.']);
             }
@@ -1262,8 +1303,8 @@ final class ManufacturingService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->where('id', $materialId)->lockForUpdate()->first();
 
-            if (! $order || $order->status !== 'in_progress' || ! $material) {
-                throw ValidationException::withMessages(['order' => 'مصرف مواد فقط برای سفارش در حال اجرا مجاز است.']);
+            if (! $order || ! $material) {
+                throw ValidationException::withMessages(['order' => 'سفارش یا ردیف ماده اولیه یافت نشد.']);
             }
 
             $existing = DB::table('manufacturing_material_issues')
@@ -1275,6 +1316,10 @@ final class ManufacturingService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مصرف مواد متفاوتی استفاده شده است.']);
                 }
                 return (int) $existing->id;
+            }
+
+            if ($order->status !== 'in_progress') {
+                throw ValidationException::withMessages(['order' => 'مصرف مواد فقط برای سفارش در حال اجرا مجاز است.']);
             }
 
             $nextScrap = Decimal::add((string) $material->scrap_quantity, $scrap);
@@ -1356,8 +1401,8 @@ final class ManufacturingService
             $order = DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $orderId)->lockForUpdate()->first();
-            if (! $order || $order->status !== 'in_progress') {
-                throw ValidationException::withMessages(['order' => 'ثبت محصول فقط برای سفارش در حال اجرا مجاز است.']);
+            if (! $order) {
+                abort(404);
             }
             $hash = hash('sha256', json_encode([$orderId, $quantity, $scrap], JSON_THROW_ON_ERROR));
             $existing = DB::table('manufacturing_production_outputs')
@@ -1368,6 +1413,10 @@ final class ManufacturingService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای رسید تولید دیگری استفاده شده است.']);
                 }
                 return (int) $existing->id;
+            }
+
+            if ($order->status !== 'in_progress') {
+                throw ValidationException::withMessages(['order' => 'ثبت محصول فقط برای سفارش در حال اجرا مجاز است.']);
             }
 
             $nextProduced = Decimal::add((string) $order->produced_quantity, $quantity);
@@ -1433,7 +1482,22 @@ final class ManufacturingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $order || ! $operation || $order->status !== 'in_progress') {
+            if (! $order || ! $operation) {
+                throw ValidationException::withMessages(['operation' => 'سفارش یا مرحله تولید یافت نشد.']);
+            }
+
+            if ($this->hasRecordedOrderEvent(
+                $tenant,
+                $workspace,
+                $orderId,
+                'operation_'.$action,
+                $key,
+                ['operation_id' => $operationId],
+            )) {
+                return;
+            }
+
+            if ($order->status !== 'in_progress') {
                 throw ValidationException::withMessages(['operation' => 'مرحله انتخاب‌شده متعلق به سفارش در حال اجرا نیست.']);
             }
 
