@@ -60,7 +60,8 @@ class VandarDirectDebitTest extends TestCase
             && $request['bank_code'] === '012'
             && $request['mobile'] === '09120000000'
             && (int) $request['limit'] === 1200000
-            && (int) $request['count'] === 1);
+            && (int) $request['count'] === 1
+            && $request['wage_type'] === 'APPLICATION_SELF');
     }
 
     public function test_direct_debit_withdrawal_uses_a_stable_tracking_id_and_checks_final_status_api(): void
