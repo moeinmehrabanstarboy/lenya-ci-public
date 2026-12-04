@@ -65,7 +65,7 @@ final class AuthenticateApiToken
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $user->getKey())
             ->where('status', 'active')
-            ->exists();
+            ->first(['role']);
 
         if (! $tenantMembership || ! $workspaceMembership) {
             return new JsonResponse(['error' => ['code' => 'unauthenticated', 'message' => 'عضویت مالک توکن دیگر فعال نیست.']], 401);
@@ -88,6 +88,7 @@ final class AuthenticateApiToken
         $request->attributes->set('api_token', $token);
         $request->attributes->set('api_scopes', is_array($token->scopes) ? $token->scopes : (json_decode((string) $token->scopes, true) ?: []));
         $request->attributes->set('api_workspace_id', (int) $workspace->getKey());
+        $request->attributes->set('api_workspace_role', (string) $workspaceMembership->role);
 
         DB::table('api_tokens')
             ->where('id', (int) $token->id)
