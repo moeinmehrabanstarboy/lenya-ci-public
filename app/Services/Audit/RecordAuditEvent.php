@@ -934,6 +934,98 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'payroll.rule_set.created') {
+            $ruleType = $metadata['rule_type'] ?? null;
+            $version = $metadata['version'] ?? null;
+
+            if (! is_string($ruleType)
+                || ! in_array($ruleType, ['income_tax', 'social_insurance'], true)
+                || ! is_string($version)
+                || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll rule-set creation audit metadata.');
+            }
+
+            return [
+                'rule_type' => $ruleType,
+                'version' => $version,
+                'effective_from' => $this->date($metadata['effective_from'] ?? null),
+                'effective_to' => ($metadata['effective_to'] ?? null) === null
+                    ? null
+                    : $this->date($metadata['effective_to']),
+            ];
+        }
+
+        if ($eventKey === 'payroll.rule_set.activated') {
+            $ruleType = $metadata['rule_type'] ?? null;
+            $version = $metadata['version'] ?? null;
+            $authority = $metadata['source_authority'] ?? null;
+            $reference = $metadata['source_reference'] ?? null;
+
+            if (! is_string($ruleType)
+                || ! in_array($ruleType, ['income_tax', 'social_insurance'], true)
+                || ! is_string($version)
+                || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1
+                || ! is_string($authority)
+                || trim($authority) === ''
+                || mb_strlen(trim($authority)) > 160
+                || ! is_string($reference)
+                || trim($reference) === ''
+                || mb_strlen(trim($reference)) > 160) {
+                throw new InvalidArgumentException('Invalid payroll rule-set activation audit metadata.');
+            }
+
+            return [
+                'rule_type' => $ruleType,
+                'version' => $version,
+                'source_authority' => trim($authority),
+                'source_reference' => trim($reference),
+                'effective_from' => $this->date($metadata['effective_from'] ?? null),
+                'effective_to' => ($metadata['effective_to'] ?? null) === null
+                    ? null
+                    : $this->date($metadata['effective_to']),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.calculated') {
+            return [
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'tax_rule_version' => $this->payrollRuleVersion($metadata['tax_rule_version'] ?? null),
+                'insurance_rule_version' => $this->payrollRuleVersion($metadata['insurance_rule_version'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.approved') {
+            return [
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.ledger_posted') {
+            return [
+                'journal_entry_id' => $this->positiveIdentifier($metadata['journal_entry_id'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.period.locked') {
+            $periodCode = $metadata['period_code'] ?? null;
+            if (! is_string($periodCode)
+                || preg_match('/^[A-Z0-9._-]{1,40}$/', $periodCode) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll period lock audit metadata.');
+            }
+
+            return [
+                'period_code' => $periodCode,
+                'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+            ];
+        }
+
         if ($eventKey === 'financial.transaction.recorded') {
             return [
                 'type' => $this->financialTransactionType($metadata['type'] ?? null),
@@ -1786,6 +1878,15 @@ class RecordAuditEvent
         }
 
         return $currency;
+    }
+
+    private function payrollRuleVersion(mixed $version): string
+    {
+        if (! is_string($version) || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1) {
+            throw new InvalidArgumentException('Invalid payroll rule version audit metadata.');
+        }
+
+        return $version;
     }
 
     private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string
