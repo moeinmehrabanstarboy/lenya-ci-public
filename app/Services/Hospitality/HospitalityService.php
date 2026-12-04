@@ -16,6 +16,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class HospitalityService
@@ -567,6 +568,39 @@ class HospitalityService
                 'max_occupancy',
             ]);
 
+        $reservationColumns = [
+            'hospitality_reservations.id',
+            'hospitality_reservations.room_id',
+            'hospitality_reservations.room_type_id',
+            'hospitality_reservations.rate_id',
+            'hospitality_reservations.guest_name',
+            'hospitality_reservations.guest_email',
+            'hospitality_reservations.guest_phone',
+            'hospitality_reservations.guest_count',
+            'hospitality_reservations.arrival_date',
+            'hospitality_reservations.departure_date',
+            'hospitality_reservations.status',
+            'hospitality_reservations.revision',
+            'hospitality_reservations.nightly_rate_snapshot',
+            'hospitality_reservations.total_amount',
+            'hospitality_reservations.currency',
+            'hospitality_reservations.created_at',
+            'hospitality_rooms.room_number',
+            'hospitality_room_types.name as room_type_name',
+        ];
+        foreach ([
+            'subtotal_amount' => 'hospitality_reservations.total_amount',
+            'tax_rate' => '0.0000',
+            'tax_amount' => '0.0000',
+            'deposit_amount' => '0.0000',
+            'penalty_amount' => '0.0000',
+            'deposit_refundable_amount' => '0.0000',
+        ] as $column => $fallback) {
+            $reservationColumns[] = Schema::hasColumn('hospitality_reservations', $column)
+                ? 'hospitality_reservations.'.$column
+                : DB::raw($fallback.' as '.$column);
+        }
+
         $reservations = DB::table('hospitality_reservations')
             ->where('hospitality_reservations.tenant_id', $tenant->getKey())
             ->where('hospitality_reservations.workspace_id', $workspace->getKey())
@@ -584,32 +618,7 @@ class HospitalityService
             })
             ->orderByDesc('hospitality_reservations.id')
             ->limit(200)
-            ->get([
-                'hospitality_reservations.id',
-                'hospitality_reservations.room_id',
-                'hospitality_reservations.room_type_id',
-                'hospitality_reservations.rate_id',
-                'hospitality_reservations.guest_name',
-                'hospitality_reservations.guest_email',
-                'hospitality_reservations.guest_phone',
-                'hospitality_reservations.guest_count',
-                'hospitality_reservations.arrival_date',
-                'hospitality_reservations.departure_date',
-                'hospitality_reservations.status',
-                'hospitality_reservations.revision',
-                'hospitality_reservations.nightly_rate_snapshot',
-                'hospitality_reservations.subtotal_amount',
-                'hospitality_reservations.tax_rate',
-                'hospitality_reservations.tax_amount',
-                'hospitality_reservations.total_amount',
-                'hospitality_reservations.deposit_amount',
-                'hospitality_reservations.penalty_amount',
-                'hospitality_reservations.deposit_refundable_amount',
-                'hospitality_reservations.currency',
-                'hospitality_reservations.created_at',
-                'hospitality_rooms.room_number',
-                'hospitality_room_types.name as room_type_name',
-            ]);
+            ->get($reservationColumns);
 
         $reservationIds = $reservations->pluck('id');
         $reservationEvents = DB::table('hospitality_reservation_events as events')
