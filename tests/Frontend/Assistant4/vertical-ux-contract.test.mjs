@@ -240,3 +240,26 @@ void test('Gaming results use the persisted API contract and fail closed until e
     assert.ok(page.includes('value="playstation"'));
     assert.ok(page.includes('value="billiard"'));
 });
+
+void test('Customer and supplier pages distinguish intent without pretending the Backend filters the shared directory', () => {
+    const customerPage = read(
+        'resources/js/pages/verticals/store/live/customers/index.tsx',
+    );
+    const supplierPage = read(
+        'resources/js/pages/verticals/store/live/suppliers/index.tsx',
+    );
+    const operationsPage = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+
+    assert.ok(customerPage.includes('partyKind="customer"'));
+    assert.ok(supplierPage.includes('partyKind="supplier"'));
+    assert.ok(operationsPage.includes("type PartyKind = 'customer' | 'supplier'"));
+    assert.ok(operationsPage.includes('const defaultPartyType = partyKind ??'));
+    assert.ok(operationsPage.includes('partyKind === \'customer\''));
+    assert.ok(operationsPage.includes('partyKind === \'supplier\''));
+    assert.ok(operationsPage.includes('همه طرف‌های تجاری Workspace را نمایش می‌دهد'));
+    assert.ok(operationsPage.includes('فیلتر سروری مستقل برای مشتری/تأمین‌کننده'));
+    assert.ok(operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
+    assert.ok(operationsPage.includes('aria-live="polite"'));
+});
