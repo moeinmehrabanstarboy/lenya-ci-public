@@ -11,7 +11,7 @@ type GamingBill = { id: number; totalAmount: string; paidAmount: string; remaini
 type GamingPayment = { id: number; amount: string; currency: string; paidAt: string; ledgerEntryId: number };
 type GamingTimePackage = { id: number; tariff_id: number; code: string; name: string; device_type: string; included_minutes: number; package_price: string; currency: string };
 type GamingCatalogService = { id: number; code: string; name: string; category: string; unit_name: string; unit_price: string; currency: string };
-type GamingSessionResult = { winnerName: string; loserName: string; recordedAt: string; recordedBy: number };
+type GamingSessionResult = { winnerName: string; loserName: string; recordedAt: string };
 type GamingSession = {
     id: number;
     stationId: number;
