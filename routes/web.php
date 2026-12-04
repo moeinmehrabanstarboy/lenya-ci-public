@@ -10,6 +10,8 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\Payments\CreateCheckoutController;
+use App\Http\Controllers\Payments\StripeWebhookController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
