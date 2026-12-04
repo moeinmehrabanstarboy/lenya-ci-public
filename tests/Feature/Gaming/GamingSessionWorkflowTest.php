@@ -778,5 +778,3 @@ class GamingSessionWorkflowTest extends TestCase
     }
 }
 
-
-
