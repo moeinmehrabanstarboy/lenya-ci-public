@@ -1,4 +1,5 @@
 name: security-audit
+# Run dependency auditing for security-focused verification branches.
 
 on:
   push:
