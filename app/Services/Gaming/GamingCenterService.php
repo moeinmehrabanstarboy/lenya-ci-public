@@ -611,13 +611,15 @@ class GamingCenterService
             ->get();
         $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
 
-        $sessionResults = DB::table('gaming_session_results')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
-            ->whereIn('session_id', $sessions->pluck('id'))
-            ->get()
-            ->keyBy('session_id');
+        $sessionResults = Schema::hasTable('gaming_session_results')
+            ? DB::table('gaming_session_results')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->get()
+                ->keyBy('session_id')
+            : collect();
 
         $stationEvents = DB::table('gaming_station_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
