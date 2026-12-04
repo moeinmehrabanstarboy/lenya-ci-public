@@ -1240,11 +1240,11 @@ final class ProjectAccountingService
             throw ValidationException::withMessages(['ledger_entry_id' => 'سند دفترکل در همین فضای کاری یا با همین ارز یافت نشد.']);
         }
 
-        if ($type === 'income' && $entry->type !== 'income') {
-            throw ValidationException::withMessages(['allocation_type' => 'فقط سند درآمد برای تخصیص درآمدی قابل انتخاب است.']);
+        if ($type === 'income' && ! in_array($entry->type, ['income', 'journal'], true)) {
+            throw ValidationException::withMessages(['allocation_type' => 'فقط سند درآمد یا سند مرکب متوازن برای تخصیص درآمدی قابل انتخاب است.']);
         }
-        if ($type === 'expense' && $entry->type !== 'expense') {
-            throw ValidationException::withMessages(['allocation_type' => 'فقط سند هزینه برای تخصیص هزینه‌ای قابل انتخاب است.']);
+        if ($type === 'expense' && ! in_array($entry->type, ['expense', 'journal'], true)) {
+            throw ValidationException::withMessages(['allocation_type' => 'فقط سند هزینه یا سند مرکب متوازن برای تخصیص هزینه‌ای قابل انتخاب است.']);
         }
         if ($type !== 'reversal' && ! in_array($entry->type, ['income', 'expense', 'journal'], true)) {
             throw ValidationException::withMessages(['ledger_entry_id' => 'سند انتقال یا ثبت معکوس را نمی‌توان مستقیماً به درآمد یا هزینه پروژه تخصیص داد.']);
