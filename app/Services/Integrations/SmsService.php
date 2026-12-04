@@ -133,20 +133,37 @@ final class SmsService
         DB::transaction(function () use ($workspaceId, $actor, $data): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
 
-            DB::table('sms_workspace_settings')->updateOrInsert(
-                ['tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey()],
-                [
-                    'sender_id' => filled($data['sender_id'] ?? null) ? trim($data['sender_id']) : null,
-                    'enabled' => (bool) ($data['enabled'] ?? false),
-                    'transactional_enabled' => (bool) ($data['transactional_enabled'] ?? true),
-                    'marketing_enabled' => (bool) ($data['marketing_enabled'] ?? false),
-                    'daily_message_limit' => (int) ($data['daily_message_limit'] ?? 100),
-                    'updated_at' => now(),
-                    'created_at' => now(),
-                ],
-            );
+            $values = [
+                'sender_id' => filled($data['sender_id'] ?? null) ? trim($data['sender_id']) : null,
+                'enabled' => (bool) ($data['enabled'] ?? false),
+                'transactional_enabled' => (bool) ($data['transactional_enabled'] ?? true),
+                'marketing_enabled' => (bool) ($data['marketing_enabled'] ?? false),
+                'daily_message_limit' => (int) ($data['daily_message_limit'] ?? 100),
+                'updated_at' => now(),
+            ];
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.settings.updated', 'sms_workspace_settings', (int) DB::table('sms_workspace_settings')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('id'));
+            $existingSettings = DB::table('sms_workspace_settings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingSettings) {
+                DB::table('sms_workspace_settings')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->update($values);
+                $settingsId = (int) $existingSettings->id;
+            } else {
+                $settingsId = (int) DB::table('sms_workspace_settings')->insertGetId([
+                    ...$values,
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'created_at' => now(),
+                ]);
+            }
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.settings.updated', 'sms_workspace_settings', $settingsId);
         });
     }
 
@@ -405,19 +422,29 @@ final class SmsService
             throw ValidationException::withMessages(['party_ids' => 'ارسال گروهی باید بین ۱ تا ۱۰۰ مخاطب داشته باشد.']);
         }
 
-        $queued = [];
-        foreach (array_values(array_unique(array_map('intval', $partyIds))) as $index => $partyId) {
-            $queued[] = $this->queueMessage(
-                $workspaceId,
-                $partyId,
-                $actor,
-                $category,
-                $body,
-                $batchKey.':'.$partyId,
-            );
+        if (! preg_match('/^[A-Za-z0-9._:-]{16,80}$/', $batchKey)) {
+            throw ValidationException::withMessages(['batch_key' => 'شناسه دسته ارسال معتبر نیست.']);
         }
 
-        return $queued;
+        $queued = [];
+        $skipped = [];
+
+        foreach (array_values(array_unique(array_map('intval', $partyIds))) as $partyId) {
+            try {
+                $queued[] = $this->queueMessage(
+                    $workspaceId,
+                    $partyId,
+                    $actor,
+                    $category,
+                    $body,
+                    $batchKey.':'.$partyId,
+                );
+            } catch (ValidationException) {
+                $skipped[] = $partyId;
+            }
+        }
+
+        return ['queued' => $queued, 'skipped' => $skipped];
     }
 
     public function deliver(int $messageId): void
@@ -493,22 +520,37 @@ final class SmsService
 
     public function recordDeliveryReport(string $providerMessageId, bool $delivered, ?int $statusCode = null): void
     {
-        $message = DB::table('sms_messages')
-            ->where('provider_message_id', $providerMessageId)
-            ->first();
+        DB::transaction(function () use ($providerMessageId, $delivered, $statusCode): void {
+            $message = DB::table('sms_messages')
+                ->where('provider_message_id', $providerMessageId)
+                ->lockForUpdate()
+                ->first();
 
-        if (! $message || ! in_array($message->status, ['sent', 'delivered'], true)) {
-            return;
-        }
+            if (! $message || $message->status === 'delivered') {
+                return;
+            }
 
-        $status = $delivered ? 'delivered' : 'failed';
-        DB::table('sms_messages')->where('id', $message->id)->update([
-            'status' => $status,
-            'provider_status_code' => $statusCode,
-            'delivered_at' => $delivered ? now() : null,
-            'updated_at' => now(),
-        ]);
+            if (! in_array($message->status, ['sent', 'failed'], true)) {
+                return;
+            }
 
-        $this->audit((int) $message->tenant_id, (int) $message->workspace_id, null, 'sms.message.'.$status, 'sms_message', (int) $message->id);
+            $status = $delivered ? 'delivered' : 'failed';
+            DB::table('sms_messages')->where('id', $message->id)->update([
+                'status' => $status,
+                'provider_status_code' => $statusCode,
+                'delivered_at' => $delivered ? now() : null,
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $message->tenant_id,
+                (int) $message->workspace_id,
+                null,
+                'sms.message.'.$status,
+                'sms_message',
+                (int) $message->id,
+                ['provider_status_code' => $statusCode],
+            );
+        });
     }
 }
