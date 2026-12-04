@@ -688,8 +688,8 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $revision || $revision->status !== 'draft') {
-                throw ValidationException::withMessages(['revision' => 'فقط نسخه پیش‌نویس قرارداد قابل تأیید است.']);
+            if (! $revision) {
+                abort(404);
             }
 
             $contract = DB::table('project_accounting_contracts')
@@ -703,6 +703,13 @@ final class ProjectAccountingService
                 abort(404);
             }
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
+
+            if ($revision->status === 'approved') {
+                return;
+            }
+            if ($revision->status !== 'draft') {
+                throw ValidationException::withMessages(['revision' => 'فقط نسخه پیش‌نویس قرارداد قابل تأیید است.']);
+            }
 
             DB::table('project_accounting_contract_revisions')
                 ->where('tenant_id', $tenant->getKey())
@@ -853,6 +860,17 @@ final class ProjectAccountingService
 
             if (Decimal::compare($totalWeight, '100.0000') !== 0) {
                 throw ValidationException::withMessages(['weight_percent' => 'مجموع وزن مراحل نهایی باید دقیقاً ۱۰۰ درصد باشد.']);
+            }
+
+            $draftCount = DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'draft')
+                ->count();
+
+            if ($draftCount === 0) {
+                return;
             }
 
             DB::table('project_accounting_stages')
@@ -1007,10 +1025,21 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $report || $report->status !== 'submitted') {
-                throw ValidationException::withMessages(['report' => 'فقط گزارش ارسال‌شده و تأییدنشده قابل تصویب است.']);
+            if (! $report) {
+                abort(404);
             }
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $report->project_id, true, $actor, (string) $membership->role, true);
+
+            if ($report->status === 'approved') {
+                return [
+                    'report_id' => $reportId,
+                    'physical_progress' => (string) $report->weighted_physical_progress,
+                    'financial_progress' => (string) $report->weighted_financial_progress,
+                ];
+            }
+            if ($report->status !== 'submitted') {
+                throw ValidationException::withMessages(['report' => 'فقط گزارش ارسال‌شده و تأییدنشده قابل تصویب است.']);
+            }
 
             $stages = DB::table('project_accounting_stages as stages')
                 ->join('project_accounting_progress_items as items', function ($join) use ($reportId): void {
@@ -1609,11 +1638,18 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $valuation || $valuation->status !== 'draft') {
-                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت پیش‌نویس قابل تأیید است.']);
+            if (! $valuation) {
+                abort(404);
             }
 
             $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $valuation->project_id, true, $actor, (string) $membership->role, true);
+
+            if (in_array($valuation->status, ['approved', 'partially_paid', 'settled'], true) && $valuation->journal_entry_id !== null) {
+                return (int) $valuation->journal_entry_id;
+            }
+            if ($valuation->status !== 'draft') {
+                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت پیش‌نویس قابل تأیید است.']);
+            }
             $contract = DB::table('project_accounting_contracts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
