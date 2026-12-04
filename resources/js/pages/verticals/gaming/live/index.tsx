@@ -66,6 +66,14 @@ const stationStatus: Record<string, string> = {
     needs_review: 'نیازمند بررسی',
     out_of_service: 'خارج از سرویس',
 };
+
+const deviceTypeLabel: Record<string, string> = {
+    pc: 'کامپیوتر',
+    playstation: 'پلی‌استیشن',
+    billiard: 'میز بیلیارد',
+    console: 'کنسول',
+    simulator: 'شبیه‌ساز',
+};
 const durationLabel = (seconds: number) => {
     const safe = Math.max(0, seconds);
     const hours = Math.floor(safe / 3600);
@@ -369,7 +377,7 @@ export default function GamingLiveOperations() {
                         <CardContent>
                             {stations.length === 0 ? <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground"><Gamepad2 className="mx-auto mb-2 size-7" />برای این شعبه ایستگاهی ثبت نشده است.</div> : <div className="grid gap-3 sm:grid-cols-2">
                                 {stations.map((station) => <article key={station.id} className="rounded-xl border p-4">
-                                    <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><span className="rounded-lg bg-muted p-2"><Monitor className="size-4" /></span><div><h3 className="font-semibold">{station.name}</h3><p dir="ltr" className="text-xs text-muted-foreground">{station.code} · {station.deviceType}</p></div></div><Badge variant="outline">{stationStatus[station.status] ?? station.status}</Badge></div>
+                                    <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><span className="rounded-lg bg-muted p-2"><Monitor className="size-4" /></span><div><h3 className="font-semibold">{station.name}</h3><p dir="ltr" className="text-xs text-muted-foreground">{station.code} · {deviceTypeLabel[station.deviceType] ?? station.deviceType}</p></div></div><Badge variant="outline">{stationStatus[station.status] ?? station.status}</Badge></div>
                                     <p className="mt-3 text-xs text-muted-foreground">ظرفیت: {station.capacity.toLocaleString('fa-IR')} · نسخه: {station.revision}</p>
                                     {station.activeSession ? <p className="mt-2 text-sm">نشست جاری #{station.activeSession.id.toLocaleString('fa-IR')} · <LiveElapsed seconds={station.activeSession.elapsedSeconds} /></p> : <p className="mt-2 text-sm text-muted-foreground">نشست فعالی ندارد.</p>}
                                     <div className="mt-3 space-y-2">
@@ -421,7 +429,7 @@ export default function GamingLiveOperations() {
                             <Button type="submit" className="w-full" disabled={submitting || !props.canManage}><Plus className="size-4" /> ثبت تعرفه</Button>
                         </form>
                         <div className="space-y-2">
-                            {tariffs.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">برای این شعبه تعرفه‌ای ثبت نشده است.</p> : tariffs.map((tariff) => <div key={tariff.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{tariff.name}</p><p className="text-xs text-muted-foreground">{tariff.code} · {tariff.device_type}</p></div><div className="text-left"><p className="font-medium tabular-nums">{tariff.rate_amount} {tariff.currency}</p><p className="text-xs text-muted-foreground">هر {tariff.billing_unit_minutes} دقیقه · حداقل {tariff.minimum_units} واحد</p></div></div>)}
+                            {tariffs.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">برای این شعبه تعرفه‌ای ثبت نشده است.</p> : tariffs.map((tariff) => <div key={tariff.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{tariff.name}</p><p className="text-xs text-muted-foreground">{tariff.code} · {deviceTypeLabel[tariff.device_type] ?? tariff.device_type}</p></div><div className="text-left"><p className="font-medium tabular-nums">{tariff.rate_amount} {tariff.currency}</p><p className="text-xs text-muted-foreground">هر {tariff.billing_unit_minutes} دقیقه · حداقل {tariff.minimum_units} واحد</p></div></div>)}
                         </div>
                     </CardContent>
                 </Card>
