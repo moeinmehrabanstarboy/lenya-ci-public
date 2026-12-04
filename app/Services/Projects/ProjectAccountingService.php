@@ -1820,6 +1820,16 @@ final class ProjectAccountingService
                 ->where('id', $valuation->contract_id)
                 ->firstOrFail();
 
+            $project = $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $valuation->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
             $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
             $hash = hash('sha256', json_encode([
@@ -1872,7 +1882,6 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['amount' => 'مبلغ تسویه از مانده صورت‌وضعیت بیشتر است.']);
             }
 
-            $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $valuation->project_id, true, $actor, (string) $membership->role, true);
             $this->chart->ensure($workspace, $actor);
             $cashChartId = $this->chart->idForFinancialAccount(
                 (int) $tenant->getKey(),
