@@ -327,6 +327,19 @@ final class PublicApiController extends Controller
         return response()->json($imports->apiStatus($workspace, $import, $request->user()));
     }
 
+    public function confirmImport(Request $request, int $workspace, int $import, DataImportService $imports): JsonResponse
+    {
+        $imports->confirm($workspace, $import, $request->user());
+
+        return response()->json([
+            'data' => [
+                'id' => $import,
+                'status' => 'queued',
+                'status_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$import),
+            ],
+        ], Response::HTTP_ACCEPTED);
+    }
+
     public function createExport(Request $request, int $workspace, DataExportService $exports): JsonResponse
     {
         $resourceKeys = array_keys($exports->resourceCatalog());
