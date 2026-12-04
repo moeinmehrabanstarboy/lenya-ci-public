@@ -653,24 +653,35 @@ final class DataImportService
 
     public function markFailed(int $importId): void
     {
-        $import = DB::table('data_imports')->where('id', $importId)->first();
-        if (! $import) {
-            return;
-        }
+        DB::transaction(function () use ($importId): void {
+            $import = DB::table('data_imports')
+                ->where('id', $importId)
+                ->lockForUpdate()
+                ->first();
 
-        DB::table('data_imports')->where('id', $importId)->update([
-            'status' => 'failed',
-            'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
-            'updated_at' => now(),
-        ]);
+            if (! $import || ! in_array($import->status, ['validating', 'processing'], true)) {
+                return;
+            }
 
-        $this->audit(
-            (int) $import->tenant_id,
-            (int) $import->workspace_id,
-            (int) $import->created_by,
-            'data.import.failed',
-            $importId,
-        );
+            DB::table('data_imports')
+                ->where('tenant_id', $import->tenant_id)
+                ->where('workspace_id', $import->workspace_id)
+                ->where('id', $importId)
+                ->whereIn('status', ['validating', 'processing'])
+                ->update([
+                    'status' => 'failed',
+                    'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $import->tenant_id,
+                (int) $import->workspace_id,
+                (int) $import->created_by,
+                'data.import.failed',
+                $importId,
+            );
+        });
     }
 
     private function jobContext(object $import): array
