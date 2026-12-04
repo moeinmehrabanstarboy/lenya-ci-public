@@ -165,8 +165,38 @@ SQL);
 CREATE TRIGGER ops_receipt_items_snapshot_bu
 BEFORE UPDATE OF unit_cost_snapshot, currency ON operations_purchase_receipt_items
 FOR EACH ROW
-WHEN NEW.unit_cost_snapshot IS NOT OLD.unit_cost_snapshot
-  OR NEW.currency IS NOT OLD.currency
+WHEN NOT (
+    OLD.unit_cost_snapshot IS NULL
+    AND OLD.currency IS NULL
+    AND NEW.unit_cost_snapshot = (
+        SELECT order_items.unit_price
+        FROM operations_purchase_receipts AS receipts
+        INNER JOIN operations_purchase_order_items AS order_items
+            ON order_items.tenant_id = receipts.tenant_id
+           AND order_items.workspace_id = receipts.workspace_id
+           AND order_items.purchase_order_id = receipts.purchase_order_id
+        WHERE receipts.id = OLD.receipt_id
+          AND receipts.tenant_id = OLD.tenant_id
+          AND receipts.workspace_id = OLD.workspace_id
+          AND order_items.id = OLD.purchase_order_item_id
+    )
+    AND NEW.currency = (
+        SELECT orders.currency
+        FROM operations_purchase_receipts AS receipts
+        INNER JOIN operations_purchase_order_items AS order_items
+            ON order_items.tenant_id = receipts.tenant_id
+           AND order_items.workspace_id = receipts.workspace_id
+           AND order_items.purchase_order_id = receipts.purchase_order_id
+        INNER JOIN operations_purchase_orders AS orders
+            ON orders.id = receipts.purchase_order_id
+           AND orders.tenant_id = receipts.tenant_id
+           AND orders.workspace_id = receipts.workspace_id
+        WHERE receipts.id = OLD.receipt_id
+          AND receipts.tenant_id = OLD.tenant_id
+          AND receipts.workspace_id = OLD.workspace_id
+          AND order_items.id = OLD.purchase_order_item_id
+    )
+)
 BEGIN
     SELECT RAISE(ABORT, 'Purchase receipt cost snapshots are immutable');
 END
