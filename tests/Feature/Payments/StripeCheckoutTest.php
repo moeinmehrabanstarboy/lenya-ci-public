@@ -77,6 +77,7 @@ class StripeCheckoutTest extends TestCase
             && $request['line_items[0][price]'] === 'price_test_business'
             && $request['automatic_tax[enabled]'] === 'true');
     }
+
     public function test_inactive_or_wrong_interval_stripe_price_is_rejected_before_a_payment_is_created(): void
     {
         config(['services.stripe.secret' => 'sk_test_fake']);

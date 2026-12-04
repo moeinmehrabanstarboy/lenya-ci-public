@@ -77,7 +77,7 @@ class StripeRefundTest extends TestCase
         ]);
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
-            'plan_id' => \App\Models\Plan::query()->where('code', 'business')->value('id'),
+            'plan_id' => Plan::query()->where('code', 'business')->value('id'),
             'provider' => 'stripe',
             'provider_payment_id' => 'pi_refund_retry',
             'status' => 'paid',
