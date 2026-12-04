@@ -45,7 +45,9 @@ class PayrollFoundationSchemaTest extends TestCase
 
         $raw = $employee->getAttributes();
 
+        $this->assertNotSame('کارمند آزمایشی', $raw['full_name']);
         $this->assertNotSame('0012345678', $raw['national_id']);
+        $this->assertSame('کارمند آزمایشی', $employee->full_name);
         $this->assertNotSame('09120000000', $raw['mobile_phone']);
         $this->assertNotSame('employee@example.test', $raw['work_email']);
         $this->assertSame('0012345678', $employee->national_id);
