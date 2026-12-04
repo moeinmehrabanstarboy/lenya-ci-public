@@ -15,6 +15,8 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -321,6 +323,55 @@ class ProjectAccountingWorkflowTest extends TestCase
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
         $this->assertSame('100.0000', $dashboard['financial']['income']);
         $this->assertSame('0.0000', $dashboard['financial']['expenses']);
+    }
+
+    public function test_private_project_document_upload_is_idempotent_and_scoped(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مدارک پروژه');
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'DOC-PRJ-01',
+            'title' => 'پروژه مدارک محرمانه',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-doc-create-01',
+        ]);
+
+        Storage::fake('local');
+        $file = UploadedFile::fake()->create('scope.pdf', 8, 'application/pdf');
+        $documentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            $file,
+            'project-document-upload-01',
+        );
+        $retryDocumentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            $file,
+            'project-document-upload-01',
+        );
+
+        $this->assertSame($documentId, $retryDocumentId);
+        $this->assertSame(1, DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->count());
+
+        $this->assertDatabaseHas('project_accounting_documents', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $documentId,
+            'disk' => 'local',
+            'idempotency_key' => 'project-document-upload-01',
+        ]);
     }
 
     public function test_project_workflow_isolation_rejects_another_tenants_workspace(): void
