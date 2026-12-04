@@ -550,11 +550,12 @@ return new class extends Migration
             $table->char('payload_hash', 64);
             $table->timestamps();
             $this->workspaceForeign($table, 'proj_stages_workspace_fk');
+            // MySQL requires the referenced composite key to exist before creating a self-referencing FK.
+            $this->scopedId($table, 'proj_stages_scope_id_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'project_id'], 'proj_stages_project_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_projects')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'parent_stage_id'], 'proj_stages_parent_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_stages')->restrictOnDelete();
-            $this->scopedId($table, 'proj_stages_scope_id_unique');
             $table->foreign('approved_by')->references('id')->on('users')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'project_id', 'code'], 'proj_stages_code_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'proj_stages_idem_unique');
