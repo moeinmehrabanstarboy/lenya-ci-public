@@ -9,6 +9,7 @@ use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -283,8 +284,39 @@ final class DataExportService
 
     public function build(int $exportId): void
     {
-        $export = DB::table('data_exports')->where('id', $exportId)->first();
-        if (! $export || ! in_array($export->status, ['queued', 'processing'], true)) {
+        $export = DB::transaction(function () use ($exportId): ?object {
+            $locked = DB::table('data_exports')
+                ->where('id', $exportId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $locked || ! in_array($locked->status, ['queued', 'processing'], true)) {
+                return null;
+            }
+
+            if ($locked->status === 'processing'
+                && $locked->processing_at !== null
+                && now()->lessThan(Carbon::parse($locked->processing_at)->addHour())) {
+                return null;
+            }
+
+            DB::table('data_exports')
+                ->where('tenant_id', $locked->tenant_id)
+                ->where('workspace_id', $locked->workspace_id)
+                ->where('id', $exportId)
+                ->update([
+                    'status' => 'processing',
+                    'processing_at' => now(),
+                    'error_message' => null,
+                    'updated_at' => now(),
+                ]);
+
+            return DB::table('data_exports')
+                ->where('id', $exportId)
+                ->first();
+        });
+
+        if (! $export) {
             return;
         }
 
@@ -362,6 +394,7 @@ final class DataExportService
                 'status' => 'completed',
                 'rows_exported' => $rowCount,
                 'completed_at' => now(),
+                'processing_at' => null,
                 'download_expires_at' => now()->addHours(24),
                 'error_message' => null,
                 'updated_at' => now(),
@@ -372,6 +405,18 @@ final class DataExportService
                 'format' => $export->format,
             ]);
         } catch (Throwable $exception) {
+            DB::table('data_exports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $exportId)
+                ->where('status', 'processing')
+                ->update([
+                    'status' => 'queued',
+                    'processing_at' => null,
+                    'error_message' => 'ساخت خروجی در تلاش جاری با خطا متوقف شد؛ سیستم تلاش مجدد را انجام می‌دهد.',
+                    'updated_at' => now(),
+                ]);
+
             throw $exception;
         } finally {
             $this->currentTenant->set(null);
@@ -468,6 +513,7 @@ final class DataExportService
     {
         DB::table('data_exports')->where('id', $exportId)->update([
             'status' => 'failed',
+            'processing_at' => null,
             'error_message' => 'ساخت خروجی پس از تلاش‌های مجاز ناموفق بود.',
             'updated_at' => now(),
         ]);
