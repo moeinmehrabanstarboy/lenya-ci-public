@@ -77,6 +77,11 @@ final class DataImportService
         ]);
     }
 
+    public function resourceCatalog(): array
+    {
+        return $this->adapters->catalog();
+    }
+
     public function dashboard(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
@@ -381,10 +386,6 @@ final class DataImportService
                 'rows_rejected' => $rejected,
             ]);
         } catch (Throwable $exception) {
-            DB::table('data_imports')->where('id', $importId)->update([
-                'status' => 'failed',
-                'updated_at' => now(),
-            ]);
             throw $exception;
         } finally {
             $this->currentTenant->set(null);
@@ -406,13 +407,26 @@ final class DataImportService
             throw ValidationException::withMessages(['import' => 'ابتدا Dry Run را کامل کنید و حداقل یک ردیف معتبر داشته باشید.']);
         }
 
-        DB::table('data_imports')->where('id', $importId)->update([
-            'status' => 'processing',
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($importId, $tenant, $workspace, $actor): void {
+            $locked = DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->lockForUpdate()
+                ->first();
 
-        ProcessDataImportJob::dispatch($importId)->afterCommit();
-        $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.confirmed', $importId);
+            if (! $locked || $locked->status !== 'validated' || (int) $locked->rows_valid < 1) {
+                throw ValidationException::withMessages(['import' => 'این Import قبلاً تأیید شده یا آماده پردازش نیست.']);
+            }
+
+            DB::table('data_imports')->where('id', $importId)->update([
+                'status' => 'processing',
+                'updated_at' => now(),
+            ]);
+
+            ProcessDataImportJob::dispatch($importId)->afterCommit();
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.confirmed', $importId);
+        });
     }
 
     public function process(int $importId): void
@@ -514,6 +528,28 @@ final class DataImportService
         } finally {
             $this->currentTenant->set(null);
         }
+    }
+
+    public function markFailed(int $importId): void
+    {
+        $import = DB::table('data_imports')->where('id', $importId)->first();
+        if (! $import) {
+            return;
+        }
+
+        DB::table('data_imports')->where('id', $importId)->update([
+            'status' => 'failed',
+            'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
+            'updated_at' => now(),
+        ]);
+
+        $this->audit(
+            (int) $import->tenant_id,
+            (int) $import->workspace_id,
+            (int) $import->created_by,
+            'data.import.failed',
+            $importId,
+        );
     }
 
     private function jobContext(object $import): array
