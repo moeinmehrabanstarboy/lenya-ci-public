@@ -46,6 +46,16 @@ const eventLabels: Record<string, string> = {
     'sale.posted': 'فروش قطعی شد',
     'sale.returned': 'مرجوعی فروش ثبت شد',
     'purchase.received': 'دریافت خرید ثبت شد',
+    'financial.receivable.payment_recorded': 'دریافت وجه از مشتری',
+    'financial.payable.payment_recorded': 'پرداخت به تأمین‌کننده',
+    'financial.receivable.due_reminder': 'سررسید مطالبات مشتری',
+    'financial.payable.due_reminder': 'سررسید بدهی تأمین‌کننده',
+    'hospitality.reservation.confirmed': 'تأیید رزرو اقامت',
+    'hospitality.reservation.cancelled': 'لغو رزرو اقامت',
+    'hospitality.reservation.updated': 'تغییر تاریخ رزرو',
+    'hospitality.stay.checked_in': 'پذیرش مهمان',
+    'hospitality.stay.checked_out': 'خروج مهمان',
+    'hospitality.folio.payment_recorded': 'دریافت وجه اقامت',
     'loyalty.member.enrolled': 'عضویت در باشگاه مشتریان',
 };
 const statusLabels: Record<string, string> = {
