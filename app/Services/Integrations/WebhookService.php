@@ -21,6 +21,7 @@ final class WebhookService
     public const EVENTS = [
         'sale.posted',
         'sale.returned',
+        'purchase.received',
         'loyalty.member.enrolled',
     ];
 
