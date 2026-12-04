@@ -21,7 +21,7 @@ class StripeWebhookController extends Controller
         $signature = (string) $request->header('Stripe-Signature');
         $secret = (string) config('services.stripe.webhook_secret');
 
-        if ($secret === '' || !$this->validSignature($payload, $signature, $secret)) {
+        if ($secret === '' || $this->validSignature($payload, $signature, $secret) === false) {
             return response()->json(['message' => 'Invalid signature.'], 400);
         }
 
@@ -202,7 +202,7 @@ class StripeWebhookController extends Controller
                                     ])->save();
                                 }
 
-                                if (!$subscription) {
+                                if ($subscription === null) {
                                     throw new \RuntimeException('A paid checkout references a tenant without a subscription record.');
                                 }
 
@@ -241,10 +241,10 @@ class StripeWebhookController extends Controller
                 $record->forceFill(['processed_at' => now()])->save();
             });
         } catch (QueryException $exception) {
-            if (!PaymentWebhookEvent::query()
+            if (PaymentWebhookEvent::query()
                 ->where('provider', 'stripe')
                 ->where('event_id', $event['id'])
-                ->exists()) {
+                ->exists() === false) {
                 throw $exception;
             }
         }
@@ -265,7 +265,7 @@ class StripeWebhookController extends Controller
         $timestamp = filter_var($parts['t'][0] ?? null, FILTER_VALIDATE_INT);
         $signatures = $parts['v1'] ?? [];
 
-        if (!$timestamp || abs(time() - $timestamp) > 300 || $signatures === []) {
+        if ($timestamp === false || $timestamp === 0 || abs(time() - $timestamp) > 300 || $signatures === []) {
             return false;
         }
 
