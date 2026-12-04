@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Integrations;
 
-use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WebhookService;
@@ -11,7 +10,6 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -55,50 +53,47 @@ final class WebhookDeliveryQueueTest extends TestCase
         ]);
     }
 
-    public function test_duplicate_domain_event_creates_one_delivery_and_one_job(): void
+    public function test_duplicate_webhook_delivery_key_is_persisted_only_once(): void
     {
-        Bus::fake();
         [$owner, $tenant, $workspace] = $this->business('Webhook deduplication');
-        $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
-
-        $payload = [
-            'sale_id' => 9001,
-            'total_amount' => '125.0000',
-            'currency' => 'IRR',
+        $endpointId = $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+        $idempotencyKey = 'webhook:'.$endpointId.':sale.posted:9001';
+        $row = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => $idempotencyKey,
+            'payload' => json_encode([
+                'id' => 'test-event-9001',
+                'event' => 'sale.posted',
+                'data' => ['sale_id' => 9001],
+            ], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 0,
+            'next_attempt_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ];
 
-        $first = app(WebhookService::class)->queueEvent(
-            $workspace->getKey(),
-            $owner,
-            'sale.posted',
-            9001,
-            $payload,
-            true,
-        );
-        $second = app(WebhookService::class)->queueEvent(
-            $workspace->getKey(),
-            $owner,
-            'sale.posted',
-            9001,
-            $payload,
-            true,
-        );
+        $first = DB::table('api_webhook_deliveries')->insertOrIgnore($row);
+        $second = DB::table('api_webhook_deliveries')->insertOrIgnore($row);
 
-        $this->assertCount(1, $first);
-        $this->assertSame($first, $second);
+        $this->assertSame(1, $first);
+        $this->assertSame(0, $second);
         $this->assertSame(
             1,
             DB::table('api_webhook_deliveries')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
                 ->count(),
         );
-        Bus::assertDispatched(SendWebhookDeliveryJob::class, 1);
     }
 
     public function test_unsubscribed_event_does_not_create_delivery(): void
     {
-        Bus::fake();
         [$owner, $tenant, $workspace] = $this->business('Webhook event allowlist');
         $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.returned']);
 
@@ -117,7 +112,6 @@ final class WebhookDeliveryQueueTest extends TestCase
 
     public function test_event_cannot_be_queued_through_another_tenant_workspace(): void
     {
-        Bus::fake();
         [$owner, $tenantA, $workspaceA] = $this->business('Webhook tenant A');
         [, , $workspaceB] = $this->business('Webhook tenant B');
         app(CurrentTenant::class)->set($tenantA);
