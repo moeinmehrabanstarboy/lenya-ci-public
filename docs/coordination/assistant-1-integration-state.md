@@ -37,44 +37,44 @@ Status values are used as required by the mission: `NOT_STARTED`, `IN_PROGRESS`,
 
 ### 3.1 `assistant-1-platform-security-ci`
 
-- Status: `PARTIALLY_INTEGRATED`.
+- Status: `SUPERSEDED`.
 - Head SHA: `eaa36d915067928fdcc9897dc3091069d282517e`.
 - Compare with `development` (`48ac24c)): 17 source-ahead commits, 165 target-ahead commits; merge base `77d5686621da3d69416e8b276379d3ad6424d113`; 26 changed paths in source-side comparison.
 - PR #53 (`security: bind custom workspace permissions to exact workspace context`) is CLOSED, not merged; GitHub reports `merged=false`, `mergeable=false`, no merge SHA, and no workflow runs on this PR head.
 - A focused follow-up, PR #58 from `integration/security-workspace-permission-2026-12-04`, was merged into `development` at `15f38ab53a94176391e83f82a24e0004a64bbd32`. The current `development` history contains that integration branch (compare reports 0 commits ahead / 53 behind).
-- This proves the focused workspace-permission-context correction entered development, not that every unique change from the original 26-path branch has been covered. Remaining source-only changes must be reviewed path-by-path.
+- The 4 non-identical paths were checked semantically: financial payable creation and Gaming/SharedOperations permission calls now pass the current workspace ID to WorkspacePermission; WorkspacePermission refuses custom-role permission lookup without a valid workspace; WorkspacePermissionEnforcementTest explicitly proves workspace A grants do not leak to workspace B. The remaining frontend contract test changed under later UX test additions. All 26 PR paths exist in current development. The original PR #53 is therefore superseded by PR #58 and later tested development code.
 
 ### 3.2 `assistant-3-specialized-backend`
 
-- Status: `PARTIALLY_INTEGRATED`.
+- Status: `SUPERSEDED`.
 - Head SHA: `e917d8196fbf653dd4319053c83bc7817410c76c`.
 - Compare with `development`: 91 source-ahead commits, 165 target-ahead; merge base `77d5686621da3d69416e8b276379d3ad6424d113`; 21 changed paths.
 - PR #54 (`audited gaming results and immutable purchase snapshots`) is CLOSED, not merged; GitHub reports `merged=false` and `mergeable=false`.
 - PR-head CI recorded for this branch: `tests` SUCCESS and `operations-mysql` SUCCESS (runs 393 and 394).
 - Related integration PR #59 from `integration/specialized-operations-extensions-2026-12-04` was merged into development at `31afd7be1d1d4ab052e034b6d61ee2c2b97560d5`; the integration branch is an ancestor of current development.
 - PR #52 from `feat/specialized-operations-reconciled` was also merged at `14095cda34c9994f23da6c377e55c9ecebf4a035`.
-- These integrations establish partial implementation of the source scope. Original branch-specific logic, migrations, audit semantics, and tests still require a complete comparison.
+- The 3 non-identical paths are replaced by the current workspace-scoped WorkspacePermission implementation, a split purchase-cost snapshot migration plus a separate 2026-12-04 immutability migration, and expanded SharedOperations tests. Current tests assert receipt unit cost, currency and quantity cannot be changed and that supplier payables use the recorded receipt snapshot even after the order price/currency changes. The gaming result and corrections migrations, routes, controllers, services and feature tests are present. PR #54 itself passed its focused tests and operations-mysql runs 393/394; current development full tests and MySQL are also green on 48ac24c. Original PR #54 is superseded by the reconciled migrations and follow-up integration.
 
 ### 3.3 `assistant-4-vertical-ux`
 
-- Status: `PARTIALLY_INTEGRATED`.
+- Status: `SUPERSEDED`.
 - Head SHA: `5cf37a65821eb7df3b40882bc6c54708cbc0bc4b`.
 - Compare with `development`: 42 source-ahead commits, 165 target-ahead; merge base `77d5686621da3d69416e8b276379d3ad6424d113`; 12 changed paths.
 - PR #55 is CLOSED, not merged; GitHub reports `merged=false` and `mergeable=false`.
 - Focused integration PR #60 from `integration/vertical-ux-2026-12-04` was merged into development at `3e8d8a8c6f8ded06f9fbfb85b04482737cc78e8c`; that integration branch is an ancestor of current development (0 ahead / 4 behind).
 - PR #60 contains selected live vertical UX, store variants, shared operations party filtering, workspace member quota, and frontend contract updates.
-- The focused merge does not prove that all 42 source-only commits were integrated. Compare every remaining UX component and frontend contract with current `development`.
+- All 12 paths are present; 11 of 12 are byte-identical. The only differing file, package.json, includes the Assistant4 UX contract test from this branch and additionally includes the SpecializedOperations contract test, so the current script is a superset. The live pages and UX contract tests are in current development and the latest full development test/MySQL Actions pass. PR #55 is therefore superseded by PR #60 and the later package/test integration.
 
 ### 3.4 `feat/real-payment-gateway`
 
-- Status: `PARTIALLY_INTEGRATED`.
+- Status: `SUPERSEDED`.
 - Head SHA: `892d401cb255f82006c3c48716571e518e461f0b`.
 - Compare with `development`: 155 source-ahead commits, 358 target-ahead; merge base `ae9646bafc534be49f5452d8a0778a7ca6b5bb32`; 38 changed paths.
 - PR #44 is CLOSED, not merged; GitHub reports `merged=false`, `mergeable=false`, no merged timestamp. Although the API snapshot contains a non-null `merge_commit_sha`, this field is not treated as proof of merge.
 - PR #44 head Actions were all FAILURE: `payment-gateway` run 2, `operations-mysql` run 182, and `tests` run 184.
 - PR #56 from `assistant-2-finance-billing` was merged at `cc8b884704efed2888484c7bdc9936ead3bbfdb0`; current development contains that branch (0 ahead / 119 behind).
-- PR #56 contains 47 changed files across Stripe/Vandar billing, webhook events, checkout, refunds, subscription lifecycle and tests. This is strong evidence of overlapping implementation, not proof that every unique change in `feat/real-payment-gateway` exists in current development.
-- Review provider callbacks, idempotency, signature verification, refunds, recurring billing, cancellation, migrations, environment placeholders, and tests against the current development implementation. Never add real secrets.
+- PR #56 contains 47 changed files across Stripe/Vandar billing, webhook events, checkout, refunds, subscription lifecycle and tests, and is an ancestor of current development. On its exact head, `payment-gateway`, `tests`, and `operations-mysql` all passed (runs 39, 394, 395).
+- The 38 changed paths of old PR #44 all exist in current development. The 16 identical blobs and 22 later versions were checked against current code and its tests: Stripe webhooks validate the raw-body HMAC signature with timestamp tolerance; provider events are unique by provider/event ID; checkout uses provider idempotency keys and tenant/plan metadata; Vandar completion confirms transaction/factor/amount with the provider before activating the subscription; Vandar direct-debit reconciliation validates withdrawal/authorization/amount/tracking ID; and refunds remain pending until provider-confirmed completion. `docs/payments.md` documents the operating constraints. PR #44's own payment tests failed in two Vandar subscription billing cases, whereas the follow-up PR #56 test suites all passed. The old branch is superseded by the newer assistant-2 billing implementation and current development.
 
 ### 3.5 `feat/specialized-operations-completion`
 
@@ -131,21 +131,20 @@ These are evidence paths, not permission to assume full equivalence:
 
 ## 7. NEXT ACTION
 
-1. Stage: finish the forensic reconciliation of source-only deltas against current `development`; no stale source branch is ready for wholesale merge.
-2. Outstanding: classify each unique change from all six branches as present, superseded with evidence, or missing; then implement missing safe changes on `development`.
-3. First inspect: PR file patches and current `development` versions for PRs #42, #43, #44, #53, #54, #55, alongside the merged follow-ups #52, #56, #58, #59, #60. Prioritize payment PR #44 because all three recorded checks failed; then specialize operations and route/page deltas.
-4. Next action: retrieve per-file changed paths/patches for those PRs; compare source and development implementations path-by-path (including migrations, services, routes, controllers, UI, tests, and workflows). Use `compare_commits` only for ancestry and candidate delta discovery; verify actual file content before setting a branch to `SUPERSEDED` or `INTEGRATED`.
-5. Tests after each integration: focused Laravel Feature tests, frontend contract tests, TypeScript and Vite build, Pint/static checks, then MySQL 8.4 full suite and the appropriate GitHub Actions workflows on the resulting development SHA.
-6. After each branch decision or material integration: update this file on `development`, record SHA and evidence, then verify the pushed branch head. Re-fetch `development` before every write to avoid overwriting concurrent work.
-7. Then move to the next unresolved source branch in this order: payment gateway; specialized operations; connected vertical subpages; assistant-3 backend extensions; assistant-4 UX deltas; assistant-1 remaining security/CI deltas. Reorder only if a dependency or new CI evidence requires it.
+1. Stage: semantic reconciliation of the remaining two source branches: specialized operations PR #43 and connected vertical subpages PR #42. Do not merge either stale branch wholesale.
+2. Resolved sources: #53 security, #54 specialized backend extensions, #55 UX, and #44 payment are now `SUPERSEDED` based on exact path/blob checks, code inspection, and later integration/test evidence.
+3. First inspect: the 17 non-identical files in PR #43 against PR #52/#59 and current migrations/services/tests; then the 34 non-identical files in PR #42 against PR #60, earlier vertical feature PRs, and current routes/pages/controllers/tests.
+4. Specific known failures to close with newer evidence: PR #43 had formatting errors in archived review-snapshot files and 37 MySQL test failures (441 passed); PR #42 had frontend lint/type/contract failures and 35 MySQL failures (446 passed). Current development's full tests and operations-mysql passed on SHA `48ac24c`; verify the integration histories and confirm there are no regressions in the corresponding pages and tests.
+5. Only make code changes on `development` when a genuine missing behavior or defect is established. Tests after any fix: focused Laravel Feature tests, frontend contract tests, TypeScript and Vite build, Pint/static checks, then MySQL 8.4 suite and the appropriate GitHub Actions workflows.
+6. After the branch decisions and before any code writes: update this file, re-fetch development head, and preserve concurrent commits. Verify the pushed SHA after each change.
 
 ## 8. Progress accounting
 
 - Initial discovery phase: complete.
-- Source branches fully verified: 0 / 6.
-- Source branches fully reconciled: 0 / 6.
-- Mission completion: 15% (baseline recovery, PR state, branch ancestry, and first path/blob comparison completed; no source branch is yet marked complete).
-- Do not increase completion percentage until semantic reconciliation and evidence-backed testing are completed.
+- Source branches fully verified/resolved: 4 / 6 (four marked `SUPERSEDED` with evidence).
+- Source branches fully reconciled: 4 / 6; two remain `PARTIALLY_INTEGRATED` pending complete semantic audit.
+- Mission completion: 35% (recovery, all six PR/path inventories, code-level verification of four branches, and CI evidence reconciliation; no new application-code changes yet).
+- Do not increase completion percentage until the remaining two branches and any real gaps are reconciled and tested.
 
 ## 9. Path/blob comparison checkpoint (2026-12-04)
 
@@ -223,3 +222,12 @@ The documented recovery session attempted a public Git clone, but DNS resolution
 2. Review the 17 changed specialized-operation files and 34 changed connected-page files; identify whether they are newer refinements, superseded code, or genuine gaps.
 3. Do not copy stale workflows or migrations unless their intent and current CI/schema position are verified.
 4. Only after code-level reconciliation, update each branch status; then add missing fixes directly to `development`, run the relevant GitHub Actions, and record the tested SHA/results here.
+
+
+## 10. CI failure reconciliation details
+
+The older branch-head failures are not current development failures and must be kept distinct:
+- PR #44 / `feat/real-payment-gateway`: `VandarSubscriptionBillingTest` had 2 failures (including scheduled renewal assertions); the follow-up PR #56 later passed its `payment-gateway`, `tests`, and `operations-mysql` workflows.
+- PR #43 / `feat/specialized-operations-completion`: the static job scanned archived `review-snapshots/local-inventory-conflicts-2026-12-02/working-tree` copies with conflict-marker parse errors; changed-PHP formatting also failed. The MySQL run reported 37 failures, 441 passed, 1 skipped, including old workspace quota fixtures and a missing store reports route parameter.
+- PR #42 / `feat/connected-vertical-subpages`: frontend lint/type and frontend contract checks failed; MySQL run reported 35 failures, 446 passed, 1 skipped, including missing gaming time-package table and quota fixture failures.
+- Current development SHA `48ac24ce4e8ac51aaecda21061cba52c0683216c` subsequently passed `tests` and `operations-mysql` (runs 47331870135 and 47331870139). This is later evidence, not proof by itself that every changed route/page is covered; keep the two remaining branch audits open.
