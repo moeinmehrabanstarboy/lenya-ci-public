@@ -200,6 +200,29 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           description: Import not found in the bound workspace.
+  /workspaces/{workspace}/imports/{import}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: import
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: confirmImport
+      summary: Explicitly confirm an import after its dry-run validation
+      description: Requires imports:write. This is the only API operation that commits imported rows; a successful response queues the confirmed import for processing.
+      responses:
+        '202':
+          description: Confirmed import queued for processing.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Import not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /workspaces/{workspace}/imports/{import}/mapping:
     parameters:
       - $ref: '#/components/parameters/Workspace'
