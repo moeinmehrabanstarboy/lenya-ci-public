@@ -2,6 +2,9 @@ name: specialized-operations
 # Covers gaming, hospitality, restaurant, operations and their audit contracts.
 
 on:
+  push:
+    branches:
+      - feat/specialized-operations-completion
   pull_request:
     branches:
       - development
