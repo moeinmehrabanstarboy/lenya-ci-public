@@ -75,7 +75,8 @@ class ShowPlansController extends Controller
                     'purchasable' => $plan->price_amount !== null
                         && (int) $plan->price_amount >= 1000
                         && strtoupper((string) $plan->price_currency) === 'IRR'
-                        && filled(config('services.vandar.api_key')),
+                        && filled(config('services.vandar.api_key'))
+                        && config('services.vandar.tax_policy_confirmed') === true,
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
                     'businessWorkspaceMode' => $businessWorkspaceMode,
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
