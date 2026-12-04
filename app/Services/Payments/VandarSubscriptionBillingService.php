@@ -26,7 +26,8 @@ class VandarSubscriptionBillingService
         string $bankCode,
         string $mobile,
     ): string {
-        if ($plan->is_active !== true || (int) $plan->price_amount < 1
+        if (config('services.vandar.tax_policy_confirmed') !== true
+            || $plan->is_active !== true || (int) $plan->price_amount < 1
             || strtoupper((string) $plan->price_currency) !== 'IRR'
             || in_array($plan->billing_interval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
