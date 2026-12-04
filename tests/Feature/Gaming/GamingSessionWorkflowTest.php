@@ -611,6 +611,7 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-status-restored-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        // A valid tariff is required even after the station becomes available.
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,
