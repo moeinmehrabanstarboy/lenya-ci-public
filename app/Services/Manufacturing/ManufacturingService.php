@@ -170,9 +170,28 @@ final class ManufacturingService
 
     public function pageData(int $workspaceId, User $actor): array
     {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
+        $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchIds = $canViewAllBranches
+            ? []
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+        $applyBranchScope = static function ($query, string $column = 'branch_id') use ($canViewAllBranches, $branchIds): void {
+            if (! $canViewAllBranches) {
+                $query->where(static function ($branchQuery) use ($column, $branchIds): void {
+                    $branchQuery->whereNull($column)->orWhereIn($column, $branchIds);
+                });
+            }
+        };
 
         $products = $scope(DB::table('operations_products'))
             ->where('type', 'product')
@@ -181,18 +200,18 @@ final class ManufacturingService
             ->orderBy('name')
             ->get(['id', 'sku', 'name', 'unit', 'unit_id']);
 
-        $warehouses = $scope(DB::table('operations_warehouses'))
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'code', 'name', 'branch_id']);
+        $warehouseQuery = $scope(DB::table('operations_warehouses'))->where('status', 'active');
+        $applyBranchScope($warehouseQuery);
+        $warehouses = $warehouseQuery->orderBy('name')->get(['id', 'code', 'name', 'branch_id']);
 
-        $centers = $scope(DB::table('manufacturing_work_centers'))
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get();
+        $centerQuery = $scope(DB::table('manufacturing_work_centers'))->where('status', 'active');
+        $applyBranchScope($centerQuery);
+        $centers = $centerQuery->orderBy('name')->get();
+        $centerIds = $centers->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
         $stations = $scope(DB::table('manufacturing_work_stations'))
             ->where('status', 'active')
+            ->whereIn('work_center_id', $centerIds)
             ->orderBy('name')
             ->get();
 
@@ -210,7 +229,9 @@ final class ManufacturingService
                 'boms.valid_from', 'boms.valid_until', 'products.name as product_name', 'products.sku',
             ]);
 
-        $orders = $scope(DB::table('manufacturing_production_orders as orders'))
+        $orderQuery = $scope(DB::table('manufacturing_production_orders as orders'));
+        $applyBranchScope($orderQuery, 'orders.branch_id');
+        $orders = $orderQuery
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'orders.product_id')
                     ->on('products.tenant_id', '=', 'orders.tenant_id')
@@ -234,6 +255,7 @@ final class ManufacturingService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canManage' => $canManage,
             'products' => $products,
             'warehouses' => $warehouses,
             'workCenters' => $centers,
