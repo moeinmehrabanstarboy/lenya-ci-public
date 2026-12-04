@@ -81,7 +81,8 @@ export default function WebhooksIndex({ workspace, endpoints, deliveries, events
             ...data,
             max_attempts: Number(data.max_attempts),
             timeout_seconds: Number(data.timeout_seconds),
-        })).post('/workspaces/' + workspace.id + '/webhooks', {
+        }));
+        form.post('/workspaces/' + workspace.id + '/webhooks', {
             preserveScroll: true,
             onSuccess: () => form.reset(),
         });
