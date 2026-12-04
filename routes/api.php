@@ -26,6 +26,15 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
         ->middleware('api.scope:exports:read');
     Route::get('/workspaces/{workspace}/exports/{export}/download', [PublicApiController::class, 'downloadExport'])
         ->middleware('api.scope:exports:read');
+
+    Route::get('/workspaces/{workspace}/webhooks', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'index'])
+        ->middleware('api.scope:webhooks:manage');
+    Route::post('/workspaces/{workspace}/webhooks', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'store'])
+        ->middleware('api.scope:webhooks:manage');
+    Route::delete('/workspaces/{workspace}/webhooks/{endpoint}', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'destroy'])
+        ->middleware('api.scope:webhooks:manage');
+    Route::post('/workspaces/{workspace}/webhooks/deliveries/{delivery}/retry', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'retry'])
+        ->middleware('api.scope:webhooks:manage');
 });
 
 
