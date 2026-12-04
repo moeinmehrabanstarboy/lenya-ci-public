@@ -94,7 +94,7 @@ void test('restaurant order board uses revision-guarded live transitions and rea
     assert.match(source, /order\.items\.map/);
     assert.match(
         source,
-        /router\.patch\(base \+ '\/orders\/' \+ order\.id \+ '\/status'/,
+        /router\.patch\(\s*base\s*\+\s*'\/orders\/' \+ order\.id \+ '\/status'/,
     );
     assert.match(source, /expected_revision: order\.revision/);
     assert.match(source, /expected_status: order\.status/);
@@ -413,8 +413,11 @@ void test('restaurant kitchen queue refreshes automatically without overlapping 
     assert.match(source, /visibilitychange/);
     assert.match(source, /clearInterval\(interval\)/);
     assert.match(source, /only: \['orders', 'serverTime'\]/);
-    assert.match(source, /preserveScroll: true/);
-    assert.match(source, /preserveState: true/);
+    assert.match(
+        source,
+        /router\.reload\(\s*\{\s*only: \['orders', 'serverTime'\]/,
+    );
+    assert.match(source, /onFinish: \(\) =>/);
 });
 
 void test('store catalog supports reviewed product creation, variants and status changes', () => {
