@@ -2114,6 +2114,37 @@ final class ProjectAccountingService
             ->limit(100)
             ->get();
 
+        $ledgerEntries = $canManageFinance
+            ? DB::table('ledger_entries as entries')
+                ->leftJoinSub(
+                    DB::table('project_accounting_ledger_allocations')
+                        ->select('ledger_entry_id')
+                        ->selectRaw("SUM(CASE WHEN allocation_type = 'reversal' THEN -allocated_amount ELSE allocated_amount END) as allocated_amount")
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->groupBy('ledger_entry_id'),
+                    'allocations',
+                    'allocations.ledger_entry_id',
+                    '=',
+                    'entries.id',
+                )
+                ->where('entries.tenant_id', $tenant->getKey())
+                ->where('entries.workspace_id', $workspace->getKey())
+                ->whereIn('entries.type', ['income', 'expense', 'journal'])
+                ->where('entries.currency', $project->currency)
+                ->whereRaw('entries.amount > COALESCE(allocations.allocated_amount, 0)')
+                ->where(function ($query) use ($project): void {
+                    $query->whereNull('entries.branch_id')->orWhere('entries.branch_id', $project->branch_id);
+                })
+                ->orderByDesc('entries.occurred_at')
+                ->limit(100)
+                ->get([
+                    'entries.id', 'entries.type', 'entries.amount', 'entries.currency',
+                    'entries.description', 'entries.occurred_at', 'entries.branch_id',
+                    DB::raw('COALESCE(allocations.allocated_amount, 0) as allocated_amount'),
+                ])
+            : collect();
+
         $allocations = DB::table('project_accounting_ledger_allocations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2160,6 +2191,7 @@ final class ProjectAccountingService
             'parties' => $parties,
             'financialAccounts' => $financialAccounts,
             'financialCategories' => $financialCategories,
+            'ledgerEntries' => $ledgerEntries,
             'financial' => $canViewFinance ? [
                 'income' => $netIncome,
                 'expenses' => $netExpenses,
