@@ -40,6 +40,7 @@ void test('kitchen queue auto-refresh stays within the authenticated workspace a
     assert.match(page, /cache: 'no-store'/);
     assert.match(page, /payload\.workspace\?\.id !== props\.workspace\.id/);
     assert.match(page, /payload\.branch\?\.id !== props\.branch\.id/);
+    assert.match(page, /scopeRef\.current === scopeKey/);
     assert.match(page, /document\.visibilityState === 'visible'/);
     assert.match(page, /syncState === 'connected'/);
     assert.match(service, /public function kitchenQueueData/);
