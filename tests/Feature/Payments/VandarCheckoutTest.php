@@ -95,6 +95,40 @@ class VandarCheckoutTest extends TestCase
             && $request['mobile_number'] === '09120000000');
     }
 
+    public function test_vandar_yearly_checkout_uses_the_configured_yearly_rial_price(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+
+        Http::fake([
+            'ipg.vandar.io/api/v3/send' => Http::response([
+                'status' => 1,
+                'token' => 'vandar-yearly-token',
+            ], 200),
+        ]);
+
+        $url = app(VandarCheckoutService::class)->create(
+            $tenant,
+            $plan,
+            '09120000000',
+            'year',
+        );
+
+        $payment = Payment::query()->sole();
+
+        $this->assertSame('https://ipg.vandar.io/v3/vandar-yearly-token', $url);
+        $this->assertSame(45_600_000, $payment->amount);
+        $this->assertSame('year', $payment->billing_interval);
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://ipg.vandar.io/api/v3/send'
+            && (int) $request['amount'] === 45_600_000
+            && $request['factorNumber'] === (string) $payment->getKey());
+    }
+
     public function test_vandar_callback_verifies_amount_and_activates_subscription_once(): void
     {
         config(['services.vandar.api_key' => 'vandar_test_key']);
