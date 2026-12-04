@@ -391,6 +391,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_session_result_correction' => DB::table('gaming_session_result_corrections')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_reservation' => DB::table('gaming_reservations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -444,7 +449,7 @@ class RecordAuditEvent
             );
         }
 
-        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added', 'gaming.session.result_recorded'], true)) {
+        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added', 'gaming.session.result_recorded', 'gaming.session.result_corrected'], true)) {
             $branchId = $metadata['branch_id'] ?? null;
 
             if (! is_int($branchId)
@@ -476,6 +481,30 @@ class RecordAuditEvent
 
             if (! $sessionMatches || ! $resultMatches) {
                 throw new AuthorizationException('The gaming session result does not belong to this workspace branch.');
+            }
+        }
+
+        if ($eventKey === 'gaming.session.result_corrected') {
+            $sessionId = $metadata['session_id'] ?? 0;
+            $branchId = $metadata['branch_id'] ?? 0;
+            $revision = $metadata['revision'] ?? 0;
+            $sessionMatches = DB::table('gaming_sessions')
+                ->where('id', $sessionId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->exists();
+            $correctionMatches = DB::table('gaming_session_result_corrections')
+                ->where('id', $subjectId)
+                ->where('session_id', $sessionId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('revision', $revision)
+                ->exists();
+
+            if (! $sessionMatches || ! $correctionMatches) {
+                throw new AuthorizationException('The gaming result correction does not belong to this workspace branch.');
             }
         }
 
@@ -1072,6 +1101,14 @@ class RecordAuditEvent
             return [
                 'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.session.result_corrected') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
+                'revision' => $this->positiveIdentifier($metadata['revision'] ?? null),
             ];
         }
 
