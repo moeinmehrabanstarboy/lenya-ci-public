@@ -157,17 +157,17 @@ class WorkspaceRolesTest extends TestCase
             ['operations.view', 'operations.manage', 'branches.view'],
         );
 
-        $role = \Illuminate\Support\Facades\DB::table('workspace_roles')
+        $role = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('name', 'انباردار')
             ->first();
 
         $this->assertNotNull($role);
-        $this->assertTrue(app(WorkspacePermission::class)->allows($role->role_key, 'operations.view'));
-        $this->assertTrue(app(WorkspacePermission::class)->allows($role->role_key, 'operations.manage'));
-        $this->assertFalse(app(WorkspacePermission::class)->allows($role->role_key, 'members.manage'));
-        $this->assertFalse(app(WorkspacePermission::class)->allows($role->role_key, 'subscription.manage'));
+        $this->assertTrue(app(WorkspacePermission::class)->allows($role->role_key, 'operations.view', (int) $workspace->getKey()));
+        $this->assertTrue(app(WorkspacePermission::class)->allows($role->role_key, 'operations.manage', (int) $workspace->getKey()));
+        $this->assertFalse(app(WorkspacePermission::class)->allows($role->role_key, 'members.manage', (int) $workspace->getKey()));
+        $this->assertFalse(app(WorkspacePermission::class)->allows($role->role_key, 'subscription.manage', (int) $workspace->getKey()));
 
         $member = $this->addMember($tenant, $workspace, 'custom-warehouse', 'member');
         app(ManageWorkspaceMembers::class)->update(
@@ -250,7 +250,7 @@ class WorkspaceRolesTest extends TestCase
             ['reports.view'],
         );
 
-        $roleKey = (string) \Illuminate\Support\Facades\DB::table('workspace_roles')
+        $roleKey = (string) DB::table('workspace_roles')
             ->where('workspace_id', $workspace->getKey())
             ->value('role_key');
 
@@ -261,6 +261,10 @@ class WorkspaceRolesTest extends TestCase
         );
 
         $this->assertFalse(app(WorkspacePermission::class)->isAssignableRole($anotherWorkspace, $tenant, $roleKey));
+        $permissions = app(WorkspacePermission::class);
+        $this->assertTrue($permissions->allows($roleKey, 'reports.view', (int) $workspace->getKey()));
+        $this->assertFalse($permissions->allows($roleKey, 'reports.view', (int) $anotherWorkspace->getKey()));
+        $this->assertFalse($permissions->allows($roleKey, 'reports.view'));
 
         $otherOwner = User::factory()->create();
         $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
@@ -282,7 +286,7 @@ class WorkspaceRolesTest extends TestCase
             ['reports.view'],
         );
 
-        $roleKey = (string) \Illuminate\Support\Facades\DB::table('workspace_roles')
+        $roleKey = (string) DB::table('workspace_roles')
             ->where('workspace_id', $workspace->getKey())
             ->value('role_key');
         $member = $this->addMember($tenant, $workspace, 'custom-delete', $roleKey);
