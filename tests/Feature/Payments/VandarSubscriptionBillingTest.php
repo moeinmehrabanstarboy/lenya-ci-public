@@ -15,6 +15,96 @@ class VandarSubscriptionBillingTest extends TestCase
 {
     use RefreshDatabase;
 
+
+    public function test_scheduled_cancellation_can_be_resumed_without_reusing_the_cancelled_withdrawal(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $plan->forceFill([
+            'price_amount' => 1200000,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'month',
+            'is_active' => true,
+        ])->save();
+
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-456',
+            'starts_at' => now(),
+            'ends_at' => now()->addMonth(),
+            'cancel_at_period_end' => false,
+        ])->save();
+
+        $periodStart = $subscription->ends_at->copy();
+        $periodEnd = $periodStart->copy()->addMonth();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-456',
+            'provider_withdrawal_id' => 'withdrawal-old',
+            'billing_period_key' => 'vandar:subscription:'.$subscription->getKey().':'.$periodStart->format('Ymd'),
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'direct_debit_renewal',
+                'period_start' => $periodStart->toIso8601String(),
+                'period_end' => $periodEnd->toIso8601String(),
+                'vandar_track_id' => 'lenya-renewal-old',
+            ],
+        ]);
+
+        Http::fake(function ($request) {
+            if ($request->method() === 'PUT') {
+                return Http::response(['status' => 1], 200);
+            }
+
+            if (str_contains($request->url(), '/subscription/withdrawal/track-id/')) {
+                return Http::response([], 404);
+            }
+
+            if (str_ends_with($request->url(), '/subscription/withdrawal/store')) {
+                return Http::response([
+                    'result' => ['withdrawal' => [
+                        'id' => 'withdrawal-new',
+                        'authorization_id' => 'authorization-456',
+                        'track_id' => $request['track_id'],
+                        'amount' => 1200000,
+                        'status' => 'PENDING',
+                    ]],
+                ], 200);
+            }
+
+            return Http::response([], 500);
+        });
+
+        $billing = app(VandarSubscriptionBillingService::class);
+        $billing->cancelScheduledRenewal($subscription);
+        $subscription->forceFill(['cancel_at_period_end' => true])->save();
+
+        $resumedPayment = $billing->scheduleNextRenewal($subscription, allowWhenCancellationResumed: true);
+
+        $this->assertSame('canceled', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->provider_withdrawal_id);
+        $this->assertSame('withdrawal-old', $payment->fresh()->tax_snapshot['vandar_cancelled_withdrawal_id']);
+        $this->assertSame('pending', $resumedPayment->status);
+        $this->assertSame('withdrawal-new', $resumedPayment->provider_withdrawal_id);
+        $this->assertNotSame('lenya-renewal-old', $resumedPayment->tax_snapshot['vandar_track_id']);
+    }
+
     public function test_customer_authorizes_bank_debit_and_successful_first_charge_schedules_the_next_period(): void
     {
         config([
