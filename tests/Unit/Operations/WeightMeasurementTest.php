@@ -11,7 +11,7 @@ final class WeightMeasurementTest extends TestCase
 {
     public function test_gross_and_tare_produce_actual_net_quantity(): void
     {
-        $result = (new WeightMeasurement())->normalize([
+        $result = (new WeightMeasurement)->normalize([
             'weight_method' => 'gross_tare',
             'weight_unit' => 'kg',
             'gross_weight' => '15.5000',
@@ -30,7 +30,7 @@ final class WeightMeasurementTest extends TestCase
 
     public function test_gram_measurement_is_converted_to_product_kilograms(): void
     {
-        $result = (new WeightMeasurement())->normalize([
+        $result = (new WeightMeasurement)->normalize([
             'weight_method' => 'net',
             'weight_unit' => 'g',
             'net_weight' => '15000',
@@ -43,7 +43,7 @@ final class WeightMeasurementTest extends TestCase
 
     public function test_kilogram_measurement_is_converted_to_product_grams(): void
     {
-        $result = (new WeightMeasurement())->normalize([
+        $result = (new WeightMeasurement)->normalize([
             'weight_method' => 'net',
             'weight_unit' => 'kg',
             'net_weight' => '1.2500',
@@ -54,7 +54,7 @@ final class WeightMeasurementTest extends TestCase
 
     public function test_non_weighted_line_keeps_entered_quantity(): void
     {
-        $result = (new WeightMeasurement())->normalize([
+        $result = (new WeightMeasurement)->normalize([
             'quantity' => '3.2500',
         ], 'piece', 7);
 
@@ -68,7 +68,7 @@ final class WeightMeasurementTest extends TestCase
     {
         $this->expectException(ValidationException::class);
 
-        (new WeightMeasurement())->normalize($data, $unit, 7);
+        (new WeightMeasurement)->normalize($data, $unit, 7);
     }
 
     public static function invalidWeightCases(): array
