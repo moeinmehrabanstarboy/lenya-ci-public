@@ -9,6 +9,7 @@ use App\Services\Integrations\WebhookService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -122,7 +123,7 @@ final class WebhookDeliveryQueueTest extends TestCase
         [, , $workspaceB] = $this->business('Webhook tenant B');
         app(CurrentTenant::class)->set($tenantA);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->expectException(ModelNotFoundException::class);
 
         app(WebhookService::class)->queueEvent(
             $workspaceB->getKey(),
