@@ -18,7 +18,8 @@ class VandarCheckoutService
         $apiKey = (string) config('services.vandar.api_key');
         $amount = (int) $plan->price_amount;
 
-        if ($apiKey === '' || $plan->is_active !== true || $amount < 1000
+        if ($apiKey === '' || config('services.vandar.tax_policy_confirmed') !== true
+            || $plan->is_active !== true || $amount < 1000
             || strtoupper((string) $plan->price_currency) !== 'IRR'
             || in_array($plan->billing_interval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
