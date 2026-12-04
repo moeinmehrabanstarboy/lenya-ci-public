@@ -38,9 +38,9 @@ final class WorkspacePermission
         ],
     ];
 
-    public function allows(?string $role, string $permission): bool
+    public function allows(?string $role, string $permission, ?int $workspaceId = null): bool
     {
-        return in_array($permission, $this->permissionsFor($role), true);
+        return in_array($permission, $this->permissionsFor($role, $workspaceId), true);
     }
 
     /**
@@ -49,7 +49,7 @@ final class WorkspacePermission
      *
      * @return list<string>
      */
-    public function permissionsFor(?string $role): array
+    public function permissionsFor(?string $role, ?int $workspaceId = null): array
     {
         if ($role === null) {
             return [];
@@ -71,10 +71,15 @@ final class WorkspacePermission
             return [];
         }
 
-        $stored = DB::table('workspace_roles')
+        $query = DB::table('workspace_roles')
             ->where('tenant_id', $tenantId)
-            ->where('role_key', $role)
-            ->value('permissions');
+            ->where('role_key', $role);
+
+        if ($workspaceId !== null) {
+            $query->where('workspace_id', $workspaceId);
+        }
+
+        $stored = $query->value('permissions');
 
         $decoded = is_string($stored) ? json_decode($stored, true) : $stored;
 
@@ -108,9 +113,9 @@ final class WorkspacePermission
             ->exists();
     }
 
-    public function assert(string $role, string $permission): void
+    public function assert(string $role, string $permission, ?int $workspaceId = null): void
     {
-        if (! $this->allows($role, $permission)) {
+        if (! $this->allows($role, $permission, $workspaceId)) {
             throw new AuthorizationException('مجوز لازم برای این عملیات را ندارید.');
         }
     }
