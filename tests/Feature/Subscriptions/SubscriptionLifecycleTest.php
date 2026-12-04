@@ -3,7 +3,6 @@
 namespace Tests\Feature\Subscriptions;
 
 use App\Models\Payment;
-use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
