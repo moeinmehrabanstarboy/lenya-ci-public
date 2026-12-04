@@ -26,6 +26,7 @@ final class ProcessDataImportJob implements ShouldQueue
     {
         $imports->process($this->importId);
     }
+
     public function failed(Throwable $exception): void
     {
         app(DataImportService::class)->markFailed($this->importId);
