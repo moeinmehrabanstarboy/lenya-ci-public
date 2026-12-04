@@ -16,13 +16,13 @@ class StripeCheckoutService
         $secret = (string) config('services.stripe.secret');
         $priceId = (string) $plan->stripe_price_id;
 
-        if ($secret === '' || $priceId === '' || ! $plan->price_amount || ! $plan->is_active) {
+        if ($secret === '' || $priceId === '' || $plan->price_amount === null || (int) $plan->price_amount <= 0 || $plan->is_active === false) {
             throw ValidationException::withMessages([
                 'payment' => 'پرداخت این پلن هنوز پیکربندی نشده است.',
             ]);
         }
 
-        if (! in_array($plan->billing_interval, ['month', 'year'], true)) {
+        if (in_array($plan->billing_interval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
                 'payment' => 'دوره پرداخت پلن معتبر نیست.',
             ]);
@@ -78,19 +78,18 @@ class StripeCheckoutService
                 ],
             ]);
 
-        try {
             $response = Http::asForm()
                 ->withToken($secret)
                 ->withHeaders(['Idempotency-Key' => 'lenya-checkout-payment-'.$payment->getKey()])
                 ->acceptJson()
                 ->timeout(15)
                 ->post('https://api.stripe.com/v1/checkout/sessions', [
-                'mode' => 'subscription',
-                'success_url' => route('payments.success').'?session_id={CHECKOUT_SESSION_ID}',
-                'cancel_url' => route('plans.index', absolute: true),
-                'customer_email' => $email,
-                'billing_address_collection' => 'required',
-                'client_reference_id' => (string) $payment->getKey(),
+                    'mode' => 'subscription',
+                    'success_url' => route('payments.success').'?session_id={CHECKOUT_SESSION_ID}',
+                    'cancel_url' => route('plans.index', absolute: true),
+                    'customer_email' => $email,
+                    'billing_address_collection' => 'required',
+                    'client_reference_id' => (string) $payment->getKey(),
                 'line_items[0][price]' => $priceId,
                 'line_items[0][quantity]' => 1,
                 'metadata[payment_id]' => (string) $payment->getKey(),
@@ -109,7 +108,7 @@ class StripeCheckoutService
             ]);
         }
 
-        if (! $response->successful() || ! is_string($response->json('url'))) {
+        if ($response->successful() === false || is_string($response->json('url')) === false) {
             $payment->forceFill(['status' => 'failed'])->save();
 
             report(new \RuntimeException('Stripe Checkout session creation failed: '.$response->status()));
