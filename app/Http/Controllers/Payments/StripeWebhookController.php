@@ -27,7 +27,7 @@ class StripeWebhookController extends Controller
 
         $event = json_decode($payload, true);
 
-        if (!is_array($event) || !is_string($event['id'] ?? null) || !is_string($event['type'] ?? null)) {
+        if (is_array($event) === false || is_string($event['id'] ?? null) === false || is_string($event['type'] ?? null) === false) {
             return response()->json(['message' => 'Invalid event.'], 400);
         }
 
@@ -60,7 +60,7 @@ class StripeWebhookController extends Controller
                             ->latest('id')
                             ->first();
 
-                        if ($payment) {
+                        if ($payment !== null) {
                             Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->where('status', Subscription::STATUS_ACTIVE)
@@ -81,7 +81,7 @@ class StripeWebhookController extends Controller
                             ->latest('id')
                             ->first();
 
-                        if ($originalPayment && $originalPayment->status === 'paid') {
+                        if ($originalPayment !== null && $originalPayment->status === 'paid') {
                             $periodEnd = data_get($invoice, 'lines.data.0.period.end');
                             $subscription = Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $originalPayment->tenant_id)
@@ -100,7 +100,7 @@ class StripeWebhookController extends Controller
                                 'tax_amount' => (int) data_get($invoice, 'total_tax_amounts.0.amount', 0),
                             ];
 
-                            if ($existingPayment) {
+                            if ($existingPayment !== null) {
                                 $existingPayment->forceFill($invoiceAttributes)->save();
                             } else {
                                 Payment::query()->create([
@@ -121,7 +121,7 @@ class StripeWebhookController extends Controller
                                 ]);
                             }
 
-                            if ($subscription && is_numeric($periodEnd)) {
+                            if ($subscription !== null && is_numeric($periodEnd)) {
                                 $subscription->forceFill([
                                     'status' => Subscription::STATUS_ACTIVE,
                                     'starts_at' => now(),
@@ -177,7 +177,7 @@ class StripeWebhookController extends Controller
                     if ($paymentId) {
                         $payment = Payment::query()->lockForUpdate()->find($paymentId);
 
-                        if ($payment && $payment->status === 'pending'
+                        if ($payment !== null && $payment->status === 'pending'
                             && ($session['payment_status'] ?? null) === 'paid'
                             && (int) ($session['amount_total'] ?? 0) >= (int) $payment->amount
                             && ($session['id'] ?? null) === $payment->provider_checkout_id
