@@ -450,7 +450,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             'branch_id' => $branch->getKey(),
             'task_type' => 'maintenance',
             'status' => 'completed',
-            'assignee_user_id' => $owner->getKey(),
+            'assignee_user_id' => $maintenanceStaff->getKey(),
             'completed_by' => $owner->getKey(),
             'revision' => 5,
         ]);
