@@ -335,7 +335,7 @@ export default function WorkspaceBudgets({
                                                 ? 'در حال ذخیره...'
                                                 : budget.isActive ? 'بایگانی بودجه' : 'فعال‌سازی بودجه'}
                                         </Button>
-      
+                                    </div>
                                     )}
                              </div>
                                 </article>
