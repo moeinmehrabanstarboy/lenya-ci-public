@@ -372,6 +372,12 @@ class ProjectAccountingWorkflowTest extends TestCase
             'disk' => 'local',
             'idempotency_key' => 'project-document-upload-01',
         ]);
+        $storedPath = (string) DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $documentId)
+            ->value('path');
+        Storage::disk('local')->assertExists($storedPath);
     }
 
     public function test_project_workflow_isolation_rejects_another_tenants_workspace(): void
