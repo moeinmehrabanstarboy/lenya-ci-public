@@ -81,3 +81,6 @@ The request/response and route contract is documented in `docs/contracts/special
 - The first SQLite CI run exposed that the application writes the cost/currency snapshot explicitly on INSERT, while the SQLite AFTER INSERT trigger also writes the same values. The guarded immutability trigger must permit this exact no-op snapshot refresh, but only when all identity/quantity/timestamp columns are unchanged and both resulting snapshot values still match the receipt's own order line.
 - A follow-up migration adds that narrowly scoped no-op allowance. It does not permit changing a stored cost, currency, quantity, receipt, or order-item link.
 
+## Migration rollback verification
+- CI now runs the last three purchase-receipt migrations through rollback and reapply on both SQLite and MySQL 8.4. This verifies the parent-order trigger and SQLite immutability trigger transitions in both directions.
+

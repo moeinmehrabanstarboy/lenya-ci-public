@@ -339,3 +339,8 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - The assertion now normalizes values with the project's exact decimal arithmetic helper `Decimal::add($value, '0')`; no float conversion or weaker comparison is used.
 - Re-run the targeted SQLite receipt tests, full MySQL 8.4 suite, static quality, frontend contracts/build and security audit on the next commit.
 
+## 20. Final rollback coverage — 2026-12-04
+- On `1e8cff56c92fc382ea7d9b057e8044965114ebdb`, the tests workflow passed: SQLite receipt Feature tests 3/3 (20 assertions), static quality, all frontend contracts and Vite build. The MySQL 8.4 workflow passed the full Laravel suite: 519 passed, 1 skipped, 3,745 assertions. The dependency vulnerability audit passed on `d6af3711b3ff6ba48f2e75ab44db4e492a9e2481` (same dependency and production-code tree; later commit changed only test normalization and documentation).
+- The mission explicitly requires migration rollback verification, so the two CI workflows are being extended to roll back and reapply the latest three receipt-snapshot migrations on SQLite and MySQL 8.4. The current successful suite results do not yet include this rollback step.
+- Keep the assistant-3 backend branch and connected-subpages branch `IN_PROGRESS` until these new rollback/reapply steps pass on the resulting SHA.
+

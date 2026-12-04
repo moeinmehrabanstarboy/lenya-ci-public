@@ -91,6 +91,17 @@ jobs:
       - name: Run SQLite purchase receipt integrity tests
         run: php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php --filter=receipt
 
+      - name: Verify SQLite migrations roll back and reapply
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/rollback.sqlite
+          DB_URL: ''
+        run: |
+          touch database/rollback.sqlite
+          php artisan migrate:fresh --force
+          php artisan migrate:rollback --step=3 --force
+          php artisan migrate --force
+
       - name: Install frontend dependencies
         run: npm ci
 
