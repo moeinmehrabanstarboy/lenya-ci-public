@@ -1833,6 +1833,7 @@ final class ManufacturingService
         );
 
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
         $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $currency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -1860,9 +1861,28 @@ final class ManufacturingService
                 ->get(['id', 'name', 'type'])
             : collect();
 
+        $costs = $canViewFinance
+            ? DB::table('manufacturing_production_cost_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->orderBy('created_at')
+                ->get()
+            : collect();
+        $directCostTotal = '0.0000';
+        $directCostByType = [];
+        foreach ($costs as $cost) {
+            $directCostTotal = Decimal::add($directCostTotal, (string) $cost->amount);
+            $type = (string) $cost->cost_type;
+            $directCostByType[$type] = Decimal::add($directCostByType[$type] ?? '0.0000', (string) $cost->amount);
+        }
+
         return [
             'canManage' => $canManage,
+            'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
+            'directCostTotal' => $canViewFinance ? $directCostTotal : null,
+            'directCostByType' => $canViewFinance ? $directCostByType : [],
             'currency' => $currency,
             'financialAccounts' => $financialAccounts,
             'expenseCategories' => $expenseCategories,
@@ -1898,9 +1918,7 @@ final class ManufacturingService
             'issues' => DB::table('manufacturing_material_issues')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->orderBy('created_at')->get(),
-            'costs' => DB::table('manufacturing_production_cost_entries')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('production_order_id', $orderId)->orderBy('created_at')->get(),
+            'costs' => $costs,
         ];
     }
 }
