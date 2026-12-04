@@ -5,20 +5,33 @@ on:
     branches:
       - verify/development-final-ci-2026-12-03
     paths:
-      - 'tests/Feature/Gaming/GamingSessionWorkflowTest.php'
+      - 'tests/Frontend/WorkstreamThree/ux-contract.test.mjs'
 
 permissions:
-  actions: write
-  contents: read
+  contents: write
 
 jobs:
-  dispatch:
+  format:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
-      - name: Dispatch canonical CI workflows
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Format updated contract
+        run: npx vp fmt tests/Frontend/WorkstreamThree/ux-contract.test.mjs
+      - name: Commit formatted contract
         run: |
-          gh workflow run tests.yml --ref "${GITHUB_REF_NAME}"
-          gh workflow run operations-mysql.yml --ref "${GITHUB_REF_NAME}"
-          gh workflow run security-audit.yml --ref "${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/Frontend/WorkstreamThree/ux-contract.test.mjs
+          if git diff --cached --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git commit -m "style: format final UX contract tests"
+          git pull --rebase origin verify/development-final-ci-2026-12-03
+          git push
