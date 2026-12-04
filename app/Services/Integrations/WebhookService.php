@@ -300,6 +300,7 @@ final class WebhookService
 
             DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
                 'status' => 'queued',
+                'attempts' => 0,
                 'manual_retry_count' => (int) $delivery->manual_retry_count + 1,
                 'next_attempt_at' => now(),
                 'last_error' => null,
