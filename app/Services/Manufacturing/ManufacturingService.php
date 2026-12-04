@@ -779,8 +779,8 @@ final class ManufacturingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $bom || $bom->status !== 'draft') {
-                throw ValidationException::withMessages(['bom' => 'مراحل عملیات فقط به فرمول پیش‌نویس افزوده می‌شوند.']);
+            if (! $bom) {
+                abort(404);
             }
 
             $center = DB::table('manufacturing_work_centers')
@@ -846,6 +846,10 @@ final class ManufacturingService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if ($bom->status !== 'draft') {
+                throw ValidationException::withMessages(['bom' => 'مراحل عملیات فقط به فرمول پیش‌نویس افزوده می‌شوند.']);
             }
 
             $sequence = (int) DB::table('manufacturing_bom_operations')
