@@ -9,6 +9,7 @@ use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Loyalty\LoyaltyService;
 use App\Services\Integrations\SmsService;
+use App\Services\Integrations\WebhookService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Operations\WeightMeasurement;
@@ -2564,6 +2565,20 @@ class SharedOperationsService
                 ]);
 
             app(LoyaltyService::class)->awardForPostedSale($workspaceId, $orderId, $actor);
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'sale.posted',
+                $orderId,
+                [
+                    'sale_id' => $orderId,
+                    'sale_number' => (string) $order->number,
+                    'customer_id' => $order->party_id ? (int) $order->party_id : null,
+                    'total_amount' => (string) $order->total_amount,
+                    'currency' => (string) $order->currency,
+                    'posted_at' => now()->toIso8601String(),
+                ],
+            );
             if ($order->party_id) {
                 app(SmsService::class)->queueEvent(
                     $workspaceId,
