@@ -11,6 +11,7 @@ type GamingBill = { id: number; totalAmount: string; paidAmount: string; remaini
 type GamingPayment = { id: number; amount: string; currency: string; paidAt: string; ledgerEntryId: number };
 type GamingTimePackage = { id: number; tariff_id: number; code: string; name: string; device_type: string; included_minutes: number; package_price: string; currency: string };
 type GamingCatalogService = { id: number; code: string; name: string; category: string; unit_name: string; unit_price: string; currency: string };
+type GamingSessionResult = { winnerName: string; loserName: string; recordedAt: string; recordedBy: number };
 type GamingSession = {
     id: number;
     stationId: number;
@@ -26,6 +27,7 @@ type GamingSession = {
     payment: GamingPayment | null;
     payments?: GamingPayment[];
     bill?: GamingBill | null;
+    result?: GamingSessionResult | null;
 };
 type GamingStation = {
     id: number;
@@ -125,6 +127,9 @@ export default function GamingLiveOperations() {
     const [paymentAmounts, setPaymentAmounts] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [endingResultSessionId, setEndingResultSessionId] = useState<number | null>(null);
+    const [winnerName, setWinnerName] = useState('');
+    const [loserName, setLoserName] = useState('');
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const selectedStationRecord = stations.find((station) => String(station.id) === selectedStation);
     const allowedTargets = selectedStationRecord
@@ -261,16 +266,25 @@ export default function GamingLiveOperations() {
         });
     }
 
-    function endSession(session: GamingSession) {
+    function endSession(session: GamingSession, result?: { winnerName: string; loserName: string }) {
         if (!props.canManage) return;
         setSubmitting(true);
         router.patch(base + '/sessions/' + session.id + '/end', {
             expected_revision: session.revision,
+            winner_name: result?.winnerName ?? null,
+            loser_name: result?.loserName ?? null,
             idempotency_key: requestKey(),
         }, {
             preserveScroll: true,
-            onSuccess: () => setNotice('پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.'),
-            onError: () => setNotice('پایان نشست رد شد؛ احتمالاً نسخه نشست تغییر کرده است. تازه‌سازی کنید.'),
+            onSuccess: () => {
+                setNotice(result
+                    ? 'نتیجه مسابقه ثبت شد و نشست با محاسبه هزینه پایان یافت.'
+                    : 'پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.');
+                setEndingResultSessionId(null);
+                setWinnerName('');
+                setLoserName('');
+            },
+            onError: () => setNotice('پایان نشست رد شد؛ اطلاعات نشست و نتیجه را بررسی و تازه‌سازی کنید.'),
             onFinish: () => setSubmitting(false),
         });
     }
@@ -398,7 +412,7 @@ export default function GamingLiveOperations() {
                         <form onSubmit={createTariff} className="space-y-3">
                             <label className="grid gap-1 text-sm">کد تعرفه<input required minLength={2} maxLength={40} pattern="[A-Za-z0-9._-]+" dir="ltr" value={tariffCode} onChange={(event) => setTariffCode(event.target.value)} className="h-10 rounded-md border bg-background px-3 text-left" /></label>
                             <label className="grid gap-1 text-sm">نام تعرفه<input required maxLength={120} value={tariffName} onChange={(event) => setTariffName(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
-                            <label className="grid gap-1 text-sm">نوع دستگاه<select value={tariffDevice} onChange={(event) => setTariffDevice(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="pc">کامپیوتر</option><option value="console">کنسول</option><option value="simulator">شبیه‌ساز</option></select></label>
+                            <label className="grid gap-1 text-sm">نوع دستگاه<select value={tariffDevice} onChange={(event) => setTariffDevice(event.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="pc">کامپیوتر</option><option value="playstation">پلی‌استیشن</option><option value="billiard">میز بیلیارد</option><option value="console">سایر کنسول‌ها</option><option value="simulator">شبیه‌ساز</option></select></label>
                             <label className="grid gap-1 text-sm">نرخ هر واحد ({workspace.currency})<input required type="number" min="0.0001" step="0.0001" value={tariffRate} onChange={(event) => setTariffRate(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
                             <div className="grid grid-cols-2 gap-2">
                                 <label className="grid gap-1 text-sm">دقیقه در هر واحد<input required type="number" min={1} max={1440} value={billingUnitMinutes} onChange={(event) => setBillingUnitMinutes(event.target.value)} className="h-10 rounded-md border bg-background px-3" /></label>
@@ -487,12 +501,42 @@ export default function GamingLiveOperations() {
                     <CardContent className="space-y-2">
                         {sessions.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">نشستی برای این شعبه ثبت نشده است.</p> : sessions.map((session) => {
                             const station = stations.find((item) => item.id === session.stationId);
+                            const requiresMatchResult = station?.deviceType === 'billiard' || station?.deviceType === 'playstation';
                             return <div key={session.id} className="space-y-2 rounded-lg border p-3">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div><p className="font-medium">نشست #{session.id.toLocaleString('fa-IR')} · {station?.name ?? 'ایستگاه'}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span><Clock3 className="inline size-3.5" /> {session.status === 'active' ? <LiveElapsed seconds={session.elapsedSeconds} /> : durationLabel(session.elapsedSeconds)}</span><span>{new Date(session.startedAt).toLocaleString('fa-IR')}</span><Badge variant="outline">{session.status === 'active' ? 'در حال اجرا' : 'پایان‌یافته'}</Badge></p></div>
                                     {session.chargeAmount !== null && <span className="text-sm font-semibold tabular-nums">مبلغ: {session.chargeAmount} {session.currency}</span>}
-                                    {session.status === 'active' ? <Button size="sm" variant="outline" disabled={submitting || !props.canManage} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button> : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
+                                    {session.status === 'active' ? (requiresMatchResult
+                                        ? <Button size="sm" variant="outline" disabled={submitting || !props.canManage} onClick={() => {
+                                            setEndingResultSessionId(session.id);
+                                            setWinnerName('');
+                                            setLoserName('');
+                                        }}><Square className="size-4" /> ثبت نتیجه و پایان</Button>
+                                        : <Button size="sm" variant="outline" disabled={submitting || !props.canManage} onClick={() => endSession(session)}><Square className="size-4" /> پایان نشست</Button>)
+                                        : <span className="text-xs text-muted-foreground">مدت ثبت‌شده: {durationLabel(session.durationSeconds ?? 0)}</span>}
                                 </div>
+                                {endingResultSessionId === session.id && session.status === 'active' && requiresMatchResult && <form onSubmit={(event) => {
+                                    event.preventDefault();
+                                    if (!winnerName.trim() || !loserName.trim() || winnerName.trim().toLocaleLowerCase() === loserName.trim().toLocaleLowerCase()) {
+                                        setNotice('نام برنده و بازنده باید وارد و با یکدیگر متفاوت باشند.');
+                                        return;
+                                    }
+                                    endSession(session, { winnerName: winnerName.trim(), loserName: loserName.trim() });
+                                }} className="grid gap-3 rounded-lg border border-primary/30 bg-muted/30 p-3 sm:grid-cols-2">
+                                    <label className="grid gap-1 text-sm">نام برنده
+                                        <input required maxLength={120} value={winnerName} onChange={(event) => setWinnerName(event.target.value)} className="h-10 rounded-md border bg-background px-3" placeholder="نام بازیکن برنده" />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">نام بازنده
+                                        <input required maxLength={120} value={loserName} onChange={(event) => setLoserName(event.target.value)} className="h-10 rounded-md border bg-background px-3" placeholder="نام بازیکن بازنده" />
+                                    </label>
+                                    <div className="flex flex-wrap gap-2 sm:col-span-2">
+                                        <Button type="submit" disabled={submitting || !winnerName.trim() || !loserName.trim()}>تأیید نتیجه و پایان نشست</Button>
+                                        <Button type="button" variant="outline" disabled={submitting} onClick={() => setEndingResultSessionId(null)}>انصراف</Button>
+                                    </div>
+                                </form>}
+                                {session.result && <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-sm" role="status">
+                                    <span className="font-semibold">نتیجه مسابقه:</span> برنده: {session.result.winnerName} · بازنده: {session.result.loserName}
+                                </div>}
                                 {session.status === 'active' && props.canManage && catalogServices.length > 0 && <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
                                     <select aria-label={'خدمت جانبی نشست ' + session.id} value={sessionService[session.id] ?? ''} onChange={(event) => setSessionService((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm"><option value="">افزودن خدمت جانبی</option>{catalogServices.filter((service) => service.currency === workspace.currency).map((service) => <option key={service.id} value={service.id}>{service.name} · {service.unit_price} {service.currency}</option>)}</select>
                                     <input aria-label={'تعداد خدمت نشست ' + session.id} type="number" min="0.0001" step="0.0001" value={sessionServiceQuantity[session.id] ?? '1'} onChange={(event) => setSessionServiceQuantity((current) => ({ ...current, [session.id]: event.target.value }))} className="h-9 rounded-md border bg-background px-2 text-sm" />
