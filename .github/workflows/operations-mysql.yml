@@ -84,5 +84,10 @@ jobs:
       - name: Run migrations against MySQL 8.4
         run: php artisan migrate --force
 
+      - name: Run connected vertical page feature tests against MySQL 8.4
+        run: >
+          php artisan test
+          --filter='test_menu_and_billing_routes_render_the_persisted_restaurant_operations_page|test_sessions_stations_and_tariffs_pages_render_the_persisted_gaming_payload|test_reservations_folio_and_housekeeping_pages_render_live_hospitality_data|test_workspace_operations_dashboard_uses_live_workspace_scoped_data'
+
       - name: Run complete Laravel suite against MySQL 8.4
         run: php artisan test
