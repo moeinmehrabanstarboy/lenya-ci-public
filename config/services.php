@@ -27,6 +27,16 @@ return [
         'tax_policy_confirmed' => env('VANDAR_TAX_POLICY_CONFIRMED', false),
     ],
 
+    'sms' => [
+        'enabled' => (bool) env('SMS_ENABLED', false),
+        'provider' => env('SMS_PROVIDER', 'generic_http'),
+        'api_url' => env('SMS_API_URL'),
+        'api_key' => env('SMS_API_KEY'),
+        'sender_id' => env('SMS_SENDER_ID'),
+        'delivery_secret' => env('SMS_DLR_SECRET'),
+        'timeout' => (int) env('SMS_TIMEOUT', 10),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
