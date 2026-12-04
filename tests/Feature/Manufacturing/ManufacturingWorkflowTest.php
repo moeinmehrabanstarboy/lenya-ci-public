@@ -10,10 +10,10 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class ManufacturingWorkflowTest extends TestCase
@@ -479,7 +479,7 @@ class ManufacturingWorkflowTest extends TestCase
                 'idempotency_key' => 'mfg-denied-test-0001',
             ]);
             $this->fail('A member without manufacturing.manage must not create factory work centers.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertDatabaseMissing('manufacturing_work_centers', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),

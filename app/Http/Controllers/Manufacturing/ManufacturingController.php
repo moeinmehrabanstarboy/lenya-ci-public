@@ -12,14 +12,13 @@ use Inertia\Response;
 
 final class ManufacturingController extends Controller
 {
-    public function __construct(private readonly ManufacturingService $manufacturing)
-    {
-    }
+    public function __construct(private readonly ManufacturingService $manufacturing) {}
 
     private function actor(Request $request): User
     {
         /** @var User $user */
         $user = $request->user();
+
         return $user;
     }
 

@@ -25,8 +25,7 @@ final class ManufacturingService
         private readonly RecordAuditEvent $auditEvents,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly SharedOperationsService $operations,
-    ) {
-    }
+    ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false): array
     {
@@ -557,6 +556,7 @@ final class ManufacturingService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای فرمول متفاوتی استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -621,6 +621,7 @@ final class ManufacturingService
         if (Decimal::compare($percent, '0') < 0 || Decimal::compare($percent, '100') > 0) {
             throw ValidationException::withMessages([$field => 'درصد باید بین صفر تا صد باشد.']);
         }
+
         return $percent;
     }
 
@@ -702,6 +703,7 @@ final class ManufacturingService
             ]);
 
             $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.alternative_added', (int) $bom->id, ['alternative_id' => $id]);
+
             return $id;
         });
     }
@@ -1003,6 +1005,7 @@ final class ManufacturingService
 
             if ($item->supply_mode === 'explode' && $nestedBom) {
                 $this->expandRequirements($tenantId, $workspaceId, (int) $nestedBom->id, $quantity, $requirements, $alternatives, $path, $level + 1);
+
                 continue;
             }
 
@@ -1039,8 +1042,12 @@ final class ManufacturingService
             $bom = DB::table('manufacturing_boms')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $bomId)->where('product_id', $productId)->where('status', 'approved')
-                ->where(function ($query): void { $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', today()); })
-                ->where(function ($query): void { $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()); })
+                ->where(function ($query): void {
+                    $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', today());
+                })
+                ->where(function ($query): void {
+                    $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', today());
+                })
                 ->lockForUpdate()->first();
 
             if (! $warehouse || ! $bom) {
@@ -1106,6 +1113,7 @@ final class ManufacturingService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای سفارش تولید متفاوتی استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1263,6 +1271,7 @@ final class ManufacturingService
                     if (! hash_equals((string) $existing->payload_hash, $hash)) {
                         throw ValidationException::withMessages(['idempotency_key' => 'شناسه رزرو قبلاً برای مقدار دیگری استفاده شده است.']);
                     }
+
                     continue;
                 }
 
@@ -1370,9 +1379,15 @@ final class ManufacturingService
             }
 
             $updates = ['status' => $next, 'updated_at' => now()];
-            if ($action === 'start') $updates['started_at'] = now();
-            if ($action === 'complete') $updates['completed_at'] = now();
-            if ($action === 'cancel') $updates['cancelled_at'] = now();
+            if ($action === 'start') {
+                $updates['started_at'] = now();
+            }
+            if ($action === 'complete') {
+                $updates['completed_at'] = now();
+            }
+            if ($action === 'cancel') {
+                $updates['cancelled_at'] = now();
+            }
 
             DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1392,7 +1407,9 @@ final class ManufacturingService
 
         foreach ($materials as $material) {
             $remaining = (string) $material->reserved_quantity;
-            if (Decimal::compare($remaining, '0') <= 0) continue;
+            if (Decimal::compare($remaining, '0') <= 0) {
+                continue;
+            }
 
             $this->operations->releaseManufacturingStock(
                 (int) $workspace->getKey(),
@@ -1443,6 +1460,7 @@ final class ManufacturingService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مصرف مواد متفاوتی استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1540,6 +1558,7 @@ final class ManufacturingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای رسید تولید دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1728,6 +1747,7 @@ final class ManufacturingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ثبت زمان دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1796,7 +1816,9 @@ final class ManufacturingService
             $existing = DB::table('manufacturing_production_cost_entries')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('idempotency_key', $key)->first();
-            if ($existing) return (int) $existing->id;
+            if ($existing) {
+                return (int) $existing->id;
+            }
 
             $id = (int) DB::table('manufacturing_production_cost_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
@@ -1806,6 +1828,7 @@ final class ManufacturingService
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.cost_recorded', $orderId, ['cost_type' => $costType]);
+
             return $id;
         });
     }
@@ -1822,7 +1845,9 @@ final class ManufacturingService
             ->where('orders.tenant_id', $tenant->getKey())->where('orders.workspace_id', $workspace->getKey())
             ->where('orders.id', $orderId)->first(['orders.*', 'products.name as product_name']);
 
-        if (! $order) abort(404);
+        if (! $order) {
+            abort(404);
+        }
 
         $this->assertBranchAccess(
             (int) $tenant->getKey(),

@@ -20,8 +20,7 @@ class PostFinancialJournalEntry
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly CurrencyPolicy $currencyPolicy,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): int
     {
@@ -85,7 +84,9 @@ class PostFinancialJournalEntry
                 }
 
                 $costCenterId = isset($line['cost_center_id']) && $line['cost_center_id'] !== '' ? (int) $line['cost_center_id'] : null;
-                if ($costCenterId !== null && $costCenterId < 1) throw ValidationException::withMessages(['lines' => 'مرکز هزینه ردیف سند معتبر نیست.']);
+                if ($costCenterId !== null && $costCenterId < 1) {
+                    throw ValidationException::withMessages(['lines' => 'مرکز هزینه ردیف سند معتبر نیست.']);
+                }
                 $normalized[] = [
                     'chart_account_id' => $accountId,
                     'cost_center_id' => $costCenterId,
@@ -135,11 +136,17 @@ class PostFinancialJournalEntry
                 $costCenters = DB::table('cost_centers')->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())->whereIn('id', $costCenterIds)
                     ->where('is_active', true)->lockForUpdate()->get(['id', 'branch_id'])->keyBy('id');
-                if ($costCenters->count() !== $costCenterIds->count()) throw ValidationException::withMessages(['lines' => 'مرکز هزینه ردیف سند فعال یا متعلق به همین فضای کاری نیست.']);
+                if ($costCenters->count() !== $costCenterIds->count()) {
+                    throw ValidationException::withMessages(['lines' => 'مرکز هزینه ردیف سند فعال یا متعلق به همین فضای کاری نیست.']);
+                }
                 foreach ($normalized as $line) {
-                    if ($line['cost_center_id'] === null) continue;
+                    if ($line['cost_center_id'] === null) {
+                        continue;
+                    }
                     $center = $costCenters[$line['cost_center_id']];
-                    if ($center->branch_id !== null && (int) $center->branch_id !== $branchId) throw ValidationException::withMessages(['lines' => 'مرکز هزینه باید با شعبه سند یکسان باشد.']);
+                    if ($center->branch_id !== null && (int) $center->branch_id !== $branchId) {
+                        throw ValidationException::withMessages(['lines' => 'مرکز هزینه باید با شعبه سند یکسان باشد.']);
+                    }
                 }
             }
 

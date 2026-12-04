@@ -1555,19 +1555,27 @@ class SharedOperationsService
     {
         DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity): void {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
-            if ($branchIds === null) throw ValidationException::withMessages(['warehouse_id' => 'انبار انتخاب‌شده محدوده شعبه معتبری ندارد.']);
+            if ($branchIds === null) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار انتخاب‌شده محدوده شعبه معتبری ندارد.']);
+            }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
             $product = DB::table('operations_products')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $productId)->where('type', 'product')->where('track_inventory', true)->where('status', 'active')->lockForUpdate()->first();
             $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $warehouseId)->where('status', 'active')->lockForUpdate()->first();
-            if (! $product || ! $warehouse) throw ValidationException::withMessages(['product_id' => 'کالا یا انبار فعال و معتبر نیست.']);
+            if (! $product || ! $warehouse) {
+                throw ValidationException::withMessages(['product_id' => 'کالا یا انبار فعال و معتبر نیست.']);
+            }
             $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('warehouse_id', $warehouseId)->where('product_id', $productId)->lockForUpdate()->first();
-            if (! $balance) throw ValidationException::withMessages(['quantity' => 'برای این کالا در انبار موجودی ثبت‌شده‌ای وجود ندارد.']);
+            if (! $balance) {
+                throw ValidationException::withMessages(['quantity' => 'برای این کالا در انبار موجودی ثبت‌شده‌ای وجود ندارد.']);
+            }
             $reserved = (string) ($balance->reserved_quantity ?? '0.0000');
             $available = Decimal::subtract((string) $balance->quantity, $reserved);
-            if (Decimal::compare($available, $quantity) < 0) throw ValidationException::withMessages(['quantity' => 'موجودی آزاد برای رزرو مواد کافی نیست.']);
+            if (Decimal::compare($available, $quantity) < 0) {
+                throw ValidationException::withMessages(['quantity' => 'موجودی آزاد برای رزرو مواد کافی نیست.']);
+            }
             DB::table('operations_stock_balances')->where('id', $balance->id)->update(['reserved_quantity' => Decimal::add($reserved, $quantity), 'updated_at' => now()]);
         });
     }
@@ -1576,11 +1584,15 @@ class SharedOperationsService
     {
         DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity): void {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId], requireActive: false);
-            if ($branchIds === null) throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار برای آزادسازی معتبر نیست.']);
+            if ($branchIds === null) {
+                throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار برای آزادسازی معتبر نیست.']);
+            }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, true, true);
             $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('warehouse_id', $warehouseId)->where('product_id', $productId)->lockForUpdate()->first();
-            if (! $balance || Decimal::compare((string) ($balance->reserved_quantity ?? '0.0000'), $quantity) < 0) throw ValidationException::withMessages(['quantity' => 'رزرو مواد با مانده رزروشده انبار سازگار نیست.']);
+            if (! $balance || Decimal::compare((string) ($balance->reserved_quantity ?? '0.0000'), $quantity) < 0) {
+                throw ValidationException::withMessages(['quantity' => 'رزرو مواد با مانده رزروشده انبار سازگار نیست.']);
+            }
             DB::table('operations_stock_balances')->where('id', $balance->id)->update(['reserved_quantity' => Decimal::subtract((string) $balance->reserved_quantity, $quantity), 'updated_at' => now()]);
         });
     }
@@ -1589,7 +1601,9 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $idempotencyKey, $productionOrderId, $reason): int {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
-            if ($branchIds === null) throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
+            if ($branchIds === null) {
+                throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
+            }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
             $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('warehouse_id', $warehouseId)->where('product_id', $productId)->lockForUpdate()->first();
@@ -1598,6 +1612,7 @@ class SharedOperationsService
             }
             DB::table('operations_stock_balances')->where('id', $balance->id)->update(['reserved_quantity' => Decimal::subtract((string) $balance->reserved_quantity, $quantity), 'updated_at' => now()]);
             $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, '-'.$quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_consumption', 'manufacturing_order', $productionOrderId, $reason);
+
             return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
         });
     }
@@ -1606,9 +1621,12 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $idempotencyKey, $productionOrderId, $reason): int {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
-            if ($branchIds === null) throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
+            if ($branchIds === null) {
+                throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
+            }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
             $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, $quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_output', 'manufacturing_order', $productionOrderId, $reason);
+
             return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
         });
     }

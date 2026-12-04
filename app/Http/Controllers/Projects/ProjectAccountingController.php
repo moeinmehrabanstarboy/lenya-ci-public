@@ -14,14 +14,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ProjectAccountingController extends Controller
 {
-    public function __construct(private readonly ProjectAccountingService $projects)
-    {
-    }
+    public function __construct(private readonly ProjectAccountingService $projects) {}
 
     private function actor(Request $request): User
     {
         /** @var User $user */
         $user = $request->user();
+
         return $user;
     }
 

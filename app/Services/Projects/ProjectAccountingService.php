@@ -14,7 +14,6 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +32,7 @@ final class ProjectAccountingService
         private readonly PostFinancialJournalEntry $journals,
         private readonly ReverseFinancialTransaction $reversals,
         private readonly ChartOfAccounts $chart,
-    ) {
-    }
+    ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false, bool $finance = false): array
     {
@@ -240,6 +238,7 @@ final class ProjectAccountingService
         for ($index = strlen($digits) - 1; $index >= 0; $index--) {
             if ($digits[$index] !== '9') {
                 $digits[$index] = (string) ((int) $digits[$index] + 1);
+
                 return $digits;
             }
             $digits[$index] = '0';
@@ -460,6 +459,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پروژه دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -524,6 +524,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای قرارداد دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -625,6 +626,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای نسخه قراردادی متفاوت استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -786,6 +788,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مرحله دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -966,6 +969,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای گزارش پیشرفت دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1178,6 +1182,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای گزارش روزانه دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1282,6 +1287,7 @@ final class ProjectAccountingService
             if (! hash_equals((string) $existing->payload_hash, $hash)) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای تخصیص مالی دیگری استفاده شده است.']);
             }
+
             return (int) $existing->id;
         }
 
@@ -1546,6 +1552,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای صورت‌وضعیت دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -1851,6 +1858,7 @@ final class ProjectAccountingService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای تسویه دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -2327,6 +2335,7 @@ final class ProjectAccountingService
             ->map(function ($row): array {
                 $income = (string) $row->income;
                 $expenses = (string) $row->expenses;
+
                 return [
                     'project_id' => (int) $row->project_id,
                     'code' => (string) $row->code,

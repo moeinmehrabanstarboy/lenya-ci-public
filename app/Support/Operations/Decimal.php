@@ -127,7 +127,9 @@ final class Decimal
 
     private static function multiplySmallDigits(string $value, int $factor): string
     {
-        if ($factor < 0 || $factor > 9) throw new InvalidArgumentException('Invalid small multiplier.');
+        if ($factor < 0 || $factor > 9) {
+            throw new InvalidArgumentException('Invalid small multiplier.');
+        }
         $carry = 0;
         $output = '';
         for ($index = strlen($value) - 1; $index >= 0; $index--) {
@@ -139,13 +141,16 @@ final class Decimal
             $output = (string) ($carry % 10).$output;
             $carry = intdiv($carry, 10);
         }
+
         return ltrim($output, '0') ?: '0';
     }
 
     /** @return array{string, string} Quotient and remainder. */
     private static function divideDigits(string $numerator, string $denominator): array
     {
-        if ($denominator === '0') throw new InvalidArgumentException('Division by zero.');
+        if ($denominator === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
         $quotient = '';
         $remainder = '0';
         foreach (str_split($numerator) as $digit) {
@@ -157,6 +162,7 @@ final class Decimal
             }
             $quotient .= (string) $quotientDigit;
         }
+
         return [ltrim($quotient, '0') ?: '0', $remainder];
     }
 
@@ -164,11 +170,14 @@ final class Decimal
     {
         [$leftSign, $left] = self::scaled($a);
         [$rightSign, $right] = self::scaled($b);
-        if ($right === '0') throw new InvalidArgumentException('Division by zero.');
+        if ($right === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
         [$quotient, $remainder] = self::divideDigits($left.'0000', $right);
         if (self::compareDigits(self::multiplySmallDigits($remainder, 2), $right) >= 0) {
             $quotient = self::addDigits($quotient, '1');
         }
+
         return self::formatScaled($quotient, $leftSign * $rightSign);
     }
 
