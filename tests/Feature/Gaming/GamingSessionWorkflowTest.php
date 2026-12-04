@@ -743,6 +743,13 @@ class GamingSessionWorkflowTest extends TestCase
                 'idempotency_key' => 'gaming-result-missing-'.$case['type'].'-01',
             ])->assertRedirect()->assertSessionHasErrors('winner_name');
 
+            $this->patch($endRoute, [
+                'expected_revision' => 1,
+                'winner_name' => $case['winner'],
+                'loser_name' => $case['winner'],
+                'idempotency_key' => 'gaming-result-same-name-'.$case['type'].'-01',
+            ])->assertRedirect()->assertSessionHasErrors('loser_name');
+
             $this->assertDatabaseHas('gaming_sessions', [
                 'id' => $session->id,
                 'status' => 'active',
