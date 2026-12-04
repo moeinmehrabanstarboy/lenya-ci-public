@@ -1,0 +1,232 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Services\Operations\SharedOperationsService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
+
+final class PublicApiController extends Controller
+{
+    public function parties(Request $request, int $workspace): JsonResponse
+    {
+        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $query = DB::table('operations_parties')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->when($request->filled('type'), fn ($q) => $q->whereIn('type', [$request->string('type')->toString(), 'both']))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
+            ->when($request->filled('search'), fn ($q) => $q->where(function ($nested) use ($request): void {
+                $search = '%'.$request->string('search')->toString().'%';
+                $nested->where('name', 'like', $search)
+                    ->orWhere('code', 'like', $search)
+                    ->orWhere('phone', 'like', $search);
+            }))
+            ->orderBy('name');
+
+        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+        $rows = $query->paginate($perPage)->withQueryString();
+
+        return response()->json([
+            'data' => collect($rows->items())->map(static fn (object $party): array => [
+                'id' => (int) $party->id,
+                'code' => $party->code,
+                'name' => $party->name,
+                'type' => $party->type,
+                'phone' => $party->phone,
+                'email' => $party->email,
+                'status' => $party->status,
+                'created_at' => $party->created_at,
+                'updated_at' => $party->updated_at,
+            ]),
+            'meta' => [
+                'current_page' => $rows->currentPage(),
+                'last_page' => $rows->lastPage(),
+                'per_page' => $rows->perPage(),
+                'total' => $rows->total(),
+            ],
+            'links' => [
+                'first' => $rows->url(1),
+                'last' => $rows->url($rows->lastPage()),
+                'prev' => $rows->previousPageUrl(),
+                'next' => $rows->nextPageUrl(),
+            ],
+        ]);
+    }
+
+    public function storeParty(Request $request, int $workspace, SharedOperationsService $operations): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:180'],
+            'code' => ['nullable', 'string', 'max:64'],
+            'type' => ['required', Rule::in(['customer', 'supplier', 'both'])],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:190'],
+        ]);
+
+        $key = trim((string) $request->header('Idempotency-Key'));
+        if ($key === '' || strlen($key) > 120 || ! preg_match('/^[A-Za-z0-9._:-]+$/', $key)) {
+            return response()->json([
+                'error' => ['code' => 'idempotency_key_required', 'message' => 'برای ایجاد طرف‌حساب هدر Idempotency-Key معتبر الزامی است.'],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $token = $request->attributes->get('api_token');
+        $payloadHash = hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        $result = DB::transaction(function () use ($request, $operations, $workspace, $data, $key, $tenantId, $token, $payloadHash): array {
+            DB::table('api_tokens')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('id', (int) $token->id)
+                ->lockForUpdate()
+                ->first();
+
+            $existing = DB::table('api_idempotency_keys')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('api_token_id', (int) $token->id)
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    return ['status' => 409, 'body' => ['error' => ['code' => 'idempotency_conflict', 'message' => 'این کلید قبلاً با اطلاعات متفاوت استفاده شده است.']]];
+                }
+
+                if ($existing->status === 'completed' && $existing->response_body !== null) {
+                    return [
+                        'status' => (int) ($existing->response_status ?? 200),
+                        'body' => is_array($existing->response_body) ? $existing->response_body : (json_decode((string) $existing->response_body, true) ?: []),
+                    ];
+                }
+
+                return ['status' => 409, 'body' => ['error' => ['code' => 'request_in_progress', 'message' => 'درخواست مشابه هنوز در حال پردازش است.']]];
+            }
+
+            $idempotencyId = (int) DB::table('api_idempotency_keys')->insertGetId([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspace,
+                'api_token_id' => (int) $token->id,
+                'idempotency_key' => $key,
+                'payload_hash' => $payloadHash,
+                'status' => 'processing',
+                'expires_at' => now()->addDays(7),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $partyId = $operations->storeParty($workspace, $request->user(), $data);
+            $body = [
+                'data' => [
+                    'id' => $partyId,
+                    'name' => trim($data['name']),
+                    'code' => filled($data['code'] ?? null) ? trim($data['code']) : null,
+                    'type' => $data['type'],
+                    'phone' => $data['phone'] ?? null,
+                    'email' => $data['email'] ?? null,
+                    'status' => 'active',
+                ],
+            ];
+
+            DB::table('api_idempotency_keys')->where('id', $idempotencyId)->update([
+                'status' => 'completed',
+                'response_status' => 201,
+                'response_body' => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'updated_at' => now(),
+            ]);
+
+            return ['status' => 201, 'body' => $body];
+        });
+
+        return response()->json($result['body'], $result['status']);
+    }
+
+    public function products(Request $request, int $workspace): JsonResponse
+    {
+        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $query = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
+            ->when($request->filled('search'), fn ($q) => $q->where(function ($nested) use ($request): void {
+                $search = '%'.$request->string('search')->toString().'%';
+                $nested->where('name', 'like', $search)
+                    ->orWhere('sku', 'like', $search)
+                    ->orWhere('barcode', 'like', $search);
+            }))
+            ->orderBy('name');
+
+        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+        $rows = $query->paginate($perPage)->withQueryString();
+
+        return response()->json([
+            'data' => collect($rows->items())->map(static fn (object $product): array => [
+                'id' => (int) $product->id,
+                'sku' => $product->sku,
+                'name' => $product->name,
+                'type' => $product->type,
+                'unit' => $product->unit,
+                'status' => $product->status,
+                'track_inventory' => (bool) $product->track_inventory,
+            ]),
+            'meta' => [
+                'current_page' => $rows->currentPage(),
+                'last_page' => $rows->lastPage(),
+                'per_page' => $rows->perPage(),
+                'total' => $rows->total(),
+            ],
+            'links' => [
+                'first' => $rows->url(1),
+                'last' => $rows->url($rows->lastPage()),
+                'prev' => $rows->previousPageUrl(),
+                'next' => $rows->nextPageUrl(),
+            ],
+        ]);
+    }
+
+    public function sales(Request $request, int $workspace): JsonResponse
+    {
+        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $query = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date('to')))
+            ->orderByDesc('id');
+
+        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+        $rows = $query->paginate($perPage)->withQueryString();
+
+        return response()->json([
+            'data' => collect($rows->items())->map(static fn (object $sale): array => [
+                'id' => (int) $sale->id,
+                'number' => $sale->number,
+                'status' => $sale->status,
+                'total_amount' => (string) $sale->total_amount,
+                'currency' => $sale->currency,
+                'created_at' => $sale->created_at,
+                'posted_at' => $sale->posted_at,
+            ]),
+            'meta' => [
+                'current_page' => $rows->currentPage(),
+                'last_page' => $rows->lastPage(),
+                'per_page' => $rows->perPage(),
+                'total' => $rows->total(),
+            ],
+            'links' => [
+                'first' => $rows->url(1),
+                'last' => $rows->url($rows->lastPage()),
+                'prev' => $rows->previousPageUrl(),
+                'next' => $rows->nextPageUrl(),
+            ],
+        ]);
+    }
+}
