@@ -16,8 +16,7 @@ class FinancialAccountAuthorization
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
-    ) {
-    }
+    ) {}
 
     /**
      * Read access is separate from finance mutations. An optional module
