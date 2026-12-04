@@ -231,3 +231,70 @@ The older branch-head failures are not current development failures and must be 
 - PR #43 / `feat/specialized-operations-completion`: the static job scanned archived `review-snapshots/local-inventory-conflicts-2026-12-02/working-tree` copies with conflict-marker parse errors; changed-PHP formatting also failed. The MySQL run reported 37 failures, 441 passed, 1 skipped, including old workspace quota fixtures and a missing store reports route parameter.
 - PR #42 / `feat/connected-vertical-subpages`: frontend lint/type and frontend contract checks failed; MySQL run reported 35 failures, 446 passed, 1 skipped, including missing gaming time-package table and quota fixture failures.
 - Current development SHA `48ac24ce4e8ac51aaecda21061cba52c0683216c` subsequently passed `tests` and `operations-mysql` (runs 47331870135 and 47331870139). This is later evidence, not proof by itself that every changed route/page is covered; keep the two remaining branch audits open.
+
+---
+
+## 11. Latest recovery checkpoint — 2026-12-04
+
+This section supersedes earlier checkpoint values above where they conflict. The live GitHub branch is authoritative.
+
+### Verified repository state
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Target branch: `development`
+- Protected branch: `main`
+- Last confirmed `development` before this checkpoint: `42ef004bf5506ff8800042a2e076b19af8dfeeb0`
+- Last confirmed `main`: `b76c84292493a9a5f5baa17396952be5247ae864` (unchanged; never written)
+- All six required source branch refs still exist at their previously recorded heads:
+  - `assistant-1-platform-security-ci`: `eaa36d915067928fdcc9897dc3091069d282517e`
+  - `assistant-3-specialized-backend`: `e917d8196fbf653dd4319053c83bc7817410c76c`
+  - `assistant-4-vertical-ux`: `5cf37a65821eb7df3b40882bc6c54708cbc0bc4b`
+  - `feat/real-payment-gateway`: `892d401cb255f82006c3c48716571e518e461f0b`
+  - `feat/specialized-operations-completion`: `2b120d1c513481ae1d809e8c93d5d6843a2947f0`
+  - `feat/connected-vertical-subpages`: `f6b87c20f144fba9e027fb7c26330151e22f9d6b`
+
+### Branch decisions and evidence
+| Source branch | Current decision | Evidence / remaining qualification |
+|---|---|---|
+| `assistant-1-platform-security-ci` | `SUPERSEDED` | Workspace-scoped custom permission follow-up PR #58 is merged; permission isolation test covers cross-workspace denial. |
+| `assistant-3-specialized-backend` | `SUPERSEDED` | PRs #52 and #59 contain reconciled Gaming result/correction, purchase snapshot, audit and SharedOperations code; source PR #54 is not merged. |
+| `assistant-4-vertical-ux` | `SUPERSEDED` | Selected live UX integration PR #60 is merged; current frontend contract is a superset of the older UX contract. |
+| `feat/real-payment-gateway` | `SUPERSEDED` | PR #56 replaces old PR #44; Stripe/Vandar callbacks, webhook idempotency, refunds and subscription lifecycle are present with successful PR #56 test evidence. |
+| `feat/specialized-operations-completion` | `SUPERSEDED` | Unique code paths are represented by current Gaming/Hospitality/SharedOperations services, migrations, audit tests, docs and frontend contracts; old focused workflow is intentionally not duplicated because `tests.yml` and `operations-mysql.yml` run the full relevant suites. |
+| `feat/connected-vertical-subpages` | `IN_PROGRESS` | Gaming and Hospitality have dedicated page modes; restaurant menu/floor/billing now have dedicated routes and mode filters. A genuine missing live Workspace Operations dashboard was found and restored (route, controller, page, feature test). Await final CI before marking `VERIFIED`. |
+
+### Completed work in this continuation
+- Added dedicated restaurant menu, floor and billing page actions in `RestaurantController`, each returning branch-scoped `RestaurantService::pageData` and a dedicated `pageMode`.
+- Updated restaurant routes to call the dedicated page actions; compatibility entry pages now resolve to the canonical server-backed live component.
+- Added frontend contract checks and Laravel Feature coverage for the three restaurant subpages.
+- Fixed brittle frontend contract test assertions and applied the repository's actual Oxfmt formatter through a temporary one-time Actions workflow. The temporary formatter workflow has been removed; it must not be reintroduced permanently.
+- Found that `/workspaces/{workspace}/operations` had no root dashboard route, and the existing dashboard was entirely sample data. Restored a real workspace-scoped dashboard using `SharedOperationsService::pageData`, with live product/warehouse/stock/sales/purchase metrics, recent orders and inventory movements, permission flags, and links to the live operations modules.
+- Added a Feature test proving the dashboard uses persisted workspace data. A cross-tenant denial test is being added in the current checkpoint commit.
+- No source branch was deleted; no force push was used; `main` remains untouched.
+
+### CI evidence
+- `security-audit` passed on `6aef37acb9aa631137a4260336e62ef6d75f271c`.
+- `tests` on `6aef37a` failed only at Oxfmt verification for the newly restored operations dashboard page; PHP Pint and lint had passed. The dashboard page was then formatted by the repository Oxfmt executable; formatter commit is `42ef004bf5506ff8800042a2e076b19af8dfeeb0`.
+- Earlier `operations-mysql` on `f4535b1c8d18e0677cda5ceeb65be35c9423f335` passed. A later MySQL run on `6aef37a` was still running at the last observation; do not treat it as a final result.
+- Tests/build on the formatted `42ef004` have not yet been confirmed. No local checkout or MySQL instance is available in this session; GitHub Actions is the executable validation environment.
+
+### Current git and tooling state
+- Last confirmed remote head before the next commit: `42ef004bf5506ff8800042a2e076b19af8dfeeb0`.
+- Temporary workflow `.github/workflows/assistant-1-format-once.yml` exists only in the working checkpoint's parent history and is being removed in the next commit; verify it is absent from the resulting tree.
+- The two formatter trigger comments are being removed from the frontend test and dashboard page.
+- No local working tree is attached; all repository edits so far were committed through GitHub APIs. Verify the remote head after every update.
+
+### 12. NEXT ACTION — authoritative
+1. Confirm this checkpoint commit is on `development`; verify the temporary formatter workflow is absent and `main` is unchanged.
+2. Run and inspect the latest `tests`, `operations-mysql`, and `security-audit` workflows for the exact current `development` SHA.
+3. If any failure remains, fetch its job log, fix the underlying code/test/configuration (never disable or weaken tests), commit the fix, and rerun the affected workflow.
+4. Reconcile all 35 PR #42 changed paths against current routes, controllers, Inertia components, authorization, navigation and responsive behavior; specifically verify the live Workspace Operations dashboard, restaurant menu/floor/billing, Gaming sessions/stations/tariffs, and Hospitality reservations/folio/housekeeping.
+5. Reconcile all 19 PR #43 changed paths against PRs #52/#59 and current migrations/services/tests; verify the missing old workflow is covered by the current full test and MySQL workflows.
+6. When the connected-subpages changes are functionally covered and all relevant CI is green, mark all six source branches `VERIFIED` or `SUPERSEDED` with evidence, update the progress accounting, and report the exact tested SHA.
+7. Keep `main` and all six source branches untouched throughout.
+
+## 13. Checkpoint correction — 2026-12-04
+- Current head before this correction: `3a7d40a7503c4a85d4b1751206680007420c0bd3`.
+- The first Oxfmt run did format the live Workspace Operations dashboard (formatter commit `42ef004`), but removing its temporary trigger comment left an extra blank line at EOF. The subsequent `tests` quality job therefore still failed Oxfmt on the dashboard file; PHP Pint and lint passed.
+- The temporary formatter workflow is confirmed absent from the current tree. The two temporary formatter comments are removed in this correction.
+- Next: verify Oxfmt on the exact new SHA, then run frontend contracts, Vite build, full MySQL 8.4 Laravel suite, and dependency/security audit. Do not mark the connected-subpages branch `VERIFIED` until these checks pass.
+

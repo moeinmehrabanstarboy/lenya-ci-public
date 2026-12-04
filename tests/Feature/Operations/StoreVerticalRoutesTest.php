@@ -72,6 +72,19 @@ class StoreVerticalRoutesTest extends TestCase
                 ->has('recentMovements'));
     }
 
+    public function test_workspace_operations_dashboard_cannot_cross_tenant_boundary(): void
+    {
+        [, , $workspace] = $this->business('فضای کاری محرمانه');
+        [$otherOwner, $otherTenant] = $this->business('مستأجر دیگر');
+
+        $this->actingAs($otherOwner)
+            ->withSession(['current_tenant_id' => $otherTenant->id])
+            ->get(route('workspaces.operations.dashboard', [
+                'workspace' => $workspace->id,
+            ]))
+            ->assertNotFound();
+    }
+
     public function test_received_inventory_purchase_creates_supplier_payable_and_posts_inventory_value_to_ledger(): void
     {
         [$owner, $tenant, $workspace] = $this->business('فروشگاه بهای تمام‌شده');
