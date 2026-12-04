@@ -9,6 +9,7 @@ use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -330,6 +331,12 @@ final class WebhookService
                 return null;
             }
 
+            if ($delivery->status === 'sending'
+                && $delivery->sending_at !== null
+                && now()->lessThan(Carbon::parse($delivery->sending_at)->addMinutes(10))) {
+                return null;
+            }
+
             if ($delivery->next_attempt_at !== null && now()->lessThan($delivery->next_attempt_at)) {
                 return null;
             }
@@ -353,6 +360,7 @@ final class WebhookService
             $attempt = (int) $delivery->attempts + 1;
             DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
                 'status' => 'sending',
+                'sending_at' => now(),
                 'attempts' => $attempt,
                 'updated_at' => now(),
             ]);
@@ -409,6 +417,7 @@ final class WebhookService
                         'response_status' => $status,
                         'last_error' => null,
                         'next_attempt_at' => null,
+                        'sending_at' => null,
                         'delivered_at' => now(),
                         'updated_at' => now(),
                     ]);
@@ -473,6 +482,7 @@ final class WebhookService
         DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
             'status' => $canRetry ? 'retrying' : 'failed',
             'response_status' => $status,
+            'sending_at' => null,
             'last_error' => mb_substr($reason, 0, 500),
             'next_attempt_at' => $canRetry ? now()->addSeconds($delay) : null,
             'updated_at' => now(),
@@ -497,6 +507,7 @@ final class WebhookService
             'status' => 'failed',
             'last_error' => 'Webhook پس از تلاش‌های مجاز ناموفق بود.',
             'next_attempt_at' => null,
+            'sending_at' => null,
             'updated_at' => now(),
         ]);
     }
