@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, Boxes, Factory, Plus, Workflow } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
@@ -176,12 +176,6 @@ export default function ManufacturingIndex() {
         });
     }
 
-    function approveBom(bomId: number) {
-        if (!window.confirm('این نسخه فرمول پس از تأیید برای سفارش تولید قابل استفاده می‌شود. ادامه می‌دهید؟')) return;
-        // The backend makes the approved BOM immutable; changes require a new version.
-        window.location.assign(base + '/boms/' + bomId + '/approve');
-    }
-
     const orderStatuses = Object.entries(statusCounts).map(([status, count]) => ({ status, count }));
 
     return (
@@ -340,11 +334,9 @@ export default function ManufacturingIndex() {
                                             <Badge variant={bom.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[bom.status] ?? bom.status}</Badge>
                                             {props.canManage && bom.status === 'draft' && <Button size="sm" onClick={() => {
                                                 if (window.confirm('تأیید فرمول باعث قفل شدن این نسخه می‌شود. ادامه می‌دهید؟')) {
-                                                    // Approval is a POST action. Use Inertia router through the form helper.
-                                                    const approve = useForm({ idempotency_key: key('mfg-approve') });
-                                                    approve.post(base + '/boms/' + bom.id + '/approve', { preserveScroll: true });
+                                                    router.post(base + '/boms/' + bom.id + '/approve', {}, { preserveScroll: true });
                                                 }
-                                            }}>تأیید نسخه</Button>}
+                                            }}>تأیید نسخه</Button>}}
                                         </div>
                                     </div>
                                 ))}
@@ -381,7 +373,14 @@ export default function ManufacturingIndex() {
                                             {props.workStations.filter((station) => station.work_center_id === center.id).map((station) => <li key={station.id} className="rounded-md bg-muted px-3 py-1 text-xs">{station.name} · {station.code}</li>)}
                                         </ul>
                                         {props.canManage && (
-                                            <form onSubmit={(event) => { setSelectedCenter(String(center.id)); submitStation(event); }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                                            <form onSubmit={(event) => {
+                                                event.preventDefault();
+                                                stationForm.post(base + '/work-centers/' + center.id + '/stations', {
+                                                    preserveScroll: true,
+                                                    onSuccess: () => stationForm.reset('code', 'name'),
+                                                    onFinish: () => stationForm.setData('idempotency_key', key('mfg-station')),
+                                                });
+                                            }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                                                 <Field label="کد ایستگاه جدید" value={selectedCenter === String(center.id) ? stationForm.data.code : ''} onChange={(v) => { setSelectedCenter(String(center.id)); stationForm.setData('code', v); }} required />
                                                 <Field label="عنوان ایستگاه جدید" value={selectedCenter === String(center.id) ? stationForm.data.name : ''} onChange={(v) => { setSelectedCenter(String(center.id)); stationForm.setData('name', v); }} required />
                                                 <div className="flex items-end"><Button size="sm" disabled={stationForm.processing}>افزودن ایستگاه</Button></div>
