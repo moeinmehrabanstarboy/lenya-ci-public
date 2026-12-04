@@ -1127,6 +1127,8 @@ class GamingSessionWorkflowTest extends TestCase
                 'loserName' => 'سارا',
                 'revision' => 2,
             ])
+            ->assertJsonPath('matchResultsEnabled', true)
+            ->assertJsonPath('canCorrectMatchResults', true)
             ->assertJsonFragment([
                 'previousWinnerName' => 'مینا',
                 'previousLoserName' => 'سارا',
