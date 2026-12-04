@@ -2,25 +2,29 @@
 
 ## Scope and delivery boundary
 
-This workstream is isolated on `feat/specialized-operations-completion`, based on `development`. It must not be merged into `main` directly. This document records the integration contracts and the external decisions required before production adapters can be enabled.
+This workstream is isolated on `feat/specialized-operations-completion`, based on `development`. It must not be merged into `main` directly. Work is limited to the application's internal operational workflows and provider-neutral integration contracts.
 
-## 1. Gaming-centre physical equipment
+## 1. Gaming-centre manual session operations
 
-### Required adapter boundary
-- Keep the Laravel domain independent of vendor SDKs and local-network protocols.
-- Model each physical endpoint as a workspace-owned device with a stable external identifier, device type, capabilities, status, last-seen timestamp, and credential reference.
-- Route commands through a server-side device gateway; never expose device credentials or direct LAN access to browser clients.
-- Verify signed device callbacks, timestamp freshness, replay identifiers, workspace ownership, and device-to-workspace binding.
-- Make commands idempotent and persist command lifecycle states (queued, acknowledged, completed, failed, timed out).
-- Provide a simulator/fake gateway for automated tests; production drivers must be opt-in per vendor and environment.
+### Operating model
 
-### Hardware acceptance criteria
-- Device registration, revocation, heartbeat/offline detection, command authorization, retry policy, and audit trail.
-- Tenant/workspace isolation on every read and write.
-- No vendor-specific driver is considered production-ready until tested against the actual device model, firmware, network topology, and vendor protocol.
+Gaming-centre equipment is not remotely controlled and does not require a physical hardware connection. The manager operates the Lenya panel: the customer chooses a pool table or PlayStation/console, and the manager starts the corresponding timer in the panel. The system records the session and calculates the charge using the configured tariff when the manager ends it.
 
-### External prerequisites
-Actual device models, vendor documentation/SDKs, protocol and firmware versions, local gateway/network topology, and a test device are required. Do not invent a generic protocol and label it a real integration.
+### Required workflow
+- Configure branch-scoped resources as logical stations: PCs, PlayStations/consoles, and billiard tables.
+- Define branch-scoped tariffs for each station type, including billing unit length, minimum units, currency, and optional prepaid time packages.
+- The manager starts a session by choosing an available station and applicable tariff; the server records the authoritative start timestamp.
+- The elapsed-time display advances automatically while a session is active, but the client clock is display-only. The server remains authoritative for end time, duration, and charge.
+- The manager ends the session from the panel. The server calculates the charge from the immutable tariff snapshot and creates/reconciles the session bill.
+- Prevent two active sessions from occupying the same station. Support safe concurrent requests with row locking, revisions, and idempotency keys.
+- Keep the session and station audit history, including the responsible manager and branch.
+
+### Acceptance criteria
+- Managers can register billiard tables and PlayStation stations without any device SDK, local gateway, hardware credentials, device command, or device callback.
+- A station cannot be started when it is already occupied, out of service, or not authorized for the current branch.
+- Multiple station types use tariffs matched to their type; historical sessions retain the tariff snapshot even if a tariff changes later.
+- Active timers tick in the UI without requiring refresh, while final duration and billing are calculated only by the server.
+- Tenant/workspace/branch isolation, role checks, audit history, optimistic concurrency, and idempotency are enforced server-side.
 
 ## 2. Restaurant kitchen queue and operations
 
@@ -80,10 +84,10 @@ Operating jurisdictions, entity tax registrations, invoice legal requirements, n
 ## Cross-cutting security and reliability requirements
 
 - Every operation is tenant/workspace/branch scoped and authorized server-side.
-- Secrets are stored encrypted and never returned to Inertia props, logs, or exception messages.
+- External credentials are stored encrypted and never returned to Inertia props, logs, or exception messages.
 - External calls use bounded timeouts, retries with backoff, circuit breaking where appropriate, and idempotency.
 - Use an outbox/inbox pattern for reliable event delivery and deduplication.
-- Audit security-sensitive actions without logging payment credentials, guest secrets, or device credentials.
+- Audit security-sensitive actions without logging payment credentials or guest secrets.
 - Add feature flags and per-workspace enablement; default all external integrations to disabled.
 - Provide fake adapters and deterministic contract tests for CI.
 
@@ -92,10 +96,10 @@ Operating jurisdictions, entity tax registrations, invoice legal requirements, n
 This workstream is not considered 100% complete merely because interfaces or mock adapters exist. Completion requires:
 1. Repository implementation and automated tests for each internal contract.
 2. Successful CI on this branch and a clean comparison against current `development`.
-3. Real sandbox/integration tests for each selected hardware, realtime, hospitality, and fiscal provider.
+3. Real sandbox/integration tests for each selected realtime, hospitality, and fiscal provider.
 4. Written approval of unresolved commercial, accounting, and jurisdiction-specific policies.
 5. A reviewable pull request targeting `development`; never merge directly into `main`.
 
 ## Current execution note
 
-The repository branch has been created from `development`. The current repository inspection confirms Laravel 13 and the application's PHP/React CI scripts. This file is an implementation contract, not evidence that physical devices, third-party providers, or jurisdictional fiscal rules have already been integrated. Those require provider/device specifications and credentials, plus executable integration tests.
+The branch contains the clarified manual gaming operations contract and UI support for billiard/PlayStation station types with an automatically advancing elapsed-time display. No physical device connection is intended. Third-party hospitality, realtime restaurant, and fiscal integrations still require provider credentials/specifications or jurisdiction-specific decisions before they can be activated and declared production-complete.
