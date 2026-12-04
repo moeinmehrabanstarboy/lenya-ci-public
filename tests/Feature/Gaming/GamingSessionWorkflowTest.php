@@ -777,3 +777,5 @@ class GamingSessionWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace, $branch];
     }
 }
+
+// Pull-request CI refresh marker; no test behavior changes.
