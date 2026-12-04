@@ -29,9 +29,7 @@ void test('business report pages use shared live data and server-backed date fil
     assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-void test(
-    'recurring finance rules use server-backed previews and manually reviewed reminders only',
-    () => {
+void test('recurring finance rules use server-backed previews and manually reviewed reminders only', () => {
     const source = read(
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
     );
@@ -63,9 +61,7 @@ void test('shared operational report date filters are a labelled control group',
     );
 });
 
-void test(
-    'supporting vertical list pages provide accessible filters, live result counts and reset actions',
-    () => {
+void test('supporting vertical list pages provide accessible filters, live result counts and reset actions', () => {
     const paths = [
         'resources/js/pages/verticals/store/customers/index.tsx',
         'resources/js/pages/verticals/store/suppliers/index.tsx',
@@ -148,9 +144,7 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
     assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
 });
 
-void test(
-    'inventory transfer UX restricts destinations to a different authorized warehouse in the same branch',
-    () => {
+void test('inventory transfer UX restricts destinations to a different authorized warehouse in the same branch', () => {
     const source = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
@@ -171,11 +165,14 @@ void test(
         /String\(warehouse\.id\) !== val\('from_warehouse_id'\)/,
     );
     assert.ok(
-        /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/.test(source) ||
+        /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/.test(
+            source,
+        ) ||
             (/const isSameBranch = \(warehouse: Row\)/.test(source) &&
                 /isSameBranch\(warehouse\)/.test(source)),
         'Transfer destinations must remain restricted to the source warehouse branch.',
-    );    assert.match(
+    );
+    assert.match(
         source,
         /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/,
     );
@@ -185,9 +182,7 @@ void test(
     );
 });
 
-void test(
-    'quantity and unit-price inputs expose positive and non-negative numeric constraints',
-    () => {
+void test('quantity and unit-price inputs expose positive and non-negative numeric constraints', () => {
     const source = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
@@ -231,9 +226,7 @@ void test('live operations preserve unrelated drafts after inline mutations', ()
     assert.match(source, /processingRef\.current\) return/);
 });
 
-void test(
-    'live operations announce validation failures as alerts and expose keyboard focus',
-    () => {
+void test('live operations announce validation failures as alerts and expose keyboard focus', () => {
     const source = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
@@ -277,7 +270,3 @@ void test('live operations render readable record cards on mobile and tables on 
         /<dd className="min-w-0 (?:break-words text-sm|text-sm break-words)">/,
     );
 });
-
-
-
-
