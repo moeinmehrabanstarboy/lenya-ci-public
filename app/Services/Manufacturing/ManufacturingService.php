@@ -130,7 +130,7 @@ final class ManufacturingService
 
         try {
             $quantity = Decimal::add(trim((string) $value), '0');
-        } catch (\\InvalidArgumentException) {
+        } catch (\InvalidArgumentException) {
             throw ValidationException::withMessages([$field => 'مقدار باید عدد معتبر با حداکثر چهار رقم اعشار باشد.']);
         }
 
@@ -683,10 +683,11 @@ final class ManufacturingService
             ->where('bom_id', $bomId)->orderBy('line_number')->get();
 
         foreach ($items as $item) {
-            $quantity = Decimal::multiply($plannedQuantity, (string) $item->quantity);
+            $baseQuantity = Decimal::multiply($plannedQuantity, (string) $item->quantity);
             $scrapPercent = Decimal::add((string) $item->scrap_percent, (string) $bom->allowed_scrap_percent);
             $scrapFactor = Decimal::add('1.0000', Decimal::multiply($scrapPercent, '0.0100'));
-            $quantity = Decimal::multiply($quantity, $scrapFactor);
+            $quantity = Decimal::multiply($baseQuantity, $scrapFactor);
+            $allowedScrapQuantity = Decimal::subtract($quantity, $baseQuantity);
             $nestedBom = $this->activeBomForProduct($tenantId, $workspaceId, (int) $item->product_id);
 
             if ($item->supply_mode === 'manufacture' && ! $nestedBom) {
