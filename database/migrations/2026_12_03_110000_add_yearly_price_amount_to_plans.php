@@ -40,11 +40,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::table('plans')->update([
-            'price_amount' => null,
-            'updated_at' => now(),
-        ]);
-
         Schema::table('plans', function (Blueprint $table): void {
             $table->dropColumn('yearly_price_amount');
         });
