@@ -8,8 +8,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\PostFinancialJournalEntry;
-use App\Support\Financial\CurrencyPolicy;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -43,8 +43,7 @@ class HospitalityService
         private readonly ChartOfAccounts $chartOfAccounts,
         private readonly PostFinancialJournalEntry $journalEntries,
         private readonly CurrencyPolicy $currencyPolicy,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{0: object, 1: Workspace, 2: object, 3: object, 4: string, 5: bool, 6: bool}
@@ -127,9 +126,9 @@ class HospitalityService
 
         $role = (string) $membership->role;
         $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
-            || (! $hasAnyBranchMembership && $this->permissions->allows($role, 'hospitality.view'));
+            || (! $hasAnyBranchMembership && $this->permissions->allows($role, 'hospitality.view', (int) $workspace->getKey()));
 
-        $canManage = $this->permissions->allows($role, 'hospitality.manage')
+        $canManage = $this->permissions->allows($role, 'hospitality.manage', (int) $workspace->getKey())
             || $organizationManager
             || ($branchMembership && $branchMembership->role === 'branch_manager');
 
@@ -150,7 +149,7 @@ class HospitalityService
             $branch,
             strtoupper((string) $organization->currency),
             $canManage,
-            $this->permissions->allows($role, 'finance.manage'),
+            $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey()),
         ];
     }
 
@@ -194,7 +193,7 @@ class HospitalityService
         $role = (string) $membership->role;
         $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
             || ($branchMemberships->isEmpty()
-                && $this->permissions->allows($role, 'hospitality.view'));
+                && $this->permissions->allows($role, 'hospitality.view', (int) $workspace->getKey()));
 
         $organizationManager = DB::table('branch_memberships as membership')
             ->join('branches', function ($join): void {
@@ -3135,7 +3134,7 @@ class HospitalityService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows($role, 'finance.manage')) {
+        if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
             throw new AuthorizationException('برای تسویه پرونده مهمان، مجوز مدیریت مالی فضای کاری لازم است.');
         }
     }
