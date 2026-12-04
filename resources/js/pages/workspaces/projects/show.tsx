@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, BriefcaseBusiness, FileCheck2, Plus, ReceiptText, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, ReceiptText, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -124,7 +124,6 @@ export default function ProjectShow() {
         !approvedStages.some((child) => child.parent_stage_id === stage.id),
     ), [props.stages]);
     const approvedRevisions = props.contractRevisions.filter((revision) => revision.status === 'approved');
-    const activeContracts = props.contracts.filter((contract) => contract.status === 'active');
 
     const contractForm = useForm<ContractForm>({
         contract_number: '', contract_type: 'main', counterparty_party_id: '', idempotency_key: key('project-contract'),
@@ -147,6 +146,19 @@ export default function ProjectShow() {
         items: leafStages.map((stage) => ({ stage_id: String(stage.id), physical_progress_percent: '0', financial_progress_percent: '0', notes: '' })),
         idempotency_key: key('project-progress'),
     });
+
+    useEffect(() => {
+        const expectedIds = leafStages.map((stage) => String(stage.id));
+        const currentIds = progressForm.data.items.map((item) => item.stage_id);
+        if (expectedIds.length !== currentIds.length || expectedIds.some((id, index) => id !== currentIds[index])) {
+            progressForm.setData('items', leafStages.map((stage) => ({
+                stage_id: String(stage.id),
+                physical_progress_percent: '0',
+                financial_progress_percent: '0',
+                notes: '',
+            })));
+        }
+    }, [leafStages]);
     const dailyForm = useForm<DailyForm>({
         stage_id: '', log_date: new Date().toISOString().slice(0, 10),
         work_description: '', issues: '', weather: '', workforce_count: '0',
