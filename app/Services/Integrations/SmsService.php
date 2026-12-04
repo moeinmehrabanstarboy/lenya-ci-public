@@ -1,0 +1,477 @@
+<?php
+
+namespace App\Services\Integrations;
+
+use App\Jobs\SendSmsJob;
+use App\Models\AuditEvent;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+final class SmsService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
+        private readonly SmsProvider $provider,
+    ) {}
+
+    private function context(int $workspaceId, User $actor, bool $write = true): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $tenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        $membership = $tenantMember
+            ? DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first()
+            : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        }
+
+        $this->permissions->assert(
+            (string) $membership->role,
+            $write ? 'operations.manage' : 'operations.view',
+            (int) $workspace->getKey(),
+        );
+
+        return [$tenant, $workspace];
+    }
+
+    private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, string $subject, int $id, array $metadata = []): void
+    {
+        AuditEvent::query()->create([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'actor_user_id' => $actorId,
+            'event_key' => $event,
+            'subject_type' => $subject,
+            'subject_id' => $id,
+            'metadata' => $metadata,
+            'occurred_at' => now(),
+        ]);
+    }
+
+    public function dashboard(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
+
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'settings' => $scope(DB::table('sms_workspace_settings'))->first(),
+            'templates' => $scope(DB::table('sms_templates'))->orderBy('name')->get(),
+            'messages' => $scope(DB::table('sms_messages'))
+                ->leftJoin('operations_parties', function ($join): void {
+                    $join->on('operations_parties.id', '=', 'sms_messages.party_id')
+                        ->on('operations_parties.tenant_id', '=', 'sms_messages.tenant_id')
+                        ->on('operations_parties.workspace_id', '=', 'sms_messages.workspace_id');
+                })
+                ->orderByDesc('sms_messages.id')
+                ->limit(100)
+                ->get([
+                    'sms_messages.id',
+                    'sms_messages.category',
+                    'sms_messages.event_key',
+                    'sms_messages.status',
+                    'sms_messages.attempts',
+                    'sms_messages.provider_status_code',
+                    'sms_messages.last_error',
+                    'sms_messages.sent_at',
+                    'sms_messages.delivered_at',
+                    'sms_messages.created_at',
+                    'operations_parties.name as party_name',
+                ]),
+            'consentParties' => $scope(DB::table('operations_parties'))
+                ->whereIn('type', ['customer', 'both'])
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->limit(500)
+                ->get(['id', 'name', 'phone']),
+            'summary' => [
+                'queued' => $scope(DB::table('sms_messages'))->whereIn('status', ['queued', 'retrying'])->count(),
+                'sent' => $scope(DB::table('sms_messages'))->whereIn('status', ['sent', 'delivered'])->count(),
+                'failed' => $scope(DB::table('sms_messages'))->where('status', 'failed')->count(),
+            ],
+            'environmentProviderConfigured' => config('services.sms.enabled')
+                && filled(config('services.sms.api_url'))
+                && filled(config('services.sms.api_key')),
+        ];
+    }
+
+    public function updateSettings(int $workspaceId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            DB::table('sms_workspace_settings')->updateOrInsert(
+                ['tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey()],
+                [
+                    'sender_id' => filled($data['sender_id'] ?? null) ? trim($data['sender_id']) : null,
+                    'enabled' => (bool) ($data['enabled'] ?? false),
+                    'transactional_enabled' => (bool) ($data['transactional_enabled'] ?? true),
+                    'marketing_enabled' => (bool) ($data['marketing_enabled'] ?? false),
+                    'daily_message_limit' => (int) ($data['daily_message_limit'] ?? 100),
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ],
+            );
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.settings.updated', 'sms_workspace_settings', (int) DB::table('sms_workspace_settings')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('id'));
+        });
+    }
+
+    public function storeTemplate(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $id = DB::table('sms_templates')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => strtoupper(trim($data['code'])),
+                'name' => trim($data['name']),
+                'category' => $data['category'],
+                'event_key' => filled($data['event_key'] ?? null) ? trim($data['event_key']) : null,
+                'body' => trim($data['body']),
+                'is_active' => (bool) ($data['is_active'] ?? true),
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.template.created', 'sms_template', $id);
+
+            return $id;
+        });
+    }
+
+    public function recordConsent(int $workspaceId, int $partyId, User $actor, string $category, string $status, string $source = 'workspace_admin'): void
+    {
+        DB::transaction(function () use ($workspaceId, $partyId, $actor, $category, $status, $source): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $party = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->whereIn('type', ['customer', 'both'])
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($party, 404);
+
+            DB::table('sms_consents')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'party_id' => $partyId,
+                'category' => $category,
+                'status' => $status,
+                'source' => $source,
+                'recorded_by' => $actor->getKey(),
+                'granted_at' => $status === 'granted' ? now() : null,
+                'revoked_at' => $status === 'revoked' ? now() : null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.consent.'.$status, 'operations_party', $partyId, [
+                'category' => $category,
+                'source' => $source,
+            ]);
+        });
+    }
+
+    private function currentConsent(object $tenant, Workspace $workspace, int $partyId, string $category): ?object
+    {
+        return DB::table('sms_consents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('party_id', $partyId)
+            ->where('category', $category)
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    public function queueMessage(
+        int $workspaceId,
+        int $partyId,
+        User $actor,
+        string $category,
+        string $body,
+        string $idempotencyKey,
+        ?int $templateId = null,
+        ?string $eventKey = null,
+    ): int {
+        if (! in_array($category, ['transactional', 'marketing'], true)) {
+            throw ValidationException::withMessages(['category' => 'دسته پیامک معتبر نیست.']);
+        }
+
+        if ($body === '' || mb_strlen($body) > 4000) {
+            throw ValidationException::withMessages(['body' => 'متن پیامک الزامی است و باید حداکثر ۴۰۰۰ نویسه باشد.']);
+        }
+
+        if (! preg_match('/^[A-Za-z0-9._:-]{16,120}$/', $idempotencyKey)) {
+            throw ValidationException::withMessages(['idempotency_key' => 'کلید جلوگیری از ارسال تکراری معتبر نیست.']);
+        }
+
+        return DB::transaction(function () use ($workspaceId, $partyId, $actor, $category, $body, $idempotencyKey, $templateId, $eventKey): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $settings = DB::table('sms_workspace_settings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $settings || ! $settings->enabled || ! config('services.sms.enabled')) {
+                throw ValidationException::withMessages(['sms' => 'ارسال پیامک برای این Workspace یا Environment فعال نیست.']);
+            }
+
+            if (($category === 'marketing' && ! $settings->marketing_enabled)
+                || ($category === 'transactional' && ! $settings->transactional_enabled)) {
+                throw ValidationException::withMessages(['sms' => 'ارسال این دسته پیامک در تنظیمات Workspace غیرفعال است.']);
+            }
+
+            $party = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->where('status', 'active')
+                ->whereNotNull('phone')
+                ->lockForUpdate()
+                ->first(['id', 'phone']);
+
+            if (! $party || trim((string) $party->phone) === '') {
+                throw ValidationException::withMessages(['party_id' => 'مشتری معتبر با شماره تلفن ثبت‌شده انتخاب نشده است.']);
+            }
+
+            $consent = $this->currentConsent($tenant, $workspace, $partyId, $category);
+            if (! $consent || $consent->status !== 'granted') {
+                throw ValidationException::withMessages(['consent' => 'برای این دسته پیامک، رضایت معتبر و فعال مشتری ثبت نشده است.']);
+            }
+
+            $existing = DB::table('sms_messages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                $existingBody = Crypt::decryptString((string) $existing->body_encrypted);
+                if ((int) $existing->party_id !== $partyId || $existingBody !== $body || $existing->category !== $category) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید قبلاً با متن یا گیرنده متفاوتی ثبت شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $todayCount = DB::table('sms_messages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('created_at', '>=', now()->startOfDay())
+                ->count();
+
+            if ($todayCount >= (int) $settings->daily_message_limit) {
+                throw ValidationException::withMessages(['sms' => 'محدودیت روزانه پیامک این Workspace به پایان رسیده است.']);
+            }
+
+            $id = (int) DB::table('sms_messages')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'party_id' => $partyId,
+                'template_id' => $templateId,
+                'category' => $category,
+                'event_key' => $eventKey,
+                'recipient_phone_encrypted' => Crypt::encryptString((string) $party->phone),
+                'body_encrypted' => Crypt::encryptString($body),
+                'status' => 'queued',
+                'idempotency_key' => $idempotencyKey,
+                'attempts' => 0,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.message.queued', 'sms_message', $id, [
+                'party_id' => $partyId,
+                'category' => $category,
+                'event_key' => $eventKey,
+            ]);
+
+            SendSmsJob::dispatch($id)->afterCommit();
+
+            return $id;
+        });
+    }
+
+    public function queueEvent(
+        int $workspaceId,
+        int $partyId,
+        User $actor,
+        string $eventKey,
+        int $sourceId,
+        array $variables = [],
+    ): ?int {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        $template = DB::table('sms_templates')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', $eventKey)
+            ->where('category', 'transactional')
+            ->where('is_active', true)
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $template) {
+            return null;
+        }
+
+        $body = preg_replace_callback('/\{\{([a-zA-Z0-9_]+)\}\}/', static function (array $match) use ($variables): string {
+            $value = $variables[$match[1]] ?? '';
+            return is_scalar($value) ? (string) $value : '';
+        }, (string) $template->body) ?? '';
+
+        return $this->queueMessage(
+            $workspaceId,
+            $partyId,
+            $actor,
+            'transactional',
+            $body,
+            'event:'.$eventKey.':'.$sourceId,
+            (int) $template->id,
+            $eventKey,
+        );
+    }
+
+    public function sendBulk(int $workspaceId, User $actor, array $partyIds, string $body, string $category, string $batchKey): array
+    {
+        if (count($partyIds) < 1 || count($partyIds) > 100) {
+            throw ValidationException::withMessages(['party_ids' => 'ارسال گروهی باید بین ۱ تا ۱۰۰ مخاطب داشته باشد.']);
+        }
+
+        $queued = [];
+        foreach (array_values(array_unique(array_map('intval', $partyIds))) as $index => $partyId) {
+            $queued[] = $this->queueMessage(
+                $workspaceId,
+                $partyId,
+                $actor,
+                $category,
+                $body,
+                $batchKey.':'.$partyId,
+            );
+        }
+
+        return $queued;
+    }
+
+    public function deliver(int $messageId): void
+    {
+        $message = DB::table('sms_messages')->where('id', $messageId)->first();
+        if (! $message || in_array($message->status, ['sent', 'delivered', 'failed'], true)) {
+            return;
+        }
+
+        $settings = DB::table('sms_workspace_settings')
+            ->where('tenant_id', $message->tenant_id)
+            ->where('workspace_id', $message->workspace_id)
+            ->first();
+
+        if (! $settings || ! $settings->enabled) {
+            $this->markFailed($messageId, 'ارسال پیامک در تنظیمات Workspace خاموش شده است.');
+            return;
+        }
+
+        $attempt = (int) $message->attempts + 1;
+        try {
+            $recipient = Crypt::decryptString((string) $message->recipient_phone_encrypted);
+            $body = Crypt::decryptString((string) $message->body_encrypted);
+            $response = $this->provider->send(
+                $recipient,
+                (string) ($settings->sender_id ?: config('services.sms.sender_id', '')),
+                $body,
+                (string) $message->idempotency_key,
+            );
+
+            DB::table('sms_messages')->where('id', $messageId)->update([
+                'status' => 'sent',
+                'provider_message_id' => $response['provider_message_id'],
+                'provider_status_code' => $response['status_code'],
+                'attempts' => $attempt,
+                'sent_at' => now(),
+                'last_error' => null,
+                'updated_at' => now(),
+            ]);
+
+            $this->audit((int) $message->tenant_id, (int) $message->workspace_id, $message->created_by === null ? null : (int) $message->created_by, 'sms.message.sent', 'sms_message', $messageId, [
+                'attempt' => $attempt,
+                'provider_status_code' => $response['status_code'],
+            ]);
+        } catch (Throwable $exception) {
+            DB::table('sms_messages')->where('id', $messageId)->update([
+                'status' => 'retrying',
+                'attempts' => $attempt,
+                'provider_status_code' => method_exists($exception, 'response') ? (int) ($exception->response?->status() ?? 0) : null,
+                'last_error' => mb_substr($exception instanceof \RuntimeException ? $exception->getMessage() : 'خطای نامشخص در ارسال پیامک.', 0, 500),
+                'updated_at' => now(),
+            ]);
+
+            throw $exception;
+        }
+    }
+
+    public function markFailed(int $messageId, string $reason): void
+    {
+        $message = DB::table('sms_messages')->where('id', $messageId)->first();
+        if (! $message) {
+            return;
+        }
+
+        DB::table('sms_messages')->where('id', $messageId)->update([
+            'status' => 'failed',
+            'last_error' => mb_substr($reason, 0, 500),
+            'updated_at' => now(),
+        ]);
+
+        $this->audit((int) $message->tenant_id, (int) $message->workspace_id, $message->created_by === null ? null : (int) $message->created_by, 'sms.message.failed', 'sms_message', $messageId);
+    }
+
+    public function recordDeliveryReport(string $providerMessageId, bool $delivered, ?int $statusCode = null): void
+    {
+        $message = DB::table('sms_messages')
+            ->where('provider_message_id', $providerMessageId)
+            ->first();
+
+        if (! $message || ! in_array($message->status, ['sent', 'delivered'], true)) {
+            return;
+        }
+
+        $status = $delivered ? 'delivered' : 'failed';
+        DB::table('sms_messages')->where('id', $message->id)->update([
+            'status' => $status,
+            'provider_status_code' => $statusCode,
+            'delivered_at' => $delivered ? now() : null,
+            'updated_at' => now(),
+        ]);
+
+        $this->audit((int) $message->tenant_id, (int) $message->workspace_id, null, 'sms.message.'.$status, 'sms_message', (int) $message->id);
+    }
+}
