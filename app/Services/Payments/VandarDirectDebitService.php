@@ -140,6 +140,44 @@ class VandarDirectDebitService
         return $withdrawal;
     }
 
+    public function showAuthorization(string $authorizationId): array
+    {
+        $this->assertConfigured();
+
+        $response = $this->client()->get(
+            $this->businessUrl('subscription/authorization/'.rawurlencode($authorizationId)),
+        );
+
+        $authorization = $response->json('result.authorizations');
+
+        if ($response->successful() === false || is_array($authorization) === false) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'وضعیت مجوز برداشت بانکی از وندار قابل دریافت نیست.',
+            ]);
+        }
+
+        return $authorization;
+    }
+
+    public function showWithdrawalByTrackId(string $trackId): array
+    {
+        $this->assertConfigured();
+
+        $response = $this->client()->get(
+            $this->businessUrl('subscription/withdrawal/track-id/'.rawurlencode($trackId)),
+        );
+
+        $withdrawal = $response->json('result.withdrawal');
+
+        if ($response->successful() === false || is_array($withdrawal) === false) {
+            throw ValidationException::withMessages([
+                'payment' => 'وضعیت برداشت با شناسه پیگیری از وندار قابل دریافت نیست.',
+            ]);
+        }
+
+        return $withdrawal;
+    }
+
     public function showWithdrawal(string $withdrawalId): array
     {
         $this->assertConfigured();
