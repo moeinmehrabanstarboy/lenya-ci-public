@@ -1058,7 +1058,7 @@ final class LoyaltyService
 
         return $expiredCount;
     }
-}
+
     public function reverseForSaleReturn(int $workspaceId, int $saleOrderId, int $returnId, string $returnAmount, User $actor): void
     {
         DB::transaction(function () use ($workspaceId, $saleOrderId, $returnId, $returnAmount, $actor): void {
