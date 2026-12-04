@@ -332,7 +332,8 @@ export default function StoreVariants() {
                     'salesOrders',
                     'priceLists',
                 ],
-                onError: () => setNotice('پاک‌کردن جست‌وجو و فیلترهای کاتالوگ انجام نشد.'),
+                onError: () =>
+                    setNotice('پاک‌کردن جست‌وجو و فیلترهای کاتالوگ انجام نشد.'),
                 onFinish: () => setFiltering(false),
             },
         );
@@ -1522,152 +1523,165 @@ export default function StoreVariants() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                        <div
-                            role="group"
-                            aria-label="فیلترهای سروری کاتالوگ"
-                        >
+                        <div role="group" aria-label="فیلترهای سروری کاتالوگ">
                             <form
                                 onSubmit={applyCatalogFilters}
                                 className="space-y-3 rounded-lg border p-3"
                             >
-                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                <label className="grid gap-1 text-sm">
-                                    جست‌وجوی نام، SKU یا بارکد
-                                    <span className="relative">
-                                        <Search className="absolute top-3 right-3 size-4 text-muted-foreground" />
-                                        <input
-                                            value={query}
-                                            maxLength={100}
+                                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                    <label className="grid gap-1 text-sm">
+                                        جست‌وجوی نام، SKU یا بارکد
+                                        <span className="relative">
+                                            <Search className="absolute top-3 right-3 size-4 text-muted-foreground" />
+                                            <input
+                                                value={query}
+                                                maxLength={100}
+                                                onChange={(event) =>
+                                                    setQuery(event.target.value)
+                                                }
+                                                placeholder="عبارت جست‌وجو"
+                                                className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            />
+                                        </span>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        وضعیت
+                                        <select
+                                            value={statusFilter}
                                             onChange={(event) =>
-                                                setQuery(event.target.value)
+                                                setStatusFilter(
+                                                    event.target.value,
+                                                )
                                             }
-                                            placeholder="عبارت جست‌وجو"
-                                            className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                        />
-                                    </span>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    وضعیت
-                                    <select
-                                        value={statusFilter}
-                                        onChange={(event) =>
-                                            setStatusFilter(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="">همه وضعیت‌ها</option>
-                                        <option value="active">فعال</option>
-                                        <option value="inactive">
-                                            غیرفعال
-                                        </option>
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نوع کالا
-                                    <select
-                                        value={typeFilter}
-                                        onChange={(event) =>
-                                            setTypeFilter(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="">همه انواع</option>
-                                        <option value="product">کالا</option>
-                                        <option value="service">خدمت</option>
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    شعبه موجودی
-                                    <select
-                                        value={branchFilter}
-                                        onChange={(event) =>
-                                            setBranchFilter(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="">همه شعب مجاز</option>
-                                        {props.branches.map((branch) => (
-                                            <option
-                                                key={branch.id}
-                                                value={branch.id}
-                                            >
-                                                {branch.name}
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">
+                                                همه وضعیت‌ها
                                             </option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    مرتب‌سازی
-                                    <select
-                                        value={sortFilter}
-                                        onChange={(event) =>
-                                            setSortFilter(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="name">نام</option>
-                                        <option value="sku">SKU</option>
-                                        <option value="newest">جدیدترین</option>
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    تعداد در هر صفحه
-                                    <select
-                                        value={perPage}
-                                        onChange={(event) =>
-                                            setPerPage(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="10">۱۰</option>
-                                        <option value="20">۲۰</option>
-                                        <option value="50">۵۰</option>
-                                        <option value="100">۱۰۰</option>
-                                    </select>
-                                </label>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p
-                                    role="status"
-                                    aria-live="polite"
-                                    aria-atomic="true"
-                                    className="text-xs text-muted-foreground"
-                                >
-                                    نمایش{' '}
-                                    {props.productsPagination.from?.toLocaleString(
-                                        'fa-IR',
-                                    ) ?? '۰'}{' '}
-                                    تا{' '}
-                                    {props.productsPagination.to?.toLocaleString(
-                                        'fa-IR',
-                                    ) ?? '۰'}{' '}
-                                    از{' '}
-                                    {props.productsPagination.total.toLocaleString(
-                                        'fa-IR',
-                                    )}{' '}
-                                    رکورد
-                                </p>
-                                <div className="flex flex-wrap gap-2">
-                                    <Button
-                                        type="submit"
-                                        size="sm"
-                                        disabled={filtering}
-                                    >
-                                        {filtering
-                                            ? 'در حال بارگذاری…'
-                                            : 'اعمال فیلترها'}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={filtering}
-                                        onClick={resetCatalogFilters}
-                                    >
-                                        پاک‌کردن فیلترها
-                                    </Button>
+                                            <option value="active">فعال</option>
+                                            <option value="inactive">
+                                                غیرفعال
+                                            </option>
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        نوع کالا
+                                        <select
+                                            value={typeFilter}
+                                            onChange={(event) =>
+                                                setTypeFilter(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">همه انواع</option>
+                                            <option value="product">کالا</option>
+                                            <option value="service">
+                                                خدمت
+                                            </option>
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        شعبه موجودی
+                                        <select
+                                            value={branchFilter}
+                                            onChange={(event) =>
+                                                setBranchFilter(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">
+                                                همه شعب مجاز
+                                            </option>
+                                            {props.branches.map((branch) => (
+                                                <option
+                                                    key={branch.id}
+                                                    value={branch.id}
+                                                >
+                                                    {branch.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        مرتب‌سازی
+                                        <select
+                                            value={sortFilter}
+                                            onChange={(event) =>
+                                                setSortFilter(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="name">نام</option>
+                                            <option value="sku">SKU</option>
+                                            <option value="newest">
+                                                جدیدترین
+                                            </option>
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        تعداد در هر صفحه
+                                        <select
+                                            value={perPage}
+                                            onChange={(event) =>
+                                                setPerPage(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="10">۱۰</option>
+                                            <option value="20">۲۰</option>
+                                            <option value="50">۵۰</option>
+                                            <option value="100">۱۰۰</option>
+                                        </select>
+                                    </label>
                                 </div>
-                            </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p
+                                        role="status"
+                                        aria-live="polite"
+                                        aria-atomic="true"
+                                        className="text-xs text-muted-foreground"
+                                    >
+                                        نمایش{' '}
+                                        {props.productsPagination.from?.toLocaleString(
+                                            'fa-IR',
+                                        ) ?? '۰'}{' '}
+                                        تا{' '}
+                                        {props.productsPagination.to?.toLocaleString(
+                                            'fa-IR',
+                                        ) ?? '۰'}{' '}
+                                        از{' '}
+                                        {props.productsPagination.total.toLocaleString(
+                                            'fa-IR',
+                                        )}{' '}
+                                        رکورد
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            disabled={filtering}
+                                        >
+                                            {filtering
+                                                ? 'در حال بارگذاری…'
+                                                : 'اعمال فیلترها'}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={filtering}
+                                            onClick={resetCatalogFilters}
+                                        >
+                                            پاک‌کردن فیلترها
+                                        </Button>
+                                    </div>
+                                </div>
                             </form>
                         </div>
                         {variants.length === 0 ? (
