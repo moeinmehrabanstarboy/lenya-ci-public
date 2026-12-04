@@ -237,7 +237,9 @@ final class ManufacturingService
         $orderQuery = $scope(DB::table('manufacturing_production_orders as orders'));
         $applyBranchScope($orderQuery, 'orders.branch_id');
         $visibleBomIds = $boms->pluck('id')->map(static fn ($id): int => (int) $id)->all();
-        $bomItems = $visibleBomIds === [] ? collect() : $scope(DB::table('manufacturing_bom_items as items'))
+        $bomItems = $visibleBomIds === [] ? collect() : DB::table('manufacturing_bom_items as items')
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
             ->join('manufacturing_boms as boms', function ($join): void {
                 $join->on('boms.id', '=', 'items.bom_id')
                     ->on('boms.tenant_id', '=', 'items.tenant_id')
@@ -259,7 +261,9 @@ final class ManufacturingService
             ]);
 
         $bomItemIds = $bomItems->pluck('id')->map(static fn ($id): int => (int) $id)->all();
-        $bomAlternatives = $bomItemIds === [] ? collect() : $scope(DB::table('manufacturing_bom_item_alternatives as alternatives'))
+        $bomAlternatives = $bomItemIds === [] ? collect() : DB::table('manufacturing_bom_item_alternatives as alternatives')
+            ->where('alternatives.tenant_id', $tenant->getKey())
+            ->where('alternatives.workspace_id', $workspace->getKey())
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'alternatives.product_id')
                     ->on('products.tenant_id', '=', 'alternatives.tenant_id')
