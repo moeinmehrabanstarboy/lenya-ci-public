@@ -37,6 +37,23 @@ class Payment extends Model
 
     protected static function booted(): void
     {
+        static::updating(function (Payment $payment): void {
+            if ($payment->isDirty([
+                'tenant_id',
+                'plan_id',
+                'provider',
+                'billing_period_key',
+                'billing_attempt',
+                'amount',
+                'currency',
+                'billing_interval',
+            ])) {
+                throw ValidationException::withMessages([
+                    'payment' => 'هویت مالی و مبلغ سند پرداخت پس از ایجاد قابل تغییر نیست.',
+                ]);
+            }
+        });
+
         static::deleting(function (): void {
             throw ValidationException::withMessages([
                 'payment' => 'سند پرداخت ثبت‌شده قابل حذف نیست؛ برای اصلاح باید بازپرداخت یا سند معکوس ثبت شود.',

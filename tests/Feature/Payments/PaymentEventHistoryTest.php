@@ -80,6 +80,25 @@ class PaymentEventHistoryTest extends TestCase
         $this->assertSame('failed', $events[2]->to_status);
 
         try {
+            $payment->forceFill(['amount' => 1])->save();
+            $this->fail('A Payment amount must not be mutable.');
+        } catch (ValidationException) {
+            $this->assertSame(1299, $payment->fresh()->amount);
+        }
+
+        try {
+            DB::table('payments')
+                ->where('id', $payment->getKey())
+                ->update(['amount' => 1]);
+            $this->fail('Direct SQL must not mutate a Payment amount.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('payments', [
+                'id' => $payment->getKey(),
+                'amount' => 1299,
+            ]);
+        }
+
+        try {
             $events[1]->forceFill(['to_status' => 'refunded'])->save();
             $this->fail('A payment event must not be mutable.');
         } catch (LogicException) {
