@@ -405,6 +405,12 @@ class SharedOperationsServiceTest extends TestCase
         $receive = ['idempotency_key' => 'receipt-1', 'items' => [['order_item_id' => $item, 'quantity' => '2.0000']]];
         app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, $receive);
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'partially_received']);
+        $this->assertDatabaseHas('operations_purchase_receipt_items', [
+            'purchase_order_item_id' => $item,
+            'quantity' => '2.0000',
+            'unit_cost_snapshot' => '2.0000',
+            'currency' => 'USD',
+        ]);
 
         try {
             app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, $receive);
@@ -417,6 +423,12 @@ class SharedOperationsServiceTest extends TestCase
             'idempotency_key' => 'receipt-2', 'items' => [['order_item_id' => $item, 'quantity' => '3.0000']],
         ]);
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'received']);
+        $this->assertDatabaseHas('operations_purchase_receipt_items', [
+            'purchase_order_item_id' => $item,
+            'quantity' => '3.0000',
+            'unit_cost_snapshot' => '2.0000',
+            'currency' => 'USD',
+        ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '5.0000']);
 
         try {
