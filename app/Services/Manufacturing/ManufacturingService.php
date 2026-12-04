@@ -524,14 +524,22 @@ final class ManufacturingService
                 if (! in_array($supplyMode, ['stock', 'manufacture', 'explode'], true)) {
                     throw ValidationException::withMessages(['items.'.$index.'.supply_mode' => 'روش تأمین جزء معتبر نیست.']);
                 }
-                $canonicalItems[] = [
+                $lineNumber = $index + 1;
+                $itemKey = 'mfg-bom-item-'.substr(hash('sha256', $key.':'.$lineNumber), 0, 48);
+                $itemNotes = isset($item['notes']) ? trim((string) $item['notes']) : null;
+                $itemPayload = [
                     'product_id' => $componentId,
                     'unit_id' => $unitId,
                     'quantity' => $lineQuantity,
                     'scrap_percent' => $scrap,
                     'supply_mode' => $supplyMode,
-                    'line_number' => $index + 1,
-                    'notes' => isset($item['notes']) ? trim((string) $item['notes']) : null,
+                    'line_number' => $lineNumber,
+                    'notes' => $itemNotes,
+                ];
+                $canonicalItems[] = [
+                    ...$itemPayload,
+                    'idempotency_key' => $itemKey,
+                    'payload_hash' => hash('sha256', json_encode($itemPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
                 ];
             }
 
