@@ -422,12 +422,6 @@ final class ManufacturingService
             $product = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $productId);
             $quantity = $this->positiveQuantity($data['output_quantity'] ?? '1', 'output_quantity');
 
-            if (Decimal::compare($quantity, '1.0000') !== 0) {
-                throw ValidationException::withMessages([
-                    'output_quantity' => 'نسخه فعلی فرمول بر مبنای یک واحد خروجی تعریف می‌شود؛ واحد محصول را در کاتالوگ انتخاب کنید.',
-                ]);
-            }
-
             $yieldPercent = $this->percentValue($data['yield_percent'] ?? '100', 'yield_percent');
             $allowedScrap = $this->percentValue($data['allowed_scrap_percent'] ?? '0', 'allowed_scrap_percent');
             $validFrom = $data['valid_from'] ?? null;
@@ -857,7 +851,9 @@ final class ManufacturingService
         if (Decimal::compare($yieldPercent, '0') <= 0) {
             throw ValidationException::withMessages(['bom_id' => 'بازده فرمول باید بیشتر از صفر باشد.']);
         }
-        $plannedQuantity = Decimal::divide(Decimal::multiply($plannedQuantity, '100.0000'), $yieldPercent);
+        $outputQuantity = $this->positiveQuantity((string) $bom->output_quantity, 'output_quantity');
+        $batchQuantity = Decimal::divide($plannedQuantity, $outputQuantity);
+        $plannedQuantity = Decimal::divide(Decimal::multiply($batchQuantity, '100.0000'), $yieldPercent);
         $items = DB::table('manufacturing_bom_items')
             ->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)
             ->where('bom_id', $bomId)->orderBy('line_number')->get();
