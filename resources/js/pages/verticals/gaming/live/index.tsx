@@ -77,7 +77,11 @@ type GamingSession = {
     payment: GamingPayment | null;
     payments?: GamingPayment[];
     bill?: GamingBill | null;
-    result?: { winnerName: string; loserName: string; recordedAt: string } | null;
+    result?: {
+        winnerName: string;
+        loserName: string;
+        recordedAt: string;
+    } | null;
 };
 type GamingStation = {
     id: number;
@@ -208,8 +212,12 @@ export default function GamingLiveOperations() {
     const [sessionServiceQuantity, setSessionServiceQuantity] = useState<
         Record<number, string>
     >({});
-    const [sessionWinners, setSessionWinners] = useState<Record<number, string>>({});
-    const [sessionLosers, setSessionLosers] = useState<Record<number, string>>({});
+    const [sessionWinners, setSessionWinners] = useState<
+        Record<number, string>
+    >({});
+    const [sessionLosers, setSessionLosers] = useState<Record<number, string>>(
+        {},
+    );
     const [paymentAccounts, setPaymentAccounts] = useState<
         Record<number, string>
     >({});
@@ -415,15 +423,22 @@ export default function GamingLiveOperations() {
     function endSession(session: GamingSession) {
         if (!props.canManage || submitting) return;
         const station = stations.find((item) => item.id === session.stationId);
-        const requiresResult = ['billiard', 'playstation'].includes(station?.deviceType ?? '');
+        const requiresResult = ['billiard', 'playstation'].includes(
+            station?.deviceType ?? '',
+        );
         const winnerName = (sessionWinners[session.id] ?? '').trim();
         const loserName = (sessionLosers[session.id] ?? '').trim();
 
         if (
             requiresResult &&
-            (!winnerName || !loserName || winnerName.toLocaleLowerCase() === loserName.toLocaleLowerCase())
+            (!winnerName ||
+                !loserName ||
+                winnerName.toLocaleLowerCase() ===
+                    loserName.toLocaleLowerCase())
         ) {
-            setNotice('برای پایان نشست بیلیارد یا پلی‌استیشن، نام متفاوت برنده و بازنده را ثبت کنید.');
+            setNotice(
+                'برای پایان نشست بیلیارد یا پلی‌استیشن، نام متفاوت برنده و بازنده را ثبت کنید.',
+            );
             return;
         }
 
@@ -445,8 +460,14 @@ export default function GamingLiveOperations() {
                             ? 'نتیجه مسابقه و پایان نشست ثبت شد.'
                             : 'پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.',
                     );
-                    setSessionWinners((current) => ({ ...current, [session.id]: '' }));
-                    setSessionLosers((current) => ({ ...current, [session.id]: '' }));
+                    setSessionWinners((current) => ({
+                        ...current,
+                        [session.id]: '',
+                    }));
+                    setSessionLosers((current) => ({
+                        ...current,
+                        [session.id]: '',
+                    }));
                 },
                 onError: () =>
                     setNotice(
@@ -1639,30 +1660,53 @@ export default function GamingLiveOperations() {
                                         </div>
                                         {session.result && (
                                             <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
-                                                نتیجه مسابقه: برنده <strong>{session.result.winnerName}</strong>
-                                                {' · '}بازنده <strong>{session.result.loserName}</strong>
+                                                نتیجه مسابقه: برنده{' '}
+                                                <strong>
+                                                    {session.result.winnerName}
+                                                </strong>
+                                                {' · '}بازنده{' '}
+                                                <strong>
+                                                    {session.result.loserName}
+                                                </strong>
                                                 <span className="mr-2 text-xs text-muted-foreground">
-                                                    {new Date(session.result.recordedAt).toLocaleString('fa-IR')}
+                                                    {new Date(
+                                                        session.result
+                                                            .recordedAt,
+                                                    ).toLocaleString('fa-IR')}
                                                 </span>
                                             </div>
                                         )}
                                         {session.status === 'active' &&
                                             props.canManage &&
-                                            (station?.deviceType === 'billiard' ||
-                                                station?.deviceType === 'playstation') && (
+                                            (station?.deviceType ===
+                                                'billiard' ||
+                                                station?.deviceType ===
+                                                    'playstation') && (
                                                 <div className="grid gap-2 sm:grid-cols-2">
                                                     <input
                                                         type="text"
                                                         maxLength={120}
                                                         required
-                                                        aria-label={'نام برنده نشست ' + session.id}
+                                                        aria-label={
+                                                            'نام برنده نشست ' +
+                                                            session.id
+                                                        }
                                                         placeholder="نام برنده"
-                                                        value={sessionWinners[session.id] ?? ''}
+                                                        value={
+                                                            sessionWinners[
+                                                                session.id
+                                                            ] ?? ''
+                                                        }
                                                         onChange={(event) =>
-                                                            setSessionWinners((current) => ({
-                                                                ...current,
-                                                                [session.id]: event.target.value,
-                                                            }))
+                                                            setSessionWinners(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [session.id]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
                                                         }
                                                         className="h-9 rounded-md border bg-background px-3 text-sm"
                                                     />
@@ -1670,14 +1714,26 @@ export default function GamingLiveOperations() {
                                                         type="text"
                                                         maxLength={120}
                                                         required
-                                                        aria-label={'نام بازنده نشست ' + session.id}
+                                                        aria-label={
+                                                            'نام بازنده نشست ' +
+                                                            session.id
+                                                        }
                                                         placeholder="نام بازنده"
-                                                        value={sessionLosers[session.id] ?? ''}
+                                                        value={
+                                                            sessionLosers[
+                                                                session.id
+                                                            ] ?? ''
+                                                        }
                                                         onChange={(event) =>
-                                                            setSessionLosers((current) => ({
-                                                                ...current,
-                                                                [session.id]: event.target.value,
-                                                            }))
+                                                            setSessionLosers(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [session.id]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
                                                         }
                                                         className="h-9 rounded-md border bg-background px-3 text-sm"
                                                     />
