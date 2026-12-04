@@ -30,7 +30,7 @@ final class WebhookController extends Controller
             'url' => ['required', 'string', 'max:500', 'url'],
             'events' => ['required', 'array', 'min:1', 'max:10'],
             'events.*' => ['required', 'string', Rule::in(WebhookService::EVENTS)],
-            'max_attempts' => ['required', 'integer', 'min:1', 'max:12'],
+            'max_attempts' => ['required', 'integer', 'min:1', 'max:6'],
             'timeout_seconds' => ['required', 'integer', 'min:3', 'max:30'],
         ]);
 
