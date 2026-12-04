@@ -103,27 +103,24 @@ export default function PlansIndex({
     });
 
     const startCheckout = (planCode: string) => {
-        checkout
-            .transform(() => ({
-                plan: planCode,
-                billing_interval: billingInterval,
-            }))
-            .post('/plans/checkout');
+        checkout.transform(() => ({
+            plan: planCode,
+            billing_interval: billingInterval,
+        }));
+        checkout.post('/plans/checkout');
     };
 
     const startDirectDebit = (planCode: string) => {
-        directDebit
-            .transform((data) => ({ ...data, plan: planCode }))
-            .post('/plans/checkout/direct-debit');
+        directDebit.transform((data) => ({ ...data, plan: planCode }));
+        directDebit.post('/plans/checkout/direct-debit');
     };
 
     const startStripeCheckout = (planCode: string) => {
-        stripeCheckout
-            .transform(() => ({
-                plan: planCode,
-                billing_interval: billingInterval,
-            }))
-            .post('/plans/checkout/stripe');
+        stripeCheckout.transform(() => ({
+            plan: planCode,
+            billing_interval: billingInterval,
+        }));
+        stripeCheckout.post('/plans/checkout/stripe');
     };
 
     return (
