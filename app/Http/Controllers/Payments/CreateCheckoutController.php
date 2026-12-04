@@ -18,6 +18,7 @@ class CreateCheckoutController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'plan' => ['required', 'string', 'exists:plans,code'],
+            'billing_interval' => ['required', 'string', 'in:month,year'],
         ]);
 
         $tenant = $currentTenant->require();
@@ -34,7 +35,12 @@ class CreateCheckoutController extends Controller
             ->firstOrFail();
 
         return redirect()->away(
-            $checkout->create($tenant, $plan, $request->user()->phone ?? null)
+            $checkout->create(
+                $tenant,
+                $plan,
+                $request->user()->phone ?? null,
+                $data['billing_interval'],
+            )
         );
     }
 }
