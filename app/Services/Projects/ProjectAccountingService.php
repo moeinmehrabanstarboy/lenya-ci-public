@@ -2150,6 +2150,14 @@ final class ProjectAccountingService
                 ->get()
             : collect();
 
+        $contractRevisionIds = $contractRevisions->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $contractMilestones = $contractRevisionIds === [] ? collect() : DB::table('project_accounting_contract_milestones')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('contract_revision_id', $contractRevisionIds)
+            ->orderBy('sequence')
+            ->get();
+
         $documents = DB::table('project_accounting_documents')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2253,6 +2261,7 @@ final class ProjectAccountingService
             ] : null,
             'contracts' => $contracts,
             'contractRevisions' => $contractRevisions,
+            'contractMilestones' => $contractMilestones,
             'documents' => $documents,
             'dailyLogs' => $dailyLogs,
             'valuations' => $canViewFinance ? DB::table('project_accounting_valuations')
