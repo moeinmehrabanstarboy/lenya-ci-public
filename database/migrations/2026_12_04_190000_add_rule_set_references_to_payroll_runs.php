@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -27,8 +28,14 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('payroll_runs', function (Blueprint $table): void {
-            $table->dropForeign('pay_run_tax_rule_set_fk');
-            $table->dropForeign('pay_run_insurance_rule_set_fk');
+            if (DB::getDriverName() === 'sqlite') {
+                $table->dropForeign(['tenant_id', 'workspace_id', 'tax_rule_set_id']);
+                $table->dropForeign(['tenant_id', 'workspace_id', 'insurance_rule_set_id']);
+            } else {
+                $table->dropForeign('pay_run_tax_rule_set_fk');
+                $table->dropForeign('pay_run_insurance_rule_set_fk');
+            }
+
             $table->dropColumn(['tax_rule_set_id', 'insurance_rule_set_id']);
         });
     }
