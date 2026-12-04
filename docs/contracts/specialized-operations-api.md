@@ -33,7 +33,7 @@ The page is rendered by `GamingCenterController::show`; `GET /data` returns the 
 | Create waitlist entry | POST `/waitlist` | customer/party details, idempotency key |
 | Waitlist status | PATCH `/waitlist/{entry}/status` | `expected_revision`, `next_status`, optional station, reason, idempotency key |
 
-Gaming session payloads expose server-owned `startedAt`, `endedAt`, `durationSeconds`, `chargeAmount`, `currency`, `revision`, bill/payment state, and `result` when recorded. `result` contains `winnerName`, `loserName`, and `recordedAt`. The browser may animate an elapsed-time display, but its clock must never be submitted as a billing source.
+Branch reporting is available through `GET /workspaces/{workspace}/branches/{branch}/gaming/reports/data?from=YYYY-MM-DD&to=YYYY-MM-DD`. Both dates are required in the organization's timezone; the range is inclusive and capped at 366 days. The report returns completed session count, total and average duration, recorded match-result count, and a server generation timestamp. The `financial` summary (currency, billed, paid, and outstanding amounts) is returned only when the authenticated workspace role has `finance.view`; otherwise it is explicitly `null`. The branch is resolved and authorized by the backend, not accepted from query data.\n\nGaming session payloads expose server-owned `startedAt`, `endedAt`, `durationSeconds`, `chargeAmount`, `currency`, `revision`, bill/payment state, and `result` when recorded. `result` contains `winnerName`, `loserName`, and `recordedAt`. The browser may animate an elapsed-time display, but its clock must never be submitted as a billing source.
 
 ## Restaurant
 
