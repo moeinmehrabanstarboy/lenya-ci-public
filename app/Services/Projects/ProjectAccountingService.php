@@ -2057,6 +2057,10 @@ final class ProjectAccountingService
         $canManage = $this->permissions->allows($membership->role, 'projects.manage', (int) $workspace->getKey());
         $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
+        $visibleProject = clone $project;
+        if (! $canViewFinance) {
+            $visibleProject->budget_amount = null;
+        }
 
         $parties = DB::table('operations_parties')
             ->where('tenant_id', $tenant->getKey())
@@ -2184,10 +2188,10 @@ final class ProjectAccountingService
         $netExpenses = Decimal::subtract($expenses, $reversedExpenses);
 
         return [
-            'project' => $project,
+            'project' => $visibleProject,
             'progress' => $latestProgress ? [
                 'physical' => (string) $latestProgress->weighted_physical_progress,
-                'financial' => (string) $latestProgress->weighted_financial_progress,
+                'financial' => $canViewFinance ? (string) $latestProgress->weighted_financial_progress : null,
                 'period_end' => $latestProgress->period_end,
             ] : null,
             'schedule' => [
@@ -2223,13 +2227,22 @@ final class ProjectAccountingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('project_id', $projectId)
                 ->orderBy('sort_order')
-                ->get(),
+                ->get([
+                    'id', 'project_id', 'parent_stage_id', 'code', 'title', 'weight_percent',
+                    DB::raw($canViewFinance ? 'budget_amount' : 'NULL as budget_amount'),
+                    'planned_start_on', 'planned_finish_on', 'sort_order', 'status', 'approved_by', 'approved_at',
+                ]),
             'progressReports' => DB::table('project_accounting_progress_reports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('project_id', $projectId)
                 ->orderByDesc('period_end')
-                ->get(),
+                ->get([
+                    'id', 'project_id', 'report_number', 'period_start', 'period_end', 'summary', 'status',
+                    'weighted_physical_progress',
+                    DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
+                    'submitted_by', 'approved_by', 'submitted_at', 'approved_at',
+                ]),
         ];
     }
 
