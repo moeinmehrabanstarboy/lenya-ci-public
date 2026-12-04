@@ -279,3 +279,5 @@ void test('live operations render readable record cards on mobile and tables on 
 
 
 
+
+// Trigger canonical UX contract formatter.
