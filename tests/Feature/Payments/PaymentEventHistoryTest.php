@@ -7,7 +7,9 @@ use App\Models\PaymentEvent;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 use Tests\TestCase;
@@ -70,9 +72,37 @@ class PaymentEventHistoryTest extends TestCase
         }
 
         try {
+            DB::table('payment_events')
+                ->where('id', $events[1]->getKey())
+                ->update(['to_status' => 'refunded']);
+            $this->fail('Direct SQL must not mutate payment history.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('payment_events', [
+                'id' => $events[1]->getKey(),
+                'to_status' => 'paid',
+            ]);
+        }
+
+        try {
+            DB::table('payment_events')
+                ->where('id', $events[1]->getKey())
+                ->delete();
+            $this->fail('Direct SQL must not delete payment history.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('payment_events', 2);
+        }
+
+        try {
             $payment->delete();
             $this->fail('A recorded payment must not be deleted.');
         } catch (ValidationException) {
+            $this->assertDatabaseHas('payments', ['id' => $payment->getKey()]);
+        }
+
+        try {
+            DB::table('payments')->where('id', $payment->getKey())->delete();
+            $this->fail('Direct SQL must not delete a payment.');
+        } catch (QueryException) {
             $this->assertDatabaseHas('payments', ['id' => $payment->getKey()]);
             $this->assertDatabaseCount('payment_events', 2);
         }

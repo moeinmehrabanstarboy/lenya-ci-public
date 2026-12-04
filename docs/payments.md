@@ -46,4 +46,4 @@ The existing finance module uses decimal database columns and string-based decim
 
 ### Payment event history
 
-Payment creation and status transitions write append-only `payment_events` records. Events are scoped to both tenant and payment, contain previous and next statuses plus provider, amount, currency, and billing interval, and do not store raw webhook bodies, API credentials, bank details, or raw customer identifiers. Payment rows cannot be deleted through Eloquent; corrections must use the authorized refund or reversal workflow.
+Payment creation and status transitions write append-only `payment_events` records. Events are scoped to both tenant and payment, contain previous and next statuses plus provider, amount, currency, and billing interval, and do not store raw webhook bodies, API credentials, bank details, or raw customer identifiers. Eloquent guards and MySQL/SQLite database triggers block event updates/deletes and payment deletes; corrections must use the authorized refund or reversal workflow.
