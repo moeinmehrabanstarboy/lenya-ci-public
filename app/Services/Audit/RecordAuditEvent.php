@@ -177,7 +177,7 @@ class RecordAuditEvent
     ];
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      *
      * @throws JsonException
      */
@@ -481,7 +481,7 @@ class RecordAuditEvent
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      * @return array<string, mixed>
      */
     private function normalizeMetadata(
@@ -489,8 +489,7 @@ class RecordAuditEvent
         array $metadata,
         Tenant $tenant,
         Workspace $workspace,
-    ): array
-    {
+    ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
         }
