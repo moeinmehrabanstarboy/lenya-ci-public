@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 
 const root = process.cwd();
-const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\\s+/g, ' ');
+const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 
 void test('gaming sessions use manager-operated PlayStation and billiard stations with recorded outcomes', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
@@ -17,7 +17,7 @@ void test('gaming sessions use manager-operated PlayStation and billiard station
     assert.match(page, /winner_name/);
     assert.match(page, /loser_name/);
     assert.match(page, /ثبت نتیجه و پایان/);
-    assert.match(page, /session\\.result\\.winnerName/);
+    assert.match(page, /session\.result\.winnerName/);
     assert.match(service, /gaming_session_results/);
     assert.match(service, /requiresMatchResult/);
     assert.match(service, /winner_name/);
@@ -35,14 +35,14 @@ void test('kitchen queue auto-refresh stays within the authenticated workspace a
 
     assert.match(page, /setInterval/);
     assert.match(page, /}, 4000\)/);
-    assert.match(page, /fetch\\(base \\+ '\\/kitchen\\/queue'/);
+    assert.match(page, /fetch\(base \+ '\/kitchen\/queue'/);
     assert.match(page, /credentials: 'same-origin'/);
     assert.match(page, /cache: 'no-store'/);
-    assert.match(page, /payload\\.workspace\\?\\.id !== props\\.workspace\\.id/);
-    assert.match(page, /payload\\.branch\\?\\.id !== props\\.branch\\.id/);
-    assert.match(page, /document\\.visibilityState === 'visible'/);
+    assert.match(page, /payload\.workspace\?\.id !== props\.workspace\.id/);
+    assert.match(page, /payload\.branch\?\.id !== props\.branch\.id/);
+    assert.match(page, /document\.visibilityState === 'visible'/);
     assert.match(page, /syncState === 'connected'/);
     assert.match(service, /public function kitchenQueueData/);
-    assert.match(service, /where\\('tenant_id', \\$tenant->getKey\\(\\)\\)/);
-    assert.match(service, /where\\('branch_id', \\$branch->id\\)/);
+    assert.match(service, /where\('tenant_id', \$tenant->getKey\(\)\)/);
+    assert.match(service, /where\('branch_id', \$branch->id\)/);
 });
