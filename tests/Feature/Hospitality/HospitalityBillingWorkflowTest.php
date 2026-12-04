@@ -399,13 +399,27 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('id', $rooms['102']->id)
             ->value('operational_status'));
 
+        $maintenanceStaff = User::factory()->create();
+        $tenant->users()->attach($maintenanceStaff->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($maintenanceStaff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(\App\Services\Workspaces\ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $maintenanceStaff->getKey(),
+            'employee',
+        );
+
         $this->actingAs($owner)->withSession($session)
             ->patch(route('workspaces.hospitality.housekeeping.assignee', [
                 ...$base,
                 $maintenanceTask->id,
             ]), [
                 'expected_revision' => 1,
-                'assignee_user_id' => $owner->getKey(),
+                'assignee_user_id' => $maintenanceStaff->getKey(),
                 'idempotency_key' => 'hotel-maintenance-assign-0001',
             ])->assertRedirect()->assertSessionHasNoErrors();
 
