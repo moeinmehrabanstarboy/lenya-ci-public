@@ -3,6 +3,7 @@ name: specialized-operations
 # Reopened PR validation uses the latest branch revision.
 # Inventory cost snapshots are part of the focused operations contract.
 # Gaming catalog audit events are included in this suite.
+# Session services and bill payments must remain auditable.
 
 on:
   push:
