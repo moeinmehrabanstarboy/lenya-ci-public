@@ -15,6 +15,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class GamingSessionWorkflowTest extends TestCase
@@ -898,6 +899,9 @@ class GamingSessionWorkflowTest extends TestCase
             }
 
         }
+
+        // Earlier setup requests share Laravel's authenticated throttle key in this test process.
+        RateLimiter::clear('throttle:'.$owner->getAuthIdentifier());
 
         $correctionRoute = route('workspaces.gaming.sessions.results.correct', [
             $workspace->getKey(),
