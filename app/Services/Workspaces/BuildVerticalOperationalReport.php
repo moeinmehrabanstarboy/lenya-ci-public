@@ -18,8 +18,7 @@ final class BuildVerticalOperationalReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
-    ) {
-    }
+    ) {}
 
     public function execute(
         string $vertical,

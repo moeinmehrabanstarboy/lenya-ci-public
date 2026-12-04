@@ -16,8 +16,7 @@ class WorkspaceAuthorization
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
-    ) {
-    }
+    ) {}
 
     public function assertCanAddMember(Workspace $workspace, Tenant $tenant): void
     {

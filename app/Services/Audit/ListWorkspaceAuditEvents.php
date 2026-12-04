@@ -15,8 +15,7 @@ class ListWorkspaceAuditEvents
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
-    ) {
-    }
+    ) {}
 
     /**
      * @return Collection<int, AuditEvent>

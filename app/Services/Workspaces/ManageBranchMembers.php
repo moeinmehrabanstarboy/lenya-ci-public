@@ -14,7 +14,6 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -34,8 +33,7 @@ class ManageBranchMembers
         private readonly WorkspacePermission $workspacePermissions,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     /**
      * Resolve branch-staff capabilities without turning a read-only request

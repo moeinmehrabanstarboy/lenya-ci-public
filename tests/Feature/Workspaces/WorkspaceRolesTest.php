@@ -157,7 +157,7 @@ class WorkspaceRolesTest extends TestCase
             ['operations.view', 'operations.manage', 'branches.view'],
         );
 
-        $role = \Illuminate\Support\Facades\DB::table('workspace_roles')
+        $role = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('name', 'انباردار')
@@ -250,7 +250,7 @@ class WorkspaceRolesTest extends TestCase
             ['reports.view'],
         );
 
-        $roleKey = (string) \Illuminate\Support\Facades\DB::table('workspace_roles')
+        $roleKey = (string) DB::table('workspace_roles')
             ->where('workspace_id', $workspace->getKey())
             ->value('role_key');
 
@@ -286,7 +286,7 @@ class WorkspaceRolesTest extends TestCase
             ['reports.view'],
         );
 
-        $roleKey = (string) \Illuminate\Support\Facades\DB::table('workspace_roles')
+        $roleKey = (string) DB::table('workspace_roles')
             ->where('workspace_id', $workspace->getKey())
             ->value('role_key');
         $member = $this->addMember($tenant, $workspace, 'custom-delete', $roleKey);

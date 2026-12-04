@@ -476,6 +476,7 @@ class WorkspaceMembersController extends Controller
             $before = $metadata['before'] ?? [];
             $after = $metadata['after'] ?? [];
             $changedFields = $metadata['changed_fields'] ?? [];
+
             return 'نوع: '.$this->financialAccountTypeLabel($before['type'] ?? null)
                 .' ← '.$this->financialAccountTypeLabel($after['type'] ?? null)
                 .' · ارز: '.($before['currency'] ?? 'نامشخص')
@@ -507,6 +508,7 @@ class WorkspaceMembersController extends Controller
 
         if ($event->event_key === 'subscription.plan_changed') {
             $changeType = ($metadata['change_type'] ?? null) === 'upgrade' ? 'ارتقا' : 'کاهش';
+
             return $changeType.' پلن: '.($metadata['from_plan'] ?? 'نامشخص')
                 .' ← '.($metadata['to_plan'] ?? 'نامشخص')
                 .' · فضای کسب‌وکار موجود: '.($metadata['existing_business_workspaces'] ?? 0)

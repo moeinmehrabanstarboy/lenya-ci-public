@@ -38,8 +38,7 @@ class BranchOperationTransferService
         private readonly EntitlementService $entitlements,
         private readonly SharedOperationsService $operations,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function pageData(Branch $branch, User $actor, array $filters = []): array
     {

@@ -20,8 +20,7 @@ class ManageWorkspaceMembers
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $workspacePermissions,
-    ) {
-    }
+    ) {}
 
     public function add(Workspace $workspace, Tenant $tenant, User $actor, string $email, string $role): void
     {
