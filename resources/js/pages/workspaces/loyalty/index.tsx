@@ -135,7 +135,8 @@ export default function LoyaltyIndex({ workspace, program, tiers, rewards, campa
             ...data,
             points_cost: Number(data.points_cost),
             usage_limit: data.usage_limit === '' ? null : Number(data.usage_limit),
-        })).post('/workspaces/' + workspace.id + '/loyalty/rewards', {
+        }));
+        rewardForm.post('/workspaces/' + workspace.id + '/loyalty/rewards', {
             preserveScroll: true,
             onSuccess: () => rewardForm.reset('code', 'name', 'points_cost', 'discount_amount', 'usage_limit'),
         });
@@ -148,7 +149,8 @@ export default function LoyaltyIndex({ workspace, program, tiers, rewards, campa
             bonus_points: Number(data.bonus_points),
             starts_at: data.starts_at || null,
             ends_at: data.ends_at || null,
-        })).post('/workspaces/' + workspace.id + '/loyalty/campaigns', {
+        }));
+        campaignForm.post('/workspaces/' + workspace.id + '/loyalty/campaigns', {
             preserveScroll: true,
             onSuccess: () => campaignForm.reset('name', 'description', 'starts_at', 'ends_at'),
         });
