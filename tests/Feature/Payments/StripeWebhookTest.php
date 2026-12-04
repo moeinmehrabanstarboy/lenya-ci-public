@@ -7,7 +7,6 @@ use App\Models\PaymentWebhookEvent;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Tests\TestCase;
@@ -79,8 +78,6 @@ class StripeWebhookTest extends TestCase
             'currency' => 'EUR',
             'billing_interval' => 'month',
         ]);
-        app(CurrentTenant::class)->set($tenant);
-
         $payload = json_encode([
             'id' => 'evt_checkout_exact_amount',
             'type' => 'checkout.session.completed',
