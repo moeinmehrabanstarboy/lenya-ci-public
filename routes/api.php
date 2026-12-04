@@ -17,6 +17,8 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
 
     Route::post('/workspaces/{workspace}/imports', [PublicApiController::class, 'createImport'])
         ->middleware('api.scope:imports:write');
+    Route::get('/workspaces/{workspace}/imports/{import}/preview', [PublicApiController::class, 'importPreview'])
+        ->middleware('api.scope:imports:read');
     Route::get('/workspaces/{workspace}/imports/{import}', [PublicApiController::class, 'importStatus'])
         ->middleware('api.scope:imports:read');
 
