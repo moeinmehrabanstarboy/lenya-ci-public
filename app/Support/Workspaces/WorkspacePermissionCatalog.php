@@ -123,7 +123,7 @@ final class WorkspacePermissionCatalog
     }
 
     /**
-     * @param array<mixed> $permissions
+     * @param  array<mixed>  $permissions
      * @return list<string>
      */
     public function normalize(array $permissions): array
