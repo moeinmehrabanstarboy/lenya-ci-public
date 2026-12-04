@@ -850,7 +850,6 @@ class GamingCenterService
                     'winnerName' => $result->winner_name,
                     'loserName' => $result->loser_name,
                     'recordedAt' => $result->recorded_at,
-                    'recordedBy' => (int) $result->recorded_by,
                 ] : null;
 
                 return $payload;
@@ -2470,12 +2469,15 @@ class GamingCenterService
                 'winner_name' => trim((string) ($matchResult['winner_name'] ?? '')),
                 'loser_name' => trim((string) ($matchResult['loser_name'] ?? '')),
             ];
-            $payloadHash = hash('sha256', json_encode([
+            $payload = [
                 'actor_id' => $actor->getKey(),
                 'session_id' => $sessionId,
                 'expected_revision' => $expectedRevision,
-                'match_result' => $matchResult,
-            ], JSON_THROW_ON_ERROR));
+            ];
+            if ($matchResult !== null) {
+                $payload['match_result'] = $matchResult;
+            }
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
             $existingEvent = DB::table('gaming_session_events')
                 ->where('tenant_id', $tenant->getKey())
