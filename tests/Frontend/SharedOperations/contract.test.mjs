@@ -316,7 +316,8 @@ void test('POS loads active price lists and enforces branch, currency and date c
     assert.match(
         component,
         /products\.filter\(\s*\(product\)\s*=>\s*priceMap\?\.\[Number\(product\.id\)\]\s*!==\s*undefined\s*,?\s*\)/,
-    );    assert.match(component, /setSelectedPosPriceList\(''\)/);
+    );
+    assert.match(component, /setSelectedPosPriceList\(''\)/);
     assert.match(component, /set\('warehouse_id', v\)/);
     assert.match(component, /set\('currency', v\.toUpperCase\(\)\)/);
     assert.match(component, /unit_price: ''/);
