@@ -68,25 +68,29 @@ final class DataExportService
             ->where('branches.status', 'active')
             ->get(['memberships.branch_id', 'memberships.role', 'branches.organization_id']);
 
-        $organizationManager = $branchMemberships->firstWhere('role', 'organization_manager');
-        if ($allWorkspaceAccess || (! $organizationManager && $branchMemberships->isEmpty() && $this->permissions->allows($role, 'operations.view', (int) $workspace->getKey()))) {
+        $organizationIds = $branchMemberships
+            ->where('role', 'organization_manager')
+            ->pluck('organization_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($allWorkspaceAccess || ($branchMemberships->isEmpty() && $this->permissions->allows($role, 'operations.view', (int) $workspace->getKey()))) {
             $allowedBranchIds = null;
-        } elseif ($organizationManager) {
-            $allowedBranchIds = DB::table('branches')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('organization_id', $organizationManager->organization_id)
-                ->where('status', 'active')
-                ->pluck('id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
         } else {
-            $allowedBranchIds = $branchMemberships
-                ->pluck('branch_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->unique()
-                ->values()
-                ->all();
+            $allowedBranchIds = $branchMemberships->pluck('branch_id')->map(static fn ($id): int => (int) $id);
+            if ($organizationIds->isNotEmpty()) {
+                $organizationBranchIds = DB::table('branches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('organization_id', $organizationIds)
+                    ->where('status', 'active')
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id);
+                $allowedBranchIds = $allowedBranchIds->merge($organizationBranchIds);
+            }
+
+            $allowedBranchIds = $allowedBranchIds->unique()->values()->all();
         }
 
         return [$tenant, $workspace, $role, $allowedBranchIds];
@@ -113,27 +117,41 @@ final class DataExportService
 
     public function dashboard(int $workspaceId, User $actor): array
     {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+        [$tenant, $workspace, $role, $allowedBranchIds] = $this->context($workspaceId, $actor);
+        $financeAllowed = $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey());
+        $exportResources = array_filter(
+            $this->adapters->catalog(),
+            static fn (array $resource): bool => $resource['permission'] !== 'finance.view' || $financeAllowed,
+        );
+
+        $branches = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('id', $allowedBranchIds))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $exportsQuery = DB::table('data_exports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        if (! $financeAllowed) {
+            $exportsQuery->whereNotIn('resource_key', ['sales', 'purchases', 'ledger', 'workspace_bundle']);
+        }
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'resources' => app(ImportAdapterRegistry::class)->catalog(),
-            'exportResources' => $this->adapters->catalog(),
-            'branches' => DB::table('branches')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('status', 'active')
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'exportResources' => $exportResources,
+            'branches' => $branches,
             'imports' => DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->orderByDesc('id')
                 ->paginate(15, ['*'], 'imports_page')
                 ->withQueryString(),
-            'exports' => DB::table('data_exports')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
+            'exports' => $exportsQuery
                 ->orderByDesc('id')
                 ->paginate(15, ['*'], 'exports_page')
                 ->withQueryString(),
