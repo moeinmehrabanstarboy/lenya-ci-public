@@ -1640,7 +1640,40 @@ final class ManufacturingService
             $order->branch_id !== null ? (int) $order->branch_id : null,
         );
 
+        $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
+        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $financialAccounts = $canManageFinance
+            ? DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->where('currency', $currency)
+                ->where(function ($query) use ($order): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $order->branch_id);
+                })
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency'])
+            : collect();
+        $expenseCategories = $canManageFinance
+            ? DB::table('financial_categories')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->where('type', 'expense')
+                ->orderBy('name')
+                ->get(['id', 'name', 'type'])
+            : collect();
+
         return [
+            'canManage' => $canManage,
+            'canManageFinance' => $canManageFinance,
+            'currency' => $currency,
+            'financialAccounts' => $financialAccounts,
+            'expenseCategories' => $expenseCategories,
             'order' => $order,
             'materials' => DB::table('manufacturing_production_order_materials as materials')
                 ->join('operations_products as products', function ($join): void {
