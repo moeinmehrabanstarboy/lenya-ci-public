@@ -20,7 +20,7 @@ interface ImportAdapter
     public function requiredFields(): array;
 
     /**
-     * @param array<string, string> $mapped
+     * @param  array<string, string>  $mapped
      * @return array<string, array<int, string>>
      */
     public function validateRow(array $mapped, int $tenantId, int $workspaceId): array;
