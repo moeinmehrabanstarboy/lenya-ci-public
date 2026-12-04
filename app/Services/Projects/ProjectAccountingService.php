@@ -1990,6 +1990,27 @@ final class ProjectAccountingService
             && $project->ends_on < today()->toDateString()
             && $project->status !== 'completed';
 
+        $canManage = $this->permissions->allows($membership->role, 'projects.manage', (int) $workspace->getKey());
+        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
+
+        $parties = DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'type']);
+
+        $financialAccounts = $canManageFinance
+            ? DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->where('currency', $project->currency)
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency', 'branch_id'])
+            : collect();
+
         $allocations = DB::table('project_accounting_ledger_allocations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2030,21 +2051,25 @@ final class ProjectAccountingService
                 'is_delayed' => $isDelayed,
                 'planned_end' => $project->ends_on,
             ],
-            'canViewFinance' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()),
-            'financial' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()) ? [
+            'canManage' => $canManage,
+            'canManageFinance' => $canManageFinance,
+            'canViewFinance' => $canViewFinance,
+            'parties' => $parties,
+            'financialAccounts' => $financialAccounts,
+            'financial' => $canViewFinance ? [
                 'income' => $netIncome,
                 'expenses' => $netExpenses,
                 'profit' => Decimal::subtract($netIncome, $netExpenses),
                 'budget' => (string) $project->budget_amount,
                 'currency' => $project->currency,
             ] : null,
-            'contracts' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()) ? DB::table('project_accounting_contracts')
+            'contracts' => $canViewFinance ? DB::table('project_accounting_contracts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('project_id', $projectId)
                 ->orderByDesc('id')
                 ->get() : [],
-            'valuations' => $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey()) ? DB::table('project_accounting_valuations')
+            'valuations' => $canViewFinance ? DB::table('project_accounting_valuations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('project_id', $projectId)
