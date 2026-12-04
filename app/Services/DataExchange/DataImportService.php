@@ -23,6 +23,7 @@ final class DataImportService
         private readonly WorkspacePermission $permissions,
         private readonly ImportAdapterRegistry $adapters,
         private readonly SpreadsheetReader $reader,
+        private readonly SpreadsheetWriter $writer,
         private readonly SharedOperationsService $operations,
     ) {}
 
@@ -527,6 +528,69 @@ final class DataImportService
             throw $exception;
         } finally {
             $this->currentTenant->set(null);
+        }
+    }
+
+    public function errorReport(int $workspaceId, int $importId, User $actor): string
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $import = DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->first();
+
+        abort_unless($import, 404);
+
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'lenya-import-errors-');
+        if (! is_string($temporaryPath)) {
+            throw ValidationException::withMessages(['download' => 'ساخت گزارش خطا ممکن نشد.']);
+        }
+
+        try {
+            $rows = (static function () use ($tenant, $workspace, $importId): \Generator {
+                $cursor = DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('import_id', $importId)
+                    ->whereIn('status', ['invalid', 'rejected'])
+                    ->orderBy('row_number')
+                    ->cursor();
+
+                foreach ($cursor as $row) {
+                    $errors = json_decode((string) $row->errors, true) ?: [];
+                    yield [
+                        (string) $row->row_number,
+                        (string) $row->status,
+                        json_encode($errors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                        (string) $row->source_data,
+                    ];
+                }
+            })();
+
+            $this->writer->writeCsv(
+                ['ردیف', 'وضعیت', 'خطا', 'داده اصلی'],
+                $rows,
+                $temporaryPath,
+            );
+
+            $relative = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/imports/'.$importId.'-errors.csv';
+            $stream = fopen($temporaryPath, 'rb');
+            if ($stream === false || ! Storage::disk('local')->put($relative, $stream)) {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+
+                throw ValidationException::withMessages(['download' => 'ذخیره گزارش خطا ناموفق بود.']);
+            }
+
+            fclose($stream);
+            $path = Storage::disk('local')->path($relative);
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.error_report_downloaded', $importId);
+
+            return $path;
+        } finally {
+            @unlink($temporaryPath);
         }
     }
 
