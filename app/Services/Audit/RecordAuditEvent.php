@@ -84,6 +84,7 @@ class RecordAuditEvent
         'gaming.station.created' => 'gaming_station',
         'gaming.station.updated' => 'gaming_station',
         'gaming.station.status_changed' => 'gaming_station',
+        'gaming.service.created' => 'gaming_catalog_service',
         'gaming.time_package.created' => 'gaming_time_package',
         'gaming.session.started' => 'gaming_session',
         'gaming.session.ended' => 'gaming_session',
@@ -163,7 +164,8 @@ class RecordAuditEvent
         'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
         'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
         'gaming.tariff.status_changed' => ['is_active', 'revision'],
-        'gaming.time_package.created' => ['branch_id', 'tariff_id', 'included_minutes', 'currency'],
+        'gaming.service.created' => ['branch_id', 'category', 'currency'],
+        'gaming.time_package.created' => ['branch_id', 'tariff_id', 'included_minutes', 'currency'], 
         'gaming.station.created' => ['device_type', 'capacity'],
         'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
@@ -341,6 +343,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'gaming_tariff' => DB::table('gaming_tariffs')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_catalog_service' => DB::table('gaming_catalog_services')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1023,6 +1030,23 @@ class RecordAuditEvent
                 'change_type' => $changeType,
                 'existing_business_workspaces' => $existingCount,
                 'over_quota_business_workspaces' => $overQuotaCount,
+            ];
+        }
+
+        if ($eventKey === 'gaming.service.created') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $category = $metadata['category'] ?? null;
+
+            if (! is_int($branchId) || $branchId < 1
+                || ! is_string($category)
+                || ! in_array($category, ['food', 'drink', 'accessory', 'rental', 'other'], true)) {
+                throw new InvalidArgumentException('Invalid gaming service audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'category' => $category,
+                'currency' => $this->currency($metadata['currency'] ?? null),
             ];
         }
 
