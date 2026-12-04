@@ -465,6 +465,23 @@ class SharedOperationsServiceTest extends TestCase
         }
 
         try {
+            DB::table('operations_purchase_receipt_items')
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_item_id', $item)
+                ->delete();
+
+            $this->fail('Historical purchase receipt rows must not be deletable.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('operations_purchase_receipt_items', [
+                'workspace_id' => $workspace->id,
+                'purchase_order_item_id' => $item,
+                'quantity' => '2.0000',
+                'unit_cost_snapshot' => '2.0000',
+                'currency' => 'USD',
+            ]);
+        }
+
+        try {
             app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, $receive);
             $this->fail('Duplicate receipt key must be rejected.');
         } catch (ValidationException $exception) {
