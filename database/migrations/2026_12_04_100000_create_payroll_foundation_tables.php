@@ -15,7 +15,7 @@ return new class extends Migration
             $table->unsignedBigInteger('branch_id')->nullable();
             $table->unsignedBigInteger('cost_center_id')->nullable();
             $table->string('employee_code', 48);
-            $table->string('full_name', 180);
+            $table->text('full_name');
             $table->text('national_id')->nullable();
             $table->char('national_id_fingerprint', 64)->nullable();
             $table->text('mobile_phone')->nullable();
