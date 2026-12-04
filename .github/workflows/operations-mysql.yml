@@ -85,7 +85,7 @@ jobs:
         run: php artisan migrate --force
 
       - name: Run focused Vandar payment tests against MySQL 8.4
-        run: php artisan test tests/Feature/Payments/VandarCheckoutTest.php tests/Feature/Payments/VandarDirectDebitTest.php
+        run: php artisan test tests/Feature/Payments/VandarCheckoutTest.php tests/Feature/Payments/VandarDirectDebitTest.php tests/Feature/Payments/VandarRefundTest.php tests/Feature/Payments/VandarSubscriptionBillingTest.php
 
       - name: Run complete Laravel suite against MySQL 8.4
         run: php artisan test
