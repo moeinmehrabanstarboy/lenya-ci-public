@@ -358,6 +358,7 @@ class SharedOperationsController extends Controller
             'payment_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['nullable', 'integer', 'required_with:payment_amount'],
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'loyalty_points_redeemed' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
 
