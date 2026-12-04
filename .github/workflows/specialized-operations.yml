@@ -56,7 +56,7 @@ jobs:
 
       - name: Check formatting of changed PHP files
         run: |
-          vendor/bin/pint --test \
+          vendor/bin/pint --test --diff \
             app/Http/Controllers/Workspaces/GamingCenterController.php \
             app/Services/Audit/RecordAuditEvent.php \
             app/Services/Gaming/GamingCenterService.php \
