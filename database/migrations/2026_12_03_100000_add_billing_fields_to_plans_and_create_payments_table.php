@@ -30,6 +30,11 @@ return new class extends Migration
             $table->char('currency', 3);
             $table->string('billing_interval', 20);
             $table->string('invoice_number')->nullable()->unique();
+            $table->string('provider_invoice_id')->nullable()->unique();
+            $table->string('provider_invoice_number')->nullable();
+            $table->text('hosted_invoice_url')->nullable();
+            $table->text('invoice_pdf_url')->nullable();
+            $table->unsignedBigInteger('tax_amount')->default(0);
             $table->json('tax_snapshot')->nullable();
             $table->timestamp('paid_at')->nullable();
             $table->timestamp('refunded_at')->nullable();
