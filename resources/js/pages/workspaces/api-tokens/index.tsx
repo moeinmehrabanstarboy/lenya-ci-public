@@ -28,8 +28,10 @@ const scopeLabels: Record<string, string> = {
     'parties:write': 'ایجاد مشتری و طرف‌حساب',
     'products:read': 'مشاهده کالاها',
     'sales:read': 'مشاهده فروش‌ها',
-    'imports:write': 'ورود داده',
-    'exports:read': 'خروجی داده',
+    'imports:read': 'مشاهده وضعیت ورود داده',
+    'imports:write': 'بارگذاری و اجرای ورود داده',
+    'exports:request': 'درخواست ساخت خروجی',
+    'exports:read': 'مشاهده و دانلود خروجی',
     'webhooks:manage': 'مدیریت Webhook',
 };
 
