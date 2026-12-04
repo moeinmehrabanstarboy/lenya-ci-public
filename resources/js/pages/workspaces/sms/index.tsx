@@ -37,8 +37,8 @@ export default function SmsIndex({ workspace, settings, templates, messages, con
 
     function submitSettings(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        settingsForm.transform((data) => ({ ...data, daily_message_limit: Number(data.daily_message_limit) }))
-            .patch('/workspaces/' + workspace.id + '/sms/settings', { preserveScroll: true });
+        settingsForm.transform((data) => ({ ...data, daily_message_limit: Number(data.daily_message_limit) }));
+        settingsForm.patch('/workspaces/' + workspace.id + '/sms/settings', { preserveScroll: true });
     }
     function submitTemplate(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -46,13 +46,13 @@ export default function SmsIndex({ workspace, settings, templates, messages, con
     }
     function submitMessage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        sendForm.transform((data) => ({ ...data, party_id: Number(data.party_id), idempotency_key: data.idempotency_key || (globalThis.crypto?.randomUUID?.() ?? 'sms-' + Date.now()) }))
-            .post('/workspaces/' + workspace.id + '/sms/send', { preserveScroll: true, onSuccess: () => sendForm.reset('body', 'idempotency_key') });
+        sendForm.transform((data) => ({ ...data, party_id: Number(data.party_id), idempotency_key: data.idempotency_key || (globalThis.crypto?.randomUUID?.() ?? 'sms-' + Date.now()) }));
+        sendForm.post('/workspaces/' + workspace.id + '/sms/send', { preserveScroll: true, onSuccess: () => sendForm.reset('body', 'idempotency_key') });
     }
     function submitBulk(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        bulkForm.transform((data) => ({ ...data, batch_key: data.batch_key || (globalThis.crypto?.randomUUID?.() ?? 'sms-bulk-' + Date.now()) }))
-            .post('/workspaces/' + workspace.id + '/sms/send-bulk', { preserveScroll: true, onSuccess: () => bulkForm.reset('body', 'party_ids', 'batch_key') });
+        bulkForm.transform((data) => ({ ...data, batch_key: data.batch_key || (globalThis.crypto?.randomUUID?.() ?? 'sms-bulk-' + Date.now()) }));
+        bulkForm.post('/workspaces/' + workspace.id + '/sms/send-bulk', { preserveScroll: true, onSuccess: () => bulkForm.reset('body', 'party_ids', 'batch_key') });
     }
     function latestConsent(partyId: number, category: string): string {
         return consents.find((item) => item.party_id === partyId && item.category === category)?.status ?? 'not_recorded';
