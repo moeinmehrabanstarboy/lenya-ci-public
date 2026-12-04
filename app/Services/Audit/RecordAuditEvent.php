@@ -81,6 +81,7 @@ class RecordAuditEvent
         'gaming.tariff.created' => 'gaming_tariff',
         'gaming.tariff.updated' => 'gaming_tariff',
         'gaming.tariff.status_changed' => 'gaming_tariff',
+        'gaming.time_package.created' => 'gaming_time_package',
         'gaming.station.created' => 'gaming_station',
         'gaming.station.updated' => 'gaming_station',
         'gaming.station.status_changed' => 'gaming_station',
@@ -163,6 +164,7 @@ class RecordAuditEvent
         'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
         'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
         'gaming.tariff.status_changed' => ['is_active', 'revision'],
+        'gaming.time_package.created' => ['branch_id', 'tariff_id', 'included_minutes', 'currency'],
         'gaming.station.created' => ['device_type', 'capacity'],
         'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
@@ -340,6 +342,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_time_package' => DB::table('gaming_time_packages')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_tariff' => DB::table('gaming_tariffs')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -411,6 +418,20 @@ class RecordAuditEvent
                 $tenant,
                 $workspace,
             );
+        }
+
+        if ($eventKey === 'gaming.time_package.created') {
+            $package = DB::table('gaming_time_packages')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->where('tariff_id', $metadata['tariff_id'] ?? 0)
+                ->exists();
+
+            if (! $package) {
+                throw new AuthorizationException('The gaming time package does not match the audited workspace, branch, and tariff.');
+            }
         }
 
         if ($eventKey === 'gaming.tariff.created') {
@@ -754,6 +775,15 @@ class RecordAuditEvent
                 'from_status' => 'active',
                 'to_status' => $expectedStatus,
                 'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.time_package.created') {
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'tariff_id' => $this->positiveIdentifier($metadata['tariff_id'] ?? null),
+                'included_minutes' => $this->boundedCount($metadata['included_minutes'] ?? null, 1, 1440),
+                'currency' => $this->currency($metadata['currency'] ?? null),
             ];
         }
 
