@@ -400,6 +400,8 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('id', $rooms['102']->id)
             ->value('operational_status'));
 
+        app(CurrentTenant::class)->set($tenant);
+
         $maintenanceStaff = User::factory()->create();
         $tenant->users()->attach($maintenanceStaff->getKey(), ['role' => 'member']);
         $workspace->users()->attach($maintenanceStaff->getKey(), [
