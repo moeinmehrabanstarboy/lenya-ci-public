@@ -85,7 +85,8 @@ export default function DataExchangeIndex({ workspace, resources, imports, expor
         form.transform((data) => ({
             ...data,
             idempotency_key: data.idempotency_key || (globalThis.crypto?.randomUUID?.() ?? 'import-' + Date.now()),
-        })).post('/workspaces/' + workspace.id + '/data-exchange/imports', {
+        }));
+        form.post('/workspaces/' + workspace.id + '/data-exchange/imports', {
             forceFormData: true,
             preserveScroll: true,
         });
@@ -98,7 +99,8 @@ export default function DataExchangeIndex({ workspace, resources, imports, expor
             branch_id: data.branch_id ? Number(data.branch_id) : null,
             columns: exportForm.data.resource_key === 'workspace_bundle' ? [] : data.columns,
             idempotency_key: data.idempotency_key || (globalThis.crypto?.randomUUID?.() ?? 'export-' + Date.now()),
-        })).post('/workspaces/' + workspace.id + '/data-exchange/exports', {
+        }));
+        exportForm.post('/workspaces/' + workspace.id + '/data-exchange/exports', {
             preserveScroll: true,
         });
     }
