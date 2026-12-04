@@ -811,6 +811,9 @@ class GamingCenterService
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $currency],
             'canManage' => $canManage,
+            'matchResultsEnabled' => Schema::hasTable('gaming_session_results'),
+            'canCorrectMatchResults' => $canManage
+                && Schema::hasTable('gaming_session_result_corrections'),
             'tariffs' => $tariffs->values(),
             'managedTariffs' => $managedTariffs,
             'timePackages' => $timePackages,
