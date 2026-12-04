@@ -444,7 +444,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             'branch_id' => $branch->getKey(),
             'operational_status' => 'ready',
         ]);
-        $this->assertSame(4, DB::table('hospitality_housekeeping_events')
+        $this->assertSame(5, DB::table('hospitality_housekeeping_events')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->getKey())
