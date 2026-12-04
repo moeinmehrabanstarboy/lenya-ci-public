@@ -15,6 +15,8 @@ class Payment extends Model
         'provider_checkout_id',
         'provider_payment_id',
         'provider_subscription_id',
+        'provider_withdrawal_id',
+        'billing_period_key',
         'status',
         'amount',
         'currency',
