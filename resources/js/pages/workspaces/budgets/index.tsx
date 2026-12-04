@@ -337,7 +337,6 @@ export default function WorkspaceBudgets({
                                         </Button>
                                     </div>
                                     )}
-                             </div>
                                 </article>
                             ))}
                         </div>
