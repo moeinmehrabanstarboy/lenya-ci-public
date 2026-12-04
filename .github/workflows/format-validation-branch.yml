@@ -5,15 +5,14 @@ on:
     branches:
       - verify/development-final-ci-rerun-2026-12-04
     paths:
-      - 'tests/Frontend/CoreWorkspace/core-workspace.test.mjs'
-      - 'tests/Frontend/SharedOperations/contract.test.mjs'
-      - 'tests/Frontend/WorkstreamThree/ux-contract.test.mjs'
+      - 'tests/Feature/Gaming/GamingSessionWorkflowTest.php'
 
 permissions:
+  actions: write
   contents: write
 
 jobs:
-  format:
+  validate:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
@@ -23,21 +22,12 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Format updated contract tests
-        run: >-
-          npx vp fmt
-          tests/Frontend/CoreWorkspace/core-workspace.test.mjs
-          tests/Frontend/SharedOperations/contract.test.mjs
-          tests/Frontend/WorkstreamThree/ux-contract.test.mjs
-      - name: Commit formatted files
+      - name: Verify frontend contract formatting
+        run: npx vp fmt --check tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/SharedOperations/contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs
+      - name: Dispatch canonical validation workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/SharedOperations/contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs
-          if git diff --cached --quiet; then
-            echo "No formatting changes."
-            exit 0
-          fi
-          git commit -m "style: format final frontend contract updates"
-          git pull --rebase origin verify/development-final-ci-rerun-2026-12-04
-          git push
+          gh workflow run tests.yml --ref "${GITHUB_REF_NAME}"
+          gh workflow run operations-mysql.yml --ref "${GITHUB_REF_NAME}"
+          gh workflow run security-audit.yml --ref "${GITHUB_REF_NAME}"
