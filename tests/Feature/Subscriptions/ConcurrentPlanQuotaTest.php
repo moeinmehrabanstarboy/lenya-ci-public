@@ -241,7 +241,7 @@ class ConcurrentPlanQuotaTest extends TestCase
                     ),
                 );
 
-                $this->assertNotContains('UNEXPECTED_ERROR', $log);
+                $this->assertStringNotContainsString('UNEXPECTED_ERROR', $log);
             }
         } finally {
             foreach ($processes as $process) {
