@@ -8,7 +8,6 @@ use App\Services\Payments\StripeCheckoutService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class CreateCheckoutController extends Controller
 {
