@@ -174,7 +174,7 @@ return new class extends Migration
             $table->foreign('locked_by')->references('id')->on('users')->nullOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'pay_run_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'pay_run_idempotency_unique');
-            $table->unique(['tenant_id', 'workspace_id', 'period_id', 'branch_id', 'revision'], 'pay_run_revision_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'period_id', 'revision'], 'pay_run_revision_unique');
             $table->index(['tenant_id', 'workspace_id', 'period_id', 'status'], 'pay_run_period_status_index');
         });
 
