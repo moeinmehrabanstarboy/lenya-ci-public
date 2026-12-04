@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers\Payments;
+
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Models\PaymentWebhookEvent;
+use App\Models\Subscription;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class StripeWebhookController extends Controller
+{
+    public function __invoke(Request $request): JsonResponse
+    {
+        $payload = $request->getContent();
+        $signature = (string) $request->header('Stripe-Signature');
+        $secret = (string) config('services.stripe.webhook_secret');
+
+        if ($secret === '' || ! $this->validSignature($payload, $signature, $secret)) {
+            return response()->json(['message' => 'Invalid signature.'], 400);
+        }
+
+        $event = json_decode($payload, true);
+
+        if (! is_array($event) || ! is_string($event['id'] ?? null) || ! is_string($event['type'] ?? null)) {
+            return response()->json(['message' => 'Invalid event.'], 400);
+        }
+
+        try {
+            DB::transaction(function () use ($event): void {
+                $alreadyProcessed = PaymentWebhookEvent::query()
+                    ->where('provider', 'stripe')
+                    ->where('event_id', $event['id'])
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($alreadyProcessed) {
+                    return;
+                }
+
+                $record = PaymentWebhookEvent::query()->create([
+                    'provider' => 'stripe',
+                    'event_id' => $event['id'],
+                    'event_type' => $event['type'],
+                ]);
+
+                if ($event['type'] === 'checkout.session.completed') {
+                    $session = $event['data']['object'] ?? [];
+                    $paymentId = filter_var($session['metadata']['payment_id'] ?? null, FILTER_VALIDATE_INT);
+
+                    if ($paymentId) {
+                        $payment = Payment::query()->lockForUpdate()->find($paymentId);
+
+                        if ($payment && $payment->status === 'pending'
+                            && ($session['payment_status'] ?? null) === 'paid'
+                            && (int) ($session['amount_total'] ?? 0) > 0
+                            && strtoupper((string) ($session['currency'] ?? '')) === strtolower($payment->currency)) {
+                            $tenantId = (int) ($session['metadata']['tenant_id'] ?? 0);
+                            $planId = (int) ($session['metadata']['plan_id'] ?? 0);
+
+                            if ($tenantId === (int) $payment->tenant_id && $planId === (int) $payment->plan_id) {
+                                $subscription = Subscription::query()
+                                    ->where('tenant_id', $payment->tenant_id)
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                if ($subscription) {
+                                    $subscription->forceFill([
+                                        'plan_id' => $payment->plan_id,
+                                        'status' => Subscription::STATUS_ACTIVE,
+                                        'starts_at' => now(),
+                                        'ends_at' => now()->add($payment->billing_interval === 'year' ? '1 year' : '1 month'),
+                                        'cancel_at_period_end' => false,
+                                        'canceled_at' => null,
+                                    ])->save();
+                                }
+
+                                $payment->forceFill([
+                                    'subscription_id' => $subscription?->getKey(),
+                                    'provider_payment_id' => $session['payment_intent'] ?? null,
+                                    'provider_subscription_id' => $session['subscription'] ?? null,
+                                    'status' => 'paid',
+                                    'paid_at' => now(),
+                                    'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                                ])->save();
+                            }
+                        }
+                    }
+                }
+
+                $record->forceFill(['processed_at' => now()])->save();
+            });
+        } catch (\Illuminate\Database\QueryException $exception) {
+            if (! PaymentWebhookEvent::query()
+                ->where('provider', 'stripe')
+                ->where('event_id', $event['id'])
+                ->exists()) {
+                throw $exception;
+            }
+        }
+
+        return response()->json(['received' => true]);
+    }
+
+    private function validSignature(string $payload, string $header, string $secret): bool
+    {
+        $parts = [];
+        foreach (explode(',', $header) as $item) {
+            [$key, $value] = array_pad(explode('=', trim($item), 2), 2, null);
+            if ($key !== null && $value !== null) {
+                $parts[$key][] = $value;
+            }
+        }
+
+        $timestamp = filter_var($parts['t'][0] ?? null, FILTER_VALIDATE_INT);
+        $signatures = $parts['v1'] ?? [];
+
+        if (! $timestamp || abs(time() - $timestamp) > 300 || $signatures === []) {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+
+        foreach ($signatures as $candidate) {
+            if (is_string($candidate) && hash_equals($expected, $candidate)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
