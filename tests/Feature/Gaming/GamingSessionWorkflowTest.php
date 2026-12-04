@@ -628,7 +628,7 @@ class GamingSessionWorkflowTest extends TestCase
             'next_status' => 'needs_review',
             'reason' => 'تغییر نامعتبر هنگام نشست فعال',
             'idempotency_key' => 'gaming-status-busy-blocked-01',
-        ])->assertSessionHasErrors('status');
+        ])->assertSessionHasErrors('station_id');
 
         $this->assertDatabaseHas('gaming_stations', [
             'id' => $station->id,
@@ -684,6 +684,123 @@ class GamingSessionWorkflowTest extends TestCase
             'revision' => 1,
         ]);
         $this->assertDatabaseCount('gaming_station_events', 0);
+    }
+
+    public function test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()]);
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+
+        foreach ([
+            ['type' => 'billiard', 'code' => 'BIL-01', 'winner' => 'علی', 'loser' => 'رضا'],
+            ['type' => 'playstation', 'code' => 'PS-01', 'winner' => 'مینا', 'loser' => 'سارا'],
+        ] as $case) {
+            $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-result-station-'.$case['type'].'-01',
+                'code' => $case['code'],
+                'name' => $case['type'] === 'billiard' ? 'میز بیلیارد شماره یک' : 'پلی‌استیشن شماره یک',
+                'device_type' => $case['type'],
+                'capacity' => 2,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+            $station = DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('code', $case['code'])
+                ->firstOrFail();
+
+            $this->post(route('workspaces.gaming.tariffs.store', [$workspace->getKey(), $branch->id]), [
+                'code' => 'RATE-'.strtoupper($case['type']),
+                'name' => 'تعرفه '.$case['type'],
+                'device_type' => $case['type'],
+                'rate_amount' => '10.0000',
+                'currency' => $currency,
+                'billing_unit_minutes' => 60,
+                'minimum_units' => 1,
+                'idempotency_key' => 'gaming-result-tariff-'.$case['type'].'-01',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+            $tariffId = (int) DB::table('gaming_tariffs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('code', 'RATE-'.strtoupper($case['type']))
+                ->value('id');
+
+            $this->post(route('workspaces.gaming.sessions.start', [
+                $workspace->getKey(),
+                $branch->id,
+                $station->id,
+            ]), [
+                'tariff_id' => $tariffId,
+                'idempotency_key' => 'gaming-result-start-'.$case['type'].'-01',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+            $session = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('station_id', $station->id)
+                ->firstOrFail();
+
+            $endRoute = route('workspaces.gaming.sessions.end', [
+                $workspace->getKey(),
+                $branch->id,
+                $session->id,
+            ]);
+
+            $this->patch($endRoute, [
+                'expected_revision' => 1,
+                'idempotency_key' => 'gaming-result-missing-'.$case['type'].'-01',
+            ])->assertRedirect()->assertSessionHasErrors('winner_name');
+
+            $this->patch($endRoute, [
+                'expected_revision' => 1,
+                'winner_name' => $case['winner'],
+                'loser_name' => $case['winner'],
+                'idempotency_key' => 'gaming-result-same-name-'.$case['type'].'-01',
+            ])->assertRedirect()->assertSessionHasErrors('loser_name');
+
+            $this->assertDatabaseHas('gaming_sessions', [
+                'id' => $session->id,
+                'status' => 'active',
+            ]);
+            $this->assertDatabaseMissing('gaming_session_results', [
+                'session_id' => $session->id,
+            ]);
+
+            $this->patch($endRoute, [
+                'expected_revision' => 1,
+                'winner_name' => $case['winner'],
+                'loser_name' => $case['loser'],
+                'idempotency_key' => 'gaming-result-end-'.$case['type'].'-01',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+            $this->assertDatabaseHas('gaming_session_results', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'session_id' => $session->id,
+                'winner_name' => $case['winner'],
+                'loser_name' => $case['loser'],
+                'recorded_by' => $owner->getKey(),
+            ]);
+            $this->assertDatabaseHas('gaming_sessions', [
+                'id' => $session->id,
+                'status' => 'completed',
+            ]);
+        }
+
+        $this->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk()
+            ->assertJsonFragment(['winnerName' => 'علی', 'loserName' => 'رضا'])
+            ->assertJsonFragment(['winnerName' => 'مینا', 'loserName' => 'سارا']);
     }
 
     private function activeSessionFixture(): array
