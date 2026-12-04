@@ -33,6 +33,7 @@ class ListWorkspaceAuditEvents
         $canViewAllEvents = $this->permissions->allows(
             (string) $membership->pivot->role,
             'audit.view',
+            (int) $workspace->getKey(),
         );
 
         $query = AuditEvent::query()

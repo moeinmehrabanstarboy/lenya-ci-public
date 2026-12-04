@@ -700,8 +700,8 @@ class ManageBranchMembers
         }
 
         if (
-            $this->workspacePermissions->allows($workspaceMembership->role, 'members.view')
-            || $this->workspacePermissions->allows($workspaceMembership->role, 'branches.manage')
+            $this->workspacePermissions->allows($workspaceMembership->role, 'members.view', (int) $workspace->getKey())
+            || $this->workspacePermissions->allows($workspaceMembership->role, 'branches.manage', (int) $workspace->getKey())
         ) {
             return;
         }

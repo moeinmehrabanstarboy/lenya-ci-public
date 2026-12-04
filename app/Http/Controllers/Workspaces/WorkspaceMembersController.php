@@ -48,7 +48,7 @@ class WorkspaceMembersController extends Controller
         $actorRole = $actorMembership->pivot->role;
         $isReadOnly = ! $entitlements->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
-        $canManageMembers = $permissions->allows($actorRole, 'members.manage');
+        $canManageMembers = $permissions->allows($actorRole, 'members.manage', (int) $workspace->getKey());
         $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
         $customRoles = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
@@ -108,7 +108,7 @@ class WorkspaceMembersController extends Controller
                 ->map(function (User $user) use ($actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
                     $currentRole = (string) $user->pivot->role;
                     $currentPermissions = $rolePermissions[$currentRole]
-                        ?? $permissions->permissionsFor($currentRole);
+                        ?? $permissions->permissionsFor($currentRole, (int) $workspace->getKey());
                     $currentPermissions = is_array($currentPermissions) ? $currentPermissions : [];
                     $rolePermissionMap = $rolePermissions;
                     $rolePermissionMap[$currentRole] = $currentPermissions;

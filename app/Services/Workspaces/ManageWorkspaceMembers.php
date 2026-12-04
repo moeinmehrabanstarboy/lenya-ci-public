@@ -153,8 +153,8 @@ class ManageWorkspaceMembers
                 return;
             }
 
-            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role);
-            $requestedPermissions = $this->workspacePermissions->permissionsFor($role);
+            $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
+            $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
 
             // Downgrades and deactivations stay available in read-only workspaces.
