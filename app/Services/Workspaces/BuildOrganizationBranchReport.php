@@ -7,9 +7,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
@@ -22,8 +22,7 @@ class BuildOrganizationBranchReport
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $filters = []): array
     {
@@ -62,6 +61,7 @@ class BuildOrganizationBranchReport
         $canViewWorkspaceReports = $this->permissions->allows(
             $workspaceMembership->role,
             'reports.view',
+            (int) $workspace->getKey(),
         );
 
         $isOrganizationManager = $this->isOrganizationManager(
@@ -121,13 +121,14 @@ class BuildOrganizationBranchReport
         $canViewFinancials = $this->permissions->allows(
             $workspaceMembership->role,
             'finance.view',
+            (int) $workspace->getKey(),
         );
         $isWorkspaceWritable = $this->entitlements
             ->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
         $canManageStaff = $isWorkspaceWritable && (
-            $this->permissions->allows($workspaceMembership->role, 'members.manage')
-            || $this->permissions->allows($workspaceMembership->role, 'branches.manage')
+            $this->permissions->allows($workspaceMembership->role, 'members.manage', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceMembership->role, 'branches.manage', (int) $workspace->getKey())
             || $isOrganizationManager
             || $managedBranchIds->isNotEmpty()
         );
