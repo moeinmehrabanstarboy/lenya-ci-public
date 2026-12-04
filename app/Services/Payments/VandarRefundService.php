@@ -158,7 +158,7 @@ class VandarRefundService
                 ],
             ])->save();
 
-            report(new \\RuntimeException('Vandar refund result totals or references do not match the original payment.'));
+            report(new \RuntimeException('Vandar refund result totals or references do not match the original payment.'));
 
             throw ValidationException::withMessages([
                 'payment' => 'مجموع و شناسه‌های بازپرداخت وندار با پرداخت اصلی مطابقت ندارد؛ وضعیت در انتظار بررسی دستی باقی ماند.',
