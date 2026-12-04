@@ -247,15 +247,15 @@ void test('gaming station maintenance transitions require a reason and preserve 
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const routes = read('routes/gaming.php');
     assert.match(page, /const allowedTargets/);
-    assert.match(page, /function updateStation\\(/);
-    assert.match(page, /!reason\\.trim\\(\\)/);
-    assert.match(page, /expected_revision: station\\.revision/);
+    assert.match(page, /function updateStation\(/);
+    assert.match(page, /!reason\.trim\(\)/);
+    assert.match(page, /expected_revision: station\.revision/);
     assert.match(page, /next_status: nextStatus/);
-    assert.match(page, /stationEvents\\.map/);
-    assert.match(page, /if \\(!props\\.canManage\\) return/);
-    assert.match(controller, /public function updateStationStatus\\(/);
-    assert.match(controller, /'reason' => \\['required', 'string', 'min:2'/);
-    assert.match(routes, /Route::patch\\('\\/stations\\/\\{station\\}\\/status'/);
+    assert.match(page, /stationEvents\.map/);
+    assert.match(page, /if \(!props\.canManage\) return/);
+    assert.match(controller, /public function updateStationStatus\(/);
+    assert.match(controller, /'reason' => \['required', 'string', 'min:2'/);
+    assert.match(routes, /Route::patch\('\/stations\/\{station\}\/status'/);
 });
 
 void test('restaurant menu subpage uses persisted server-backed menu and modifier configuration', () => {
