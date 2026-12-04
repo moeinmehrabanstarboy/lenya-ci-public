@@ -14,74 +14,42 @@ const reportPages = [
     'resources/js/pages/verticals/hospitality/reports/index.tsx',
 ];
 
-void test('business report period selectors drive their own sample datasets', () => {
+
+void test('business report pages use shared live data and server-backed date filters', () => {
     for (const path of reportPages) {
         const source = read(path);
-        assert.match(
-            source,
-            /const snapshots: Record<Period, Snapshot>/,
-            'Missing typed snapshots: ' + path,
-        );
-        assert.match(
-            source,
-            /const report = snapshots\[period\]/,
-            'Selected period must drive report data: ' + path,
-        );
-        assert.match(
-            source,
-            /aria-pressed/,
-            'Period selector must expose its pressed state: ' + path,
-        );
-        assert.match(
-            source,
-            /aria-live="polite"/,
-            'Changed report values should be announced: ' + path,
-        );
-        assert.match(
-            source,
-            /نمونه نمایشی/,
-            'Missing sample disclosure: ' + path,
-        );
-        assert.match(
-            source,
-            /سناریوی\s+نمونه/,
-            'Period selection must remain sample-only: ' + path,
-        );
-        assert.doesNotMatch(
-            source,
-            /\b(fetch|axios)\s*\(|localStorage|sessionStorage/,
-            'Report prototype must not imply live data: ' + path,
-        );
+        assert.match(source, /OperationalReportsPage/);
+        assert.doesNotMatch(source, /snapshots|const periods|نمونه نمایشی/);
     }
+
+    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(shared, /router\.get\(\s*props\.reportUrl/);
+    assert.match(shared, /type="date"/);
+    assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-void test('recurring finance rules use reviewed local state only', () => {
-    const source = read(
-        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
-    );
-    assert.match(source, /const prepareCreate/);
-    assert.match(source, /const confirmCreate/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /pendingAction/);
-    assert.match(source, /statusFilter/);
-    assert.match(source, /const resetDemo/);
-    assert.match(source, /aria-live="polite"/);
-    assert.match(source, /هیچ زمان‌بند/);
-    assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
-    assert.doesNotMatch(
-        source,
-        /\b(fetch|axios|localStorage|sessionStorage)\s*\(/,
-    );
+
+void test('recurring finance rules use server-backed previews and manually reviewed reminders only', () => {
+    const source = read('resources/js/pages/verticals/personal-finance/recurring/index.tsx');
+    assert.match(source, /const openCreate/);
+    assert.match(source, /const openEdit/);
+    assert.match(source, /const submitRule/);
+    assert.match(source, /const showPreview/);
+    assert.match(source, /const changeStatus/);
+    assert.match(source, /const reviewNextOccurrence/);
+    assert.match(source, /busyRuleId/);
+    assert.match(source, /actionLock\.current/);
+    assert.match(source, /expected_revision/);
+    assert.match(source, /idempotency_key/);
+    assert.match(source, /هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود/);
+    assert.match(source, /هیچ تراکنش مالی ثبت نمی‌شود/);
+    assert.match(source, /aria-live/);
 });
 
-void test('business report period selectors are labelled control groups', () => {
-    for (const path of reportPages) {
-        const source = read(path);
-        assert.match(
-            source,
-            /<div\b(?=[^>]*role="group")(?=[^>]*aria-label="انتخاب بازه گزارش")[^>]*>/s,
-        );
-    }
+
+void test('shared operational report date filters are a labelled control group', () => {
+    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(shared, /<div\b(?=[^>]*role="group")(?=[^>]*aria-label="انتخاب بازه گزارش")[^>]*>/s);
 });
 
 void test('supporting vertical list pages provide accessible filters, live result counts and reset actions', () => {
