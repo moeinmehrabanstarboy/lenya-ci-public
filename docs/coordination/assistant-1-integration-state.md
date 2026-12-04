@@ -353,7 +353,7 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - Release gate: `PENDING_USER_LOCAL_VERIFICATION`. Do not merge or modify `main` until the user completes local verification and explicitly approves.
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Verified code/CI commit: `af759f0ccc532f7d31e05bef6b98a4aa0976b537`
-- `development`: `af759f0ccc532f7d31e05bef6b98a4aa0976b537`
+- `development` current checkpoint head: `db8faa27562e6459435d980033373c3d2698364c` (documentation-only commit after tested code SHA).
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864` — unchanged throughout.
 - Temporary formatter workflow: absent.
 - All six source branches: preserved; none deleted or force-pushed.
@@ -370,17 +370,17 @@ This section supersedes earlier checkpoint values above where they conflict. The
 | `feat/connected-vertical-subpages` | `VERIFIED` | All 35 PR #42 paths exist. Restaurant menu/floor/billing routes and modes, Gaming/Hospitality subpages and the live Workspace Operations dashboard are connected and covered by tests. |
 
 ### Final CI evidence
-- `tests` on `af759f0`: <badge color="success">SUCCESS</badge>
+- `tests` on `af759f0`: **SUCCESS**
   - SQLite purchase-receipt Feature tests: 3 passed, 20 assertions.
   - SQLite migration fresh / rollback / reapply: passed.
   - PHP static quality, Pint, lint and Oxfmt: passed.
   - Frontend contract suite: passed.
   - Vite production build: passed.
-- `operations-mysql` on `af759f0`: <badge color="success">SUCCESS</badge>
+- `operations-mysql` on `af759f0`: **SUCCESS**
   - MySQL 8.4.13 migrations: passed.
   - Full Laravel suite: 519 passed, 1 skipped, 3,745 assertions.
   - Latest three MySQL migrations rollback / reapply: passed.
-- `security-audit` on `d6af371`: <badge color="success">SUCCESS</badge>
+- `security-audit` on `d6af371`: **SUCCESS**
   - Composer dependency audit and npm high-severity audit passed.
   - No dependency manifests or production application code changed after this audit; subsequent commits only adjusted test assertions, CI workflow coverage and documentation.
 
