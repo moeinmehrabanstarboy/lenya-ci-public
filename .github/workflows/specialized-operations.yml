@@ -7,12 +7,24 @@ on:
     paths:
       - 'app/Http/Controllers/Workspaces/GamingCenterController.php'
       - 'app/Services/Gaming/**'
+      - 'app/Services/Audit/**'
+      - 'app/Services/Operations/**'
+      - 'app/Services/Hospitality/**'
+      - 'app/Http/Controllers/Workspaces/RestaurantController.php'
+      - 'app/Http/Controllers/Workspaces/HospitalityController.php'
+      - 'routes/restaurant.php'
+      - 'routes/hospitality.php'
+      - 'routes/operations.php'
       - 'app/Services/Restaurant/**'
       - 'database/migrations/*gaming*'
       - 'database/migrations/2026_12_03_130000_create_gaming_session_results.php'
       - 'resources/js/pages/verticals/gaming/**'
-      - 'resources/js/pages/verticals/restaurant/orders/**'
+      - 'resources/js/pages/verticals/restaurant/**'
+      - 'resources/js/pages/verticals/hospitality/**'
       - 'tests/Feature/Gaming/**'
+      - 'tests/Feature/Restaurant/**'
+      - 'tests/Feature/Operations/**'
+      - 'tests/Feature/Hospitality/**'
       - 'tests/Frontend/SpecializedOperations/**'
       - 'composer.json'
       - 'composer.lock'
@@ -60,6 +72,7 @@ jobs:
             app/Http/Controllers/Workspaces/GamingCenterController.php \
             app/Services/Audit/RecordAuditEvent.php \
             app/Services/Gaming/GamingCenterService.php \
+            app/Services/Gaming/GamingCenterService.php \
             database/migrations/2026_12_03_130000_create_gaming_session_results.php \
             tests/Feature/Gaming/GamingSessionWorkflowTest.php
           git diff -- \
@@ -75,8 +88,14 @@ jobs:
             database/migrations/2026_12_03_130000_create_gaming_session_results.php \
             tests/Feature/Gaming/GamingSessionWorkflowTest.php
 
-      - name: Run billiard and PlayStation result workflow test
+      - name: Run complete gaming workflow tests
         run: php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php
+
+      - name: Run restaurant workflow tests
+        run: php artisan test tests/Feature/Restaurant/RestaurantWorkflowTest.php
+
+      - name: Run operations inventory workflow tests
+        run: php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
