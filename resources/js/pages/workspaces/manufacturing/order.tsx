@@ -323,6 +323,21 @@ export default function ManufacturingOrderPage() {
                 )}
 
                 <Card>
+                    <CardHeader><CardTitle className="flex items-center gap-2"><ReceiptText className="size-4" />هزینه‌های ثبت‌شده در دفترکل</CardTitle><CardDescription>این مبالغ هزینه‌های مستقیم ثبت‌شده‌اند؛ ارزش مواد و بهای نهایی واحد تا تعیین روش ارزش‌گذاری موجودی محاسبه قطعی نمی‌شود.</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                        {props.costs.length === 0 ? <Empty>هزینه مستقیمی برای این سفارش ثبت نشده است.</Empty> : props.costs.map((cost) => (
+                            <div key={cost.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+                                <div>
+                                    <p className="font-medium">{cost.cost_type === 'labor' ? 'دستمزد مستقیم' : cost.cost_type === 'overhead' ? 'سربار تولید' : cost.cost_type === 'operation' ? 'هزینه مرحله' : cost.cost_type === 'scrap' ? 'هزینه ضایعات' : 'سایر هزینه‌ها'}</p>
+                                    <p className="text-xs text-muted-foreground">سند دفترکل #{cost.ledger_entry_id.toLocaleString('fa-IR')} · {cost.created_at}</p>
+                                </div>
+                                <strong className="tabular-nums">{cost.amount} {cost.currency}</strong>
+                            </div>
+                        ))}
+                    </CardContent>
+                </Card>
+
+                <Card>
                     <CardHeader><CardTitle className="flex items-center gap-2"><Clock3 className="size-4" />تاریخچه سفارش و زمان‌سنجی</CardTitle></CardHeader>
                     <CardContent className="grid gap-5 lg:grid-cols-2">
                         <div className="space-y-2"><h3 className="font-semibold">رویدادها</h3>{props.events.length === 0 ? <Empty>رویدادی ثبت نشده است.</Empty> : props.events.map((event) => <div key={event.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">{event.event_key}</p><p className="mt-1 text-xs text-muted-foreground">{event.from_status ?? '—'} → {event.to_status ?? '—'} · {event.occurred_at}</p></div>)}</div>
