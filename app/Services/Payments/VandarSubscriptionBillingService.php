@@ -337,6 +337,21 @@ class VandarSubscriptionBillingService
             ],
         );
 
+        if ($payment->status === 'canceled') {
+            $trackId .= '-'.Str::lower(Str::random(8));
+            $payment->forceFill([
+                'status' => 'pending',
+                'provider_withdrawal_id' => null,
+                'tax_snapshot' => [
+                    ...($payment->tax_snapshot ?? []),
+                    'vandar_track_id' => $trackId,
+                    'vandar_cancelled_withdrawal_id' => $payment->tax_snapshot['vandar_cancelled_withdrawal_id'] ?? null,
+                ],
+            ])->save();
+        } else {
+            $trackId = $payment->tax_snapshot['vandar_track_id'] ?? $trackId;
+        }
+
         if ($payment->provider_withdrawal_id !== null) {
             return $payment;
         }
@@ -374,13 +389,17 @@ class VandarSubscriptionBillingService
             return;
         }
 
-        $this->directDebit->cancelWithdrawal($payment->provider_withdrawal_id);
+        $withdrawalId = $payment->provider_withdrawal_id;
+        $this->directDebit->cancelWithdrawal($withdrawalId);
 
         $payment->forceFill([
             'status' => 'canceled',
+            'provider_withdrawal_id' => null,
             'tax_snapshot' => [
                 ...($payment->tax_snapshot ?? []),
                 'vandar_withdrawal_status' => 'CANCELED',
+                'vandar_cancelled_withdrawal_id' => $withdrawalId,
+                'vandar_track_id' => null,
             ],
         ])->save();
     }
