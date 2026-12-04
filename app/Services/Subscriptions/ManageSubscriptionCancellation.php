@@ -2,6 +2,7 @@
 
 namespace App\Services\Subscriptions;
 
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 class ManageSubscriptionCancellation
