@@ -68,7 +68,7 @@ class SharedOperationsService
             : 'operations';
         $requiredPermission = $modulePermission.'.'.($write ? 'manage' : 'view');
 
-        if (! $this->permissions->allows($membership->role, $requiredPermission)) {
+        if (! $this->permissions->allows($membership->role, $requiredPermission, (int) $workspace->getKey())) {
             $canManageRequiredBranches = $write
                 && $requiredBranchIds !== []
                 && $this->canManageRequiredBranches(
@@ -226,7 +226,7 @@ class SharedOperationsService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows($role, 'finance.manage')) {
+        if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
             throw new AuthorizationException('برای عملیات مالی، مجوز مدیریت مالی Workspace لازم است.');
         }
     }
@@ -267,7 +267,7 @@ class SharedOperationsService
             ? 'store'
             : 'operations';
         $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
-            || (! $hasAnyBranchMembership && $this->permissions->allows($workspaceRole, $modulePermission.'.view'));
+            || (! $hasAnyBranchMembership && $this->permissions->allows($workspaceRole, $modulePermission.'.view', (int) $workspace->getKey()));
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -305,8 +305,8 @@ class SharedOperationsService
             }
         }
 
-        $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view');
-        $canManageWorkspaceOperations = $this->permissions->allows($workspaceRole, $modulePermission.'.manage');
+        $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canManageWorkspaceOperations = $this->permissions->allows($workspaceRole, $modulePermission.'.manage', (int) $workspace->getKey());
 
         if ($canManageWorkspaceOperations) {
             $inventoryManageBranchIds = DB::table('branches')
@@ -1361,7 +1361,7 @@ class SharedOperationsService
                     ->where('user_id', $actor->id)
                     ->where('status', 'active')
                     ->value('role');
-                if (! $this->permissions->allows($workspaceRole, (in_array(DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('business_type'), ['retail', 'store', 'shop', 'market'], true) ? 'store' : 'operations').'.manage')) {
+                if (! $this->permissions->allows($workspaceRole, (in_array(DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('business_type'), ['retail', 'store', 'shop', 'market'], true) ? 'store' : 'operations').'.manage', (int) $workspace->getKey())) {
                     throw new AuthorizationException('تغییر محدوده سازمانی انبار فقط با مجوز مدیریت عملیات کل فضای کاری مجاز است.');
                 }
             }
