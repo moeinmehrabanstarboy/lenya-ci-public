@@ -353,7 +353,7 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - Release gate: `PENDING_USER_LOCAL_VERIFICATION`. Do not merge or modify `main` until the user completes local verification and explicitly approves.
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Verified code/CI commit: `af759f0ccc532f7d31e05bef6b98a4aa0976b537`
-- Last known `development` SHA before this final state-file commit: `b6253fb28c0a6390a97ccd8f0ea1f5c1eef4e122`. This commit updates only the permanent checkpoint; read the live branch ref for the resulting HEAD. The tested code SHA remains `af759f0ccc532f7d31e05bef6b98a4aa0976b537`.
+- Live `development` HEAD revalidated on 2026-12-04: `1490a1d7103208a0c05395bb77f25f925656c031` (documentation-only commit `docs(integration): finalize recovery checkpoint reference`; its diff changes only this state file). The verified code/CI SHA remains `af759f0ccc532f7d31e05bef6b98a4aa0976b537`; current `development` includes later documentation checkpoints only.
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864` — unchanged throughout.
 - Temporary formatter workflow: absent.
 - All six source branches: preserved; none deleted or force-pushed.
@@ -406,3 +406,12 @@ This section supersedes earlier checkpoint values above where they conflict. The
 4. Keep `main` unchanged. Only after explicit user approval may a separate release/merge task be started.
 5. On restart, first re-read this section, verify remote `development` and `main` SHAs, and continue only if the user requests further work.
 
+
+
+## 23. Live recovery revalidation — 2026-12-04
+- Re-read this file from `development` and compared all six required source refs against the live branch. Their current ahead counts remain 17, 91, 42, 155, 79 and 33 respectively; no new source-side commits were observed relative to the prior recorded heads. Target-side behind counts have increased as `development` advanced, so stale whole-branch merges remain prohibited.
+- Live `development` HEAD before this checkpoint update: `1490a1d7103208a0c05395bb77f25f925656c031`. Its only changed path is this state file; no application code changed in that commit.
+- Live `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`; `main` was not modified.
+- Reconfirmed workflow runs on tested code SHA `af759f0ccc532f7d31e05bef6b98a4aa0976b537`: `tests` run 529 SUCCESS and `operations-mysql` run 465 SUCCESS. No push-triggered workflow runs are attached to the documentation-only HEAD. This does not replace local smoke testing.
+- No code, migrations, secrets, or source branches were modified during this revalidation.
+- `NEXT ACTION`: user must pull `development` and run the isolated local smoke test; keep `main` untouched pending explicit approval. If further remote changes are requested, re-fetch `development` and inspect new commits first.
