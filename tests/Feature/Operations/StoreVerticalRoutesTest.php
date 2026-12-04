@@ -565,5 +565,4 @@ class StoreVerticalRoutesTest extends TestCase
             ])
             ->assertNotFound();
     }
-
 }
