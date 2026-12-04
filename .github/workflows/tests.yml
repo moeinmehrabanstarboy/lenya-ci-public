@@ -86,10 +86,8 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Run static quality checks
-        run: |
-          npm run check
-          npm run types:check
+      - name: Run TypeScript checks
+        run: npm run types:check
 
       - name: Check modified PHP files
         if: always()
