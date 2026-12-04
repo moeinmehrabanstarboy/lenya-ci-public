@@ -212,6 +212,49 @@ final class DataImportService
         return ['data' => $import];
     }
 
+    public function apiPreview(int $workspaceId, int $importId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $import = DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->first([
+                'id', 'resource_key', 'format', 'status', 'file_path', 'disk',
+                'column_mapping', 'options',
+            ]);
+
+        abort_unless($import, 404);
+
+        $filePath = Storage::disk($import->disk)->path($import->file_path);
+        if (! is_file($filePath)) {
+            throw ValidationException::withMessages(['file' => 'فایل Import در فضای ذخیره‌سازی پیدا نشد.']);
+        }
+
+        $adapter = $this->adapters->get((string) $import->resource_key);
+        $preview = $this->reader->preview($filePath, (string) $import->format);
+        $options = is_array($import->options)
+            ? $import->options
+            : (json_decode((string) $import->options, true) ?: []);
+        $mapping = is_array($import->column_mapping)
+            ? $import->column_mapping
+            : (json_decode((string) $import->column_mapping, true) ?: []);
+
+        return [
+            'data' => [
+                'id' => (int) $import->id,
+                'resource_key' => $import->resource_key,
+                'status' => $import->status,
+                'headers' => $preview['headers'],
+                'sample_rows' => $preview['sample'],
+                'fields' => $adapter->fields(),
+                'required_fields' => $adapter->requiredFields(),
+                'mapping' => $mapping,
+                'duplicate_policy' => $options['duplicate_policy'] ?? 'reject',
+            ],
+        ];
+    }
+
     public function show(int $workspaceId, int $importId, User $actor): array
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
