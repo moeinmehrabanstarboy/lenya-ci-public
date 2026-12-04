@@ -1,4 +1,5 @@
 name: operations-mysql
+# Revalidate MySQL 8.4 after IRR payment expectation correction.
 # Fresh MySQL 8.4 run after final billing and gaming corrections.
 # Re-run MySQL 8.4 feature validation after the final billing corrections.
 # Keep the validation branch in the MySQL 8.4 push matrix.
