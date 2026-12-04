@@ -267,8 +267,17 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
+            'winner_name' => ['nullable', 'string', 'max:120'],
+            'loser_name' => ['nullable', 'string', 'max:120'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
+
+        $matchResult = isset($data['winner_name']) || isset($data['loser_name'])
+            ? [
+                'winner_name' => (string) ($data['winner_name'] ?? ''),
+                'loser_name' => (string) ($data['loser_name'] ?? ''),
+            ]
+            : null;
 
         $gaming->endSession(
             $workspace,
@@ -277,6 +286,7 @@ class GamingCenterController extends Controller
             $request->user(),
             (int) $data['expected_revision'],
             $data['idempotency_key'],
+            $matchResult,
         );
 
         return back()->with('status', 'gaming-session-ended');
