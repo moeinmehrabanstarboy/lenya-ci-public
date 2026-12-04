@@ -44,8 +44,8 @@ final class WorkspacePermission
     }
 
     /**
-     * Custom roles are resolved only inside the active Tenant. Their keys are
-     * generated UUIDs, never numeric IDs supplied by the client.
+     * Custom roles are resolved inside the active Tenant and, when supplied, the
+     * exact Workspace. Their keys are generated UUIDs, never client-supplied IDs.
      *
      * @return list<string>
      */
