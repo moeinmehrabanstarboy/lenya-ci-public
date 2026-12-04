@@ -14,7 +14,7 @@ final class WorkspacePermission
         'owner' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
-            'operations.view', 'operations.manage', 'restaurant.view', 'restaurant.manage',
+            'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'store.view', 'store.manage',
             'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view', 'subscription.manage',
         ],
@@ -32,7 +32,7 @@ final class WorkspacePermission
             'hospitality.view', 'hospitality.manage', 'reports.view',
         ],
         'member' => [
-            'workspace.view', 'branches.view', 'operations.view', 'restaurant.view', 'gaming.view',
+            'workspace.view', 'branches.view', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
             'store.view', 'hospitality.view',
         ],
     ];
