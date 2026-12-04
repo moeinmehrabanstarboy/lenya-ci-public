@@ -15,6 +15,7 @@ return new class extends Migration
     private function installImmutableTriggers(): void
     {
         $driver = DB::getDriverName();
+
         if (! in_array($driver, ['mysql', 'sqlite'], true)) {
             return;
         }
@@ -24,13 +25,46 @@ return new class extends Migration
         }
 
         if ($driver === 'mysql') {
-            DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_update BEFORE UPDATE ON gaming_session_results FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Gaming session results are immutable'; END\");
-            DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_delete BEFORE DELETE ON gaming_session_results FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Gaming session results are immutable'; END\");
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER gaming_session_results_immutable_update
+                BEFORE UPDATE ON gaming_session_results
+                FOR EACH ROW
+                BEGIN
+                    SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Gaming session results are immutable';
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER gaming_session_results_immutable_delete
+                BEFORE DELETE ON gaming_session_results
+                FOR EACH ROW
+                BEGIN
+                    SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Gaming session results are immutable';
+                END
+            SQL);
+
             return;
         }
 
-        DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_update BEFORE UPDATE ON gaming_session_results FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Gaming session results are immutable'); END\");
-        DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_delete BEFORE DELETE ON gaming_session_results FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Gaming session results are immutable'); END\");
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER gaming_session_results_immutable_update
+            BEFORE UPDATE ON gaming_session_results
+            FOR EACH ROW
+            BEGIN
+                SELECT RAISE(ABORT, 'Gaming session results are immutable');
+            END
+        SQL);
+
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER gaming_session_results_immutable_delete
+            BEFORE DELETE ON gaming_session_results
+            FOR EACH ROW
+            BEGIN
+                SELECT RAISE(ABORT, 'Gaming session results are immutable');
+            END
+        SQL);
     }
 
     private function dropImmutableTriggers(): void
@@ -44,32 +78,35 @@ return new class extends Migration
     {
         if (! Schema::hasTable('gaming_session_results')) {
             Schema::create('gaming_session_results', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('tenant_id');
-            $table->unsignedBigInteger('workspace_id');
-            $table->unsignedBigInteger('branch_id');
-            $table->unsignedBigInteger('session_id');
-            $table->string('winner_name', 120);
-            $table->string('loser_name', 120);
-            $table->foreignId('recorded_by')->constrained('users')->restrictOnDelete();
-            $table->timestamp('recorded_at');
-            $table->timestamps();
+                $table->id();
+                $table->unsignedBigInteger('tenant_id');
+                $table->unsignedBigInteger('workspace_id');
+                $table->unsignedBigInteger('branch_id');
+                $table->unsignedBigInteger('session_id');
+                $table->string('winner_name', 120);
+                $table->string('loser_name', 120);
+                $table->foreignId('recorded_by')->constrained('users')->restrictOnDelete();
+                $table->timestamp('recorded_at');
+                $table->timestamps();
 
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'branch_id', 'session_id'],
-                'gaming_session_results_session_unique',
-            );
-            $table->foreign(
-                ['tenant_id', 'workspace_id', 'branch_id', 'session_id'],
-                'gaming_session_results_session_fk',
-            )->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
-                ->on('gaming_sessions')
-                ->restrictOnDelete();
-            $table->index(
-                ['tenant_id', 'workspace_id', 'branch_id', 'recorded_at'],
-                'gaming_session_results_timeline_index',
-            );
-        });
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'branch_id', 'session_id'],
+                    'gaming_session_results_session_unique',
+                );
+                $table->foreign(
+                    ['tenant_id', 'workspace_id', 'branch_id', 'session_id'],
+                    'gaming_session_results_session_fk',
+                )->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])
+                    ->on('gaming_sessions')
+                    ->restrictOnDelete();
+                $table->index(
+                    ['tenant_id', 'workspace_id', 'branch_id', 'recorded_at'],
+                    'gaming_session_results_timeline_index',
+                );
+            });
+        }
+
+        $this->installImmutableTriggers();
     }
 
     public function down(): void
