@@ -94,7 +94,7 @@ final class WorkspacePayrollController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
-            ->with(['period:id,period_code,title', 'taxRuleSet:id,version', 'insuranceRuleSet:id,version'])
+            ->with(['period:id,period_code,title', 'taxRuleSet:id,version', 'insuranceRuleSet:id,version', 'slips:id,run_id,employee_id,status', 'slips.employee:id,employee_code,full_name'])
             ->orderByDesc('created_at')
             ->limit(40)
             ->get([
@@ -184,6 +184,12 @@ final class WorkspacePayrollController extends Controller
                 'journalEntryId' => $run->journal_entry_id === null ? null : (int) $run->journal_entry_id,
                 'taxRuleVersion' => $run->taxRuleSet?->version,
                 'insuranceRuleVersion' => $run->insuranceRuleSet?->version,
+                'slips' => $run->slips->map(fn (PayrollSlip $slip): array => [
+                    'id' => (int) $slip->getKey(),
+                    'employeeCode' => $slip->employee?->employee_code,
+                    'employeeName' => $slip->employee?->full_name,
+                    'status' => $slip->status,
+                ]),
             ]),
             'ruleSets' => $ruleSets->map(fn (PayrollRuleSet $ruleSet): array => [
                 'id' => (int) $ruleSet->getKey(),
