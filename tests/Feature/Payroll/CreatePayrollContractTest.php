@@ -14,6 +14,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -101,7 +102,7 @@ class CreatePayrollContractTest extends TestCase
 
             $this->fail('IRR salary must follow zero-decimal precision.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('amount', $exception->errors());
+            $this->assertArrayHasKey('base_salary', $exception->errors());
         }
 
         $this->assertDatabaseCount('payroll_contracts', 0);
@@ -127,7 +128,7 @@ class CreatePayrollContractTest extends TestCase
             ]);
 
             $this->fail('A foreign Workspace employee must not be referenced.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertSame(0, DB::table('payroll_contracts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())

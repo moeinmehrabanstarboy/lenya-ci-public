@@ -152,6 +152,12 @@ final class CreatePayrollContract
                 $roundingMode,
             );
 
+            if (Decimal::compare((string) $validated['base_salary'], $baseSalary) !== 0) {
+                throw ValidationException::withMessages([
+                    'base_salary' => 'حقوق پایه با دقت مجاز ارز سازمان سازگار نیست و نباید با گردکردن تغییر کند.',
+                ]);
+            }
+
             if (Decimal::compare($baseSalary, '0') <= 0) {
                 throw ValidationException::withMessages([
                     'base_salary' => 'حقوق پایه باید بزرگ‌تر از صفر باشد.',
