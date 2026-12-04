@@ -1,114 +1,138 @@
-# Assistant 2 — Manufacturing & Project Accounting Workstream
+# Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-04
-> Status: `IN_PROGRESS` — implementation scope accepted; first vertical slice under construction
-> Source of truth: live GitHub branch refs, repository tree, and files fetched from GitHub
+> Status: `IN_PROGRESS` — core verticals implemented; verification and remaining costing/workflow gaps are open.
+> Source of truth: GitHub branch refs, commit history, workflow runs, and current branch files.
 
 ## 1. Mission and boundaries
 
-- Owner: Assistant 2 — Manufacturing and Project Accounting
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-2-manufacturing-project-accounting`
 - Base branch: `development`
-- Initial base SHA: `be3c587b70ed3875435bda4a919913aec6471b51`
-- Synchronized development SHA: `590654287b2f38bb30f2a3d64ec43beac743c18f`
-- Branch head before this synchronization: `4acbc14a167cc9d3a16f0c9131b8af7a1db61b36`
-- Protected branch: `main` — do not modify.
-- Integration owner: project coordinator. This workstream must not merge itself into `development`.
-- Never modify another assistant's branch, delete any branch, force-push, or rewrite shared history.
+- Protected branch: `main` — untouched.
+- Integration owner: project coordinator. No self-merge into `development`.
+- Never modify another assistant's branch, delete branches, force-push, or rewrite shared history.
 
-The assigned domain is manufacturing and project accounting. The authoritative scope was received on 2026-12-04. It covers BOM/formula management, production orders and work centers, manufacturing costing and WIP, projects/contracts/subcontractors/valuations, and weighted progress reporting. Each capability is tracked in the matrix below.
+Scope:
+1. Manufacturing: BOM/formula versioning, multi-level requirements, alternatives, work centers/stations, production orders, reservations/issues/receipts, operation time, order history, direct costs.
+2. Manufacturing costing: direct labor/overhead posting, costing reports, actual-versus-planned costing, WIP and unit cost subject to explicit valuation policy.
+3. Project accounting: projects, parties, contracts and revisions, milestones, subcontractors, finance allocations, documents, project reports, valuations and settlements.
+4. Project progress: WBS hierarchy, approved weights, weighted physical/financial progress, daily logs, documents and schedule state.
 
-## 2. Initial GitHub verification
+## 2. Branch and recovery state
 
-- Repository visibility: public.
-- GitHub integration: read/write permissions confirmed.
-- Default branch: `main`.
-- `development` HEAD when this branch was created: `be3c587b70ed3875435bda4a919913aec6471b51`.
-- The work branch did not exist before setup and was created from the `development` ref.
-- The resulting work branch HEAD was verified to equal the recorded base SHA.
-- Existing branch `assistant-1-payroll-tax-banking` was observed and left unchanged.
-- No `assistant-3-customer-data-integrations` branch was present at initial inspection; no action was taken on it.
-- `main` was not changed.
+- Current branch HEAD at the time this checkpoint was prepared: `f1cc00d4c1cbf982a5f33a43ffd9d216fedcdaab`.
+- Branch was originally created from `development`; a normal two-parent merge commit brought forward the later `development` commits without changing `development` itself.
+- Latest branch status and PR #64 must be refreshed from GitHub after any restart.
+- Draft PR: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64` targeting `development`; it is not approved for merge and remains draft until all checks pass.
+- The branch-scoped Pint workflow was temporary tooling used to format changed PHP files. Its current presence and most recent workflow result must be verified before removal.
+- `main` and other assistants' branches have not been changed.
 
-## 3. Capability inventory and completion
+## 3. Capability completion matrix
 
-| Capability | Status | Completion | Notes |
-|---|---|---:|---|
-| Manufacturing — BOM, versions, multi-level components, alternatives, yield/scrap and effective dates | `PLANNED` | 0% | No feature implementation yet |
-| Production orders, work centers, stages, reservations, material issues/receipts and operators | `PLANNED` | 0% | Must use existing stock movement and availability contracts |
-| Manufacturing costing, WIP and variance reporting | `PLANNED` | 0% | No valuation method selected; requires explicit product/accounting decision |
-| Projects, contracts, revisions, retentions, guarantees, subcontractors and valuations | `PLANNED` | 0% | No feature implementation yet |
-| WBS, weighted approved progress, daily reports and schedule variance | `PLANNED` | 0% | Total progress must use approved weights |
-| Cross-module integration, security, audit, idempotency, UI, tests and docs | `PLANNED` | 0% | Reuse shared inventory and financial Ledger |
+Percentages are implementation estimates, not test pass claims.
 
-Overall feature implementation: **0%** at this synchronization checkpoint. Design and code review have started, but no feature commit has been verified.
+| Capability | Implementation | Remaining work |
+|---|---:|---|
+| BOM definition, versions, multi-level formula, yield, scrap and effective dates | 85% | UI/API contract validation; further edge-case and concurrency tests |
+| BOM alternatives and per-order alternative selection | 80% | Multi-level nested alternative selection UI and tests |
+| Work centers, stations and operation templates | 75% | Full end-to-end UI/test validation |
+| Production orders, reservations, material issues, outputs and status lifecycle | 85% | Additional concurrency/retry and MySQL verification |
+| Semi-finished goods and multi-stage production | 65% | Current tested workflow uses separate production orders; parent-child orchestration is not implemented |
+| Direct labor/overhead/operation cost entries through shared Ledger | 65% | Planned-vs-actual reports and period aggregates remain incomplete |
+| Material cost, unit cost, WIP and product profitability | 20% | Blocked until product owner approves inventory valuation method; no FIFO/weighted-average assumption made |
+| Projects, parties, contracts, subcontractor agreements and revisions | 80% | Guarantee lifecycle and advanced contractual balance tracking remain |
+| Contract milestone payment schedule | 75% | Link milestone realization/actual payments to valuation workflow |
+| WBS hierarchy and approved weights | 80% | Versioned WBS change/approval workflow and further nested tree UX |
+| Weighted physical and financial progress, daily reports and schedule state | 80% | More historical trend and planned-vs-actual reports |
+| Valuations, corrections, partial settlement and shared Ledger | 80% | Further accounting reconciliation and regression coverage |
+| Private project documents and downloads | 75% | Attachment retry/storage cleanup and report-level permission tests |
+| RTL React/Inertia screens | 75% | Full browser-level interaction/empty/error/loading checks |
+| Tenant/Workspace/Branch authorization, audit and idempotency | 75% | Independent security review and MySQL concurrency tests |
+| CI, MySQL 8.4 and full verification | 30% | Latest checks not yet confirmed green; approval/rerun may be required |
 
-## 4. Existing relevant architecture discovered
+Overall implementation estimate: **approximately 72%**. This is not a completion claim.
 
-The current development tree already contains reusable financial and operations foundations:
+## 4. Implemented files and architecture
 
-- Models: `CostCenter`, `LedgerEntry`, `LedgerLine`, `FinancialAccount`, `FinancialChartAccount`, `Workspace`, and `Branch`.
-- Financial services: `PostFinancialJournalEntry`, `RecordFinancialTransaction`, `ReverseFinancialTransaction`, `CreateCostCenter`, and `ChartOfAccounts`.
-- Existing financial routes include `routes/advanced-finance.php` and `routes/business-finance.php`.
-- Existing financial UI includes workspace ledger, budgets, analytics, accounts, and reports.
-- Operations routes and workspace UI already include catalog, inventory, purchasing, parties, and sales.
-- Existing test coverage includes financial ledger transactions, financial accounts, budgets, workspace authorization, branch membership, and branch isolation.
+### Database and domain
+- `database/migrations/2026_12_04_130000_create_manufacturing_and_project_accounting_tables.php`
+- `database/migrations/2026_12_04_140000_add_manufacturing_setup_idempotency.php`
+- `database/migrations/2026_12_04_150000_add_project_document_idempotency.php`
+- Tenant/workspace/branch composite foreign keys, scoped unique keys, decimal columns and idempotency keys.
+- Models under `app/Models/Manufacturing*.php` and `app/Models/ProjectAccounting*.php`.
 
-Important architectural observations:
+### Services, controllers and routes
+- `app/Services/Manufacturing/ManufacturingService.php`
+- `app/Services/Projects/ProjectAccountingService.php`
+- `app/Http/Controllers/Manufacturing/ManufacturingController.php`
+- `app/Http/Controllers/Projects/ProjectAccountingController.php`
+- `routes/manufacturing.php`, `routes/projects.php`, registered from `routes/web.php`.
+- Workspace permission catalog includes manufacturing and projects view/manage permissions.
+- Manufacturing stock operations use `SharedOperationsService`; financial costs/valuations use Lenya's shared financial transaction and journal services. No parallel ledger is created.
 
-- `LedgerEntry` and `LedgerLine` are immutable after posting.
-- `LedgerLine` already supports `cost_center_id` and `chart_account_id`.
-- `PostFinancialJournalEntry` is the established path for posting balanced journal transactions.
-- `CreateCostCenter` already enforces tenant/workspace authorization, validates branch ownership, prevents duplicate codes, and records an audit event.
-- The current repo tree did not show a dedicated manufacturing or project-accounting module during initial keyword/path reconnaissance. This is an observation, not proof that no related behavior exists elsewhere.
+### Frontend
+- `resources/js/pages/workspaces/manufacturing/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/pages/workspaces/projects/index.tsx`
+- `resources/js/pages/workspaces/projects/show.tsx`
+- `resources/js/pages/workspaces/projects/report.tsx`
+- `WorkspaceCard.tsx` includes module entry points guarded by permissions.
+- `resources/js/types/tenancy.ts` declares module permission props.
+- Pages are Persian, RTL and responsive.
 
-## 5. Required implementation standards
+### Tests
+- `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`: BOM, alternatives, stock movement, reserve/consume/output, semi-finished separate-order workflow, tenant isolation and permission denial.
+- `tests/Feature/Projects/ProjectAccountingWorkflowTest.php`: project/contract revisions/milestones, WBS weighted progress, valuation journal, partial settlement, tenant isolation, permission denial and private-document idempotency.
+- `tests/Frontend/Assistant2/extension-contract.test.mjs`: frontend/backend contract tests, included in `npm run test:frontend:contracts`.
 
-For every assigned capability:
+## 5. Important technical decisions and safeguards
 
-1. Map the full business workflow before designing schema.
-2. Keep migrations additive, ordered, MySQL 8.4-compatible, and safe for existing user data.
-3. Enforce Tenant, Workspace, and Branch ownership in database constraints and backend queries.
-4. Use the existing shared ledger; do not create a parallel financial ledger.
-5. Store money using suitable decimal precision and never use floating-point arithmetic for monetary values.
-6. Apply backend authorization/policies, audit sensitive actions, and idempotency for retryable operations.
-7. Deliver the complete React, TypeScript, Inertia, RTL and responsive user workflow with loading, empty, error, and success states.
-8. Add unit, feature, tenant-isolation, authorization, concurrency/idempotency, MySQL 8.4, and frontend contract tests as applicable.
-9. Run configured formatting, static analysis, build and GitHub Actions checks. Never weaken or remove tests to make checks green.
-10. Document operating workflows, permissions, constraints, and recovery behavior.
+- No inventory valuation method has been selected. Material cost, finished-goods unit cost, WIP valuation and product profitability must remain unavailable/unposted until the product owner approves policy and accounting mappings.
+- Semi-finished production is currently supported through separate production orders and stock receipts. Automatic parent/child production-order orchestration is not yet implemented.
+- Monetary and quantity arithmetic uses Decimal/string arithmetic; no float arithmetic is used for persisted calculations.
+- Production material reservations, issues and outputs go through shared inventory movements. Negative stock and direct balance edits are not part of the production service.
+- Posted project valuations use the existing shared Ledger; corrections reverse posted journals rather than editing immutable entries.
+- Contract revisions, progress reports, project transactions, valuations, settlements, stock actions and document uploads use idempotency keys and audit records.
+- Project financial fields, stage budgets and financial progress values are redacted server-side when `finance.view` is absent. Writes of positive budgets and nonzero financial progress require `finance.manage`.
+- Project branch scope is validated on read and write paths.
 
-## 6. Files, migrations, services and routes changed by this workstream
+## 6. CI and test evidence
 
-Synchronization checkpoint:
+- GitHub Actions was triggered for PR #64.
+- A branch-scoped Pint formatting workflow was run; a formatter commit was observed in the branch history.
+- An initial MySQL 8.4 migration failure was traced to the WBS self-referencing composite FK being declared before the referenced composite unique index. The migration was corrected to create the scoped unique key before the self-FK.
+- Another schema/service mismatch was corrected: BOM item rows require `idempotency_key` and `payload_hash`, now supplied deterministically for each BOM line.
+- Earlier workflow runs reported failures in tests/MySQL/payment checks. Subsequent code changes were made, but a green result for the latest branch SHA has **not** been confirmed.
+- Latest workflow runs have required GitHub approval / returned action-required in some runs. Do not mark CI green from queued, skipped, action-required or stale-SHA results.
+- Local PHP, Composer, Node/Vite and MySQL 8.4 commands have not been successfully executed in this session. A GitHub Actions run is not a substitute for a local WAMP/MySQL verification.
+- Never weaken or remove tests to get a green result.
 
-- File updated: `docs/coordination/extension-workstreams/assistant-2-manufacturing-project-accounting.md`.
-- No feature migration, model, service, controller, route, UI or test has been committed yet.
-- No local PHP, Node or MySQL tests have been executed in this session.
+## 7. Open risks and unresolved work
 
-## 7. Verification and environment limitations
+1. Obtain product-owner approval for inventory valuation method and accounts before implementing material valuation, WIP or final unit costs.
+2. Improve nested BOM alternative selection beyond root-level alternatives.
+3. Add automatic parent/child production-order orchestration for manufactured semi-finished goods.
+4. Add cost sheets and planned-vs-actual production reports, period summaries and WIP report after costing policy is approved.
+5. Complete guarantee issuance/expiry/release tracking and contract milestone realization.
+6. Add full WBS revision/change approvals, variance against baseline, trend reports and progress attachment UX.
+7. Test valuation settlement/correction accounting edge cases and project document orphan-file cleanup under failure.
+8. Verify all migrations and composite FKs on MySQL 8.4, including rollback/reapply and the new setup/document idempotency migrations.
+9. Resolve latest GitHub Actions failures and action-required approvals. Confirm all checks on the exact branch HEAD and PR #64.
+10. Remove temporary Pint workflow after all PHP changes are formatted and checked.
 
-- GitHub branch creation and branch HEAD verification: successful.
-- Repository tree retrieval: successful; tree was not truncated.
-- Relevant existing files were retrieved from the branch for architectural review.
-- Local PHP, Composer, Node, Vite, and MySQL commands have not been executed in this session. GitHub API access does not constitute local test execution.
-- CI runs will be checked against exact commit SHAs after implementation commits are pushed.
+## 8. Latest work completed
 
-## 8. Open issues and dependencies
+- Added dynamic contract milestone editor and showed approved milestone schedules in project revisions.
+- Added backend finance permission enforcement for positive project/stage budgets and nonzero financial progress; hid unauthorized UI input.
+- Added budget remaining calculation against allocated actual costs.
+- Added BOM item idempotency values required by the database schema.
+- Added alternative BOM selection and multi-stage semi-finished test coverage.
+- Added private document upload idempotency and storage assertion.
+- Added frontend contract test suite and wired it into the standard frontend contract command.
+- Corrected MySQL WBS self-FK ordering and qualified ambiguous tenant/workspace join predicates.
+- Draft PR #64 remains unmerged.
 
-- Costing policy for inventory valuation remains an explicit product decision; until decided, inventory material values and final WIP valuation must remain unposted/unavailable.
-- Production and project features depend on existing SharedOperations stock movement and Ledger APIs.
-- Cross-workstream contracts may depend on the existing operations, inventory, workspace authorization, audit, and financial ledger APIs. These will be verified before use.
-- Any schema/API dependency on another assistant's branch must be documented and coordinated; other branches remain untouched.
+## 9. NEXT ACTION
 
-## 9. Last completed work
-
-- Confirmed repository and GitHub write permissions.
-- Confirmed current `development` HEAD and created the dedicated branch from it.
-- Confirmed this branch initially contained no pre-existing commits or uncommitted changes because it was newly created at the exact base SHA.
-- Inspected relevant model, service, migration, route, UI, and test paths.
-- Added this initial durable recovery checkpoint.
-
-## 10. NEXT ACTION
-
-Complete and verify the first committed vertical slice: add additive manufacturing/project schema, exact-decimal and shared-stock service integration, backend permission/audit contracts, then add controllers/routes and real React/Inertia screens. Follow with project financial posting, weighted progress, MySQL 8.4 and cross-tenant/concurrency tests. Do not select an inventory valuation method without product approval.
+Refresh the exact branch SHA and PR #64 checks. Run or approve the latest required GitHub Actions workflows; fix every actual static/frontend/MySQL failure on this branch. Then verify all tests on MySQL 8.4, update this checkpoint again, remove the temporary Pint workflow after its purpose is complete, and keep the PR draft until the coordinator receives a fully evidenced readiness report.
