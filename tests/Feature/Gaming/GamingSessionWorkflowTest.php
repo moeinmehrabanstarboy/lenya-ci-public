@@ -728,6 +728,17 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonPath('financialAccounts', [])
             ->assertJsonPath('incomeCategories', []);
 
+        $this->get(route('workspaces.gaming.reports.data', [
+            $workspace->getKey(),
+            $branch->id,
+            'from' => now()->subDay()->toDateString(),
+            'to' => now()->addDay()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('financial', null)
+            ->assertJsonPath('summary.completedSessions', 1);
+
         $this->assertDatabaseHas('gaming_session_bills', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -892,6 +903,18 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['winnerName' => 'علی', 'loserName' => 'رضا'])
             ->assertJsonFragment(['winnerName' => 'مینا', 'loserName' => 'سارا']);
+
+        $this->get(route('workspaces.gaming.reports.data', [
+            $workspace->getKey(),
+            $branch->id,
+            'from' => now()->subDay()->toDateString(),
+            'to' => now()->addDay()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', true)
+            ->assertJsonPath('summary.completedSessions', 2)
+            ->assertJsonPath('summary.matchResults', 2)
+            ->assertJsonPath('financial.currency', $currency);
     }
 
     private function activeSessionFixture(): array
