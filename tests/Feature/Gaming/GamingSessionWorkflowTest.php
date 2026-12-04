@@ -721,6 +721,8 @@ class GamingSessionWorkflowTest extends TestCase
             ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
             ->assertOk()
             ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('matchResultsEnabled', true)
+            ->assertJsonPath('canCorrectMatchResults', false)
             ->assertJsonPath('sessions.0.chargeAmount', null)
             ->assertJsonPath('sessions.0.currency', null)
             ->assertJsonPath('sessions.0.payment', null)
@@ -738,8 +740,6 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('canViewFinance', false)
             ->assertJsonPath('financial', null)
-            ->assertJsonPath('matchResultsEnabled', true)
-            ->assertJsonPath('canCorrectMatchResults', false)
             ->assertJsonPath('summary.completedSessions', 1);
 
         $this->assertDatabaseHas('gaming_session_bills', [
