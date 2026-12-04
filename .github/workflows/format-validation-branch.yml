@@ -5,25 +5,18 @@ on:
     branches:
       - verify/development-final-ci-rerun-2026-12-04
     paths:
+      - '.github/workflows/format-validation-branch.yml'
       - 'tests/Feature/Gaming/GamingSessionWorkflowTest.php'
 
 permissions:
   actions: write
-  contents: write
+  contents: read
 
 jobs:
-  validate:
-    if: github.actor != 'github-actions[bot]'
+  dispatch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - name: Verify frontend contract formatting
-        run: npx vp fmt --check tests/Frontend/CoreWorkspace/core-workspace.test.mjs tests/Frontend/SharedOperations/contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs
       - name: Dispatch canonical validation workflows
         env:
           GH_TOKEN: ${{ github.token }}
