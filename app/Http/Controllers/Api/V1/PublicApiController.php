@@ -292,6 +292,7 @@ final class PublicApiController extends Controller
                 'status' => $status['data']->status,
                 'resource_key' => $status['data']->resource_key,
                 'status_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$importId),
+                'preview_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$importId.'/preview'),
                 'mapping_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$importId.'/mapping'),
             ],
         ], Response::HTTP_ACCEPTED);
@@ -320,6 +321,11 @@ final class PublicApiController extends Controller
                 'status_url' => url('/api/v1/workspaces/'.$workspace.'/imports/'.$import),
             ],
         ], Response::HTTP_ACCEPTED);
+    }
+
+    public function importPreview(Request $request, int $workspace, int $import, DataImportService $imports): JsonResponse
+    {
+        return response()->json($imports->apiPreview($workspace, $import, $request->user()));
     }
 
     public function importStatus(Request $request, int $workspace, int $import, DataImportService $imports): JsonResponse
