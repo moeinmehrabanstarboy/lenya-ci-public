@@ -3,9 +3,12 @@
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Payments\CreateCheckoutController;
+use App\Http\Controllers\Payments\CreateVandarDirectDebitAuthorizationController;
 use App\Http\Controllers\Payments\RequestPaymentRefundController;
 use App\Http\Controllers\Payments\StripeWebhookController;
 use App\Http\Controllers\Payments\VandarPaymentCallbackController;
+use App\Http\Controllers\Payments\VandarAuthorizationCallbackController;
+use App\Http\Controllers\Payments\VandarWithdrawalNotifyController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
@@ -50,6 +53,15 @@ Route::get('/payments/vandar/callback', VandarPaymentCallbackController::class)
     ->middleware('throttle:30,1')
     ->name('payments.vandar.callback');
 
+Route::get('/payments/vandar/authorization/callback', VandarAuthorizationCallbackController::class)
+    ->middleware('throttle:30,1')
+    ->name('payments.vandar.authorization.callback');
+
+Route::post('/payments/vandar/withdrawal/notify', VandarWithdrawalNotifyController::class)
+    ->middleware('throttle:120,1')
+    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->name('payments.vandar.withdrawal.notify');
+
 $dashboardMiddleware = ['auth'];
 
 if (config('auth.email_verification_required', true)) {
@@ -85,6 +97,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/plans/checkout', CreateCheckoutController::class)
         ->middleware('throttle:5,1')
         ->name('payments.checkout');
+    Route::post('/plans/checkout/direct-debit', CreateVandarDirectDebitAuthorizationController::class)
+        ->middleware('throttle:5,1')
+        ->name('payments.vandar.direct-debit.checkout');
     Route::get('/payments/success', fn () => redirect()->route('plans.index'))->name('payments.success');
     Route::get('/api/subscription/current', ShowCurrentSubscriptionController::class)
         ->middleware('throttle:60,1')
