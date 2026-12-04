@@ -40,6 +40,27 @@ final class WorkspacePermissionCatalog
                 'finance.manage' => 'ثبت و مدیریت عملیات مالی',
             ],
         ],
+        'payroll' => [
+            'label' => 'حقوق و دستمزد',
+            'permissions' => [
+                'payroll.view' => 'مشاهده اطلاعات پرسنلی و حقوق',
+                'payroll.manage' => 'مدیریت پرسنل، قراردادها و حقوق',
+            ],
+        ],
+        'tax_invoices' => [
+            'label' => 'صورتحساب الکترونیکی',
+            'permissions' => [
+                'tax_invoices.view' => 'مشاهده صورتحساب‌های مالیاتی',
+                'tax_invoices.manage' => 'مدیریت و ارسال صورتحساب‌های مالیاتی',
+            ],
+        ],
+        'cheques' => [
+            'label' => 'چک و عملیات بانکی',
+            'permissions' => [
+                'cheques.view' => 'مشاهده چک‌ها و دسته‌چک‌ها',
+                'cheques.manage' => 'مدیریت و تغییر وضعیت چک‌ها',
+            ],
+        ],
         'operations' => [
             'label' => 'عملیات و انبار',
             'permissions' => [

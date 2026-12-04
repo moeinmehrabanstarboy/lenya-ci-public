@@ -17,6 +17,9 @@ class WorkspacePermissionTest extends TestCase
             'members.manage',
             'branches.manage',
             'finance.manage',
+            'payroll.manage',
+            'tax_invoices.manage',
+            'cheques.manage',
             'operations.manage',
             'restaurant.manage',
             'gaming.manage',
@@ -31,11 +34,18 @@ class WorkspacePermissionTest extends TestCase
     {
         $permissions = new WorkspacePermission();
 
-        foreach (['finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
+        foreach ([
+            'finance.manage', 'tax_invoices.view', 'tax_invoices.manage',
+            'cheques.view', 'cheques.manage', 'operations.manage',
+            'restaurant.manage', 'gaming.manage', 'reports.view',
+        ] as $permission) {
             $this->assertTrue($permissions->allows('manager', $permission), $permission);
         }
 
-        foreach (['workspace.manage', 'members.manage', 'branches.manage', 'subscription.manage', 'audit.view'] as $permission) {
+        foreach ([
+            'workspace.manage', 'members.manage', 'branches.manage',
+            'subscription.manage', 'audit.view', 'payroll.view', 'payroll.manage',
+        ] as $permission) {
             $this->assertFalse($permissions->allows('manager', $permission), $permission);
         }
     }
@@ -50,7 +60,11 @@ class WorkspacePermissionTest extends TestCase
         $this->assertTrue($permissions->allows('member', 'restaurant.view'));
         $this->assertTrue($permissions->allows('member', 'gaming.view'));
 
-        foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
+        foreach ([
+            'finance.view', 'finance.manage', 'payroll.view', 'payroll.manage',
+            'tax_invoices.view', 'tax_invoices.manage', 'cheques.view', 'cheques.manage',
+            'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view',
+        ] as $permission) {
             $this->assertFalse($permissions->allows('member', $permission), $permission);
         }
     }
@@ -78,14 +92,13 @@ class WorkspacePermissionTest extends TestCase
         $assignable = $catalog->assignableKeys();
 
         foreach ([
-            'store.view',
-            'store.manage',
-            'hospitality.view',
-            'hospitality.manage',
-            'restaurant.manage',
-            'gaming.manage',
-            'finance.manage',
-            'operations.manage',
+            'store.view', 'store.manage',
+            'hospitality.view', 'hospitality.manage',
+            'restaurant.manage', 'gaming.manage',
+            'finance.manage', 'operations.manage',
+            'payroll.view', 'payroll.manage',
+            'tax_invoices.view', 'tax_invoices.manage',
+            'cheques.view', 'cheques.manage',
         ] as $permission) {
             $this->assertContains($permission, $assignable);
         }
@@ -104,13 +117,14 @@ class WorkspacePermissionTest extends TestCase
             'finance.manage',
             'branches.manage',
             'hospitality.manage',
+            'payroll.manage',
+            'tax_invoices.manage',
+            'cheques.manage',
         ]);
 
         foreach ([
-            'store.view',
-            'finance.view',
-            'branches.view',
-            'hospitality.view',
+            'store.view', 'finance.view', 'branches.view', 'hospitality.view',
+            'payroll.view', 'tax_invoices.view', 'cheques.view',
         ] as $readPermission) {
             $this->assertContains($readPermission, $normalized);
         }
