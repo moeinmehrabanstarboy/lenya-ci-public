@@ -456,7 +456,7 @@ export default function WorkspaceMembers({
                         اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}{' '}
                         از{' '}
                         {memberQuota.limit === null
-                            ? 'نامحدود'
+                            ? 'نامشخص'
                             : memberQuota.limit.toLocaleString('fa-IR')}
                         {memberQuota.remaining === 0 &&
                             ' · ظرفیت تکمیل شده است'}
@@ -494,8 +494,9 @@ export default function WorkspaceMembers({
                             است؛ تا پیش از تکمیل آن، دریافت ایمیل را قطعی فرض
                             نکنید. دعوت‌نامه تا ۷۲ ساعت برای پذیرش معتبر است و
                             پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
-                            {memberQuota.remaining === null
-                                ? ' ظرفیت اعضا در پلن فعلی نامحدود است.'
+                            {memberQuota.limit === null ||
+                            memberQuota.remaining === null
+                                ? ' سهمیه اعضای این فضا هنوز مشخص نیست؛ دعوت عضو تا دریافت مقدار معتبر از سرور غیرفعال است.'
                                 : memberQuota.remaining === 0
                                   ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
                                   : ' ظرفیت باقی‌مانده: ' +
@@ -556,7 +557,9 @@ export default function WorkspaceMembers({
                                 type="submit"
                                 disabled={
                                     form.processing ||
-                                    memberQuota.remaining === 0
+                                    memberQuota.remaining === 0 ||
+                                    memberQuota.remaining === null ||
+                                    memberQuota.limit === null
                                 }
                             >
                                 <UserPlus className="ml-2 size-4" />
