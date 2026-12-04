@@ -1,6 +1,7 @@
 name: specialized-operations
 # Covers gaming, hospitality, restaurant, operations and their audit contracts.
 # Reopened PR validation uses the latest branch revision.
+# Inventory cost snapshots are part of the focused operations contract.
 
 on:
   push:
