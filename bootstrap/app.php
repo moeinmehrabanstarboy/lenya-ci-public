@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'entitlement.personal-finance' => EnsurePersonalFinanceEntitlement::class,
             'api.token' => \App\Http\Middleware\AuthenticateApiToken::class,
             'api.scope' => \App\Http\Middleware\RequireApiScope::class,
+            'sms.delivery-signature' => \App\Http\Middleware\VerifySmsDeliveryReportSignature::class,
         ]);
         $middleware->appendToPriorityList(
             \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
