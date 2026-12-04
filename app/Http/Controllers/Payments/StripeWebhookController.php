@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Subscription;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -239,7 +240,7 @@ class StripeWebhookController extends Controller
 
                 $record->forceFill(['processed_at' => now()])->save();
             });
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             if (! PaymentWebhookEvent::query()
                 ->where('provider', 'stripe')
                 ->where('event_id', $event['id'])
