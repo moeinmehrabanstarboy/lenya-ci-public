@@ -1055,8 +1055,12 @@ export default function GamingLiveOperations() {
                                     >
                                         <option value="pc">کامپیوتر</option>
                                         <option value="console">کنسول</option>
-                                        <option value="playstation">پلی‌استیشن</option>
-                                        <option value="billiard">میز بیلیارد</option>
+                                        <option value="playstation">
+                                            پلی‌استیشن
+                                        </option>
+                                        <option value="billiard">
+                                            میز بیلیارد
+                                        </option>
                                         <option value="simulator">
                                             شبیه‌ساز
                                         </option>
@@ -1136,8 +1140,12 @@ export default function GamingLiveOperations() {
                                 >
                                     <option value="pc">کامپیوتر</option>
                                     <option value="console">کنسول</option>
-                                    <option value="playstation">پلی‌استیشن</option>
-                                    <option value="billiard">میز بیلیارد</option>
+                                    <option value="playstation">
+                                        پلی‌استیشن
+                                    </option>
+                                    <option value="billiard">
+                                        میز بیلیارد
+                                    </option>
                                     <option value="simulator">شبیه‌ساز</option>
                                 </select>
                             </label>
@@ -1703,19 +1711,20 @@ export default function GamingLiveOperations() {
                                     'billiard',
                                     'playstation',
                                 ].includes(station?.deviceType ?? '');
-                                const matchResultDraft =
-                                    matchResultDrafts[session.id] ?? {
-                                        winnerName: '',
-                                        loserName: '',
-                                    };
-                                const correctionDraft =
-                                    matchResultCorrections[session.id] ?? {
-                                        winnerName:
-                                            session.result?.winnerName ?? '',
-                                        loserName:
-                                            session.result?.loserName ?? '',
-                                        reason: '',
-                                    };
+                                const matchResultDraft = matchResultDrafts[
+                                    session.id
+                                ] ?? {
+                                    winnerName: '',
+                                    loserName: '',
+                                };
+                                const correctionDraft = matchResultCorrections[
+                                    session.id
+                                ] ?? {
+                                    winnerName:
+                                        session.result?.winnerName ?? '',
+                                    loserName: session.result?.loserName ?? '',
+                                    reason: '',
+                                };
                                 return (
                                     <div
                                         key={session.id}
@@ -1763,7 +1772,9 @@ export default function GamingLiveOperations() {
                                                 requiresMatchResult ? (
                                                     matchResultsEnabled ? (
                                                         <form
-                                                            onSubmit={(event) => {
+                                                            onSubmit={(
+                                                                event,
+                                                            ) => {
                                                                 event.preventDefault();
                                                                 endSession(
                                                                     session,
@@ -1776,19 +1787,28 @@ export default function GamingLiveOperations() {
                                                                 نام برنده
                                                                 <input
                                                                     required
-                                                                    maxLength={120}
+                                                                    maxLength={
+                                                                        120
+                                                                    }
                                                                     value={
                                                                         matchResultDraft.winnerName
                                                                     }
-                                                                    onChange={(event) =>
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
                                                                         setMatchResultDrafts(
-                                                                            (current) => ({
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
                                                                                 ...current,
-                                                                                [session.id]: {
-                                                                                    ...matchResultDraft,
-                                                                                    winnerName:
-                                                                                        event.target.value,
-                                                                                },
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...matchResultDraft,
+                                                                                        winnerName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
                                                                             }),
                                                                         )
                                                                     }
@@ -1807,19 +1827,28 @@ export default function GamingLiveOperations() {
                                                                 نام بازنده
                                                                 <input
                                                                     required
-                                                                    maxLength={120}
+                                                                    maxLength={
+                                                                        120
+                                                                    }
                                                                     value={
                                                                         matchResultDraft.loserName
                                                                     }
-                                                                    onChange={(event) =>
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
                                                                         setMatchResultDrafts(
-                                                                            (current) => ({
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
                                                                                 ...current,
-                                                                                [session.id]: {
-                                                                                    ...matchResultDraft,
-                                                                                    loserName:
-                                                                                        event.target.value,
-                                                                                },
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...matchResultDraft,
+                                                                                        loserName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
                                                                             }),
                                                                         )
                                                                     }
@@ -1852,7 +1881,8 @@ export default function GamingLiveOperations() {
                                                                 }
                                                             >
                                                                 <Square className="size-4" />{' '}
-                                                                ثبت نتیجه و پایان نشست
+                                                                ثبت نتیجه و
+                                                                پایان نشست
                                                             </Button>
                                                         </form>
                                                     ) : (
@@ -1865,12 +1895,13 @@ export default function GamingLiveOperations() {
                                                                 role="status"
                                                                 className="text-xs text-muted-foreground"
                                                             >
-                                                                این نشست به نتیجه
-                                                                برنده/بازنده نیاز
-                                                                دارد؛ عملیات تا
-                                                                اعلام پشتیبانی
-                                                                Backend غیرفعال
-                                                                است.
+                                                                این نشست به
+                                                                نتیجه
+                                                                برنده/بازنده
+                                                                نیاز دارد؛
+                                                                عملیات تا اعلام
+                                                                پشتیبانی Backend
+                                                                غیرفعال است.
                                                             </p>
                                                             <Button
                                                                 type="button"
@@ -1921,131 +1952,234 @@ export default function GamingLiveOperations() {
                                                             نتیجه ثبت‌شده از سرور
                                                         </p>
                                                         <p className="mt-1 text-sm">
-                                                            برنده: {session.result.winnerName}
+                                                            برنده:{' '}
+                                                            {
+                                                                session.result
+                                                                    .winnerName
+                                                            }
                                                             {' · '}
-                                                            بازنده: {session.result.loserName}
+                                                            بازنده:{' '}
+                                                            {
+                                                                session.result
+                                                                    .loserName
+                                                            }
                                                         </p>
                                                         <p className="mt-1 text-xs text-muted-foreground">
-                                                            ثبت در نسخه {session.result.revision.toLocaleString('fa-IR')}
+                                                            ثبت در نسخه{' '}
+                                                            {session.result.revision.toLocaleString(
+                                                                'fa-IR',
+                                                            )}
                                                             {' · '}
-                                                            {new Date(session.result.recordedAt).toLocaleString('fa-IR')}
+                                                            {new Date(
+                                                                session.result
+                                                                    .recordedAt,
+                                                            ).toLocaleString(
+                                                                'fa-IR',
+                                                            )}
                                                         </p>
                                                     </div>
                                                     <Badge variant="outline">
                                                         نتیجه معتبر سرور
                                                     </Badge>
                                                 </div>
-                                                {session.result.history.length > 1 && (
+                                                {session.result.history.length >
+                                                    1 && (
                                                     <details className="rounded-md border p-3">
-                                                        <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                                        <summary className="cursor-pointer text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                                                             تاریخچه اصلاحات نتیجه
                                                         </summary>
                                                         <ol className="mt-3 space-y-2 text-xs text-muted-foreground">
-                                                            {session.result.history.map((entry) => (
-                                                                <li
-                                                                    key={entry.revision}
-                                                                    className="rounded-md bg-muted/40 p-2"
-                                                                >
-                                                                    <p>
-                                                                        نسخه {entry.revision.toLocaleString('fa-IR')}
-                                                                        {' · '}
-                                                                        {entry.winnerName} برنده، {entry.loserName} بازنده
-                                                                    </p>
-                                                                    <p className="mt-1">
-                                                                        {new Date(entry.recordedAt).toLocaleString('fa-IR')}
-                                                                        {entry.reason ? ' · دلیل: ' + entry.reason : ''}
-                                                                    </p>
-                                                                </li>
-                                                            ))}
+                                                            {session.result.history.map(
+                                                                (entry) => (
+                                                                    <li
+                                                                        key={
+                                                                            entry.revision
+                                                                        }
+                                                                        className="rounded-md bg-muted/40 p-2"
+                                                                    >
+                                                                        <p>
+                                                                            نسخه{' '}
+                                                                            {entry.revision.toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            {
+                                                                                entry.winnerName
+                                                                            }{' '}
+                                                                            برنده،{' '}
+                                                                            {
+                                                                                entry.loserName
+                                                                            }{' '}
+                                                                            بازنده
+                                                                        </p>
+                                                                        <p className="mt-1">
+                                                                            {new Date(
+                                                                                entry.recordedAt,
+                                                                            ).toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            {entry.reason
+                                                                                ? ' · دلیل: ' +
+                                                                                  entry.reason
+                                                                                : ''}
+                                                                        </p>
+                                                                    </li>
+                                                                ),
+                                                            )}
                                                         </ol>
                                                     </details>
                                                 )}
-                                                {canCorrectMatchResults && matchResultsEnabled && (
-                                                    <form
-                                                        onSubmit={(event) => {
-                                                            event.preventDefault();
-                                                            correctSessionResult(session);
-                                                        }}
-                                                        className="grid gap-2 border-t pt-3 sm:grid-cols-2"
-                                                    >
-                                                        <label className="grid gap-1 text-xs">
-                                                            برنده اصلاح‌شده
-                                                            <input
-                                                                required
-                                                                maxLength={120}
-                                                                value={correctionDraft.winnerName}
-                                                                onChange={(event) =>
-                                                                    setMatchResultCorrections((current) => ({
-                                                                        ...current,
-                                                                        [session.id]: {
-                                                                            ...correctionDraft,
-                                                                            winnerName: event.target.value,
-                                                                        },
-                                                                    }))
-                                                                }
-                                                                disabled={submitting}
-                                                                className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                            />
-                                                        </label>
-                                                        <label className="grid gap-1 text-xs">
-                                                            بازنده اصلاح‌شده
-                                                            <input
-                                                                required
-                                                                maxLength={120}
-                                                                value={correctionDraft.loserName}
-                                                                onChange={(event) =>
-                                                                    setMatchResultCorrections((current) => ({
-                                                                        ...current,
-                                                                        [session.id]: {
-                                                                            ...correctionDraft,
-                                                                            loserName: event.target.value,
-                                                                        },
-                                                                    }))
-                                                                }
-                                                                disabled={submitting}
-                                                                className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                            />
-                                                        </label>
-                                                        <label className="grid gap-1 text-xs sm:col-span-2">
-                                                            دلیل اصلاح (حداقل ۱۰ نویسه)
-                                                            <textarea
-                                                                required
-                                                                minLength={10}
-                                                                maxLength={500}
-                                                                rows={2}
-                                                                value={correctionDraft.reason}
-                                                                onChange={(event) =>
-                                                                    setMatchResultCorrections((current) => ({
-                                                                        ...current,
-                                                                        [session.id]: {
-                                                                            ...correctionDraft,
-                                                                            reason: event.target.value,
-                                                                        },
-                                                                    }))
-                                                                }
-                                                                disabled={submitting}
-                                                                className="rounded-md border bg-background px-3 py-2 text-sm"
-                                                            />
-                                                        </label>
-                                                        <Button
-                                                            type="submit"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            className="sm:col-span-2"
-                                                            disabled={
-                                                                submitting ||
-                                                                !correctionDraft.winnerName.trim() ||
-                                                                !correctionDraft.loserName.trim() ||
-                                                                !correctionDraft.reason.trim() ||
-                                                                correctionDraft.winnerName.trim().toLocaleLowerCase() ===
-                                                                    correctionDraft.loserName.trim().toLocaleLowerCase() ||
-                                                                correctionDraft.reason.trim().length < 10
-                                                            }
+                                                {canCorrectMatchResults &&
+                                                    matchResultsEnabled && (
+                                                        <form
+                                                            onSubmit={(
+                                                                event,
+                                                            ) => {
+                                                                event.preventDefault();
+                                                                correctSessionResult(
+                                                                    session,
+                                                                );
+                                                            }}
+                                                            className="grid gap-2 border-t pt-3 sm:grid-cols-2"
                                                         >
-                                                            ثبت اصلاح و افزودن به تاریخچه
-                                                        </Button>
-                                                    </form>
-                                                )}
+                                                            <label className="grid gap-1 text-xs">
+                                                                برنده اصلاح‌شده
+                                                                <input
+                                                                    required
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    value={
+                                                                        correctionDraft.winnerName
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultCorrections(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...correctionDraft,
+                                                                                        winnerName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs">
+                                                                بازنده اصلاح‌شده
+                                                                <input
+                                                                    required
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    value={
+                                                                        correctionDraft.loserName
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultCorrections(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...correctionDraft,
+                                                                                        loserName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs sm:col-span-2">
+                                                                دلیل اصلاح (حداقل
+                                                                ۱۰ نویسه)
+                                                                <textarea
+                                                                    required
+                                                                    minLength={
+                                                                        10
+                                                                    }
+                                                                    maxLength={
+                                                                        500
+                                                                    }
+                                                                    rows={2}
+                                                                    value={
+                                                                        correctionDraft.reason
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultCorrections(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...correctionDraft,
+                                                                                        reason: event
+                                                                                            .target
+                                                                                            .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
+                                                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                                />
+                                                            </label>
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="sm:col-span-2"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    !correctionDraft.winnerName.trim() ||
+                                                                    !correctionDraft.loserName.trim() ||
+                                                                    !correctionDraft.reason.trim() ||
+                                                                    correctionDraft.winnerName
+                                                                        .trim()
+                                                                        .toLocaleLowerCase() ===
+                                                                        correctionDraft.loserName
+                                                                            .trim()
+                                                                            .toLocaleLowerCase() ||
+                                                                    correctionDraft.reason.trim()
+                                                                        .length <
+                                                                        10
+                                                                }
+                                                            >
+                                                                ثبت اصلاح و
+                                                                افزودن به
+                                                                تاریخچه
+                                                            </Button>
+                                                        </form>
+                                                    )}
                                             </div>
                                         )}
                                         {session.status === 'completed' &&
@@ -2056,7 +2190,9 @@ export default function GamingLiveOperations() {
                                                     role="status"
                                                     className="rounded-md border border-dashed p-3 text-xs text-muted-foreground"
                                                 >
-                                                    نتیجه این نشست در داده سرور موجود نیست؛ آن را ثبت‌شده فرض نکنید.
+                                                    نتیجه این نشست در داده سرور
+                                                    موجود نیست؛ آن را ثبت‌شده فرض
+                                                    نکنید.
                                                 </p>
                                             )}
                                         {session.status === 'active' &&

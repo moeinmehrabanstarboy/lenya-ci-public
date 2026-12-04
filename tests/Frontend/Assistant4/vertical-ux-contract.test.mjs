@@ -193,9 +193,15 @@ void test('Gaming results use the persisted API contract and fail closed until e
     assert.ok(page.includes('session.result.history.map'));
     assert.ok(page.includes('station?.deviceType'));
     assert.ok(page.includes("'billiard', 'playstation'"));
-    assert.ok(page.includes("props.matchResultsEnabled === true"));
-    assert.ok(page.includes('هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود.'));
-    assert.ok(page.includes('aria-describedby="gaming-match-results-dependency"'));
+    assert.ok(page.includes('props.matchResultsEnabled === true'));
+    assert.ok(
+        page.includes(
+            'هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود.',
+        ),
+    );
+    assert.ok(
+        page.includes('aria-describedby="gaming-match-results-dependency"'),
+    );
     assert.ok(page.includes('value="playstation"'));
     assert.ok(page.includes('value="billiard"'));
 });
