@@ -401,6 +401,22 @@ void test('restaurant preparation queue reads server orders and advances revisio
     assert.match(source, /aria-live="polite"/);
 });
 
+void test('restaurant kitchen queue refreshes automatically without overlapping or hidden-tab polling', () => {
+    const source = read(
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    );
+    assert.match(source, /useEffect/);
+    assert.match(source, /useRef\(false\)/);
+    assert.match(source, /setInterval\(refreshQueue, 4000\)/);
+    assert.match(source, /pollingRef\.current/);
+    assert.match(source, /document\.visibilityState !== 'visible'/);
+    assert.match(source, /visibilitychange/);
+    assert.match(source, /clearInterval\(interval\)/);
+    assert.match(source, /only: \['orders', 'serverTime'\]/);
+    assert.match(source, /preserveScroll: true/);
+    assert.match(source, /preserveState: true/);
+});
+
 void test('store catalog supports reviewed product creation, variants and status changes', () => {
     const source = read(
         'resources/js/pages/verticals/store/products/index.tsx',

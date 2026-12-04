@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChefHat, CheckCheck, CircleCheck, Clock3, Play, RefreshCw, XCircle } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -42,6 +42,39 @@ export default function RestaurantOrders() {
     const [reasons, setReasons] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState('');
     const [filter, setFilter] = useState('active');
+    const pollingRef = useRef(false);
+
+    useEffect(() => {
+        const refreshQueue = () => {
+            if (document.visibilityState !== 'visible' || pollingRef.current) {
+                return;
+            }
+
+            pollingRef.current = true;
+            router.reload({
+                only: ['orders', 'serverTime'],
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => {
+                    pollingRef.current = false;
+                },
+            });
+        };
+
+        const interval = window.setInterval(refreshQueue, 4000);
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                refreshQueue();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, []);
 
     const visibleOrders = props.orders.filter((order) =>
         filter === 'all' || (filter === 'active' ? !['completed', 'cancelled'].includes(order.status) : order.status === filter),
@@ -78,8 +111,9 @@ export default function RestaurantOrders() {
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link href={base} className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground">بازگشت به عملیات رستوران</Link>
-                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف آماده‌سازی سفارش‌ها</h1><Badge variant="outline">{props.canManage ? 'داده زنده · دسترسی عملیاتی' : 'داده زنده · فقط مشاهده'}</Badge></div>
+                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">صف آماده‌سازی سفارش‌ها</h1><Badge variant="outline">{props.canManage ? 'به‌روزرسانی خودکار · دسترسی عملیاتی' : 'به‌روزرسانی خودکار · فقط مشاهده'}</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{props.workspace.name} · {props.branch.name} · زمان سرور: {new Date(props.serverTime).toLocaleString('fa-IR')}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">صف در حالت فعال هر ۴ ثانیه بازخوانی می‌شود؛ با پنهان شدن زبانه، بازخوانی متوقف خواهد شد.</p>
                     </div>
                     <Button type="button" variant="outline" onClick={() => router.reload()}><RefreshCw className="size-4" /> تازه‌سازی صف</Button>
                 </header>
