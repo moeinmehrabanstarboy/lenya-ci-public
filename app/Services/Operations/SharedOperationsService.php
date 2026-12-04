@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Loyalty\LoyaltyService;
+use App\Services\Integrations\SmsService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Operations\WeightMeasurement;
@@ -2563,6 +2564,20 @@ class SharedOperationsService
                 ]);
 
             app(LoyaltyService::class)->awardForPostedSale($workspaceId, $orderId, $actor);
+            if ($order->party_id) {
+                app(SmsService::class)->queueEvent(
+                    $workspaceId,
+                    (int) $order->party_id,
+                    $actor,
+                    'sale.posted',
+                    $orderId,
+                    [
+                        'sale_number' => (string) $order->number,
+                        'total_amount' => (string) $order->total_amount,
+                        'currency' => (string) $order->currency,
+                    ],
+                );
+            }
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
         });
@@ -2683,6 +2698,21 @@ class SharedOperationsService
                 $returnTotal,
                 $actor,
             );
+            if ($order->party_id) {
+                app(SmsService::class)->queueEvent(
+                    $workspaceId,
+                    (int) $order->party_id,
+                    $actor,
+                    'sale.returned',
+                    $returnId,
+                    [
+                        'sale_number' => (string) $order->number,
+                        'return_id' => $returnId,
+                        'return_amount' => (string) $returnTotal,
+                        'currency' => (string) $order->currency,
+                    ],
+                );
+            }
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
         });
