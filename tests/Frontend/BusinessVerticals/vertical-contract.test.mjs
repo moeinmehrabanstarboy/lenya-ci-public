@@ -135,8 +135,8 @@ void test('vertical workflows avoid third-party integrations and browser persist
 
 void test('gaming session page supports a safe local start/end lifecycle', () => {
     const source = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    assert.match(source, /props\.sessions/);
-    assert.match(source, /props\.stations|stations, sessions/);
+    assert.match(source, /sessions: GamingSession\[\]/);
+    assert.match(source, /stations: GamingStation\[\]/);
     assert.match(source, /function startSession\(/);
     assert.match(source, /function endSession\(/);
     assert.match(source, /function payBill\(/);
@@ -446,7 +446,7 @@ void test('gaming reservations use server-backed intake, station approval and re
 
 void test('gaming tariffs support reviewed creation and confirmed status changes without inventing prices', () => {
     const source = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    assert.match(source, /props\.tariffs/);
+    assert.match(source, /tariffs: GamingTariff\[\]/);
     assert.match(source, /function createTariff\(/);
     assert.match(source, /base \+ '\/tariffs'/);
     assert.match(source, /rate_amount: tariffRate/);
