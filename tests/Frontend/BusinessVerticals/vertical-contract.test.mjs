@@ -154,17 +154,17 @@ void test('hospitality reservations use the server for availability, creation, c
     assert.match(page, /function cancelReservation\(/);
     assert.match(page, /function checkIn\(/);
     assert.match(page, /availabilityRooms === null/);
-    assert.match(page, /guest_count: Number\\(guestCount\\)/);
-    assert.match(page, /expected_revision: reservation\\.revision/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
+    assert.match(page, /guest_count: Number\(guestCount\)/);
+    assert.match(page, /expected_revision: reservation\.revision/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
     assert.match(page, /برای لغو رزرو، دلیل را وارد کنید/);
-    assert.match(controller, /public function storeReservation\\(/);
-    assert.match(controller, /public function cancelReservation\\(/);
-    assert.match(controller, /public function checkIn\\(/);
-    assert.match(controller, /'guest_count' => \\['required', 'integer', 'min:1', 'max:300'\\]/);
-    assert.match(routes, /Route::post\\('\\/reservations'/);
-    assert.match(routes, /Route::post\\('\\/reservations\\/\\{reservation\\}\\/cancel'/);
-    assert.match(routes, /Route::post\\('\\/reservations\\/\\{reservation\\}\\/check-in'/);
+    assert.match(controller, /public function storeReservation\(/);
+    assert.match(controller, /public function cancelReservation\(/);
+    assert.match(controller, /public function checkIn\(/);
+    assert.match(controller, /'guest_count' => \['required', 'integer', 'min:1', 'max:300'\]/);
+    assert.match(routes, /Route::post\('\/reservations'/);
+    assert.match(routes, /Route::post\('\/reservations\/\{reservation\}\/cancel'/);
+    assert.match(routes, /Route::post\('\/reservations\/\{reservation\}\/check-in'/);
 });
 
 void test('store purchasing supports local order creation, partial receipt and supplier returns', () => {
