@@ -242,53 +242,98 @@ void test('restaurant floor supports confirmed local table lifecycle transitions
 });
 
 
-void test('gaming station maintenance transitions require a reason and preserve server history', () => {
-    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
-    const routes = read('routes/gaming.php');
-    assert.ok(page.includes('const allowedTargets'));
-    assert.ok(page.includes('function updateStation('));
-    assert.ok(page.includes('!reason.trim()'));
-    assert.ok(page.includes('expected_revision: station.revision'));
-    assert.ok(page.includes('next_status: nextStatus'));
-    assert.ok(page.includes('stationEvents.map'));
-    assert.ok(page.includes('if (!props.canManage) return'));
-    assert.ok(controller.includes('public function updateStationStatus('));
-    assert.ok(controller.includes("'reason' => ['required', 'string', 'min:2'"));
-    assert.ok(routes.includes("Route::patch('/stations/{station}/status'"));
-});
+void test(
+    'gaming station maintenance transitions require a reason and preserve server history',
+    () => {
+        const page = read(
+            'resources/js/pages/verticals/gaming/live/index.tsx',
+        );
+        const controller = read(
+            'app/Http/Controllers/Workspaces/GamingCenterController.php',
+        );
+        const routes = read('routes/gaming.php');
+        assert.ok(page.includes('const allowedTargets'));
+        assert.ok(page.includes('function updateStation('));
+        assert.ok(page.includes('!reason.trim()'));
+        assert.ok(page.includes('expected_revision: station.revision'));
+        assert.ok(page.includes('next_status: nextStatus'));
+        assert.ok(page.includes('stationEvents.map'));
+        assert.ok(page.includes('if (!props.canManage) return'));
+        assert.ok(
+            controller.includes('public function updateStationStatus('),
+        );
+        assert.ok(
+            controller.includes("'reason' => ['required', 'string', 'min:2'"),
+        );
+        assert.ok(
+            routes.includes("Route::patch('/stations/{station}/status'"),
+        );
+    },
+);
 
-void test('restaurant menu subpage uses persisted server-backed menu and modifier configuration', () => {
-    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
-    const routes = read('routes/restaurant.php');
-    assert.ok(routes.includes("Route::get('/menu', [RestaurantController::class, 'menuPage'])"));
-    assert.ok(controller.includes("'pageMode' => 'menu'"));
-    assert.ok(controller.includes('verticals/restaurant/menu/index'));
-    assert.ok(page.includes("pageMode === 'all' || pageMode === 'menu'"));
-    assert.ok(page.includes('menuCategories.map'));
-    assert.ok(page.includes('menuItems'));
-    assert.ok(page.includes('modifierGroups'));
-    assert.ok(page.includes("post('/menu/categories'"));
-    assert.ok(page.includes("post('/menu/items'"));
-    assert.ok(page.includes('expected_revision'));
-    assert.ok(page.includes('idempotency_key: requestKey()'));
-    assert.ok(read('resources/js/pages/verticals/restaurant/menu/index.tsx').includes("export { default } from '../live/index'"));
-});
+void test(
+    'restaurant menu subpage uses persisted server-backed menu and modifier configuration',
+    () => {
+        const page = read(
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+        );
+        const controller = read(
+            'app/Http/Controllers/Workspaces/RestaurantController.php',
+        );
+        const routes = read('routes/restaurant.php');
+        assert.ok(
+            routes.includes(
+                "Route::get('/menu', [RestaurantController::class, 'menuPage'])",
+            ),
+        );
+        assert.ok(controller.includes("'pageMode' => 'menu'"));
+        assert.ok(controller.includes('verticals/restaurant/menu/index'));
+        assert.ok(
+            page.includes("pageMode === 'all' || pageMode === 'menu'"),
+        );
+        assert.ok(page.includes('menuCategories.map'));
+        assert.ok(page.includes('menuItems'));
+        assert.ok(page.includes('modifierGroups'));
+        assert.ok(page.includes("post('/menu/categories'"));
+        assert.ok(page.includes("post('/menu/items'"));
+        assert.ok(page.includes('expected_revision'));
+        assert.ok(page.includes('idempotency_key: requestKey()'));
+        assert.ok(
+            read('resources/js/pages/verticals/restaurant/menu/index.tsx')
+                .includes("export { default } from '../live/index'"),
+        );
+    },
+);
 
-void test('restaurant floor subpage uses branch-scoped persisted dining tables', () => {
-    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
-    const routes = read('routes/restaurant.php');
-    assert.ok(routes.includes("Route::get('/floor', [RestaurantController::class, 'floorPage'])"));
-    assert.ok(controller.includes("'pageMode' => 'floor'"));
-    assert.ok(controller.includes('verticals/restaurant/floor/index'));
-    assert.ok(page.includes("pageMode === 'all' || pageMode === 'floor'"));
-    assert.ok(page.includes('areas.map'));
-    assert.ok(page.includes('tables.map'));
-    assert.ok(page.includes('dining/tables'));
-    assert.ok(read('resources/js/pages/verticals/restaurant/floor/index.tsx').includes("export { default } from '../live/index'"));
-});
+void test(
+    'restaurant floor subpage uses branch-scoped persisted dining tables',
+    () => {
+        const page = read(
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+        );
+        const controller = read(
+            'app/Http/Controllers/Workspaces/RestaurantController.php',
+        );
+        const routes = read('routes/restaurant.php');
+        assert.ok(
+            routes.includes(
+                "Route::get('/floor', [RestaurantController::class, 'floorPage'])",
+            ),
+        );
+        assert.ok(controller.includes("'pageMode' => 'floor'"));
+        assert.ok(controller.includes('verticals/restaurant/floor/index'));
+        assert.ok(
+            page.includes("pageMode === 'all' || pageMode === 'floor'"),
+        );
+        assert.ok(page.includes('areas.map'));
+        assert.ok(page.includes('tables.map'));
+        assert.ok(page.includes('dining/tables'));
+        assert.ok(
+            read('resources/js/pages/verticals/restaurant/floor/index.tsx')
+                .includes("export { default } from '../live/index'"),
+        );
+    },
+);
 
 void test('restaurant reservations use server-backed intake, table assignment and reasoned transitions', () => {
     const source = read(
@@ -317,28 +362,52 @@ void test('restaurant reservations use server-backed intake, table assignment an
 });
 
 
-void test('hospitality housekeeping uses audited server tasks and revision-guarded transitions', () => {
-    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
-    const routes = read('routes/hospitality.php');
-    const service = read('app/Services/Hospitality/HospitalityService.php');
-    assert.match(page, /function createTask\(/);
-    assert.match(page, /function assignTask\(/);
-    assert.match(page, /function transitionTask\(/);
-    assert.match(page, /expected_revision: task\.revision/);
-    assert.match(page, /assignee_user_id: assigneeUserId/);
-    assert.match(page, /next_status: nextStatus/);
-    assert.match(page, /نتیجه بازرسی برای تکمیل وظیفه الزامی است/);
-    assert.match(page, /task\.events/);
-    assert.match(controller, /public function storeHousekeepingTask\(/);
-    assert.match(controller, /public function assignHousekeepingTask\(/);
-    assert.match(controller, /public function transitionHousekeepingTask\(/);
-    assert.match(routes, /Route::post\('\/housekeeping\/tasks'/);
-    assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/assignee'/);
-    assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/status'/);
-    assert.match(service, /public function createHousekeepingTask\(/);
-    assert.match(service, /public function transitionHousekeepingTask\(/);
-});
+void test(
+    'hospitality housekeeping uses audited server tasks and revision-guarded transitions',
+    () => {
+        const page = read(
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        );
+        const controller = read(
+            'app/Http/Controllers/Workspaces/HospitalityController.php',
+        );
+        const routes = read('routes/hospitality.php');
+        const service = read(
+            'app/Services/Hospitality/HospitalityService.php',
+        );
+        assert.match(page, /function createTask\(/);
+        assert.match(page, /function assignTask\(/);
+        assert.match(page, /function transitionTask\(/);
+        assert.match(page, /expected_revision: task\.revision/);
+        assert.match(page, /assignee_user_id: assigneeUserId/);
+        assert.match(page, /next_status: nextStatus/);
+        assert.match(page, /نتیجه بازرسی برای تکمیل وظیفه الزامی است/);
+        assert.match(page, /task\.events/);
+        assert.match(controller, /public function storeHousekeepingTask\(/);
+        assert.match(controller, /public function assignHousekeepingTask\(/);
+        assert.match(
+            controller,
+            /public function transitionHousekeepingTask\(/,
+        );
+        assert.match(
+            routes,
+            /Route::post\('\/housekeeping\/tasks'/,
+        );
+        assert.match(
+            routes,
+            /Route::patch\('\/housekeeping\/tasks\/\{task\}\/assignee'/,
+        );
+        assert.match(
+            routes,
+            /Route::patch\('\/housekeeping\/tasks\/\{task\}\/status'/,
+        );
+        assert.match(service, /public function createHousekeepingTask\(/);
+        assert.match(
+            service,
+            /public function transitionHousekeepingTask\(/,
+        );
+    },
+);
 
 void test('store sales supports cart composition, delivery transitions and reasoned line returns', () => {
     const source = read('resources/js/pages/verticals/store/sales/index.tsx');
