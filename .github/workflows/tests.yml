@@ -97,7 +97,7 @@ jobs:
 
       - name: Diagnose changed frontend formatting output
         run: |
-          vp fmt --write tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+          npm exec -- vp fmt --write tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
           git --no-pager diff -- tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
 
       - name: Run static quality checks
