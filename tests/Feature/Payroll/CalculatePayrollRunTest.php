@@ -10,19 +10,24 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\ChartOfAccounts;
 use App\Services\Payroll\ActivatePayrollContract;
 use App\Services\Payroll\ActivatePayrollRuleSet;
+use App\Services\Payroll\ApprovePayrollRun;
 use App\Services\Payroll\CalculatePayrollRun;
 use App\Services\Payroll\CreatePayrollContract;
 use App\Services\Payroll\CreatePayrollEmployee;
 use App\Services\Payroll\CreatePayrollPeriod;
 use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Payroll\CreatePayrollRun as CreateRun;
+use App\Services\Payroll\LockPayrollPeriod;
+use App\Services\Payroll\PostPayrollRunToLedger;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -231,6 +236,150 @@ class CalculatePayrollRunTest extends TestCase
             'employee_inputs' => [
                 ['employee_id' => $foreignEmployee->getKey(), 'earnings' => [], 'deductions' => []],
             ],
+        ]);
+    }
+
+    public function test_approved_payroll_run_posts_once_to_shared_ledger_and_locks_period(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll ledger posting');
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'IRR',
+                'currency_precision' => 0,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $employee = $this->createActiveEmployee($workspace, $owner, (int) $branch->getKey(), 'PAY-LEDGER-001');
+        $this->createActiveRules($workspace, $owner);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-LEDGER-2026-03',
+            'title' => 'Payroll ledger posting',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-ledger-2026-03',
+        ]);
+
+        $calculated = app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), [
+            'employee_inputs' => [
+                [
+                    'employee_id' => $employee->getKey(),
+                    'earnings' => [[
+                        'code' => 'ALLOWANCE',
+                        'description' => 'مزایای ماهانه',
+                        'amount' => '2000',
+                        'is_taxable' => false,
+                        'is_insurable' => false,
+                    ]],
+                    'deductions' => [[
+                        'code' => 'ADVANCE',
+                        'description' => 'بازپرداخت مساعده',
+                        'amount' => '1000',
+                        'is_taxable' => false,
+                        'is_insurable' => false,
+                    ]],
+                ],
+            ],
+        ]);
+
+        $this->assertSame('calculated', $calculated->status);
+
+        $approved = app(ApprovePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey());
+        $this->assertSame('approved', $approved->status);
+        $this->assertNotNull($approved->approved_at);
+        $this->assertSame($owner->getKey(), $approved->approved_by);
+
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $postingData = [
+            'chart_accounts' => [
+                'payroll_expense' => (int) $chart['6000']->id,
+                'employer_insurance_expense' => (int) $chart['6000']->id,
+                'net_payable' => (int) $chart['2000']->id,
+                'income_tax_payable' => (int) $chart['2300']->id,
+                'employee_insurance_payable' => (int) $chart['2100']->id,
+                'employer_insurance_payable' => (int) $chart['2100']->id,
+                'deduction_accounts' => [
+                    'ADVANCE' => (int) $chart['1100']->id,
+                ],
+            ],
+        ];
+
+        $posted = app(PostPayrollRunToLedger::class)->execute(
+            $workspace,
+            $owner,
+            (int) $run->getKey(),
+            $postingData,
+        );
+
+        $this->assertSame('posted', $posted->status);
+        $this->assertNotNull($posted->journal_entry_id);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $posted->journal_entry_id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'journal',
+            'currency' => 'IRR',
+        ]);
+
+        $ledgerLines = DB::table('ledger_lines')
+            ->where('ledger_entry_id', $posted->journal_entry_id)
+            ->get();
+        $this->assertCount(3, $ledgerLines);
+        $debit = $ledgerLines->where('side', 'debit')->sum('amount');
+        $credit = $ledgerLines->where('side', 'credit')->sum('amount');
+        $this->assertEquals($debit, $credit);
+
+        $replay = app(PostPayrollRunToLedger::class)->execute(
+            $workspace,
+            $owner,
+            (int) $run->getKey(),
+            $postingData,
+        );
+        $this->assertSame($posted->journal_entry_id, $replay->journal_entry_id);
+        $this->assertDatabaseCount('ledger_entries', 1);
+        $this->assertDatabaseCount('ledger_lines', 3);
+
+        $locked = app(LockPayrollPeriod::class)->execute($workspace, $owner, (int) $period->getKey());
+        $this->assertSame('locked', $locked->status);
+        $this->assertNotNull($locked->locked_at);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'locked',
+            'journal_entry_id' => $posted->journal_entry_id,
+        ]);
+        $this->assertDatabaseHas('payroll_slips', [
+            'run_id' => $run->getKey(),
+            'employee_id' => $employee->getKey(),
+            'status' => 'issued',
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'payroll.run.approved',
+            'subject_id' => $run->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'payroll.run.ledger_posted',
+            'subject_id' => $run->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'payroll.period.locked',
+            'subject_id' => $period->getKey(),
         ]);
     }
 
