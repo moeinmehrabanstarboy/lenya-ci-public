@@ -114,6 +114,22 @@ class StripeWebhookController extends Controller
                     }
                 }
 
+                if ($event['type'] === 'charge.refunded') {
+                    $charge = $event['data']['object'] ?? [];
+                    $paymentIntent = $charge['payment_intent'] ?? null;
+
+                    if (is_string($paymentIntent)) {
+                        Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_payment_id', $paymentIntent)
+                            ->whereIn('status', ['paid', 'refund_pending'])
+                            ->update([
+                                'status' => 'refunded',
+                                'refunded_at' => now(),
+                            ]);
+                    }
+                }
+
                 if ($event['type'] === 'customer.subscription.deleted') {
                     $stripeSubscriptionId = data_get($event, 'data.object.id');
 
