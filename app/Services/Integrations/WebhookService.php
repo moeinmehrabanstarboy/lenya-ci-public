@@ -23,6 +23,16 @@ final class WebhookService
         'sale.posted',
         'sale.returned',
         'purchase.received',
+        'financial.receivable.payment_recorded',
+        'financial.payable.payment_recorded',
+        'financial.receivable.due_reminder',
+        'financial.payable.due_reminder',
+        'hospitality.reservation.confirmed',
+        'hospitality.reservation.cancelled',
+        'hospitality.reservation.updated',
+        'hospitality.stay.checked_in',
+        'hospitality.stay.checked_out',
+        'hospitality.folio.payment_recorded',
         'loyalty.member.enrolled',
     ];
 
@@ -32,7 +42,7 @@ final class WebhookService
         private readonly WebhookUrlPolicy $urlPolicy,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = false): array
+    private function context(int $workspaceId, User $actor, bool $write = false, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
@@ -60,11 +70,13 @@ final class WebhookService
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
         }
 
-        $this->permissions->assert(
-            (string) $membership->role,
-            $write ? 'operations.manage' : 'operations.view',
-            (int) $workspace->getKey(),
-        );
+        if (! $trustedOperation) {
+            $this->permissions->assert(
+                (string) $membership->role,
+                $write ? 'operations.manage' : 'operations.view',
+                (int) $workspace->getKey(),
+            );
+        }
 
         return [$tenant, $workspace];
     }
@@ -207,13 +219,14 @@ final class WebhookService
         string $eventKey,
         int $sourceId,
         array $payload,
+        bool $trustedOperation = false,
     ): array {
         if (! in_array($eventKey, self::EVENTS, true)) {
             return [];
         }
 
-        return DB::transaction(function () use ($workspaceId, $actor, $eventKey, $sourceId, $payload): array {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        return DB::transaction(function () use ($workspaceId, $actor, $eventKey, $sourceId, $payload, $trustedOperation): array {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, ! $trustedOperation, $trustedOperation);
 
             $endpoints = DB::table('api_webhook_endpoints')
                 ->where('tenant_id', $tenant->getKey())
