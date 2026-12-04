@@ -106,6 +106,11 @@ final class DataExportService
         ]);
     }
 
+    public function resourceCatalog(): array
+    {
+        return $this->adapters->catalog();
+    }
+
     public function dashboard(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor);
