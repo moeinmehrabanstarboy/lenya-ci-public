@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Models\Payment;
+use App\Models\Plan;
+use App\Models\Tenant;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class StripeCheckoutService
+{
+    public function create(Tenant $tenant, Plan $plan, string $email): string
+    {
+        $secret = (string) config('services.stripe.secret');
+        $priceId = (string) $plan->stripe_price_id;
+
+        if ($secret === '' || $priceId === '' || ! $plan->price_amount || ! $plan->is_active) {
+            throw ValidationException::withMessages([
+                'payment' => 'پرداخت این پلن هنوز پیکربندی نشده است.',
+            ]);
+        }
+
+        if (! in_array($plan->billing_interval, ['month', 'year'], true)) {
+            throw ValidationException::withMessages([
+                'payment' => 'دوره پرداخت پلن معتبر نیست.',
+            ]);
+        }
+
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'status' => 'pending',
+            'amount' => $plan->price_amount,
+            'currency' => strtoupper($plan->price_currency),
+            'billing_interval' => $plan->billing_interval,
+            'tax_snapshot' => [
+                'tax_inclusive' => (bool) $plan->tax_inclusive,
+                'tax_calculation' => 'stripe_automatic_tax',
+            ],
+        ]);
+
+        $response = Http::asForm()
+            ->withToken($secret)
+            ->acceptJson()
+            ->timeout(15)
+            ->post('https://api.stripe.com/v1/checkout/sessions', [
+                'mode' => 'subscription',
+                'success_url' => route('payments.success').'?session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url' => route('plans.index', absolute: true),
+                'customer_email' => $email,
+                'client_reference_id' => (string) $payment->getKey(),
+                'line_items[0][price]' => $priceId,
+                'line_items[0][quantity]' => 1,
+                'metadata[payment_id]' => (string) $payment->getKey(),
+                'metadata[tenant_id]' => (string) $tenant->getKey(),
+                'metadata[plan_id]' => (string) $plan->getKey(),
+                'subscription_data[metadata][payment_id]' => (string) $payment->getKey(),
+                'subscription_data[metadata][tenant_id]' => (string) $tenant->getKey(),
+                'subscription_data[metadata][plan_id]' => (string) $plan->getKey(),
+                'automatic_tax[enabled]' => 'true',
+                'allow_promotion_codes' => 'true',
+            ]);
+
+        if (! $response->successful() || ! is_string($response->json('url'))) {
+            $payment->forceFill(['status' => 'failed'])->save();
+
+            report(new \RuntimeException('Stripe Checkout session creation failed: '.$response->status()));
+
+            throw ValidationException::withMessages([
+                'payment' => 'در حال حاضر امکان ایجاد پرداخت وجود ندارد.',
+            ]);
+        }
+
+        $payment->forceFill([
+            'provider_checkout_id' => $response->json('id'),
+        ])->save();
+
+        return $response->json('url');
+    }
+}
