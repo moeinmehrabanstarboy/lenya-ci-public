@@ -33,6 +33,10 @@ class PayrollContract extends Model
         'created_by',
     ];
 
+    protected $hidden = [
+        'base_salary',
+    ];
+
     protected function casts(): array
     {
         return [
