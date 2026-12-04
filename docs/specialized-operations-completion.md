@@ -84,3 +84,10 @@ The request/response and route contract is documented in `docs/contracts/special
 ## Migration rollback verification
 - CI now runs the last three purchase-receipt migrations through rollback and reapply on both SQLite and MySQL 8.4. This verifies the parent-order trigger and SQLite immutability trigger transitions in both directions.
 
+## Final validation — 2026-12-04
+- MySQL 8.4.13 full Laravel suite: 519 passed, 1 skipped, 3,745 assertions.
+- SQLite purchase receipt integrity tests: 3 passed, 20 assertions.
+- SQLite and MySQL rollback/reapply for the latest three receipt-snapshot migrations: passed.
+- Frontend contract suite, static quality and Vite production build: passed.
+- Dependency audit passed on the same production-code/dependency tree; later commits changed only tests, CI workflow coverage and documentation.
+

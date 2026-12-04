@@ -344,3 +344,65 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - The mission explicitly requires migration rollback verification, so the two CI workflows are being extended to roll back and reapply the latest three receipt-snapshot migrations on SQLite and MySQL 8.4. The current successful suite results do not yet include this rollback step.
 - Keep the assistant-3 backend branch and connected-subpages branch `IN_PROGRESS` until these new rollback/reapply steps pass on the resulting SHA.
 
+---
+
+## 21. FINAL VERIFIED CHECKPOINT — 2026-12-04
+
+### Mission status
+- Remote integration mission: `COMPLETE` — 100% of the six-branch review, reconciliation, implementation, automated validation and permanent checkpoint work is complete.
+- Release gate: `PENDING_USER_LOCAL_VERIFICATION`. Do not merge or modify `main` until the user completes local verification and explicitly approves.
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Verified code/CI commit: `af759f0ccc532f7d31e05bef6b98a4aa0976b537`
+- Last known `development` SHA before this final state-file commit: `b6253fb28c0a6390a97ccd8f0ea1f5c1eef4e122`. This commit updates only the permanent checkpoint; read the live branch ref for the resulting HEAD. The tested code SHA remains `af759f0ccc532f7d31e05bef6b98a4aa0976b537`.
+- `main`: `b76c84292493a9a5f5baa17396952be5247ae864` — unchanged throughout.
+- Temporary formatter workflow: absent.
+- All six source branches: preserved; none deleted or force-pushed.
+- Unresolved merge conflicts: none.
+
+### Final disposition of all six source branches
+| Source branch | Final status | Evidence |
+|---|---|---|
+| `assistant-1-platform-security-ci` | `SUPERSEDED` | PR #58 merged; all 26 PR #53 paths exist in current development. `BuildVerticalOperationalReport.php` retains the source branch's report implementation; current WorkspacePermission adds stricter workspace binding. Security and tenant-isolation suites passed. |
+| `assistant-3-specialized-backend` | `VERIFIED` | All 21 PR #54 paths exist (11 identical, 10 extended/reconciled). Added parent-order receipt validation and SQLite snapshot compatibility migrations; MySQL and SQLite tests plus rollback/reapply passed. |
+| `assistant-4-vertical-ux` | `SUPERSEDED` | PR #60 merged; all 13 PR #55 paths exist. Live vertical contracts, responsive page contracts and Vite build passed. |
+| `feat/real-payment-gateway` | `SUPERSEDED` | PR #56 merged and supersedes PR #44; all 38 original paths exist. Full Laravel suite passed. Provider callbacks/webhooks are covered with test doubles; no live payment transaction was attempted without provider credentials. |
+| `feat/specialized-operations-completion` | `SUPERSEDED` | PRs #52 and #59 merged; 18 of 19 PR #43 paths are present. The old focused workflow is intentionally replaced by the current full `tests` and `operations-mysql` workflows, which execute the relevant contracts and complete Laravel suite. |
+| `feat/connected-vertical-subpages` | `VERIFIED` | All 35 PR #42 paths exist. Restaurant menu/floor/billing routes and modes, Gaming/Hospitality subpages and the live Workspace Operations dashboard are connected and covered by tests. |
+
+### Final CI evidence
+- `tests` on `af759f0`: **SUCCESS**
+  - SQLite purchase-receipt Feature tests: 3 passed, 20 assertions.
+  - SQLite migration fresh / rollback / reapply: passed.
+  - PHP static quality, Pint, lint and Oxfmt: passed.
+  - Frontend contract suite: passed.
+  - Vite production build: passed.
+- `operations-mysql` on `af759f0`: **SUCCESS**
+  - MySQL 8.4.13 migrations: passed.
+  - Full Laravel suite: 519 passed, 1 skipped, 3,745 assertions.
+  - Latest three MySQL migrations rollback / reapply: passed.
+- `security-audit` on `d6af371`: **SUCCESS**
+  - Composer dependency audit and npm high-severity audit passed.
+  - No dependency manifests or production application code changed after this audit; subsequent commits only adjusted test assertions, CI workflow coverage and documentation.
+
+### Final files / capabilities reconciled
+- Tenant and workspace authorization, branch-scoped operations and audit history.
+- Restaurant menu, floor/table lifecycle, orders, reservations and split-bill payments.
+- Gaming stations, sessions, ancillary services, results/corrections and ledger settlement.
+- Hospitality rooms, reservations, check-in, folio and housekeeping.
+- Shared Operations live dashboard, inventory, purchasing and sales.
+- Payment provider callbacks/webhooks, idempotency, subscription lifecycle and mocked integration tests.
+- Purchase receipt cost/currency snapshots, immutable history, parent purchase-order validation, and SQLite/MySQL trigger compatibility.
+- CI now validates migration rollback/reapply on both SQLite and MySQL 8.4.
+
+### Remaining external/local gates
+- No real Stripe/Vandar transaction was sent; provider behavior was validated through test doubles and configured test flows. Real provider credentials must remain in environment secrets, never source control.
+- GitHub Actions used disposable MySQL 8.4.13 and SQLite databases; no production or user database was touched.
+- User's local final smoke test is the only remaining release gate. Keep `main` untouched until that test and explicit approval.
+
+### 22. NEXT ACTION — authoritative
+1. No further remote code changes are required for this mission.
+2. Update the user's local `development` branch from the `lenya-ci-public` remote using the single PowerShell sequence supplied in the final chat report.
+3. Run the final local smoke test against the user's isolated local MySQL 8.4 database; do not reset or modify real user data.
+4. Keep `main` unchanged. Only after explicit user approval may a separate release/merge task be started.
+5. On restart, first re-read this section, verify remote `development` and `main` SHAs, and continue only if the user requests further work.
+
