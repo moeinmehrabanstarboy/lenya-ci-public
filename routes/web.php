@@ -226,3 +226,6 @@ require __DIR__.'/payments.php';
 require __DIR__.'/loyalty.php';
 
 require __DIR__.'/api-tokens.php';
+
+
+require __DIR__.'/sms.php';
