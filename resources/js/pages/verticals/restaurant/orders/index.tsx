@@ -85,11 +85,11 @@ export default function RestaurantOrders() {
                 setSyncState('connected');
             }
         } catch {
-            if (mounted.current) setSyncState('degraded');
+            if (mounted.current && scopeRef.current === scopeKey) setSyncState('degraded');
         } finally {
             pollInFlight.current = false;
         }
-    }, [base, props.branch.id, props.workspace.id]);
+    }, [base, props.branch.id, props.workspace.id, scopeKey]);
 
     useEffect(() => {
         mounted.current = true;
