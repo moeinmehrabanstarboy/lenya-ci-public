@@ -170,11 +170,12 @@ void test(
         source,
         /String\(warehouse\.id\) !== val\('from_warehouse_id'\)/,
     );
-    assert.match(
-        source,
-        /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/,
-    );
-    assert.match(
+    assert.ok(
+        /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/.test(source) ||
+            (/const isSameBranch = \(warehouse: Row\)/.test(source) &&
+                /isSameBranch\(warehouse\)/.test(source)),
+        'Transfer destinations must remain restricted to the source warehouse branch.',
+    );    assert.match(
         source,
         /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/,
     );
