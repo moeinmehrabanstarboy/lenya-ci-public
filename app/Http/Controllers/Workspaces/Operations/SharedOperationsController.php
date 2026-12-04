@@ -313,7 +313,6 @@ class SharedOperationsController extends Controller
 
         return back()->with('success', 'دریافت کالا ثبت شد.');
     }
-
     private function returnRules(): array
     {
         return [
