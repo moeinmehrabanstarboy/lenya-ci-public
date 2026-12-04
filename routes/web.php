@@ -35,13 +35,14 @@ use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
 use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
 
 Route::post('/webhooks/stripe', StripeWebhookController::class)
     ->middleware('throttle:120,1')
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->withoutMiddleware([ValidateCsrfToken::class])
     ->name('webhooks.stripe');
 
 $dashboardMiddleware = ['auth'];
