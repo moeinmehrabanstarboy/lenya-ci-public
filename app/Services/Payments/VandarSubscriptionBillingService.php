@@ -429,16 +429,45 @@ class VandarSubscriptionBillingService
         Payment::query()
             ->where('provider', 'vandar')
             ->where('status', 'pending')
-            ->whereNotNull('provider_withdrawal_id')
             ->orderBy('id')
             ->chunkById(max(1, min(500, $chunkSize)), function ($payments) use (&$processed): void {
                 foreach ($payments as $payment) {
                     try {
-                        $this->reconcileWithdrawal(
-                            $payment->provider_withdrawal_id,
-                            $payment->provider_subscription_id,
-                        );
-                        $processed++;
+                        if (filled($payment->provider_withdrawal_id)
+                            && filled($payment->provider_subscription_id)) {
+                            $this->reconcileWithdrawal(
+                                $payment->provider_withdrawal_id,
+                                $payment->provider_subscription_id,
+                            );
+                            $processed++;
+
+                            continue;
+                        }
+
+                        $flow = $payment->tax_snapshot['vandar_flow'] ?? null;
+
+                        if ($flow === 'direct_debit_initial'
+                            && filled($payment->provider_checkout_id)
+                            && filled($payment->provider_subscription_id)) {
+                            $this->completeAuthorization(
+                                $payment->provider_checkout_id,
+                                'SUCCEED',
+                                $payment->provider_subscription_id,
+                            );
+                            $processed++;
+
+                            continue;
+                        }
+
+                        if ($flow === 'direct_debit_renewal' && filled($payment->subscription_id)) {
+                            $subscription = Subscription::withoutGlobalScopes()
+                                ->find($payment->subscription_id);
+
+                            if ($subscription !== null) {
+                                $this->scheduleNextRenewal($subscription);
+                                $processed++;
+                            }
+                        }
                     } catch (\Throwable $exception) {
                         report($exception);
                     }
