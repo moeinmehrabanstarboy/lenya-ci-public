@@ -236,7 +236,7 @@ await test('workspace members page displays and enforces the active plan member 
     assert.match(source, /memberQuota\.limit === null/);
     assert.match(
         source,
-        /disabled=\{form\.processing \|\| memberQuota\.remaining === 0\}/,
+        /disabled=\{\s*form\.processing\s*\|\|\s*memberQuota\.remaining === 0\s*\}/,
     );
     assert.doesNotMatch(
         source,
