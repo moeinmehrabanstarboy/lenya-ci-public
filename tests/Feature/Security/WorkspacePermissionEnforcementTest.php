@@ -14,6 +14,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -23,6 +24,47 @@ use Tests\TestCase;
 class WorkspacePermissionEnforcementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_custom_workspace_role_permissions_are_scoped_to_their_workspace(): void
+    {
+        [$owner, $tenant, $workspaceA] = $this->createBusinessWorkspace('gaming_center');
+
+        $workspaceB = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای دوم مجوزسنجی'],
+            [
+                'name' => 'سازمان دوم مجوزسنجی',
+                'business_type' => 'gaming_center',
+            ],
+        );
+
+        $roleKey = 'workspace-a-finance-viewer';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceA->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مشاهده‌گر مالی فضای اول',
+            'permissions' => json_encode(['finance.view', 'gaming.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $permissions = app(WorkspacePermission::class);
+
+        $this->assertTrue($permissions->allows($roleKey, 'finance.view', (int) $workspaceA->getKey()));
+        $this->assertTrue($permissions->allows($roleKey, 'gaming.view', (int) $workspaceA->getKey()));
+        $this->assertFalse($permissions->allows($roleKey, 'finance.view', (int) $workspaceB->getKey()));
+        $this->assertFalse($permissions->allows($roleKey, 'gaming.view', (int) $workspaceB->getKey()));
+        $this->assertSame([], $permissions->permissionsFor($roleKey, (int) $workspaceB->getKey()));
+
+        try {
+            $permissions->assert($roleKey, 'finance.view', (int) $workspaceB->getKey());
+            $this->fail('A custom role from another Workspace must not grant financial access.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+    }
 
     public function test_unknown_active_workspace_role_cannot_read_shared_operations(): void
     {
