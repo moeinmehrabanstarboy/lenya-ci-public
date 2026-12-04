@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Jobs\AwardLoyaltyCampaignJob;
 use App\Services\Integrations\SmsService;
+use App\Services\Integrations\WebhookService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -387,6 +388,19 @@ final class LoyaltyService
                 'loyalty.member.enrolled',
                 $id,
                 ['member_number' => (string) DB::table('loyalty_memberships')->where('id', $id)->value('member_number')],
+            );
+
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'loyalty.member.enrolled',
+                $id,
+                [
+                    'membership_id' => $id,
+                    'member_number' => (string) DB::table('loyalty_memberships')->where('id', $id)->value('member_number'),
+                    'customer_id' => $partyId,
+                    'enrolled_at' => now()->toIso8601String(),
+                ],
             );
 
             return $id;
