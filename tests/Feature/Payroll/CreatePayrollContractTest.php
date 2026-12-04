@@ -77,6 +77,32 @@ class CreatePayrollContractTest extends TestCase
         $this->assertStringNotContainsString('کارشناس مالی', $encodedAudit);
     }
 
+    public function test_contract_accepts_trailing_zero_fraction_at_currency_precision(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll zero fraction');
+
+        app(CurrentTenant::class)->set($tenant);
+        $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
+            'employee_code' => 'EMP-ZERO-FRACTION',
+            'full_name' => 'پرسنل اعشار صفر',
+            'hired_at' => '2025-01-01',
+        ]);
+
+        $contract = app(CreatePayrollContract::class)->execute($workspace, $owner, [
+            'employee_id' => $employee->getKey(),
+            'contract_number' => 'IRR-ZERO-FRACTION',
+            'employment_type' => 'permanent',
+            'job_title' => 'کارمند',
+            'starts_on' => '2025-01-01',
+            'pay_frequency' => 'monthly',
+            'base_salary' => '1000.0000',
+            'currency' => 'IRR',
+        ]);
+
+        $this->assertSame('1000.0000', $contract->base_salary);
+        $this->assertSame('draft', $contract->status);
+    }
+
     public function test_contract_currency_precision_is_respected_for_irr(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll IRR precision');
