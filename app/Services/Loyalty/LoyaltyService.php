@@ -57,7 +57,7 @@ final class LoyaltyService
         return [$tenant, $workspace];
     }
 
-    private function audit(int $tenantId, int $workspaceId, int $actorId, string $event, string $subject, int $subjectId, array $metadata = []): void
+    private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, string $subject, int $subjectId, array $metadata = []): void
     {
         AuditEvent::query()->create([
             'tenant_id' => $tenantId,
@@ -162,6 +162,47 @@ final class LoyaltyService
         }
 
         return (int) $value;
+    }
+
+    private function multiplyIntegerStrings(string $left, string $right): string
+    {
+        $a = str_split(ltrim($left, '0') ?: '0');
+        $b = str_split(ltrim($right, '0') ?: '0');
+        $digits = array_fill(0, count($a) + count($b), 0);
+
+        for ($i = count($a) - 1; $i >= 0; $i--) {
+            for ($j = count($b) - 1; $j >= 0; $j--) {
+                $digits[$i + $j + 1] += (int) $a[$i] * (int) $b[$j];
+            }
+        }
+
+        for ($i = count($digits) - 1; $i > 0; $i--) {
+            $digits[$i - 1] += intdiv($digits[$i], 10);
+            $digits[$i] %= 10;
+        }
+
+        return ltrim(implode('', $digits), '0') ?: '0';
+    }
+
+    private function formatScaledAmount(string $value): string
+    {
+        $value = str_pad(ltrim($value, '0') ?: '0', 5, '0', STR_PAD_LEFT);
+
+        return substr($value, 0, -4).'.'.substr($value, -4);
+    }
+
+    private function proportionalAmount(string $part, string $whole, string $total): string
+    {
+        if (Decimal::compare($whole, '0.0000') <= 0) {
+            return '0.0000';
+        }
+
+        $scaled = $this->divideIntegerStrings(
+            $this->multiplyIntegerStrings($this->scaledAmount($part), $this->scaledAmount($total)),
+            $this->scaledAmount($whole),
+        );
+
+        return $this->formatScaledAmount($scaled);
     }
 
     private function appendLedger(
@@ -460,13 +501,23 @@ final class LoyaltyService
         });
     }
 
-    public function redeemForSale(int $workspaceId, int $saleOrderId, User $actor, int $points, string $idempotencyKey): string
-    {
-        if ($points < 1) {
+    public function redeemForSale(
+        int $workspaceId,
+        int $saleOrderId,
+        User $actor,
+        int $points,
+        string $idempotencyKey,
+        ?int $rewardId = null,
+    ): string {
+        if ($points < 1 && $rewardId === null) {
             return '0.0000';
         }
 
-        return DB::transaction(function () use ($workspaceId, $saleOrderId, $actor, $points, $idempotencyKey): string {
+        if (! preg_match('/^[A-Za-z0-9._:-]{16,120}$/', $idempotencyKey)) {
+            throw ValidationException::withMessages(['idempotency_key' => 'کلید مصرف امتیاز معتبر نیست.']);
+        }
+
+        return DB::transaction(function () use ($workspaceId, $saleOrderId, $actor, $points, $idempotencyKey, $rewardId): string {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             $order = DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->getKey())
@@ -479,31 +530,74 @@ final class LoyaltyService
                 throw ValidationException::withMessages(['loyalty_points_redeemed' => 'برای این سفارش امکان مصرف امتیاز وجود ندارد.']);
             }
 
-            if (DB::table('loyalty_redemptions')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('sale_order_id', $saleOrderId)->exists()) {
+            if (DB::table('loyalty_redemptions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->exists()) {
                 throw ValidationException::withMessages(['loyalty_points_redeemed' => 'برای این سفارش قبلاً امتیاز مصرف شده است.']);
             }
 
-            $program = DB::table('loyalty_programs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('is_active', true)->first();
-            $membership = DB::table('loyalty_memberships')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('party_id', $order->party_id)->where('status', 'active')->lockForUpdate()->first();
+            $program = DB::table('loyalty_programs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->first();
 
-            if (! $program || ! $membership || Decimal::compare((string) $program->point_value_amount, '0.0000') <= 0) {
-                throw ValidationException::withMessages(['loyalty_points_redeemed' => 'برنامه فعال یا عضویت دارای ارزش مصرف امتیاز وجود ندارد.']);
+            $membership = DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('party_id', $order->party_id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $program || ! $membership) {
+                throw ValidationException::withMessages(['loyalty_points_redeemed' => 'برنامه فعال یا عضویت دارای امکان مصرف امتیاز وجود ندارد.']);
             }
 
-            if ($points > (int) $membership->points_balance) {
+            $reward = null;
+            if ($rewardId !== null) {
+                $reward = DB::table('loyalty_rewards')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $rewardId)
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $reward
+                    || ($reward->starts_at !== null && now()->lessThan($reward->starts_at))
+                    || ($reward->ends_at !== null && now()->greaterThan($reward->ends_at))
+                    || ($reward->usage_limit !== null && (int) $reward->usage_count >= (int) $reward->usage_limit)
+                    || strtoupper((string) $reward->currency) !== strtoupper((string) $order->currency)) {
+                    throw ValidationException::withMessages(['reward_id' => 'پاداش انتخاب‌شده فعال، معتبر یا قابل استفاده نیست.']);
+                }
+
+                $points = (int) $reward->points_cost;
+                $discount = (string) $reward->discount_amount;
+            } else {
+                if (Decimal::compare((string) $program->point_value_amount, '0.0000') <= 0) {
+                    throw ValidationException::withMessages(['loyalty_points_redeemed' => 'ارزش مصرف امتیاز در برنامه فعال تعریف نشده است.']);
+                }
+
+                $discount = Decimal::multiply((string) $points, (string) $program->point_value_amount);
+            }
+
+            if ($points < 1 || $points > (int) $membership->points_balance) {
                 throw ValidationException::withMessages(['loyalty_points_redeemed' => 'موجودی امتیاز مشتری کافی نیست.']);
             }
 
-            $discount = Decimal::multiply((string) $points, (string) $program->point_value_amount);
             if (Decimal::compare($discount, (string) $order->total_amount) > 0) {
-                throw ValidationException::withMessages(['loyalty_points_redeemed' => 'ارزش امتیاز از مبلغ سفارش بیشتر است.']);
+                throw ValidationException::withMessages(['loyalty_points_redeemed' => 'ارزش پاداش از مبلغ سفارش بیشتر است.']);
             }
 
-            $redemptionId = DB::table('loyalty_redemptions')->insertGetId([
+            $redemptionId = (int) DB::table('loyalty_redemptions')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'membership_id' => $membership->id,
                 'sale_order_id' => $saleOrderId,
+                'reward_id' => $reward?->id,
                 'points_cost' => $points,
                 'discount_amount' => $discount,
                 'currency' => $order->currency,
@@ -518,41 +612,490 @@ final class LoyaltyService
                 'redemption_id' => $redemptionId,
                 'discount_amount' => $discount,
                 'currency' => $order->currency,
+                'reward_id' => $reward?->id,
             ]);
 
-            DB::table('loyalty_memberships')->where('id', $membership->id)->update([
-                'lifetime_points_redeemed' => (int) $membership->lifetime_points_redeemed + $points,
-                'updated_at' => now(),
-            ]);
+            DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $membership->id)
+                ->update([
+                    'lifetime_points_redeemed' => (int) $membership->lifetime_points_redeemed + $points,
+                    'updated_at' => now(),
+                ]);
 
-            DB::table('operations_sales_orders')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('id', $saleOrderId)->update([
-                'total_amount' => Decimal::subtract((string) $order->total_amount, $discount),
-                'loyalty_points_redeemed' => $points,
-                'loyalty_discount_amount' => $discount,
-                'updated_at' => now(),
-            ]);
+            if ($reward) {
+                DB::table('loyalty_rewards')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $reward->id)
+                    ->increment('usage_count');
+            }
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.points.redeemed', 'loyalty_redemption', $redemptionId, ['sale_order_id' => $saleOrderId, 'points' => $points, 'discount_amount' => $discount]);
+            DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $saleOrderId)
+                ->update([
+                    'total_amount' => Decimal::subtract((string) $order->total_amount, $discount),
+                    'loyalty_points_redeemed' => $points,
+                    'loyalty_discount_amount' => $discount,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.points.redeemed', 'loyalty_redemption', $redemptionId, [
+                'sale_order_id' => $saleOrderId,
+                'points' => $points,
+                'discount_amount' => $discount,
+                'reward_id' => $reward?->id,
+            ]);
 
             return $discount;
         });
     }
 
+    public function storeReward(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            if (Decimal::compare((string) $data['discount_amount'], '0.0000') <= 0) {
+                throw ValidationException::withMessages(['discount_amount' => 'مبلغ تخفیف باید بیشتر از صفر باشد.']);
+            }
+
+            $id = (int) DB::table('loyalty_rewards')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => strtoupper(trim($data['code'])),
+                'name' => trim($data['name']),
+                'points_cost' => (int) $data['points_cost'],
+                'discount_amount' => (string) $data['discount_amount'],
+                'currency' => strtoupper((string) $data['currency']),
+                'usage_limit' => $data['usage_limit'] ?? null,
+                'usage_count' => 0,
+                'starts_at' => $data['starts_at'] ?? null,
+                'ends_at' => $data['ends_at'] ?? null,
+                'is_active' => (bool) ($data['is_active'] ?? true),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.reward.created', 'loyalty_reward', $id);
+
+            return $id;
+        });
+    }
+
+    public function storeCampaign(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $id = (int) DB::table('loyalty_campaigns')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => trim($data['name']),
+                'description' => $data['description'] ?? null,
+                'bonus_points' => (int) $data['bonus_points'],
+                'starts_at' => $data['starts_at'] ?? null,
+                'ends_at' => $data['ends_at'] ?? null,
+                'status' => 'draft',
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.campaign.created', 'loyalty_campaign', $id);
+
+            return $id;
+        });
+    }
+
+    public function activateCampaign(int $workspaceId, int $campaignId, User $actor): int
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        $campaign = DB::table('loyalty_campaigns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $campaignId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $campaign || $campaign->status !== 'draft') {
+            throw ValidationException::withMessages(['campaign' => 'کمپین فقط از وضعیت پیش‌نویس قابل فعال‌سازی است.']);
+        }
+
+        if (($campaign->starts_at !== null && now()->lessThan($campaign->starts_at))
+            || ($campaign->ends_at !== null && now()->greaterThan($campaign->ends_at))) {
+            throw ValidationException::withMessages(['campaign' => 'کمپین در بازه زمانی فعال قرار ندارد.']);
+        }
+
+        DB::table('loyalty_campaigns')->where('id', $campaignId)->update([
+            'status' => 'active',
+            'updated_at' => now(),
+        ]);
+
+        AwardLoyaltyCampaignJob::dispatch($campaignId)->afterCommit();
+        $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.campaign.activated', 'loyalty_campaign', $campaignId);
+
+        return $campaignId;
+    }
+
+    public function awardCampaign(int $campaignId): void
+    {
+        $campaign = DB::table('loyalty_campaigns')->where('id', $campaignId)->first();
+        if (! $campaign || $campaign->status !== 'active') {
+            return;
+        }
+
+        $tenant = \App\Models\Tenant::query()->find((int) $campaign->tenant_id);
+        $workspace = Workspace::query()
+            ->where('tenant_id', (int) $campaign->tenant_id)
+            ->whereKey((int) $campaign->workspace_id)
+            ->first();
+
+        if (! $tenant || ! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            return;
+        }
+
+        if (($campaign->starts_at !== null && now()->lessThan($campaign->starts_at))
+            || ($campaign->ends_at !== null && now()->greaterThan($campaign->ends_at))) {
+            return;
+        }
+
+        $program = DB::table('loyalty_programs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+        $expiryDays = $program?->points_expire_days;
+
+        DB::table('loyalty_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays): void {
+                foreach ($memberships as $membership) {
+                    DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership): void {
+                        $locked = DB::table('loyalty_memberships')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('id', $membership->id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (! $locked || $locked->status !== 'active') {
+                            return;
+                        }
+
+                        $key = 'campaign:'.$campaign->id.':membership:'.$locked->id;
+                        if (DB::table('loyalty_points_ledger')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('idempotency_key', $key)
+                            ->exists()) {
+                            return;
+                        }
+
+                        $expiry = $expiryDays
+                            ? now()->addDays((int) $expiryDays)->toDateTimeString()
+                            : null;
+
+                        $memberState = (object) [
+                            'id' => $locked->id,
+                            'points_balance' => (int) $locked->points_balance,
+                            'lifetime_points_earned' => (int) $locked->lifetime_points_earned,
+                            'lifetime_spend' => (string) $locked->lifetime_spend,
+                        ];
+
+                        DB::table('loyalty_memberships')
+                            ->where('id', $locked->id)
+                            ->update([
+                                'lifetime_points_earned' => (int) $locked->lifetime_points_earned + (int) $campaign->bonus_points,
+                                'updated_at' => now(),
+                            ]);
+
+                        $this->appendLedger(
+                            $tenant,
+                            $workspace,
+                            $memberState,
+                            'campaign_bonus',
+                            (int) $campaign->bonus_points,
+                            'campaign',
+                            (int) $campaign->id,
+                            $key,
+                            null,
+                            null,
+                            $expiry,
+                            ['campaign_name' => $campaign->name],
+                        );
+
+                        $this->refreshTier($tenant, $workspace, $memberState);
+                    });
+                }
+            });
+    }
+
+    public function memberDetails(int $workspaceId, int $membershipId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $member = DB::table('loyalty_memberships')
+            ->join('operations_parties', function ($join): void {
+                $join->on('operations_parties.id', '=', 'loyalty_memberships.party_id')
+                    ->on('operations_parties.tenant_id', '=', 'loyalty_memberships.tenant_id')
+                    ->on('operations_parties.workspace_id', '=', 'loyalty_memberships.workspace_id');
+            })
+            ->leftJoin('loyalty_tiers', function ($join): void {
+                $join->on('loyalty_tiers.id', '=', 'loyalty_memberships.tier_id')
+                    ->on('loyalty_tiers.tenant_id', '=', 'loyalty_memberships.tenant_id')
+                    ->on('loyalty_tiers.workspace_id', '=', 'loyalty_memberships.workspace_id');
+            })
+            ->where('loyalty_memberships.tenant_id', $tenant->getKey())
+            ->where('loyalty_memberships.workspace_id', $workspace->getKey())
+            ->where('loyalty_memberships.id', $membershipId)
+            ->select('loyalty_memberships.*', 'operations_parties.name', 'operations_parties.phone', 'operations_parties.email', 'loyalty_tiers.name as tier_name')
+            ->first();
+
+        abort_unless($member, 404);
+
+        return [
+            'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'member' => $member,
+            'ledger' => DB::table('loyalty_points_ledger')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('membership_id', $membershipId)
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->paginate(30)
+                ->withQueryString(),
+            'redemptions' => DB::table('loyalty_redemptions')
+                ->leftJoin('loyalty_rewards', function ($join): void {
+                    $join->on('loyalty_rewards.id', '=', 'loyalty_redemptions.reward_id')
+                        ->on('loyalty_rewards.tenant_id', '=', 'loyalty_redemptions.tenant_id')
+                        ->on('loyalty_rewards.workspace_id', '=', 'loyalty_redemptions.workspace_id');
+                })
+                ->where('loyalty_redemptions.tenant_id', $tenant->getKey())
+                ->where('loyalty_redemptions.workspace_id', $workspace->getKey())
+                ->where('loyalty_redemptions.membership_id', $membershipId)
+                ->orderByDesc('loyalty_redemptions.redeemed_at')
+                ->limit(100)
+                ->get(['loyalty_redemptions.*', 'loyalty_rewards.name as reward_name']),
+        ];
+    }
+
+    public function expireDuePoints(): int
+    {
+        $dueMemberships = DB::table('loyalty_points_ledger')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->select(['tenant_id', 'workspace_id', 'membership_id'])
+            ->distinct()
+            ->orderBy('tenant_id')
+            ->orderBy('workspace_id')
+            ->orderBy('membership_id')
+            ->get();
+
+        $expiredCount = 0;
+        foreach ($dueMemberships as $scope) {
+            $tenant = \App\Models\Tenant::query()->find((int) $scope->tenant_id);
+            $workspace = Workspace::query()
+                ->where('tenant_id', (int) $scope->tenant_id)
+                ->whereKey((int) $scope->workspace_id)
+                ->first();
+
+            if (! $tenant || ! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                continue;
+            }
+
+            $expiredCount += DB::transaction(function () use ($tenant, $workspace, $scope): int {
+                $membership = DB::table('loyalty_memberships')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $scope->membership_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $membership) {
+                    return 0;
+                }
+
+                $ledger = DB::table('loyalty_points_ledger')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('membership_id', $membership->id)
+                    ->orderBy('occurred_at')
+                    ->orderBy('id')
+                    ->get(['id', 'points_delta', 'entry_type', 'source_type', 'source_id', 'reverses_entry_id', 'expires_at']);
+
+                $lots = [];
+                $debt = 0;
+
+                foreach ($ledger as $entry) {
+                    $delta = (int) $entry->points_delta;
+                    if ($delta > 0) {
+                        $available = $delta;
+                        if ($debt > 0) {
+                            $settled = min($debt, $available);
+                            $debt -= $settled;
+                            $available -= $settled;
+                        }
+
+                        if ($available > 0) {
+                            $lots[(int) $entry->id] = [
+                                'remaining' => $available,
+                                'expires_at' => $entry->expires_at,
+                                'source_type' => $entry->source_type,
+                                'source_id' => $entry->source_id,
+                            ];
+                        }
+
+                        continue;
+                    }
+
+                    if ($delta === 0) {
+                        continue;
+                    }
+
+                    $remaining = abs($delta);
+                    $targetId = in_array($entry->entry_type, ['expiry', 'return_reversal'], true)
+                        ? (int) ($entry->reverses_entry_id ?? 0)
+                        : 0;
+
+                    if ($targetId > 0) {
+                        $available = (int) ($lots[$targetId]['remaining'] ?? 0);
+                        $used = min($available, $remaining);
+                        if ($used > 0) {
+                            $lots[$targetId]['remaining'] -= $used;
+                            $remaining -= $used;
+                        }
+                        $debt += $remaining;
+                        continue;
+                    }
+
+                    foreach ($lots as $lotId => $lot) {
+                        if ($remaining < 1) {
+                            break;
+                        }
+
+                        $used = min((int) $lot['remaining'], $remaining);
+                        $lots[$lotId]['remaining'] -= $used;
+                        $remaining -= $used;
+                    }
+                    $debt += $remaining;
+                }
+
+                $expired = 0;
+                foreach ($lots as $earnedId => $lot) {
+                    if ((int) $lot['remaining'] < 1
+                        || $lot['expires_at'] === null
+                        || now()->lessThanOrEqualTo($lot['expires_at'])) {
+                        continue;
+                    }
+
+                    $amount = (int) $lot['remaining'];
+                    $memberState = (object) [
+                        'id' => $membership->id,
+                        'points_balance' => (int) $membership->points_balance,
+                    ];
+
+                    $this->appendLedger(
+                        $tenant,
+                        $workspace,
+                        $memberState,
+                        'expiry',
+                        -$amount,
+                        (string) $lot['source_type'],
+                        $lot['source_id'] === null ? null : (int) $lot['source_id'],
+                        'expiry:'.$earnedId,
+                        null,
+                        (int) $earnedId,
+                        null,
+                        ['earned_entry_id' => (int) $earnedId, 'expired_points' => $amount],
+                    );
+
+                    $membership->points_balance = (int) $membership->points_balance - $amount;
+                    $expired++;
+                }
+
+                if ($expired > 0) {
+                    $memberState = (object) [
+                        'id' => $membership->id,
+                        'points_balance' => (int) $membership->points_balance,
+                        'lifetime_spend' => (string) $membership->lifetime_spend,
+                    ];
+                    $this->refreshTier($tenant, $workspace, $memberState);
+                }
+
+                return $expired;
+            });
+        }
+
+        return $expiredCount;
+    }
+}
     public function reverseForSaleReturn(int $workspaceId, int $saleOrderId, int $returnId, string $returnAmount, User $actor): void
     {
         DB::transaction(function () use ($workspaceId, $saleOrderId, $returnId, $returnAmount, $actor): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
-            $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('id', $saleOrderId)->lockForUpdate()->first();
+            $order = DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $saleOrderId)
+                ->lockForUpdate()
+                ->first();
 
             if (! $order || ! $order->party_id) {
                 return;
             }
 
-            $membership = DB::table('loyalty_memberships')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('party_id', $order->party_id)->lockForUpdate()->first();
+            $membership = DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('party_id', $order->party_id)
+                ->lockForUpdate()
+                ->first();
 
             if (! $membership) {
                 return;
             }
+
+            $prior = DB::table('loyalty_return_adjustments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('return_id', $returnId)
+                ->first();
+
+            if ($prior) {
+                return;
+            }
+
+            $grossTotal = Decimal::add(
+                (string) $order->total_amount,
+                (string) ($order->loyalty_discount_amount ?? '0.0000'),
+            );
+            $priorReturnedAmount = (string) DB::table('loyalty_return_adjustments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->sum('returned_amount');
+
+            $remainingSaleAmount = Decimal::compare($grossTotal, $priorReturnedAmount) > 0
+                ? Decimal::subtract($grossTotal, $priorReturnedAmount)
+                : '0.0000';
+
+            if (Decimal::compare($returnAmount, '0.0000') <= 0
+                || Decimal::compare($returnAmount, $remainingSaleAmount) > 0) {
+                throw ValidationException::withMessages(['return_amount' => 'مبلغ مرجوعی از مبلغ باقی‌مانده فروش بیشتر یا نامعتبر است.']);
+            }
+
+            $totalReturned = Decimal::add($priorReturnedAmount, $returnAmount);
+            $itemsRemain = DB::table('operations_sales_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->whereColumn('returned_quantity', '<', 'quantity')
+                ->exists();
+            $fullyReturned = ! $itemsRemain;
 
             $earned = DB::table('loyalty_points_ledger')
                 ->where('tenant_id', $tenant->getKey())
@@ -563,52 +1106,145 @@ final class LoyaltyService
                 ->where('source_id', $saleOrderId)
                 ->first();
 
-            if ($earned && ! DB::table('loyalty_points_ledger')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', 'return-reversal:'.$returnId)->exists()) {
-                $fullyReturned = ! DB::table('operations_sales_order_items')
+            $pointsReversed = 0;
+            if ($earned) {
+                $previousReversed = abs((int) DB::table('loyalty_points_ledger')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
-                    ->where('sale_order_id', $saleOrderId)
-                    ->whereColumn('returned_quantity', '<', 'quantity')
-                    ->exists();
-
-                $previous = abs((int) DB::table('loyalty_points_ledger')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('membership_id', $membership->id)
+                    ->where('reverses_entry_id', $earned->id)
                     ->where('entry_type', 'return_reversal')
-                    ->where('source_type', 'sale')
-                    ->where('source_id', $saleOrderId)
+                    ->sum('points_delta'));
+                $previousExpired = abs((int) DB::table('loyalty_points_ledger')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reverses_entry_id', $earned->id)
+                    ->where('entry_type', 'expiry')
                     ->sum('points_delta'));
 
-                $remaining = max(0, (int) $earned->points_delta - $previous);
-                $proportional = $fullyReturned
-                    ? $remaining
+                $remainingEarned = max(0, (int) $earned->points_delta - $previousReversed - $previousExpired);
+                $targetReversal = $fullyReturned
+                    ? max(0, (int) $earned->points_delta - $previousExpired)
                     : $this->boundedPoints($this->divideIntegerStrings(
-                        $this->multiplyIntegerString($this->scaledAmount($returnAmount), $remaining),
-                        $this->scaledAmount(Decimal::add((string) $order->total_amount, (string) ($order->loyalty_discount_amount ?? '0.0000'))),
+                        $this->multiplyIntegerString($this->scaledAmount($totalReturned), (int) $earned->points_delta),
+                        $this->scaledAmount($grossTotal),
                     ));
-                $reversal = min($remaining, $proportional);
 
-                if ($reversal > 0) {
-                    $this->appendLedger($tenant, $workspace, $membership, 'return_reversal', -$reversal, 'sale', $saleOrderId, 'return-reversal:'.$returnId, $actor->getKey(), (int) $earned->id, null, ['return_id' => $returnId, 'returned_amount' => $returnAmount]);
+                $pointsReversed = min($remainingEarned, max(0, $targetReversal - $previousReversed));
+                if ($pointsReversed > 0) {
+                    $this->appendLedger(
+                        $tenant,
+                        $workspace,
+                        $membership,
+                        'return_reversal',
+                        -$pointsReversed,
+                        'sale',
+                        $saleOrderId,
+                        'return-reversal:'.$returnId,
+                        $actor->getKey(),
+                        (int) $earned->id,
+                        null,
+                        ['return_id' => $returnId, 'returned_amount' => $returnAmount],
+                    );
                 }
             }
 
-            $redemption = DB::table('loyalty_redemptions')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('sale_order_id', $saleOrderId)->first();
+            $redemption = DB::table('loyalty_redemptions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->first();
 
-            if ($redemption && ! DB::table('loyalty_points_ledger')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', 'return-redemption-restore:'.$returnId)->exists()) {
-                $restore = $this->boundedPoints($this->divideIntegerStrings(
-                    $this->multiplyIntegerString($this->scaledAmount($returnAmount), (int) $redemption->points_cost),
-                    $this->scaledAmount((string) $order->total_amount),
-                ));
-                $restore = min($restore, (int) $redemption->points_cost);
+            $pointsRestored = 0;
+            $priorRestored = (int) DB::table('loyalty_return_adjustments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->sum('points_restored');
 
-                if ($restore > 0) {
-                    $this->appendLedger($tenant, $workspace, $membership, 'return_restore', $restore, 'sale_return', $returnId, 'return-redemption-restore:'.$returnId, $actor->getKey(), null, null, ['sale_order_id' => $saleOrderId]);
+            if ($redemption) {
+                $targetRestore = $fullyReturned
+                    ? (int) $redemption->points_cost
+                    : $this->boundedPoints($this->divideIntegerStrings(
+                        $this->multiplyIntegerString($this->scaledAmount($totalReturned), (int) $redemption->points_cost),
+                        $this->scaledAmount($grossTotal),
+                    ));
+                $pointsRestored = min(
+                    max(0, (int) $redemption->points_cost - $priorRestored),
+                    max(0, $targetRestore - $priorRestored),
+                );
+
+                if ($pointsRestored > 0) {
+                    $this->appendLedger(
+                        $tenant,
+                        $workspace,
+                        $membership,
+                        'return_restore',
+                        $pointsRestored,
+                        'sale_return',
+                        $returnId,
+                        'return-redemption-restore:'.$returnId,
+                        $actor->getKey(),
+                        null,
+                        null,
+                        ['sale_order_id' => $saleOrderId, 'redemption_id' => $redemption->id],
+                    );
                 }
             }
+
+            $netSpendTarget = $fullyReturned
+                ? (string) $order->total_amount
+                : $this->proportionalAmount($totalReturned, $grossTotal, (string) $order->total_amount);
+            $previousNetSpend = (string) DB::table('loyalty_return_adjustments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->sum('net_spend_reduced');
+
+            $netSpendReduction = Decimal::compare($netSpendTarget, $previousNetSpend) > 0
+                ? Decimal::subtract($netSpendTarget, $previousNetSpend)
+                : '0.0000';
+
+            $lifetimeSpend = Decimal::compare((string) $membership->lifetime_spend, $netSpendReduction) >= 0
+                ? Decimal::subtract((string) $membership->lifetime_spend, $netSpendReduction)
+                : '0.0000';
+
+            DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $membership->id)
+                ->update([
+                    'lifetime_spend' => $lifetimeSpend,
+                    'lifetime_points_redeemed' => max(0, (int) $membership->lifetime_points_redeemed - $pointsRestored),
+                    'updated_at' => now(),
+                ]);
+            $membership->lifetime_spend = $lifetimeSpend;
+            $membership->lifetime_points_redeemed = max(0, (int) $membership->lifetime_points_redeemed - $pointsRestored);
+
+            DB::table('loyalty_return_adjustments')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'membership_id' => $membership->id,
+                'sale_order_id' => $saleOrderId,
+                'return_id' => $returnId,
+                'returned_amount' => $returnAmount,
+                'net_spend_reduced' => $netSpendReduction,
+                'points_reversed' => $pointsReversed,
+                'points_restored' => $pointsRestored,
+                'created_by' => $actor->getKey(),
+                'adjusted_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
 
             $this->refreshTier($tenant, $workspace, $membership);
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.return.adjusted', 'loyalty_membership', (int) $membership->id, [
+                'sale_order_id' => $saleOrderId,
+                'return_id' => $returnId,
+                'points_reversed' => $pointsReversed,
+                'points_restored' => $pointsRestored,
+                'net_spend_reduced' => $netSpendReduction,
+            ]);
         });
     }
+
 }
