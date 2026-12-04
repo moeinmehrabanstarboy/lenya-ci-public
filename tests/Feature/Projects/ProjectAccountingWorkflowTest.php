@@ -4,6 +4,8 @@ namespace Tests\Feature\Projects;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -158,6 +160,167 @@ class ProjectAccountingWorkflowTest extends TestCase
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
         $this->assertSame('70.0000', $dashboard['progress']['physical']);
         $this->assertSame('44.0000', $dashboard['progress']['financial']);
+    }
+
+    public function test_project_valuation_posts_to_shared_ledger_and_supports_retry_safe_partial_settlement(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('حسابداری پیمانکاری');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای صورت‌وضعیت',
+            'type' => 'customer',
+        ]);
+
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRJ-VALUATION-01',
+            'title' => 'پروژه آزمایش صورت‌وضعیت',
+            'client_party_id' => $clientId,
+            'budget_amount' => '150.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-valuation-create-01',
+        ]);
+
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'VAL-MAIN-001',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-valuation-contract-01',
+        ]);
+
+        $revisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '120.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '5.0000',
+            'guarantee_amount' => '5.0000',
+            'idempotency_key' => 'project-valuation-revision-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق پروژه',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+        app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت صورت‌وضعیت');
+        app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'هزینه پیمانکار');
+
+        $valuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $revisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-06-01',
+            'period_end' => '2026-06-30',
+            'items' => [[
+                'description' => 'اجرای مرحله اول قرارداد',
+                'quantity' => '1.0000',
+                'unit_rate' => '100.0000',
+            ]],
+            'idempotency_key' => 'project-valuation-draft-0001',
+        ]);
+
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $valuationId,
+            'gross_amount' => '100.0000',
+            'advance_recovery' => '10.0000',
+            'retention_amount' => '5.0000',
+            'net_amount' => '85.0000',
+            'status' => 'draft',
+        ]);
+
+        $journalEntryId = $projects->approveValuation($workspace->getKey(), $valuationId, $owner);
+        $this->assertSame(
+            $journalEntryId,
+            $projects->approveValuation($workspace->getKey(), $valuationId, $owner),
+            'Retrying valuation approval must return the original immutable journal entry.',
+        );
+
+        $this->assertDatabaseHas('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $journalEntryId,
+            'type' => 'journal',
+            'amount' => '100.0000',
+            'currency' => $currency,
+        ]);
+        $this->assertSame(
+            4,
+            DB::table('ledger_lines')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('ledger_entry_id', $journalEntryId)
+                ->count(),
+        );
+        $this->assertDatabaseHas('project_accounting_ledger_allocations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'ledger_entry_id' => $journalEntryId,
+            'allocation_type' => 'income',
+            'allocated_amount' => '100.0000',
+        ]);
+
+        $firstPayment = [
+            'amount' => '20.0000',
+            'financial_account_id' => $account->getKey(),
+            'received_at' => '2026-07-01 10:00:00',
+            'note' => 'پرداخت مرحله اول',
+            'idempotency_key' => 'project-valuation-payment-01',
+        ];
+        $paymentId = $projects->recordValuationSettlement(
+            $workspace->getKey(),
+            $valuationId,
+            $owner,
+            $firstPayment,
+        );
+        $this->assertSame(
+            $paymentId,
+            $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, $firstPayment),
+            'Retrying the same settlement must return its original payment record.',
+        );
+
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $valuationId,
+            'received_amount' => '20.0000',
+            'status' => 'partially_paid',
+        ]);
+
+        $secondPaymentId = $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, [
+            'amount' => '70.0000',
+            'financial_account_id' => $account->getKey(),
+            'received_at' => '2026-07-15 10:00:00',
+            'note' => 'تسویه مانده قرارداد',
+            'idempotency_key' => 'project-valuation-payment-02',
+        ]);
+
+        $this->assertNotSame($paymentId, $secondPaymentId);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $valuationId,
+            'received_amount' => '90.0000',
+            'status' => 'settled',
+        ]);
+        $this->assertDatabaseHas('project_accounting_valuation_payments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $paymentId,
+            'amount' => '20.0000',
+            'ledger_entry_id' => DB::table('project_accounting_valuation_payments')->where('id', $paymentId)->value('ledger_entry_id'),
+        ]);
+        $this->assertDatabaseCount('project_accounting_valuation_payments', 2);
+        $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $this->assertSame('100.0000', $dashboard['financial']['income']);
+        $this->assertSame('0.0000', $dashboard['financial']['expenses']);
     }
 
     public function test_project_workflow_isolation_rejects_another_tenants_workspace(): void
