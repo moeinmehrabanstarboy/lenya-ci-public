@@ -9,6 +9,7 @@ use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -462,7 +463,7 @@ final class SmsService
 
             if ($message->status === 'sending'
                 && $message->sending_at !== null
-                && now()->lessThan(now()->parse($message->sending_at)->addMinutes(10))) {
+                && now()->lessThan(Carbon::parse($message->sending_at)->addMinutes(10))) {
                 return null;
             }
 
@@ -559,6 +560,7 @@ final class SmsService
 
         DB::table('sms_messages')->where('id', $messageId)->update([
             'status' => 'failed',
+            'sending_at' => null,
             'last_error' => mb_substr($reason, 0, 500),
             'updated_at' => now(),
         ]);
@@ -587,6 +589,7 @@ final class SmsService
                 'status' => $status,
                 'provider_status_code' => $statusCode,
                 'delivered_at' => $delivered ? now() : null,
+                'sending_at' => null,
                 'updated_at' => now(),
             ]);
 
