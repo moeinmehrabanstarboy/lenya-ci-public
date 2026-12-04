@@ -41,6 +41,7 @@ class StripeCheckoutTest extends TestCase
                 'type' => 'recurring',
                 'currency' => 'eur',
                 'unit_amount' => 1299,
+                'tax_behavior' => 'exclusive',
                 'recurring' => ['interval' => 'month', 'interval_count' => 1],
             ], 200),
             'api.stripe.com/v1/checkout/sessions/cs_test_checkout' => Http::response([
@@ -100,6 +101,7 @@ class StripeCheckoutTest extends TestCase
                 'type' => 'recurring',
                 'currency' => 'eur',
                 'unit_amount' => 1299,
+                'tax_behavior' => 'exclusive',
                 'recurring' => ['interval' => 'year', 'interval_count' => 1],
             ], 200),
         ]);

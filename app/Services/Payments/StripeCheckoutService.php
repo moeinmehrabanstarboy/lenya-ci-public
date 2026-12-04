@@ -42,6 +42,7 @@ class StripeCheckoutService
         $currency = strtoupper((string) ($stripePrice['currency'] ?? ''));
         $recurringInterval = $stripePrice['recurring']['interval'] ?? null;
         $recurringIntervalCount = (int) ($stripePrice['recurring']['interval_count'] ?? 0);
+        $taxBehavior = $stripePrice['tax_behavior'] ?? null;
 
         if ($priceResponse->successful() === false
             || ($stripePrice['id'] ?? null) !== $priceId
@@ -49,6 +50,7 @@ class StripeCheckoutService
             || ($stripePrice['type'] ?? null) !== 'recurring'
             || $recurringInterval !== $billingInterval
             || $recurringIntervalCount !== 1
+            || ! in_array($taxBehavior, ['inclusive', 'exclusive'], true)
             || filter_var($amount, FILTER_VALIDATE_INT) === false
             || (int) $amount < 1
             || preg_match('/^[A-Z]{3}$/', $currency) !== 1
@@ -104,6 +106,7 @@ class StripeCheckoutService
                     'stripe_price_id' => $priceId,
                     'stripe_price_amount' => $priceAmount,
                     'stripe_price_currency' => $currency,
+                    'stripe_tax_behavior' => $taxBehavior,
                     'stripe_tax_calculation' => 'automatic_tax',
                 ],
             ]);
