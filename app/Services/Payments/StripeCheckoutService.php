@@ -44,11 +44,11 @@ class StripeCheckoutService
 
         try {
             $response = Http::asForm()
-            ->withToken($secret)
-            ->withHeaders(['Idempotency-Key' => 'lenya-checkout-payment-'.$payment->getKey()])
-            ->acceptJson()
-            ->timeout(15)
-            ->post('https://api.stripe.com/v1/checkout/sessions', [
+                ->withToken($secret)
+                ->withHeaders(['Idempotency-Key' => 'lenya-checkout-payment-'.$payment->getKey()])
+                ->acceptJson()
+                ->timeout(15)
+                ->post('https://api.stripe.com/v1/checkout/sessions', [
                 'mode' => 'subscription',
                 'success_url' => route('payments.success').'?session_id={CHECKOUT_SESSION_ID}',
                 'cancel_url' => route('plans.index', absolute: true),
