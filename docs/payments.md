@@ -25,7 +25,7 @@ Canceled/failed withdrawal attempts are retained as payment history. A later att
 - `STRIPE_SECRET`: Stripe API secret (use an `sk_test_` key outside production).
 - `STRIPE_WEBHOOK_SECRET`: endpoint signing secret for `/webhooks/stripe`.
 
-Each Plan can contain a monthly `stripe_price_id` and annual `stripe_yearly_price_id`. These IDs must refer to active recurring Prices configured in Stripe and must match amounts/currency stored for the plan. No Price IDs are committed to this repository.
+Each Plan can contain a monthly `stripe_price_id` and annual `stripe_yearly_price_id`. Each ID must refer to an active recurring Stripe Price with the exact requested interval (one month or one year). Before creating a Payment, Lenya retrieves that Price from Stripe and stores its authoritative `unit_amount`, currency, Price ID, and the separate local plan amount in the payment snapshot. The Stripe amount is stored in Stripe's minor currency unit, as required by Stripe; no currency conversion is invented and no foreign-currency price is inferred from Lenya's Iranian-rial price. Configure the external Stripe Price explicitly in the merchant account and show the final provider amount in Checkout. IRR is not offered as a Stripe Price currency in the supported presentment list; the Iranian-rial plan price remains reserved for Vandar. No Price IDs or secrets are committed to this repository.
 
 Stripe webhooks are verified against the raw request body with timestamp tolerance and `v1` HMAC signature before deduplication by provider event ID.
 

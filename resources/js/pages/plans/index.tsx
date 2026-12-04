@@ -273,6 +273,10 @@ export default function PlansIndex({
                                                 ? 'در حال انتقال به Stripe...'
                                                 : 'پرداخت با Stripe'}
                                         </Button>
+                                        <p className="text-center text-xs leading-5 text-muted-foreground">
+                                            مبلغ Stripe از Price تنظیم‌شده در حساب پذیرنده خوانده می‌شود و ممکن است
+                                            با قیمت ریالی نمایش‌داده‌شده متفاوت باشد.
+                                        </p>
                                     )}
                                     {directDebitEnabled && !isCurrent && billingInterval === 'month' && (
                                         <div className="space-y-2 rounded-lg border p-3">

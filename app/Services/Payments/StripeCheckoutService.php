@@ -16,20 +16,53 @@ class StripeCheckoutService
     {
         $secret = (string) config('services.stripe.secret');
         $priceId = (string) ($billingInterval === 'year' ? $plan->stripe_yearly_price_id : $plan->stripe_price_id);
-        $amount = $billingInterval === 'year'
-            ? (int) $plan->yearly_price_amount
-            : (int) $plan->price_amount;
-        $currency = strtoupper((string) $plan->price_currency);
 
-        if ($secret === '' || $priceId === '' || $amount <= 0 || $plan->is_active !== true
-            || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+        if ($secret === '' || $priceId === '' || $plan->is_active !== true
             || in_array($billingInterval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
                 'payment' => 'پرداخت این پلن یا دوره انتخاب‌شده در Stripe پیکربندی نشده است.',
             ]);
         }
 
-        $payment = DB::transaction(function () use ($tenant, $plan, $billingInterval, $amount, $currency): Payment {
+        try {
+            $priceResponse = Http::withToken($secret)
+                ->acceptJson()
+                ->timeout(10)
+                ->get('https://api.stripe.com/v1/prices/'.rawurlencode($priceId));
+        } catch (ConnectionException $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'payment' => 'قیمت Stripe قابل استعلام نیست؛ هیچ پرداخت جدیدی ایجاد نشد.',
+            ]);
+        }
+
+        $stripePrice = $priceResponse->json();
+        $amount = $stripePrice['unit_amount'] ?? null;
+        $currency = strtoupper((string) ($stripePrice['currency'] ?? ''));
+        $recurringInterval = $stripePrice['recurring']['interval'] ?? null;
+        $recurringIntervalCount = (int) ($stripePrice['recurring']['interval_count'] ?? 0);
+
+        if ($priceResponse->successful() === false
+            || ($stripePrice['id'] ?? null) !== $priceId
+            || ($stripePrice['active'] ?? false) !== true
+            || ($stripePrice['type'] ?? null) !== 'recurring'
+            || $recurringInterval !== $billingInterval
+            || $recurringIntervalCount !== 1
+            || filter_var($amount, FILTER_VALIDATE_INT) === false
+            || (int) $amount < 1
+            || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+            || $currency === 'IRR') {
+            report(new \RuntimeException('Stripe recurring Price is invalid or does not match the requested billing interval.'));
+
+            throw ValidationException::withMessages([
+                'payment' => 'Price ثبت‌شده در Stripe فعال نیست یا ارز و دوره آن با درخواست خرید مطابقت ندارد.',
+            ]);
+        }
+
+        $priceAmount = (int) $amount;
+
+        $payment = DB::transaction(function () use ($tenant, $plan, $billingInterval, $priceId, $priceAmount, $currency): Payment {
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $pending = Payment::query()
@@ -43,8 +76,9 @@ class StripeCheckoutService
                 if ($pending->provider !== 'stripe'
                     || (int) $pending->plan_id !== (int) $plan->getKey()
                     || $pending->billing_interval !== $billingInterval
-                    || (int) $pending->amount !== $amount
+                    || (int) $pending->amount !== $priceAmount
                     || strtoupper((string) $pending->currency) !== $currency
+                    || ($pending->tax_snapshot['stripe_price_id'] ?? null) !== $priceId
                     || $pending->created_at?->lessThan(now()->subHours(24))) {
                     throw ValidationException::withMessages([
                         'payment' => 'یک پرداخت یا بازپرداخت قبلی برای این فضای کار هنوز تعیین تکلیف نشده است؛ ابتدا همان درخواست را تکمیل یا بررسی کنید.',
@@ -59,12 +93,18 @@ class StripeCheckoutService
                 'plan_id' => $plan->getKey(),
                 'provider' => 'stripe',
                 'status' => 'pending',
-                'amount' => $amount,
+                'amount' => $priceAmount,
                 'currency' => $currency,
                 'billing_interval' => $billingInterval,
                 'tax_snapshot' => [
-                    'tax_inclusive' => (bool) $plan->tax_inclusive,
-                    'tax_calculation' => 'stripe_automatic_tax',
+                    'local_plan_amount' => $billingInterval === 'year'
+                        ? $plan->yearly_price_amount
+                        : $plan->price_amount,
+                    'local_plan_currency' => strtoupper((string) $plan->price_currency),
+                    'stripe_price_id' => $priceId,
+                    'stripe_price_amount' => $priceAmount,
+                    'stripe_price_currency' => $currency,
+                    'stripe_tax_calculation' => 'automatic_tax',
                 ],
             ]);
         }, attempts: 1);
