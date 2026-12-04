@@ -6,11 +6,11 @@ Gaming stations remain manager-operated. A manager starts and ends sessions from
 
 ## Purchase receipt costing
 
-Each received purchase-order line stores a unit-cost and currency snapshot at receipt time. Historical receipt rows are backfilled from the accepted purchase-order line and its order currency. The snapshot is not a live reference to the current product catalog price.
+Each received purchase-order line stores a unit-cost and currency snapshot at receipt time. Historical receipt rows are backfilled from the accepted purchase-order line and its order currency. Database triggers enforce the snapshot at insert time for all application write paths (MySQL before-insert and SQLite after-insert), so the snapshot is not a live reference to the current product catalog price.
 
 ## Restaurant kitchen queue
 
-The queue's existing polling mode remains the fallback while a real broadcast transport is not configured and verified. Do not label polling as WebSocket or guarantee push delivery until a broadcaster, authenticated channel authorization, and reconnect/fallback behavior have been tested end to end.
+The kitchen queue automatically performs a four-second partial reload while its browser tab is visible and stops polling while hidden. This is polling, not WebSocket push; a real broadcast transport remains a separate task until a broadcaster and authenticated channel authorization are configured and verified. Do not label polling as WebSocket or guarantee push delivery until a broadcaster, authenticated channel authorization, and reconnect/fallback behavior have been tested end to end.
 
 ## Recipes and cost of goods sold
 

@@ -803,7 +803,6 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonFragment(['winnerName' => 'مینا', 'loserName' => 'سارا']);
     }
 
-
     private function activeSessionFixture(): array
     {
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();

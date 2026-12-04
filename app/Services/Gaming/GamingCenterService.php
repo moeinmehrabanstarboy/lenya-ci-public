@@ -3,15 +3,14 @@
 namespace App\Services\Gaming;
 
 use App\Models\User;
-use App\Models\AuditEvent;
-use Carbon\CarbonImmutable;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
-use App\Support\Operations\Decimal;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -34,8 +33,7 @@ class GamingCenterService
         private readonly WorkspacePermission $permissions,
         private readonly RecordAuditEvent $auditEvents,
         private readonly RecordFinancialTransaction $financialTransactions,
-    ) {
-    }
+    ) {}
 
     private function context(int $workspaceId, int $branchId, User $actor, bool $write = false): array
     {
@@ -989,6 +987,7 @@ class GamingCenterService
                 $idempotencyKey,
                 $payloadHash,
             )) {
+
                 return;
             }
 
@@ -1174,6 +1173,7 @@ class GamingCenterService
                 $idempotencyKey,
                 $payloadHash,
             )) {
+
                 return;
             }
 
@@ -1290,6 +1290,7 @@ class GamingCenterService
                 $idempotencyKey,
                 $payloadHash,
             )) {
+
                 return;
             }
 
@@ -1298,6 +1299,7 @@ class GamingCenterService
             }
 
             if ((bool) $tariff->is_active === $isActive) {
+
                 return;
             }
 
@@ -1491,6 +1493,7 @@ class GamingCenterService
                         'idempotency_key' => 'این کلید قبلاً برای تغییر وضعیت دیگری استفاده شده است.',
                     ]);
                 }
+
 
                 return;
             }
@@ -1797,6 +1800,7 @@ class GamingCenterService
                     ]);
                 }
 
+
                 return (int) $existing->id;
             }
 
@@ -1933,6 +1937,7 @@ class GamingCenterService
                     ]);
                 }
 
+
                 return (int) $existing->id;
             }
 
@@ -2020,6 +2025,7 @@ class GamingCenterService
                         'idempotency_key' => 'این کلید قبلاً برای شروع نشست دیگری استفاده شده است.',
                     ]);
                 }
+
 
                 return (int) $existing->id;
             }
@@ -2495,6 +2501,7 @@ class GamingCenterService
                         'idempotency_key' => 'این کلید قبلاً برای درخواست متفاوتی استفاده شده است.',
                     ]);
                 }
+
 
                 return;
             }
@@ -3000,6 +3007,7 @@ class GamingCenterService
             ]);
         }
     }
+
     private function recordReservationEvent(
         int $tenantId, int $workspaceId, int $branchId, int $reservationId, User $actor,
         ?string $fromStatus, string $toStatus, ?int $stationId, ?string $reason, string $key, string $hash,
@@ -3156,7 +3164,6 @@ class GamingCenterService
         ];
     }
 
-
     public function waitlistData(int $workspaceId, int $branchId, User $actor): array
     {
         [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
@@ -3276,7 +3283,6 @@ class GamingCenterService
         ];
     }
 
-
     public function createReservation(int $workspaceId, int $branchId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
@@ -3326,6 +3332,7 @@ class GamingCenterService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای رزرو دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -3369,6 +3376,7 @@ class GamingCenterService
                 if (! hash_equals((string) $event->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر رزرو دیگری استفاده شده است.']);
                 }
+
                 return;
             }
             if ($reservation->status !== 'pending' || (int) $reservation->revision !== $expectedRevision) {
@@ -3441,6 +3449,7 @@ class GamingCenterService
                 if (! hash_equals((string) $event->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر دیگری استفاده شده است.']);
                 }
+
                 return;
             }
             if ((int) $reservation->revision !== $expectedRevision) {
@@ -3503,6 +3512,7 @@ class GamingCenterService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای درخواست دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
             $id = (int) DB::table('gaming_waitlist_entries')->insertGetId([
@@ -3545,6 +3555,7 @@ class GamingCenterService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر دیگری استفاده شده است.']);
                 }
+
                 return;
             }
             if ((int) $entry->revision !== $expectedRevision) {
@@ -3617,6 +3628,4 @@ class GamingCenterService
             ]);
         });
     }
-
-
 }
