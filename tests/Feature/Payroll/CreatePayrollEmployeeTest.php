@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Payroll\CreatePayrollEmployee;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -121,6 +122,50 @@ class CreatePayrollEmployeeTest extends TestCase
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'employee_code' => 'EMP-FOREIGN',
+            ]);
+        }
+    }
+
+    public function test_custom_payroll_role_without_branch_membership_fails_closed(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll default deny');
+        $manager = User::factory()->create();
+
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'payroll-branch-operator',
+            'name' => 'Payroll branch operator',
+            'permissions' => json_encode(['payroll.view', 'payroll.manage'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'payroll-branch-operator',
+            'status' => 'active',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(CreatePayrollEmployee::class)->execute($workspace, $manager, [
+                'employee_code' => 'EMP-NO-BRANCH',
+                'full_name' => 'پرسنل بدون محدوده شعبه',
+                'hired_at' => '2025-01-01',
+                'branch_id' => $branch->getKey(),
+            ]);
+
+            $this->fail('A custom Payroll operator without active branch assignment must not access branch data.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('payroll_employees', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'employee_code' => 'EMP-NO-BRANCH',
             ]);
         }
     }

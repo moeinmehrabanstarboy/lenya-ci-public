@@ -55,7 +55,7 @@ final class PayrollAuthorization
             ->values()
             ->all();
 
-        return $branchIds === [] ? null : $branchIds;
+        return $branchIds;
     }
 
     public function assertBranchAccess(
@@ -94,9 +94,7 @@ final class PayrollAuthorization
             ->map(static fn ($id): int => (int) $id)
             ->all();
 
-        if ($allowedBranchIds !== [] && (
-            $branchId === null || ! in_array($branchId, $allowedBranchIds, true)
-        )) {
+        if ($allowedBranchIds === [] || $branchId === null || ! in_array($branchId, $allowedBranchIds, true)) {
             throw new AuthorizationException('برای دسترسی به اطلاعات حقوق، انتخاب شعبه مجاز الزامی است.');
         }
     }
