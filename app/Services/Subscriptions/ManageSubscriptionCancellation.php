@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class ManageSubscriptionCancellation
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly VandarSubscriptionBillingService $vandarBilling,
     ) {}
 
     public function schedule(Tenant $tenant, User $actor): Subscription
@@ -76,14 +78,23 @@ class ManageSubscriptionCancellation
                 return $subscription->load('plan');
             }
 
-            $providerSubscriptionId = Payment::query()
+            $latestPayment = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
-                ->whereNotNull('provider_subscription_id')
                 ->where('status', 'paid')
                 ->latest('id')
-                ->value('provider_subscription_id');
+                ->first();
 
-            if ($providerSubscriptionId) {
+            $provider = $subscription->payment_provider ?? $latestPayment?->provider;
+            $providerSubscriptionId = $subscription->provider_subscription_id
+                ?? $latestPayment?->provider_subscription_id;
+
+            if ($provider === 'vandar' && filled($providerSubscriptionId)) {
+                if ($schedule) {
+                    $this->vandarBilling->cancelScheduledRenewal($subscription);
+                } else {
+                    $this->vandarBilling->scheduleNextRenewal($subscription, allowWhenCancellationResumed: true);
+                }
+            } elseif ($provider === 'stripe' && filled($providerSubscriptionId)) {
                 $secret = (string) config('services.stripe.secret');
 
                 if ($secret === '') {
