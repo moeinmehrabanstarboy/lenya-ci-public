@@ -28,6 +28,12 @@ class PayrollSlipLine extends Model
         'display_order',
     ];
 
+    protected $hidden = [
+        'quantity',
+        'unit_rate',
+        'amount',
+    ];
+
     protected function casts(): array
     {
         return [
