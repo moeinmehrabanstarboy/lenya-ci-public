@@ -53,6 +53,10 @@ class ShowPlansController extends Controller
                     'tagline' => $presentation['tagline'],
                     'description' => $presentation['description'],
                     'level' => $plan->level,
+                    'priceAmount' => $plan->price_amount,
+                    'priceCurrency' => $plan->price_currency,
+                    'billingInterval' => $plan->billing_interval,
+                    'purchasable' => $plan->price_amount !== null && filled($plan->stripe_price_id),
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
                     'businessWorkspaceMode' => $businessWorkspaceMode,
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
