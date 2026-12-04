@@ -15,8 +15,7 @@ class ListWorkspaceAuditEvents
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
-    ) {
-    }
+    ) {}
 
     /**
      * @return Collection<int, AuditEvent>
@@ -33,6 +32,7 @@ class ListWorkspaceAuditEvents
         $canViewAllEvents = $this->permissions->allows(
             (string) $membership->pivot->role,
             'audit.view',
+            (int) $workspace->getKey(),
         );
 
         $query = AuditEvent::query()
