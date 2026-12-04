@@ -973,6 +973,22 @@ class GamingCenterService
                 'reason' => $reason,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
+            $session = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($session, 404);
+
+            if ($session->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'session' => 'فقط نتیجه نشست تکمیل‌شده قابل اصلاح است.',
+                ]);
+            }
+
             $existingCorrection = DB::table('gaming_session_result_corrections')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -988,22 +1004,6 @@ class GamingCenterService
                 }
 
                 return;
-            }
-
-            $session = DB::table('gaming_sessions')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->where('id', $sessionId)
-                ->lockForUpdate()
-                ->first();
-
-            abort_unless($session, 404);
-
-            if ($session->status !== 'completed') {
-                throw ValidationException::withMessages([
-                    'session' => 'فقط نتیجه نشست تکمیل‌شده قابل اصلاح است.',
-                ]);
             }
 
             $originalResult = DB::table('gaming_session_results')
