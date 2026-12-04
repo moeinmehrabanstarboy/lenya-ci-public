@@ -1594,7 +1594,7 @@ final class ManufacturingService
 
     public function orderDetails(int $workspaceId, int $orderId, User $actor): array
     {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor);
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
         $order = DB::table('manufacturing_production_orders as orders')
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'orders.product_id')
@@ -1605,6 +1605,14 @@ final class ManufacturingService
             ->where('orders.id', $orderId)->first(['orders.*', 'products.name as product_name']);
 
         if (! $order) abort(404);
+
+        $this->assertBranchAccess(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            (string) $membership->role,
+            $order->branch_id !== null ? (int) $order->branch_id : null,
+        );
 
         return [
             'order' => $order,
