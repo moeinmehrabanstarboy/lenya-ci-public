@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\DataImportService;
 use App\Services\Operations\SharedOperationsService;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ final class PublicApiController extends Controller
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
         $query = DB::table('operations_parties')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspace)
@@ -85,7 +86,7 @@ final class PublicApiController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
         $token = $request->attributes->get('api_token');
         $payloadHash = hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
@@ -165,7 +166,7 @@ final class PublicApiController extends Controller
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
         $query = DB::table('operations_products')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspace)
@@ -214,7 +215,7 @@ final class PublicApiController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
         $query = DB::table('operations_sales_orders')
             ->where('operations_sales_orders.tenant_id', $tenantId)
             ->where('operations_sales_orders.workspace_id', $workspace)
@@ -257,6 +258,7 @@ final class PublicApiController extends Controller
             ],
         ]);
     }
+
     public function createImport(Request $request, int $workspace, DataImportService $imports): JsonResponse
     {
         $resourceKeys = array_keys($imports->resourceCatalog());
@@ -391,6 +393,4 @@ final class PublicApiController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
-
-
 }
