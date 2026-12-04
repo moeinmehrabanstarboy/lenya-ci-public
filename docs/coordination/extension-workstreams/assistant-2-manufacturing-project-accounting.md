@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing & Project Accounting Workstream
 
 > Last updated: 2026-12-04
-> Status: `PREPARATION` — scope received; planning and implementation in progress
+> Status: `IN_PROGRESS` — implementation scope accepted; first vertical slice under construction
 > Source of truth: live GitHub branch refs, repository tree, and files fetched from GitHub
 
 ## 1. Mission and boundaries
@@ -10,8 +10,9 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-2-manufacturing-project-accounting`
 - Base branch: `development`
-- Base SHA: `be3c587b70ed3875435bda4a919913aec6471b51`
-- Initial branch HEAD: `be3c587b70ed3875435bda4a919913aec6471b51`
+- Initial base SHA: `be3c587b70ed3875435bda4a919913aec6471b51`
+- Synchronized development SHA: `590654287b2f38bb30f2a3d64ec43beac743c18f`
+- Branch head before this synchronization: `4acbc14a167cc9d3a16f0c9131b8af7a1db61b36`
 - Protected branch: `main` — do not modify.
 - Integration owner: project coordinator. This workstream must not merge itself into `development`.
 - Never modify another assistant's branch, delete any branch, force-push, or rewrite shared history.
@@ -41,7 +42,7 @@ The assigned domain is manufacturing and project accounting. The authoritative s
 | WBS, weighted approved progress, daily reports and schedule variance | `PLANNED` | 0% | Total progress must use approved weights |
 | Cross-module integration, security, audit, idempotency, UI, tests and docs | `PLANNED` | 0% | Reuse shared inventory and financial Ledger |
 
-Overall feature implementation: **0%**. Repository reconnaissance and this recovery checkpoint are setup work, not feature completion.
+Overall feature implementation: **0%** at this synchronization checkpoint. Design and code review have started, but no feature commit has been verified.
 
 ## 4. Existing relevant architecture discovered
 
@@ -79,13 +80,11 @@ For every assigned capability:
 
 ## 6. Files, migrations, services and routes changed by this workstream
 
-Initial checkpoint only:
+Synchronization checkpoint:
 
-- Files changed: `docs/coordination/extension-workstreams/assistant-2-manufacturing-project-accounting.md`.
-- New migrations: none.
-- New models/services/controllers/routes/pages: none.
-- Tests executed by this workstream: none.
-- Existing project files were read-only during reconnaissance.
+- File updated: `docs/coordination/extension-workstreams/assistant-2-manufacturing-project-accounting.md`.
+- No feature migration, model, service, controller, route, UI or test has been committed yet.
+- No local PHP, Node or MySQL tests have been executed in this session.
 
 ## 7. Verification and environment limitations
 
@@ -97,8 +96,8 @@ Initial checkpoint only:
 
 ## 8. Open issues and dependencies
 
-- Awaiting the authoritative detailed task breakdown for manufacturing and project accounting.
-- No implementation blockers have been confirmed yet.
+- Costing policy for inventory valuation remains an explicit product decision; until decided, inventory material values and final WIP valuation must remain unposted/unavailable.
+- Production and project features depend on existing SharedOperations stock movement and Ledger APIs.
 - Cross-workstream contracts may depend on the existing operations, inventory, workspace authorization, audit, and financial ledger APIs. These will be verified before use.
 - Any schema/API dependency on another assistant's branch must be documented and coordinated; other branches remain untouched.
 
@@ -112,4 +111,4 @@ Initial checkpoint only:
 
 ## 10. NEXT ACTION
 
-Receive the assistant-specific manufacturing and project-accounting capability list, workflows, and acceptance criteria. Then reconcile every requested item with the existing operations and financial architecture, update this checkpoint with the complete feature matrix, and begin the highest-priority vertical slice on this branch only.
+Complete and verify the first committed vertical slice: add additive manufacturing/project schema, exact-decimal and shared-stock service integration, backend permission/audit contracts, then add controllers/routes and real React/Inertia screens. Follow with project financial posting, weighted progress, MySQL 8.4 and cross-tenant/concurrency tests. Do not select an inventory valuation method without product approval.

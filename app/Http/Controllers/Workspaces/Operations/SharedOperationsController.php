@@ -14,6 +14,32 @@ class SharedOperationsController extends Controller
 {
     public function __construct(private readonly SharedOperationsService $operations) {}
 
+    public function dashboard(Request $request, int $workspace): Response
+    {
+        $inventory = $this->operations->pageData($workspace, $request->user(), 'inventory');
+        $purchasing = $this->operations->pageData($workspace, $request->user(), 'purchasing');
+
+        $inventoryRecords = $inventory['records'];
+        $purchaseOrders = $purchasing['records']['orders'];
+        $salesOrders = $inventoryRecords['orders'];
+
+        return Inertia::render('workspaces/operations/index', [
+            'workspace' => $inventory['workspace'],
+            'canManage' => $inventory['canManage'],
+            'canManageInventory' => $inventory['canManageInventory'],
+            'metrics' => [
+                'products' => $inventoryRecords['products']->total(),
+                'warehouses' => $inventoryRecords['warehouses']->count(),
+                'stockLines' => $inventoryRecords['balances']->total(),
+                'salesOrders' => $salesOrders->total(),
+                'purchaseOrders' => $purchaseOrders->total(),
+            ],
+            'recentSales' => array_slice($salesOrders->items(), 0, 5),
+            'recentPurchases' => array_slice($purchaseOrders->items(), 0, 5),
+            'recentMovements' => array_slice($inventoryRecords['movements']->items(), 0, 6),
+        ]);
+    }
+
     public function index(Request $request, int $workspace, string $section): Response
     {
         abort_unless(in_array($section, ['parties', 'catalog', 'inventory', 'purchasing', 'sales', 'cash-register', 'pos'], true), 404);
