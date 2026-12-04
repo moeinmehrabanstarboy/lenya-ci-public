@@ -353,7 +353,7 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - Release gate: `PENDING_USER_LOCAL_VERIFICATION`. Do not merge or modify `main` until the user completes local verification and explicitly approves.
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Verified code/CI commit: `af759f0ccc532f7d31e05bef6b98a4aa0976b537`
-- `development` current checkpoint head: `db8faa27562e6459435d980033373c3d2698364c` (documentation-only commit after tested code SHA).
+- Last known `development` SHA before this final state-file commit: `b6253fb28c0a6390a97ccd8f0ea1f5c1eef4e122`. This commit updates only the permanent checkpoint; read the live branch ref for the resulting HEAD. The tested code SHA remains `af759f0ccc532f7d31e05bef6b98a4aa0976b537`.
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864` — unchanged throughout.
 - Temporary formatter workflow: absent.
 - All six source branches: preserved; none deleted or force-pushed.
