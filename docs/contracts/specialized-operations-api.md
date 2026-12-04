@@ -82,13 +82,15 @@ Route base: `/workspaces/{workspace}/operations`. The section page is `GET {base
 
 | Operation | Method / relative route |
 |---|---|
-| Parties | POST `/parties`; PATCH `/parties/{party}/status` |
+| Parties | POST `/parties`; PATCH `/parties/{party}`; PATCH `/parties/{party}/status` |
 | Catalog | POST `/catalog/units`; PATCH `/catalog/units/{unit}`; PATCH `/catalog/units/{unit}/status`; POST `/catalog/categories`; PATCH `/catalog/categories/{category}`; PATCH `/catalog/categories/{category}/status`; POST `/catalog/products`; PATCH `/catalog/products/{product}`; PATCH `/catalog/products/{product}/status` |
 | Warehouses | POST `/inventory/warehouses`; PATCH `/inventory/warehouses/{warehouse}`; PATCH `/inventory/warehouses/{warehouse}/status` |
 | Inventory | POST `/inventory/adjustments`; POST `/inventory/transfers`; POST `/inventory/stocktakes` |
 | Purchasing | POST `/purchasing`; POST `/purchasing/{order}/receipts`; POST `/purchasing/{order}/returns` |
 | Sales and POS | POST `/sales`; POST `/sales/{order}/post`; POST `/pos/sales/{order}/post`; POST `/sales/{order}/returns` |
 | Cash register | POST `/cash-register/shifts`; POST `/cash-register/shifts/{shift}/movements`; POST `/cash-register/shifts/{shift}/close` |
+
+Store customer and supplier directories use the same Workspace-scoped party records. The customer page filters to `customer` and `both`; the supplier page filters to `supplier` and `both` before pagination. Updating a party requires `store.manage`, is scoped to the active Tenant and Workspace, validates name/code uniqueness, and records an Audit event. Branch-scoped users do not receive the Workspace-wide party directory or its write access.
 
 Branch-to-branch transfer approvals use the separate branch transfer route family in `routes/web.php`, not a vertical-specific inventory implementation. All inventory, purchasing, sales, POS, cash and ledger postings continue to use the existing shared operations/financial services. There is no separate restaurant, hotel or gaming stock or ledger.
 
