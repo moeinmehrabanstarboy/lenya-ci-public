@@ -24,6 +24,17 @@ final class AwardLoyaltyCampaignJob implements ShouldQueue
 
     public function handle(LoyaltyService $loyalty): void
     {
+        $campaign = \Illuminate\Support\Facades\DB::table('loyalty_campaigns')
+            ->where('id', $this->campaignId)
+            ->where('status', 'active')
+            ->first();
+
+        if ($campaign?->starts_at !== null && now()->lessThan($campaign->starts_at)) {
+            $this->release(max(1, (int) now()->diffInSeconds($campaign->starts_at)));
+
+            return;
+        }
+
         $loyalty->awardCampaign($this->campaignId);
     }
 
