@@ -1,96 +1,135 @@
-# وضعیت مأموریت دستیار سوم — مشتریان، داده‌ها و یکپارچه‌سازی‌ها
+# وضعیت مأموریت دستیار سوم — داده مشتری، وفاداری و یکپارچه‌سازی‌ها
 
 **مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
-**شاخه اختصاصی:** `assistant-3-customer-data-integrations`  
-**شاخه مبنا:** `origin/development`  
-**SHA مبنا هنگام ایجاد شاخه:** `416c4526ca068f89bb20c15494287c2e33cc08b8`  
-**آخرین SHA تأییدشده پیش از این به‌روزرسانی:** `fa9df5aa5e50dba81f163ffe34e965bd75a05fd7`  
-**وضعیت:** بازیابی و شناسایی اولیه انجام شد؛ جزئیات اختصاصی قابلیت‌ها هنوز در شرح وظایف این گفتگو ارسال نشده است.
+**شاخه مجاز:** `assistant-3-customer-data-integrations`  
+**شاخه مبنا در ایجاد:** `development@416c4526ca068f89bb20c15494287c2e33cc08b8`  
+**HEAD ثبت این گزارش:** `ada098a081518def745eba249c1aacb974fe4753`  
+**PR:** #63 — باز، Draft، در حال حاضر غیرقابل ادغام  
+**وضعیت:** توسعه‌ی عمده انجام شده؛ هنوز آماده ادغام نیست.
 
-## 1. مأموریت
+## 1. محدوده و قواعد مالکیت
 
-مالکیت این workstream بر اساس نام شاخه «مدیریت داده‌های مشتری و طرف‌حساب‌ها و یکپارچه‌سازی داده/سرویس‌ها» است. هیچ قابلیت جدیدی بدون تطبیق با شرح وظایف اختصاصی کاربر یا وجود شکاف قابل اثبات در مخزن، به‌عنوان الزام قطعی در نظر گرفته نمی‌شود.
+تمام تغییرات این مأموریت فقط در `assistant-3-customer-data-integrations` انجام می‌شود. هیچ Merge از این شاخه به `development` یا `main` انجام نشده است. در زمان آخرین بررسی:
 
-## 2. فهرست حوزه‌های مأموریت
+- `development`: `0954ce8b2361cff90d4f73d68df87af0f5d53bd1`
+- `main`: `b76c84292493a9a5f5baa17396952be5247ae864`
+- مقایسه با development: ۲۳۷ Commit جلوتر و ۲۸ Commit عقب‌تر؛ شاخه‌ها diverged و PR غیرقابل ادغام است.
 
-| حوزه | وضعیت اولیه | توضیح |
-|---|---|---|
-| فهرست مشتریان و تأمین‌کنندگان | موجود، نیازمند تکمیل‌سنجی | جدول مشترک `operations_parties` و صفحات زنده Store وجود دارند |
-| پروفایل کامل طرف‌حساب | هنوز بررسی کامل نشده | اسکیمای فعلی فقط کد، نام، نوع، تلفن، ایمیل و وضعیت را نگه می‌دارد |
-| سطح دسترسی شعبه‌ای به دفترچه طرف‌حساب | نیازمند تصمیم/بررسی | در `SharedOperationsService::pageData` برای عضو صرفاً شعبه‌ای، دفترچه سراسری با `whereRaw('1 = 0')` بسته می‌شود؛ نباید بدون مدل دسترسی، محدودیت امنیتی را حذف کرد |
-| سوابق تعامل/یادداشت/فعالیت مشتری | در کد اولیه یافت نشد | نیازمند تعیین محدوده دقیق و سیاست نگهداری داده |
-| برچسب‌ها/گروه‌بندی و جست‌وجوی پیشرفته | هنوز بررسی کامل نشده | فقط پس از تطبیق با شرح وظایف |
-| ورود و خروج داده (CSV/Excel) | در بررسی اولیه مسیر/زیرساخت اختصاصی پیدا نشد | نیازمند محدودیت فایل، اعتبارسنجی، preview، گزارش خطا، idempotency و audit |
-| API و اتصال سرویس‌های بیرونی | نیازمند بررسی تکمیلی | هیچ provider یا مقصد خارجی از پیش فرض نمی‌شود |
-| Webhook و همگام‌سازی | نیازمند بررسی تکمیلی | امضا، replay protection، deduplication، retry و ثبت رویداد باید طراحی شوند |
-| Tenant/Workspace/Branch isolation | الزام قطعی | tenant و workspace از context سرور تعیین شود؛ branch access نباید از ورودی مرورگر اعتماد بگیرد |
-| UI فارسی، RTL و Responsive | الزام قطعی | حالت‌های loading/empty/error/success و validation |
-| مستندات، تست و CI | الزام قطعی | تا سبز شدن بررسی‌های مرتبط، قابلیت ۱۰۰٪ اعلام نمی‌شود |
+این اختلاف باید پس از تکمیل تست‌های اختصاصی و با همگام‌سازی کنترل‌شده‌ی development به شاخه‌ی کاری حل شود. هرگز برای این کار force-push انجام نشود.
 
-## 3. یافته‌های واقعی در SHA مبنا
+## 2. وضعیت قابلیت‌ها
 
-- `routes/operations.php` مسیرهای صفحه Store و عملیات `parties` را ثبت می‌کند؛ عملیات ایجاد، ویرایش و تغییر وضعیت طرف‌حساب به `SharedOperationsController` وصل است.
-- `SharedOperationsController` برای طرف‌حساب فقط نام، کد، نوع (customer/supplier/both)، تلفن و ایمیل را validate می‌کند.
-- `SharedOperationsService` ایجاد/ویرایش/غیرفعال‌سازی را در transaction انجام می‌دهد و Audit event متناظر ثبت می‌کند.
-- جدول `operations_parties` tenant/workspace-scoped است و کد و نام در محدوده همان Workspace یکتا هستند.
-- صفحات `resources/js/pages/verticals/store/live/customers/index.tsx` و `.../suppliers/index.tsx` از `OperationsLivePage` استفاده می‌کنند.
-- در داده صفحه، اعضای دارای دسترسی محدود به شعبه دفترچه کامل طرف‌حساب را نمی‌بینند؛ توضیح کد این است که طرف‌حساب Workspace-wide است و شعبه مالک مستقل ندارد.
-- `BusinessFinancialIntegrationService` که نام Integration در آن آمده، در بررسی اولیه مربوط به پرداخت‌های خرید و پیوند به Ledger است؛ آن را به‌عنوان زیرساخت اتصال CRM/سرویس خارجی فرض نمی‌کنیم.
+درصدها برآورد تکمیل پیاده‌سازی هستند، نه تأیید نهایی محصول. هیچ موردی ۱۰۰٪ اعلام نشده است.
 
-## 4. فایل‌ها و Migrationها
+| قابلیت | تکمیل پیاده‌سازی | وضعیت و باقی‌مانده |
+|---|---:|---|
+| باشگاه مشتریان و وفاداری | ۷۰٪ | برنامه، سطح‌ها، عضویت، دفتر امتیاز append-only، امتیاز فروش، مصرف/بازگردانی امتیاز، مرجوعی نسبی، پاداش، کمپین و انقضا پیاده شده‌اند؛ تست‌های مرجوعی چندمرحله‌ای، بدهی امتیاز و گزارش‌ها نیازمند تکمیل‌اند. |
+| پیامک و رضایت | ۷۵٪ | Provider contract و HTTP adapter عمومی، رمزنگاری گیرنده/متن، قالب‌ها، صف، retry، سقف روزانه، رضایت تراکنشی/بازاریابی و callback امضاشده وجود دارد؛ Provider اختصاصی هر اپراتور/سرویس ایرانی، تست callback و همه‌ی رویدادهای کسب‌وکار نیاز به تکمیل دارد. |
+| وزن‌کشی دستی | ۸۵٪ | وزن ناخالص/ظرف/خالص، تبدیل g/kg، ثبت اپراتور/زمان، اثر مقدار واقعی بر سند و snapshot نهایی پیاده شده؛ فرم ویرایش تمام سناریوهای سند پیش‌نویس و تست گردش کامل خرید/فروش نیازمند تکمیل است. |
+| ورود Excel/CSV | ۷۰٪ | Reader محدودشده CSV/XLSX، نگاشت ستون، preview، dry-run، تشخیص تکراری، سیاست skip/update/reject، تأیید صریح، Job و گزارش ردیفی وجود دارد؛ Adapter فعلاً Party و Product است و Adapterهای سایر منابع باید بر اساس نیاز تکمیل شوند. |
+| خروجی Excel/CSV | ۷۵٪ | خروجی صف‌شده، چند Sheet، ستون/فیلتر، Party/Product/Inventory/Sales/Purchase/Ledger، Bundle، دانلود خصوصی و پاک‌سازی فایل منقضی اضافه شده؛ تست حجم بالا، مجوز هر Adapter و بازیابی Worker نیازمند تکمیل است. |
+| API v1 | ۷۵٪ | توکن Bearer هش‌شده، Scope، لغو/انقضا، last-used، Audit و endpointهای Party/Product/Sales و Import/Export پیاده شده؛ تست Token، branch visibility، pagination/idempotency و OpenAPI نهایی لازم است. |
+| Webhook | ۷۵٪ | HMAC، timestamp، deduplication، صف/retry، retry دستی محدود، HTTPS/443، allowlist دقیق، DNS resolution و pinning، IPv4 عمومی و redirect خاموش پیاده شده؛ تست ارسال/امضا/retry و عملیات واقعی محیطی لازم است. |
+| اتصال رویدادها | ۶۵٪ | فروش/مرجوعی، دریافت خرید، وفاداری، پرداخت دریافتنی/پرداختنی، سررسیدها و رخدادهای اقامت به Webhook وصل شده‌اند؛ SMS تنها با تطبیق یکتای Party و رضایت معتبر تراکنشی ارسال می‌شود. ثبت‌نام/تأیید هویت و رویدادهای دیگر هنوز کامل نیست. |
 
-**تغییرات برنامه‌ای این مأموریت:** هنوز انجام نشده‌اند.
+**برآورد کل توسعه محصول: ۷۲٪.** این درصد، درصد پیاده‌سازی است و نباید با تضمین کیفیت یا آمادگی Production اشتباه گرفته شود.
 
-**فایل بازیابی:**  
-`docs/coordination/extension-workstreams/assistant-3-customer-data-integrations.md`
+## 3. فایل‌ها و اجزای اصلی
 
-**Migration جدید:** ندارد.
+### Loyalty
+- `app/Services/Loyalty/LoyaltyService.php`
+- `app/Http/Controllers/Workspaces/LoyaltyController.php`
+- `resources/js/pages/workspaces/loyalty/index.tsx`
+- `routes/loyalty.php`
+- `app/Console/Commands/ExpireLoyaltyPoints.php`
+- `app/Jobs/AwardLoyaltyCampaignJob.php`
 
-**Service/Controller/Route جدید:** ندارد.
+### SMS و یکپارچه‌سازی
+- `app/Services/Integrations/SmsProvider.php`
+- `app/Services/Integrations/HttpSmsProvider.php`
+- `app/Services/Integrations/SmsService.php`
+- `app/Jobs/SendSmsJob.php`
+- `app/Http/Middleware/VerifySmsDeliveryReportSignature.php`
+- `app/Http/Controllers/Api/V1/SmsDeliveryReportController.php`
+- `app/Services/Integrations/WebhookService.php`
+- `app/Services/Integrations/WebhookUrlPolicy.php`
+- `app/Http/Controllers/Api/V1/PublicWebhookController.php`
+- `resources/js/pages/workspaces/sms/index.tsx`
+- `resources/js/pages/workspaces/webhooks/index.tsx`
 
-## 5. تست‌ها و شواهد
+### وزن و عملیات
+- `app/Support/Operations/WeightMeasurement.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Http/Controllers/Workspaces/SharedOperationsController.php`
+- `resources/js/components/workspaces/operations/operations-live-page.tsx`
 
-- بررسی GitHub tree، refs و تاریخچه شاخه `development`: انجام شد.
-- SHA مبنا: `416c4526ca068f89bb20c15494287c2e33cc08b8`.
-- HEAD فعلی `origin/development` در زمان این بررسی به `57bfe9b57cbb80bb07d0dec265ea2e63cff2b265` جلو رفته است؛ تنها تغییر جدید در `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs` بوده و هنوز وارد شاخه اختصاصی نشده است. چون تغییر در دامنه کاری این شاخه نیست، sync بدون نیاز و بدون دست‌کاری انجام نشد.
-- شاخه اختصاصی پیش از ایجاد وجود نداشت؛ ref متناظر خالی بود. شاخه جدید فقط از SHA مبنا ساخته شد.
-- بررسی اولیه کد Party، migration، routes، controller، صفحات زنده مشتری/تأمین‌کننده و تست‌های Shared Operations: انجام شد.
-- اجرای PHPUnit، MySQL 8.4، TypeScript، Pint و Vite در این نشست: انجام نشده؛ checkout محلی و runtime پروژه از طریق GitHub connector در دسترس نیستند.
-- GitHub Actions مربوط به SHAهای بعدی باید پس از push تغییرات اجرایی بررسی شوند؛ موفقیت CI روی SHA دیگر، اثبات تست این شاخه نیست.
+### Import/Export
+- `app/Services/DataExchange/SpreadsheetReader.php`
+- `app/Services/DataExchange/SpreadsheetWriter.php`
+- `app/Services/DataExchange/DataImportService.php`
+- `app/Services/DataExchange/DataExportService.php`
+- Adapterهای Party/Product/Inventory/Sales/Purchase/Ledger
+- `app/Jobs/PrepareDataImportJob.php`
+- `app/Jobs/ProcessDataImportJob.php`
+- `app/Jobs/CreateDataExportJob.php`
+- `app/Console/Commands/RecoverStuckDataExports.php`
+- `app/Console/Commands/PruneExpiredDataExports.php`
 
-## 6. تصمیمات فنی و محدودیت‌ها
+### API و مستندات
+- `app/Services/Integrations/ApiTokenService.php`
+- `app/Http/Middleware/AuthenticateApiToken.php`
+- `app/Http/Middleware/RequireApiScope.php`
+- `app/Http/Controllers/Api/V1/PublicApiController.php`
+- `app/Http/Controllers/Workspaces/ApiTokenController.php`
+- `routes/api.php`
+- `routes/api-tokens.php`
+- `docs/api/v1/openapi.yaml`
 
-1. از جدول/سرویس طرف‌حساب موجود استفاده مجدد می‌شود؛ مدل دفترچه مشتری موازی ساخته نمی‌شود.
-2. محدودیت‌های موجود branch scope بدون تعریف سیاست دسترسی امن حذف نمی‌شوند.
-3. اطلاعات اتصال، توکن‌ها و کلیدها فقط با رمزنگاری/secret storage و بدون commit کردن secret واقعی نگهداری می‌شوند.
-4. عملیات ورود/همگام‌سازی داده باید با dry-run/preview، گزارش per-row، idempotency، audit و کنترل دسترسی سمت Backend طراحی شود.
-5. هر integration خارجی باید از provider contract روشن، verify signature، replay/deduplication و retry کنترل‌شده برخوردار باشد؛ endpoint یا provider فرضی معرفی نمی‌شود.
-6. هیچ تغییر در `main`، `development` یا شاخه‌های سایر دستیاران انجام نمی‌شود. ادغام نهایی به هماهنگ‌کننده واگذار است.
+## 4. Migrationهای افزوده‌شده
 
-## 7. وابستگی‌ها و موارد باز
+- `2026_12_04_110000_create_customer_data_integration_modules.php`
+- `2026_12_04_111000_create_api_idempotency_keys_table.php`
+- `2026_12_04_112000_extend_data_exchange_tracking.php`
+- `2026_12_04_113000_add_customer_integration_history_and_delivery_constraints.php`
+- `2026_12_04_114000_add_webhook_manual_retry_counter.php`
+- `2026_12_04_115000_add_data_import_error_message.php`
+- `2026_12_04_116000_add_delivery_claim_timestamps.php`
+- `2026_12_04_117000_add_export_processing_claim.php`
+- `2026_12_04_118000_enforce_global_sms_provider_message_ids.php`
 
-- شرح وظایف اختصاصی دستیار سوم (فهرست دقیق قابلیت‌ها و اتصال‌های خارجی) هنوز در این گفتگو ارسال نشده است.
-- سیاست سطح دسترسی مشتریان بین شعب، قابلیت مشاهده سوابق تماس، و داده‌های شخصی موردنیاز باید از نیازمندی محصول استخراج شود.
-- providerهای خارجی، قالب‌های import/export، محدودیت حجم، نرخ درخواست و سیاست‌های consent/retention باید بر اساس نیازمندی تأییدشده مشخص شوند.
-- تست‌های واقعی MySQL 8.4 و اجرای کامل PHP/Node نیازمند runner یا محیط checkout متصل هستند؛ GitHub Actions بررسی خواهد شد.
+Migration اصلی برای self-FK دفتر امتیاز و مسیر SQLite که Triggerها را حفظ می‌کند اصلاح شده است. در Migration شماره ۱۱۸، وجود شناسه‌های تکراری Provider پیش از ساخت Unique بررسی و در صورت وجود، Migration متوقف می‌شود تا داده‌ها بی‌صدا حذف نشوند.
 
-## 8. پیشرفت واقعی
+## 5. تست و CI — شواهد تأییدشده
 
-- بازیابی مخزن/شاخه و ایجاد شاخه اختصاصی: 100٪
-- تحلیل اولیه وضعیت فعلی طرف‌حساب‌ها و نقاط اتصال: 35٪
-- طراحی نیازمندی نهایی: 0٪ (شرح اختصاصی هنوز دریافت نشده)
-- توسعه قابلیت‌ها: 0٪
-- تست/امنیت/CI قابلیت جدید: 0٪
-- **پیشرفت کل مأموریت: 10٪** (فقط راه‌اندازی و شناسایی اولیه؛ هیچ قابلیت محصولی تکمیل نشده است)
+- CI روی SHA `ada098a081518def745eba249c1aacb974fe4753`: مرحله‌ی `vp check --no-fmt` موفق شد؛ مرحله‌ی `vp fmt --check` فقط فایل `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs` را به‌دلیل فرمت رد کرد. این مورد در Commit بعدی باید با Oxfmt واقعی رفع شود.
+- روی SHAهای قدیمی‌تر، Security Audit موفق گزارش شده است؛ این موفقیت به HEAD فعلی قابل تعمیم نیست و باید مجدداً اجرا شود.
+- روی SHA `6fc68d8f...`، Migration مرحله‌ی MySQL 8.4 اجرا شد و شکست Job در مرحله‌ی اجرای کامل PHPUnit رخ داد؛ PHP در تست جدید Webhook با `Premature end of PHP process` متوقف شد، چون صف واقعی در حالت sync اجرا می‌شد. تست با `Queue::fake()` اصلاح شده است؛ اجرای کامل MySQL روی اصلاح جدید هنوز تأیید نشده است.
+- اجرای Payment Gateway روی SHA قدیمی `6fc68d8f...` موفق بود؛ برای HEAD فعلی نتیجه‌ی تازه لازم است.
+- تست‌های Unit وزن و تست‌های Feature جدید Webhook ایجاد شده‌اند. تست Webhook شامل duplicate event، event allowlist و جداسازی Tenant است.
+- Build فرانت‌اند، TypeScript، تست کامل MySQL 8.4 و Security Audit باید روی HEAD نهایی اجرا و تأیید شوند.
+- تست محلی در این نشست اجرا نشده؛ دسترسی checkout محلی وجود ندارد و شواهد تست فقط از GitHub Actions گزارش می‌شود.
 
-## 9. آخرین کار تکمیل‌شده
+## 6. امنیت و ریسک‌های باز
 
-شاخه `assistant-3-customer-data-integrations` از `development@416c4526ca068f89bb20c15494287c2e33cc08b8` ساخته شد؛ commit اولیه وضعیت `fa9df5aa5e50dba81f163ffe34e965bd75a05fd7` است. در بررسی بعدی development یک commit جلوتر بود و مقایسه شاخه `ahead_by=1`, `behind_by=1` گزارش شد؛ تنها فایل جدید development تست frontend عمودی‌هاست.
+1. تست سراسری Tenant/Workspace/Branch برای تمام APIها، Import/Export و Webhook هنوز کامل نیست.
+2. تست هم‌زمانی Claim پیامک/Webhook/Export و رفتار Worker متوقف‌شده باید روی MySQL 8.4 اجرا شود.
+3. callback پیامک باید انتقال وضعیت نهایی را idempotent نگه دارد و رویدادهای تکراری/با ترتیب معکوس را آزمایش کند.
+4. Integration پیامک تنها با رضایت معتبر همان Party فعال می‌شود؛ مهمان اقامت بدون تطبیق یکتای Party و رضایت تراکنشی پیامک نمی‌گیرد.
+5. Provider پیامک فعلاً عمومی است؛ Secret واقعی در Git قرار نمی‌گیرد و برای استفاده واقعی باید تنظیم محیطی معتبر ارائه شود.
+6. Import/Export باید در داده‌های بزرگ از نظر حافظه، مدت اجرا، گزارش خطا، حذف امن فایل و بازیابی Worker تست شود.
+7. Campaign/Rewards، انقضای امتیاز و مرجوعی چندمرحله‌ای به تست مالی/دفتر امتیاز بیشتری نیاز دارند.
+8. شاخه ۲۸ Commit از development عقب است و PR #63 به همین دلیل فعلاً Mergeable نیست؛ بعد از سبز شدن CI باید تغییرات development فقط به شاخه کاری همگام شود و مجدداً تست شود.
 
-## 10. NEXT ACTION
+## 7. NEXT ACTION — ادامه الزامی
 
-1. دریافت شرح وظایف اختصاصی دستیار سوم و ثبت فهرست دقیق featureها و معیار پذیرش.
-2. برای هر قابلیت، وضعیت موجود را تا سطح migration/service/route/policy/React/tests/CI بررسی و فقط شکاف‌های واقعی را مشخص کن.
-3. طراحی داده و workflow را با Tenant/Workspace/Branch و اجتناب از تغییرات خارج از مالکیت تطبیق بده.
-4. پیاده‌سازی را فقط روی همین شاخه، مرحله‌ای و همراه با تست و به‌روزرسانی این سند انجام بده.
-5. پس از هر مرحله مهم commit/push کن و SHA ریموت و Actions را مستقل تأیید کن.
+1. اجرای `vp fmt --write` روی فایل قرارداد Vertical در CI برای استخراج diff دقیق؛ اعمال فرمت واقعی روی همین شاخه.
+2. تکرار Tests تا عبور از lint، formatter، frontend contracts و Build.
+3. اجرای MySQL 8.4 روی آخرین SHA و رفع خطاهای کامل PHPUnit.
+4. اجرای مجدد Security Audit و Payment Gateway روی آخرین SHA.
+5. افزودن تست‌های SMS callback، API token/scope، Import dry-run/confirm، Export expiry/recovery و Loyalty return/expiry.
+6. تکمیل بررسی امنیت SSRF/DNS pinning، consent، محدودیت نرخ و Tenant isolation.
+7. پس از سبز شدن همه‌ی تست‌ها، همگام‌سازی کنترل‌شده‌ی development به همین شاخه، حل conflictها و تکرار CI.
+8. فقط پس از تکمیل و بازبینی، PR را از Draft خارج کن؛ این شاخه را خودت Merge نکن.
+
+**آخرین کار تکمیل‌شده:** اصلاح تست صف Webhook برای Fake کردن queue، تصحیح Regexهای دوگانه‌ی قرارداد Vertical و رفع خطاهای lint/TypeScript.  
+**اولین اقدام بعدی:** قالب‌بندی Oxfmt فایل تست قرارداد Vertical و بازاجرای CI.
