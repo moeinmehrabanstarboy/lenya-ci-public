@@ -74,7 +74,11 @@ class VandarCheckoutService
                 'amount' => $amount,
                 'callback_url' => $callbackUrl,
                 'factorNumber' => (string) $payment->getKey(),
-                'description' => Str::limit('Lenya plan '.$plan->code.' payment '.$payment->getKey(), 200, ''),
+                'description' => Str::limit(
+                    'Lenya plan '.$plan->code.' payment '.$payment->getKey(),
+                    200,
+                    '',
+                ),
             ];
 
             if (is_string($mobile) && preg_match('/^09\d{9}$/', $mobile) === 1) {
