@@ -22,7 +22,7 @@ void test('gaming sessions use manager-operated PlayStation and billiard station
     assert.match(page, /winner_name/);
     assert.match(page, /loser_name/);
     assert.match(page, /ثبت نتیجه و پایان/);
-        assert.match(page, /session\.result\?\.winnerName/);
+    assert.match(page, /session\.result\?\.winnerName/);
     assert.match(service, /gaming_session_results/);
     assert.match(service, /requiresMatchResult/);
     assert.match(service, /winner_name/);
