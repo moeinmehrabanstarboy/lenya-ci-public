@@ -179,21 +179,23 @@ void test('All four operational report pages use scoped database metrics', () =>
     assert.ok(page.includes('aria-live="polite"'));
 });
 
-void test('Gaming match results remain explicitly disabled without a persisted Backend contract', () => {
+void test('Gaming results use the persisted API contract and fail closed until enabled', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
-    const routes = read('routes/gaming.php');
 
-    assert.ok(page.includes('نتایج مسابقات'));
-    assert.ok(page.includes('ثبت نتیجه مسابقه'));
-    assert.ok(page.includes('gaming-match-results-dependency'));
-    assert.ok(
-        page.includes(
-            'هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود.',
-        ),
-    );
-    assert.match(
-        page,
-        /<Button[\s\S]*?disabled[\s\S]*?aria-describedby="gaming-match-results-dependency"[\s\S]*?>\s*ثبت نتیجه مسابقه/,
-    );
-    assert.doesNotMatch(routes, /match-results|match-results/);
+    assert.match(page, /matchResultsEnabled\?: boolean/);
+    assert.match(page, /canCorrectMatchResults\?: boolean/);
+    assert.match(page, /result\?: GamingMatchResult \| null/);
+    assert.ok(page.includes('/result/corrections'));
+    assert.ok(page.includes('expected_revision: result.revision'));
+    assert.ok(page.includes('winner_name: winnerName'));
+    assert.ok(page.includes('loser_name: loserName'));
+    assert.ok(page.includes('reason: correctionReason'));
+    assert.ok(page.includes('session.result.history.map'));
+    assert.ok(page.includes('station?.deviceType'));
+    assert.ok(page.includes("'billiard', 'playstation'"));
+    assert.ok(page.includes("props.matchResultsEnabled === true"));
+    assert.ok(page.includes('هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود.'));
+    assert.ok(page.includes('aria-describedby="gaming-match-results-dependency"'));
+    assert.ok(page.includes('value="playstation"'));
+    assert.ok(page.includes('value="billiard"'));
 });
