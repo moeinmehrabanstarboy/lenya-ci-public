@@ -25,11 +25,6 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
             'direct_debit_consent' => ['accepted'],
         ]);
 
-        $availableBank = collect($directDebit->activeBanks())
-            ->contains(fn (array $bank): bool => ($bank['code'] ?? null) === $data['bank_code']);
-
-        abort_unless($availableBank, 422, 'بانک انتخاب‌شده در حال حاضر برای برداشت خودکار فعال نیست.');
-
         $tenant = $currentTenant->require();
         $owner = $tenant->users()
             ->where('users.id', $request->user()->getKey())
@@ -37,6 +32,11 @@ class CreateVandarDirectDebitAuthorizationController extends Controller
             ->exists();
 
         abort_unless($owner, 403);
+
+        $availableBank = collect($directDebit->activeBanks())
+            ->contains(fn (array $bank): bool => ($bank['code'] ?? null) === $data['bank_code']);
+
+        abort_unless($availableBank, 422, 'بانک انتخاب‌شده در حال حاضر برای برداشت خودکار فعال نیست.');
 
         $plan = Plan::query()
             ->where('code', $data['plan'])

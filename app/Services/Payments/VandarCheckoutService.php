@@ -37,39 +37,26 @@ class VandarCheckoutService
         return DB::transaction(function () use ($tenant, $plan, $mobile, $apiKey, $amount, $billingInterval): string {
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
-            $pending = Payment::query()
+            $openPayment = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
-                ->where('provider', 'vandar')
-                ->where('status', 'pending')
-                ->where('tax_snapshot->vandar_flow', 'ipg')
+                ->whereIn('status', ['pending', 'gateway_unknown', 'refund_pending'])
                 ->lockForUpdate()
                 ->first();
 
-            if ($pending !== null) {
-                if ($pending->created_at?->greaterThanOrEqualTo(now()->subMinutes(20))
-                    && filled($pending->provider_checkout_id)
-                    && (int) $pending->plan_id === (int) $plan->getKey()
-                    && $pending->billing_interval === $billingInterval
-                    && (int) $pending->amount === $amount) {
-                    return 'https://ipg.vandar.io/v3/'.rawurlencode($pending->provider_checkout_id);
+            if ($openPayment !== null) {
+                if ($openPayment->provider === 'vandar'
+                    && $openPayment->status === 'pending'
+                    && ($openPayment->tax_snapshot['vandar_flow'] ?? null) === 'ipg'
+                    && $openPayment->created_at?->greaterThanOrEqualTo(now()->subMinutes(20))
+                    && filled($openPayment->provider_checkout_id)
+                    && (int) $openPayment->plan_id === (int) $plan->getKey()
+                    && $openPayment->billing_interval === $billingInterval
+                    && (int) $openPayment->amount === $amount) {
+                    return 'https://ipg.vandar.io/v3/'.rawurlencode($openPayment->provider_checkout_id);
                 }
 
                 throw ValidationException::withMessages([
-                    'payment' => 'یک پرداخت قبلی هنوز تعیین تکلیف نشده است؛ برای جلوگیری از برداشت تکراری، ابتدا وضعیت آن باید از پنل درگاه بررسی شود.',
-                ]);
-            }
-
-            $unknownPayment = Payment::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('provider', 'vandar')
-                ->where('status', 'gateway_unknown')
-                ->where('tax_snapshot->vandar_flow', 'ipg')
-                ->lockForUpdate()
-                ->exists();
-
-            if ($unknownPayment) {
-                throw ValidationException::withMessages([
-                    'payment' => 'وضعیت درخواست قبلی نامشخص است؛ پیش از ایجاد پرداخت جدید باید از پنل درگاه استعلام شود.',
+                    'payment' => 'یک پرداخت یا بازپرداخت قبلی برای این فضای کار هنوز تعیین تکلیف نشده است؛ برای جلوگیری از تراکنش تکراری ابتدا وضعیت آن را بررسی کنید.',
                 ]);
             }
 

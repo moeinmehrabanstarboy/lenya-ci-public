@@ -34,20 +34,20 @@ class StripeCheckoutService
 
             $pending = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
-                ->where('provider', 'stripe')
-                ->whereIn('status', ['pending', 'gateway_unknown'])
-                ->where('created_at', '>=', now()->subHours(24))
+                ->whereIn('status', ['pending', 'gateway_unknown', 'refund_pending'])
                 ->latest('id')
                 ->lockForUpdate()
                 ->first();
 
             if ($pending !== null) {
-                if ((int) $pending->plan_id !== (int) $plan->getKey()
+                if ($pending->provider !== 'stripe'
+                    || (int) $pending->plan_id !== (int) $plan->getKey()
                     || $pending->billing_interval !== $billingInterval
                     || (int) $pending->amount !== $amount
-                    || strtoupper((string) $pending->currency) !== $currency) {
+                    || strtoupper((string) $pending->currency) !== $currency
+                    || $pending->created_at?->lessThan(now()->subHours(24))) {
                     throw ValidationException::withMessages([
-                        'payment' => 'یک پرداخت Stripe قبلی هنوز تعیین تکلیف نشده است؛ ابتدا همان پرداخت را تکمیل یا بررسی کنید.',
+                        'payment' => 'یک پرداخت یا بازپرداخت قبلی برای این فضای کار هنوز تعیین تکلیف نشده است؛ ابتدا همان درخواست را تکمیل یا بررسی کنید.',
                     ]);
                 }
 
