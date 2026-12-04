@@ -345,6 +345,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_time_package' => DB::table('gaming_time_packages')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_station' => DB::table('gaming_stations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
