@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Services\Integrations\WebhookService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+final class PublicWebhookController extends Controller
+{
+    public function index(Request $request, int $workspace, WebhookService $webhooks): JsonResponse
+    {
+        return response()->json([
+            'data' => $webhooks->dashboard($workspace, $request->user()),
+        ]);
+    }
+
+    public function store(Request $request, int $workspace, WebhookService $webhooks): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'url' => ['required', 'string', 'max:500', 'url'],
+            'events' => ['required', 'array', 'min:1', 'max:10'],
+            'events.*' => ['required', 'string', Rule::in(WebhookService::EVENTS)],
+            'max_attempts' => ['required', 'integer', 'min:1', 'max:12'],
+            'timeout_seconds' => ['required', 'integer', 'min:3', 'max:30'],
+        ]);
+
+        $created = $webhooks->createEndpoint($workspace, $request->user(), $data);
+
+        return response()->json([
+            'data' => [
+                'id' => $created['id'],
+                'name' => trim($data['name']),
+                'url' => trim($data['url']),
+                'events' => array_values(array_unique($data['events'])),
+                'signing_secret' => $created['secret'],
+                'secret_displayed_once' => true,
+            ],
+        ], 201);
+    }
+
+    public function destroy(Request $request, int $workspace, int $endpoint, WebhookService $webhooks): JsonResponse
+    {
+        $webhooks->disableEndpoint($workspace, $endpoint, $request->user());
+
+        return response()->json(['data' => ['id' => $endpoint, 'is_active' => false]]);
+    }
+
+    public function retry(Request $request, int $workspace, int $delivery, WebhookService $webhooks): JsonResponse
+    {
+        $webhooks->retry($workspace, $delivery, $request->user());
+
+        return response()->json(['data' => ['id' => $delivery, 'status' => 'queued']], 202);
+    }
+}
