@@ -158,7 +158,7 @@ void test('inventory transfer UX restricts destinations to a different authorize
     );
     assert.match(
         source,
-        /const transferDestinationOptions = optionRows\(inventoryWriteWarehouses\.filter\(\(warehouse\) =>/,
+        /const transferDestinationOptions = optionRows\(\s*inventoryWriteWarehouses\.filter\(\s*\(warehouse\)\s*=>/,
     );
     assert.match(
         source,
