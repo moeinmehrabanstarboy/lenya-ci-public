@@ -37,10 +37,17 @@ class SharedOperationsController extends Controller
         abort_unless(isset($pages[$page]), 404);
 
         $definition = $pages[$page];
+        $filters = $request->only('search', 'status');
+
+        if ($page === 'customers') {
+            $filters['party_kind'] = 'customer';
+        } elseif ($page === 'suppliers') {
+            $filters['party_kind'] = 'supplier';
+        }
 
         return Inertia::render(
             $definition['component'],
-            $this->operations->pageData($workspace, $request->user(), $definition['section'], $request->only('search', 'status')),
+            $this->operations->pageData($workspace, $request->user(), $definition['section'], $filters),
         );
     }
 
@@ -55,6 +62,21 @@ class SharedOperationsController extends Controller
         ]);
         $this->operations->storeParty($workspace, $request->user(), $data);
         return back()->with('success', 'طرف تجاری ثبت شد.');
+    }
+
+    public function updateParty(Request $request, int $workspace, int $party): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:180'],
+            'code' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'type' => ['required', Rule::in(['customer', 'supplier', 'both'])],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:190'],
+        ]);
+
+        $this->operations->updateParty($workspace, $party, $request->user(), $data);
+
+        return back()->with('success', 'اطلاعات طرف تجاری به‌روزرسانی شد.');
     }
 
     public function partyStatus(Request $request, int $workspace, int $party): RedirectResponse
