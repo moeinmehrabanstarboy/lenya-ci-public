@@ -411,6 +411,39 @@ class VandarSubscriptionBillingService
         return $processed;
     }
 
+    public function revokeExpiredMandates(int $chunkSize = 100): int
+    {
+        if (config('services.vandar.direct_debit_enabled') !== true) {
+            return 0;
+        }
+
+        $processed = 0;
+
+        Subscription::withoutGlobalScopes()
+            ->where('status', Subscription::STATUS_CANCELED)
+            ->where('payment_provider', 'vandar')
+            ->whereNotNull('provider_subscription_id')
+            ->orderBy('id')
+            ->chunkById(max(1, min(500, $chunkSize)), function ($subscriptions) use (&$processed): void {
+                foreach ($subscriptions as $subscription) {
+                    try {
+                        $this->directDebit->revokeAuthorization($subscription->provider_subscription_id);
+
+                        Subscription::withoutGlobalScopes()
+                            ->whereKey($subscription->getKey())
+                            ->where('provider_subscription_id', $subscription->provider_subscription_id)
+                            ->update(['provider_subscription_id' => null]);
+
+                        $processed++;
+                    } catch (\Throwable $exception) {
+                        report($exception);
+                    }
+                }
+            });
+
+        return $processed;
+    }
+
     public function revokeMandate(Subscription $subscription): void
     {
         if ($subscription->payment_provider === 'vandar'
