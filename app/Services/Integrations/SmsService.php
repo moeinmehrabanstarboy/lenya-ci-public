@@ -82,7 +82,7 @@ final class SmsService
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
 
         $consentParties = $scope(DB::table('operations_parties'))
-            ->whereIn('type', ['customer', 'both'])
+            ->whereIn('type', ['customer', 'supplier', 'both'])
             ->where('status', 'active')
             ->orderBy('name')
             ->limit(500)
