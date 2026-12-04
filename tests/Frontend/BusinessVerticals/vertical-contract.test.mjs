@@ -912,3 +912,5 @@ void test('live restaurant billing uses server-issued split bills, immutable tax
 });
 
 // Formatter run requested by Assistant 1.
+
+// Re-run formatter after command resolution fix.
