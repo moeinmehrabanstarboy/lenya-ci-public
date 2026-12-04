@@ -882,7 +882,6 @@ class RecordAuditEvent
             ];
         }
 
-        if ($eventKey === 'financial.transaction.recorded') {
         if ($eventKey === 'payroll.period.created') {
             $periodCode = $metadata['period_code'] ?? null;
 
@@ -918,6 +917,7 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'financial.transaction.recorded') {
             return [
                 'type' => $this->financialTransactionType($metadata['type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
