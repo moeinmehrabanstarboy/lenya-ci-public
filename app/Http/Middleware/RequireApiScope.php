@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Workspaces\WorkspacePermission;
 use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,7 +46,7 @@ final class RequireApiScope
 
         try {
             $this->permissions->assert($role, $requiredPermission, $workspaceId);
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             return new JsonResponse([
                 'error' => [
                     'code' => 'workspace_permission_denied',
