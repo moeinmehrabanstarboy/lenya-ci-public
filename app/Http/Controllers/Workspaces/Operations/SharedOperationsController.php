@@ -12,7 +12,6 @@ use Inertia\Response;
 
 class SharedOperationsController extends Controller
 {
-
     public function __construct(private readonly SharedOperationsService $operations) {}
 
     public function dashboard(Request $request, int $workspace): Response
@@ -82,6 +81,7 @@ class SharedOperationsController extends Controller
             'email' => ['nullable', 'email', 'max:190'],
         ]);
         $this->operations->storeParty($workspace, $request->user(), $data);
+
         return back()->with('success', 'طرف تجاری ثبت شد.');
     }
 
@@ -89,6 +89,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
         $this->operations->setPartyStatus($workspace, $party, $request->user(), $data['status']);
+
         return back()->with('success', 'وضعیت طرف تجاری تغییر کرد.');
     }
 
@@ -118,6 +119,7 @@ class SharedOperationsController extends Controller
             return back()->withErrors(['track_inventory' => 'خدمت بدون موجودی تعریف می‌شود.']);
         }
         $this->operations->storeProduct($workspace, $request->user(), $data);
+
         return back()->with('success', 'کالا یا خدمت ثبت شد.');
     }
 
@@ -128,6 +130,7 @@ class SharedOperationsController extends Controller
             'name' => ['required', 'string', 'max:32'],
         ]);
         $this->operations->storeUnit($workspace, $request->user(), $data);
+
         return back()->with('success', 'واحد اندازه‌گیری ثبت شد.');
     }
 
@@ -138,6 +141,7 @@ class SharedOperationsController extends Controller
             'name' => ['required', 'string', 'max:32'],
         ]);
         $this->operations->updateUnit($workspace, $unit, $request->user(), $data);
+
         return back()->with('success', 'واحد اندازه‌گیری به‌روزرسانی شد.');
     }
 
@@ -145,6 +149,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
         $this->operations->setUnitStatus($workspace, $unit, $request->user(), $data['status']);
+
         return back()->with('success', 'وضعیت واحد اندازه‌گیری تغییر کرد.');
     }
 
@@ -152,6 +157,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
         $this->operations->storeCategory($workspace, $request->user(), $data['name']);
+
         return back()->with('success', 'دسته‌بندی ثبت شد.');
     }
 
@@ -164,6 +170,7 @@ class SharedOperationsController extends Controller
             return back()->withErrors(['track_inventory' => 'خدمت بدون موجودی تعریف می‌شود.']);
         }
         $this->operations->updateProduct($workspace, $product, $request->user(), $data);
+
         return back()->with('success', 'اطلاعات کالا یا خدمت به‌روزرسانی شد.');
     }
 
@@ -171,6 +178,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
         $this->operations->updateCategory($workspace, $category, $request->user(), $data['name']);
+
         return back()->with('success', 'دسته‌بندی به‌روزرسانی شد.');
     }
 
@@ -178,6 +186,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
         $this->operations->setCategoryStatus($workspace, $category, $request->user(), $data['status']);
+
         return back()->with('success', 'وضعیت دسته‌بندی تغییر کرد.');
     }
 
@@ -185,6 +194,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
         $this->operations->setProductStatus($workspace, $product, $request->user(), $data['status']);
+
         return back()->with('success', 'وضعیت کالا یا خدمت تغییر کرد.');
     }
 
@@ -196,6 +206,7 @@ class SharedOperationsController extends Controller
             'branch_id' => ['nullable', 'integer'],
         ]);
         $this->operations->storeWarehouse($workspace, $request->user(), $data);
+
         return back()->with('success', 'انبار ثبت شد.');
     }
 
@@ -211,6 +222,7 @@ class SharedOperationsController extends Controller
     public function updateWarehouse(Request $request, int $workspace, int $warehouse): RedirectResponse
     {
         $this->operations->updateWarehouse($workspace, $warehouse, $request->user(), $request->validate($this->warehouseRules()));
+
         return back()->with('success', 'اطلاعات انبار به‌روزرسانی شد.');
     }
 
@@ -218,6 +230,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(['active', 'inactive'])]]);
         $this->operations->setWarehouseStatus($workspace, $warehouse, $request->user(), $data['status']);
+
         return back()->with('success', 'وضعیت انبار تغییر کرد.');
     }
 
@@ -232,6 +245,7 @@ class SharedOperationsController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->adjustInventory($workspace, $request->user(), $data);
+
         return back()->with('success', 'گردش موجودی ثبت شد.');
     }
 
@@ -246,6 +260,7 @@ class SharedOperationsController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->transferInventory($workspace, $request->user(), $data);
+
         return back()->with('success', 'انتقال موجودی ثبت شد.');
     }
 
@@ -261,6 +276,7 @@ class SharedOperationsController extends Controller
             'items.*.note' => ['nullable', 'string', 'max:255'],
         ]);
         $this->operations->recordStocktake($workspace, $request->user(), $data);
+
         return back()->with('success', 'موجودی‌گیری و اختلاف‌های موجودی ثبت شد.');
     }
 
@@ -281,6 +297,7 @@ class SharedOperationsController extends Controller
     public function createPurchase(Request $request, int $workspace): RedirectResponse
     {
         $this->operations->createPurchase($workspace, $request->user(), $request->validate($this->orderRules()));
+
         return back()->with('success', 'پیش‌نویس سفارش خرید ایجاد شد.');
     }
 
@@ -293,9 +310,9 @@ class SharedOperationsController extends Controller
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
         $this->operations->receivePurchase($workspace, $order, $request->user(), $data);
+
         return back()->with('success', 'دریافت کالا ثبت شد.');
     }
-
 
     private function returnRules(): array
     {
@@ -314,12 +331,14 @@ class SharedOperationsController extends Controller
     public function returnPurchase(Request $request, int $workspace, int $order): RedirectResponse
     {
         $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->returnRules()));
+
         return back()->with('success', 'برگشت خرید ثبت شد.');
     }
 
     public function returnSale(Request $request, int $workspace, int $order): RedirectResponse
     {
         $this->operations->returnSale($workspace, $order, $request->user(), $request->validate($this->returnRules()));
+
         return back()->with('success', 'برگشت فروش ثبت شد.');
     }
 
@@ -343,6 +362,7 @@ class SharedOperationsController extends Controller
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
+
         return back()->with('success', 'فروش نهایی شد.');
     }
 
@@ -354,6 +374,7 @@ class SharedOperationsController extends Controller
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
+
         return back()->with('success', 'فروش POS و دریافت آن ثبت شد.');
     }
 
@@ -365,6 +386,7 @@ class SharedOperationsController extends Controller
             'opening_amount' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
         ]);
         $this->operations->openShift($workspace, $request->user(), $data);
+
         return back()->with('success', 'شیفت صندوق آغاز شد.');
     }
 
@@ -379,6 +401,7 @@ class SharedOperationsController extends Controller
             'idempotency_key' => ['required', 'string', 'max:100'],
         ]);
         $this->operations->cashMovement($workspace, $shift, $request->user(), $data);
+
         return back()->with('success', 'دریافت یا پرداخت صندوق ثبت شد.');
     }
 
@@ -386,6 +409,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate(['closing_amount' => ['required', 'numeric', 'gte:0', 'decimal:0,4']]);
         $this->operations->closeShift($workspace, $shift, $request->user(), $data);
+
         return back()->with('success', 'شیفت صندوق بسته شد.');
     }
 }
