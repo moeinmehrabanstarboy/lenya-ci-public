@@ -36,7 +36,7 @@ class PayrollFoundationSchemaTest extends TestCase
 
     public function test_employee_personal_fields_are_encrypted_and_hidden_by_default(): void
     {
-        $employee = new PayrollEmployee();
+        $employee = new PayrollEmployee;
         $employee->full_name = 'کارمند آزمایشی';
         $employee->birth_date = '1990-01-02';
         $employee->national_id = '0012345678';
@@ -60,11 +60,11 @@ class PayrollFoundationSchemaTest extends TestCase
 
     public function test_contract_salary_and_payslip_amounts_are_hidden_by_default(): void
     {
-        $contract = new PayrollContract();
+        $contract = new PayrollContract;
         $contract->base_salary = '125000000.0000';
         $this->assertArrayNotHasKey('base_salary', $contract->toArray());
 
-        $slip = new PayrollSlip();
+        $slip = new PayrollSlip;
         $slip->gross_amount = '125000000.0000';
         $slip->deduction_amount = '5000000.0000';
         $slip->tax_amount = '1000000.0000';
