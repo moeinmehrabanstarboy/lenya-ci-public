@@ -294,7 +294,20 @@ final class ProjectAccountingService
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
         $tenantId = (int) $tenant->getKey();
         $workspaceKey = (int) $workspace->getKey();
+        $canManage = $this->permissions->allows($membership->role, 'projects.manage', $workspaceKey);
+        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', $workspaceKey);
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchIds = $canViewAllBranches
+            ? []
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceKey)
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
 
         $projects = DB::table('project_accounting_projects as projects')
             ->leftJoin('operations_parties as clients', function ($join): void {
@@ -337,22 +350,30 @@ final class ProjectAccountingService
             ->orderBy('name')
             ->get(['id', 'name', 'type']);
 
-        $branches = DB::table('branches')
+        $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceKey)
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'name', 'code']);
+            ->where('status', 'active');
+        if (! $canViewAllBranches) {
+            $branchQuery->whereIn('id', $branchIds);
+        }
+        $branches = $branchQuery->orderBy('name')->get(['id', 'name', 'code']);
 
-        $costCenters = DB::table('cost_centers')
+        $costCenterQuery = DB::table('cost_centers')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceKey)
-            ->where('is_active', true)
-            ->orderBy('code')
-            ->get(['id', 'code', 'name', 'branch_id']);
+            ->where('is_active', true);
+        if (! $canViewAllBranches) {
+            $costCenterQuery->where(static function ($query) use ($branchIds): void {
+                $query->whereNull('branch_id')->orWhereIn('branch_id', $branchIds);
+            });
+        }
+        $costCenters = $costCenterQuery->orderBy('code')->get(['id', 'code', 'name', 'branch_id']);
 
         return [
             'workspace' => ['id' => $workspaceKey, 'name' => $workspace->name],
+            'canManage' => $canManage,
+            'canManageFinance' => $canManageFinance,
             'canViewFinance' => $canViewFinance,
             'projects' => $projects,
             'parties' => $parties,
