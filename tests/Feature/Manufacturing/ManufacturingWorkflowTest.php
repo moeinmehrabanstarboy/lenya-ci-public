@@ -193,6 +193,23 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'mfg-complete-test-00001',
         ]);
 
+        // Retrying completed operations after a lost response must return the original records.
+        $this->assertSame(
+            $issueId,
+            $service->consumeMaterial($workspace->getKey(), $orderId, (int) $material->id, $owner, $issueData),
+        );
+        $this->assertSame(
+            $outputId,
+            $service->recordOutput($workspace->getKey(), $orderId, $owner, [
+                'quantity' => '20.0000',
+                'scrap_quantity' => '0.0000',
+                'idempotency_key' => 'mfg-output-test-000001',
+            ]),
+        );
+        $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'complete', [
+            'idempotency_key' => 'mfg-complete-test-00001',
+        ]);
+
         $this->assertDatabaseHas('manufacturing_production_orders', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
