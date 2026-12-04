@@ -5,6 +5,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Payments\CreateCheckoutController;
 use App\Http\Controllers\Payments\RequestPaymentRefundController;
 use App\Http\Controllers\Payments\StripeWebhookController;
+use App\Http\Controllers\Payments\VandarPaymentCallbackController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
@@ -44,6 +45,10 @@ Route::post('/webhooks/stripe', StripeWebhookController::class)
     ->middleware('throttle:120,1')
     ->withoutMiddleware([ValidateCsrfToken::class])
     ->name('webhooks.stripe');
+
+Route::get('/payments/vandar/callback', VandarPaymentCallbackController::class)
+    ->middleware('throttle:30,1')
+    ->name('payments.vandar.callback');
 
 $dashboardMiddleware = ['auth'];
 
