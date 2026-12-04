@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, Boxes, Factory, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +19,16 @@ type Bom = {
     output_quantity: string; yield_percent: string; allowed_scrap_percent: string;
     valid_from: string | null; valid_until: string | null; product_name: string; sku: string;
 };
+type BomItemOption = {
+    id: number; bom_id: number; product_id: number; unit_id: number;
+    quantity: string; scrap_percent: string; supply_mode: 'stock' | 'manufacture' | 'explode';
+    line_number: number; version: number; bom_status: string; output_product_id: number;
+    component_name: string; component_sku: string; component_unit: string;
+};
+type BomAlternativeOption = {
+    id: number; bom_item_id: number; product_id: number; quantity_factor: string;
+    notes: string | null; product_name: string; sku: string;
+};
 type ProductionOrder = {
     id: number; order_number: string; product_id: number; planned_quantity: string;
     produced_quantity: string; status: string; planned_start_on: string | null;
@@ -32,6 +42,8 @@ type PageProps = {
     workCenters: WorkCenter[];
     workStations: WorkStation[];
     boms: Bom[];
+    bomItems: BomItemOption[];
+    bomAlternatives: BomAlternativeOption[];
     orders: { data: ProductionOrder[]; current_page: number; last_page: number; total: number };
     costingPolicy: { inventory_valuation_method: string; selected_at: string | null };
     costingNotice: string;
@@ -54,7 +66,7 @@ type BomForm = {
 type OrderForm = {
     product_id: string; bom_id: string; warehouse_id: string; work_center_id: string;
     planned_quantity: string; planned_start_on: string; planned_finish_on: string;
-    notes: string; idempotency_key: string;
+    notes: string; alternatives: Record<string, string>; idempotency_key: string;
 };
 
 const key = (prefix: string) =>
@@ -104,6 +116,31 @@ export default function ManufacturingIndex() {
     const base = '/workspaces/' + workspace.id + '/manufacturing';
     const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>('orders');
     const [selectedCenter, setSelectedCenter] = useState('');
+    const alternativeKeys = useRef<Record<number, string>>({});
+    const selectedBomItems = props.bomItems.filter((item) => item.bom_id === Number(orderForm.data.bom_id));
+
+    function alternativeKey(bomItemId: number) {
+        alternativeKeys.current[bomItemId] ??= key('mfg-alternative-' + bomItemId);
+        return alternativeKeys.current[bomItemId];
+    }
+
+    function submitAlternative(event: FormEvent<HTMLFormElement>, bomItemId: number) {
+        event.preventDefault();
+        const formElement = event.currentTarget;
+        const formData = new FormData(formElement);
+        router.post(base + '/bom-items/' + bomItemId + '/alternatives', {
+            product_id: String(formData.get('product_id') ?? ''),
+            quantity_factor: String(formData.get('quantity_factor') ?? '1'),
+            notes: String(formData.get('notes') ?? ''),
+            idempotency_key: alternativeKey(bomItemId),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                delete alternativeKeys.current[bomItemId];
+                formElement.reset();
+            },
+        });
+    }
 
     const centerForm = useForm<CenterForm>({
         code: '', name: '', branch_id: '', idempotency_key: key('mfg-center'),
@@ -118,7 +155,7 @@ export default function ManufacturingIndex() {
     const orderForm = useForm<OrderForm>({
         product_id: '', bom_id: '', warehouse_id: '', work_center_id: '',
         planned_quantity: '1', planned_start_on: '', planned_finish_on: '',
-        notes: '', idempotency_key: key('mfg-order'),
+        notes: '', alternatives: {}, idempotency_key: key('mfg-order'),
     });
 
     const approvedBoms = useMemo(() => props.boms.filter((bom) => bom.status === 'approved'), [props.boms]);
@@ -236,9 +273,29 @@ export default function ManufacturingIndex() {
                                         <SelectField label="محصول نهایی" value={orderForm.data.product_id} onChange={(v) => {
                                             orderForm.setData((current) => ({ ...current, product_id: v, bom_id: '' }));
                                         }} required options={props.products.map((item) => ({ value: String(item.id), label: item.name + (item.sku ? ' · ' + item.sku : '') }))} />
-                                        <SelectField label="نسخه فرمول تأییدشده" value={orderForm.data.bom_id} onChange={(v) => orderForm.setData('bom_id', v)} required options={approvedBoms.filter((bom) => !orderForm.data.product_id || bom.product_id === Number(orderForm.data.product_id)).map((bom) => ({ value: String(bom.id), label: bom.product_name + ' · نسخه ' + bom.version }))} />
+                                        <SelectField label="نسخه فرمول تأییدشده" value={orderForm.data.bom_id} onChange={(v) => orderForm.setData((current) => ({ ...current, bom_id: v, alternatives: {} }))} required options={approvedBoms.filter((bom) => !orderForm.data.product_id || bom.product_id === Number(orderForm.data.product_id)).map((bom) => ({ value: String(bom.id), label: bom.product_name + ' · نسخه ' + bom.version }))} />
                                         <SelectField label="انبار خروج و ورود" value={orderForm.data.warehouse_id} onChange={(v) => orderForm.setData('warehouse_id', v)} required options={props.warehouses.map((item) => ({ value: String(item.id), label: item.name + (item.code ? ' · ' + item.code : '') }))} />
                                         <SelectField label="خط تولید (اختیاری)" value={orderForm.data.work_center_id} onChange={(v) => orderForm.setData('work_center_id', v)} options={props.workCenters.map((item) => ({ value: String(item.id), label: item.name }))} />
+                                        {selectedBomItems.some((item) => props.bomAlternatives.some((alternative) => alternative.bom_item_id === item.id)) && (
+                                            <div className="space-y-3 rounded-xl border p-3 sm:col-span-2 lg:col-span-3">
+                                                <p className="text-sm font-semibold">انتخاب مواد جایگزین (اختیاری)</p>
+                                                {selectedBomItems.filter((item) => props.bomAlternatives.some((alternative) => alternative.bom_item_id === item.id)).map((item) => (
+                                                    <SelectField key={item.id} label={item.component_name + ' · جایگزین اختیاری'} value={orderForm.data.alternatives[String(item.id)] ?? ''} onChange={(value) => orderForm.setData('alternatives', (() => {
+                                                        const next = { ...orderForm.data.alternatives };
+                                                        if (value) next[String(item.id)] = value;
+                                                        else delete next[String(item.id)];
+                                                        return next;
+                                                    })())} options={[
+                                                        { value: '', label: 'استفاده از ماده اصلی · ' + item.component_name },
+                                                        ...props.bomAlternatives.filter((alternative) => alternative.bom_item_id === item.id).map((alternative) => ({
+                                                            value: String(alternative.product_id),
+                                                            label: alternative.product_name + ' · ضریب ' + alternative.quantity_factor,
+                                                        })),
+                                                    ]} />
+                                                ))}
+                                                <p className="text-xs text-muted-foreground">ضریب مقدار هر جایگزین روی مقدار موردنیاز همان ردیف اعمال می‌شود؛ واحد پایه باید با ماده اصلی برابر باشد.</p>
+                                            </div>
+                                        )}
                                         <Field label="تعداد برنامه‌ریزی‌شده" type="number" min="0.0001" step="0.0001" required value={orderForm.data.planned_quantity} onChange={(v) => orderForm.setData('planned_quantity', v)} />
                                         <Field label="شروع برنامه‌ریزی" type="date" value={orderForm.data.planned_start_on} onChange={(v) => orderForm.setData('planned_start_on', v)} />
                                         <Field label="پایان برنامه‌ریزی" type="date" value={orderForm.data.planned_finish_on} onChange={(v) => orderForm.setData('planned_finish_on', v)} />
@@ -319,18 +376,50 @@ export default function ManufacturingIndex() {
                             <CardHeader><CardTitle>نسخه‌های فرمول</CardTitle></CardHeader>
                             <CardContent className="space-y-3">
                                 {props.boms.length === 0 ? <Empty>هنوز فرمولی ثبت نشده است.</Empty> : props.boms.map((bom) => (
-                                    <div key={bom.id} className="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-center">
-                                        <div className="min-w-0 space-y-1">
-                                            <p className="font-semibold">{bom.product_name} · نسخه {bom.version.toLocaleString('fa-IR')}</p>
-                                            <p className="text-xs text-muted-foreground">بازده {bom.yield_percent}% · ضایعات مجاز {bom.allowed_scrap_percent}% · اعتبار {bom.valid_from ?? 'بدون شروع'} تا {bom.valid_until ?? 'بدون پایان'}</p>
+                                    <div key={bom.id} className="space-y-4 rounded-lg border p-4">
+                                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                            <div className="min-w-0 space-y-1">
+                                                <p className="font-semibold">{bom.product_name} · نسخه {bom.version.toLocaleString('fa-IR')}</p>
+                                                <p className="text-xs text-muted-foreground">خروجی مرجع {bom.output_quantity} · بازده {bom.yield_percent}% · ضایعات مجاز {bom.allowed_scrap_percent}% · اعتبار {bom.valid_from ?? 'بدون شروع'} تا {bom.valid_until ?? 'بدون پایان'}</p>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Badge variant={bom.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[bom.status] ?? bom.status}</Badge>
+                                                {props.canManage && bom.status === 'draft' && <Button size="sm" onClick={() => {
+                                                    if (window.confirm('تأیید فرمول باعث قفل شدن این نسخه می‌شود. ادامه می‌دهید؟')) {
+                                                        router.post(base + '/boms/' + bom.id + '/approve', {}, { preserveScroll: true });
+                                                    }
+                                                }}>تأیید نسخه</Button>}
+                                            </div>
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Badge variant={bom.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[bom.status] ?? bom.status}</Badge>
-                                            {props.canManage && bom.status === 'draft' && <Button size="sm" onClick={() => {
-                                                if (window.confirm('تأیید فرمول باعث قفل شدن این نسخه می‌شود. ادامه می‌دهید؟')) {
-                                                    router.post(base + '/boms/' + bom.id + '/approve', {}, { preserveScroll: true });
-                                                }
-                                            }}>تأیید نسخه</Button>}}
+                                        <div className="space-y-3">
+                                            {props.bomItems.filter((item) => item.bom_id === bom.id).length === 0 ? <Empty>جزء یا ماده‌ای در این نسخه ثبت نشده است.</Empty> : props.bomItems.filter((item) => item.bom_id === bom.id).map((item) => (
+                                                <div key={item.id} className="space-y-2 rounded-lg bg-muted/30 p-3">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div>
+                                                            <p className="text-sm font-medium">{item.line_number.toLocaleString('fa-IR')}. {item.component_name} <span className="text-xs text-muted-foreground">{item.component_sku}</span></p>
+                                                            <p className="text-xs text-muted-foreground">مقدار {item.quantity} {item.component_unit ?? ''} · ضایعات {item.scrap_percent}% · {item.supply_mode === 'stock' ? 'مصرف از انبار' : item.supply_mode === 'manufacture' ? 'تأمین نیمه‌ساخته' : 'بازکردن چندسطحی'}</p>
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {props.bomAlternatives.filter((alternative) => alternative.bom_item_id === item.id).map((alternative) => (
+                                                                <Badge key={alternative.id} variant="outline">{alternative.product_name} · ×{alternative.quantity_factor}</Badge>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    {props.canManage && bom.status === 'draft' && (
+                                                        <form onSubmit={(event) => submitAlternative(event, item.id)} className="grid gap-2 sm:grid-cols-[1.4fr_0.7fr_1.2fr_auto]">
+                                                            <select name="product_id" required defaultValue="" className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm">
+                                                                <option value="">کالای جایگزین</option>
+                                                                {props.products.filter((product) => product.id !== item.product_id && product.unit_id === item.unit_id).map((product) => (
+                                                                    <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>
+                                                                ))}
+                                                            </select>
+                                                            <Input name="quantity_factor" type="number" min="0.0001" step="0.0001" defaultValue="1" required aria-label="ضریب مقدار جایگزین" />
+                                                            <Input name="notes" placeholder="توضیح (اختیاری)" aria-label="توضیح جایگزین" />
+                                                            <Button size="sm" type="submit">افزودن جایگزین</Button>
+                                                        </form>
+                                                    )}
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                 ))}
