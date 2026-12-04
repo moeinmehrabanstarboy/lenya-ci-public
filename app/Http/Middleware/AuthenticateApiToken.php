@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AuditEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -138,6 +139,20 @@ final class AuthenticateApiToken
         DB::table('api_tokens')
             ->where('id', (int) $token->id)
             ->update(['last_used_at' => now(), 'updated_at' => now()]);
+
+        AuditEvent::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $user->getKey(),
+            'event_key' => 'api.request.authenticated',
+            'subject_type' => 'api_token',
+            'subject_id' => (int) $token->id,
+            'metadata' => [
+                'method' => $request->method(),
+                'route' => $request->route()?->getName() ?? $request->path(),
+            ],
+            'occurred_at' => now(),
+        ]);
 
         try {
             return $next($request);
