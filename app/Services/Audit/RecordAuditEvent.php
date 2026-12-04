@@ -59,6 +59,8 @@ class RecordAuditEvent
         'payroll.contract.created' => 'payroll_contract',
         'payroll.period.created' => 'payroll_period',
         'payroll.run.created' => 'payroll_run',
+        'payroll.rule_set.created' => 'payroll_rule_set',
+        'payroll.rule_set.activated' => 'payroll_rule_set',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
         'financial.account.status_changed' => 'financial_account',
@@ -151,6 +153,8 @@ class RecordAuditEvent
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
         'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
+        'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
+        'payroll.rule_set.activated' => ['rule_type', 'version', 'source_authority', 'source_reference', 'effective_from', 'effective_to'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -308,6 +312,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'payroll_run' => DB::table('payroll_runs')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_rule_set' => DB::table('payroll_rule_sets')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
