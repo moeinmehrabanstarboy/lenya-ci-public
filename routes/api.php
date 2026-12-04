@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\PublicApiController;
+use App\Http\Controllers\Api\V1\PublicWebhookController;
+use App\Http\Controllers\Api\V1\SmsDeliveryReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function (): void {
@@ -27,17 +29,16 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
     Route::get('/workspaces/{workspace}/exports/{export}/download', [PublicApiController::class, 'downloadExport'])
         ->middleware('api.scope:exports:read');
 
-    Route::get('/workspaces/{workspace}/webhooks', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'index'])
+    Route::get('/workspaces/{workspace}/webhooks', [PublicWebhookController::class, 'index'])
         ->middleware('api.scope:webhooks:manage');
-    Route::post('/workspaces/{workspace}/webhooks', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'store'])
+    Route::post('/workspaces/{workspace}/webhooks', [PublicWebhookController::class, 'store'])
         ->middleware('api.scope:webhooks:manage');
-    Route::delete('/workspaces/{workspace}/webhooks/{endpoint}', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'destroy'])
+    Route::delete('/workspaces/{workspace}/webhooks/{endpoint}', [PublicWebhookController::class, 'destroy'])
         ->middleware('api.scope:webhooks:manage');
-    Route::post('/workspaces/{workspace}/webhooks/deliveries/{delivery}/retry', [\App\Http\Controllers\Api\V1\PublicWebhookController::class, 'retry'])
+    Route::post('/workspaces/{workspace}/webhooks/deliveries/{delivery}/retry', [PublicWebhookController::class, 'retry'])
         ->middleware('api.scope:webhooks:manage');
 });
 
-
-Route::post('/v1/sms/delivery-report', \App\Http\Controllers\Api\V1\SmsDeliveryReportController::class)
+Route::post('/v1/sms/delivery-report', SmsDeliveryReportController::class)
     ->middleware(['sms.delivery-signature', 'throttle:120,1'])
     ->name('api.v1.sms.delivery-report');
