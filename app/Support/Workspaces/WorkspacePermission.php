@@ -6,7 +6,7 @@ use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Facades\DB;
+use Illuminate\Support\Facades\DB;
 
 final class WorkspacePermission
 {
