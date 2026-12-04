@@ -70,11 +70,11 @@ class ShowPlansController extends Controller
                     'tagline' => $presentation['tagline'],
                     'description' => $presentation['description'],
                     'level' => $plan->level,
-                    'priceAmount' => $plan->price_amount,
+                    'monthlyPriceAmount' => $plan->price_amount,
+                    'yearlyPriceAmount' => $plan->yearly_price_amount,
                     'priceCurrency' => $plan->price_currency,
-                    'billingInterval' => $plan->billing_interval,
-                    'purchasable' => $plan->price_amount !== null
-                        && (int) $plan->price_amount >= 1000
+                    'purchasable' => ((int) $plan->price_amount >= 1000
+                            || (int) $plan->yearly_price_amount >= 1000)
                         && strtoupper((string) $plan->price_currency) === 'IRR'
                         && filled(config('services.vandar.api_key'))
                         && config('services.vandar.tax_policy_confirmed') === true,
