@@ -71,7 +71,7 @@ final class ManufacturingController extends Controller
             'valid_from' => ['nullable', 'date'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'items' => ['required', 'array', 'min:1', 'max:300'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer', 'min:1'],
             'items.*.unit_id' => ['required', 'integer', 'min:1'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
