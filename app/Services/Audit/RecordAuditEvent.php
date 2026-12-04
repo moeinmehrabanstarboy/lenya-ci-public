@@ -173,7 +173,8 @@ class RecordAuditEvent
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
         'gaming.session.started' => ['station_id', 'device_type'],
         'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
-        'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'], 
+        'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
+
         'gaming.session.ended' => ['duration_seconds'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
@@ -434,7 +435,7 @@ class RecordAuditEvent
             );
         }
 
-        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added', 'gaming.session.bill_paid'], true)) {
+        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added'], true)) {
             $branchId = $metadata['branch_id'] ?? null;
 
             if (! is_int($branchId)
@@ -451,7 +452,6 @@ class RecordAuditEvent
             $bill = DB::table('gaming_session_bills')
                 ->where('id', $subjectId)
                 ->where('session_id', $metadata['session_id'] ?? 0)
-                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->first();
@@ -462,7 +462,13 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists();
 
-            if (! $bill || ! $ledgerEntryExists || strtoupper((string) $bill->currency) !== strtoupper((string) ($metadata['currency'] ?? ''))) {
+            $branchBelongsToWorkspace = $bill && DB::table('branches')
+                ->where('id', $bill->branch_id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $bill || ! $branchBelongsToWorkspace || ! $ledgerEntryExists || strtoupper((string) $bill->currency) !== strtoupper((string) ($metadata['currency'] ?? ''))) {
                 throw new AuthorizationException('The gaming bill payment does not belong to this workspace bill.');
             }
         }
@@ -983,7 +989,6 @@ class RecordAuditEvent
             }
 
             return [
-                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
                 'ledger_entry_id' => $this->positiveIdentifier($metadata['ledger_entry_id'] ?? null),
                 'amount' => $amount,
