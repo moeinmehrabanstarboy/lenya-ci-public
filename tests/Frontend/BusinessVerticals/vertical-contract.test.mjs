@@ -258,23 +258,36 @@ void test('gaming station maintenance transitions require a reason and preserve 
     assert.match(routes, /Route::patch\\('\\/stations\\/\\{station\\}\\/status'/);
 });
 
-void test('restaurant menu supports local item creation, modifier review and availability confirmation', () => {
-    const source = read(
-        'resources/js/pages/verticals/restaurant/menu/index.tsx',
-    );
-    assert.match(source, /const prepareCreate/);
-    assert.match(source, /const confirmCreate/);
-    assert.match(source, /const prepareModifier/);
-    assert.match(source, /const confirmModifier/);
-    assert.match(source, /const confirmAvailabilityChange/);
-    assert.match(source, /pendingCreate/);
-    assert.match(source, /pendingModifier/);
-    assert.match(source, /pendingAvailability/);
-    assert.match(source, /بازبینی قلم/);
-    assert.match(source, /تأیید افزودنی محلی/);
-    assert.match(source, /تأیید تغییر وضعیت/);
-    assert.match(source, /واحد نامشخص/);
-    assert.match(source, /aria-live="polite"/);
+void test('restaurant menu subpage uses persisted server-backed menu and modifier configuration', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
+    const routes = read('routes/restaurant.php');
+    assert.ok(routes.includes("Route::get('/menu', [RestaurantController::class, 'menuPage'])"));
+    assert.ok(controller.includes("'pageMode' => 'menu'"));
+    assert.ok(controller.includes('verticals/restaurant/menu/index'));
+    assert.ok(page.includes("pageMode === 'all' || pageMode === 'menu'"));
+    assert.ok(page.includes('menuCategories.map'));
+    assert.ok(page.includes('menuItems'));
+    assert.ok(page.includes('modifierGroups'));
+    assert.ok(page.includes("post('/menu/categories'"));
+    assert.ok(page.includes("post('/menu/items'"));
+    assert.ok(page.includes('expected_revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
+    assert.ok(read('resources/js/pages/verticals/restaurant/menu/index.tsx').includes("export { default } from '../live/index'"));
+});
+
+void test('restaurant floor subpage uses branch-scoped persisted dining tables', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
+    const routes = read('routes/restaurant.php');
+    assert.ok(routes.includes("Route::get('/floor', [RestaurantController::class, 'floorPage'])"));
+    assert.ok(controller.includes("'pageMode' => 'floor'"));
+    assert.ok(controller.includes('verticals/restaurant/floor/index'));
+    assert.ok(page.includes("pageMode === 'all' || pageMode === 'floor'"));
+    assert.ok(page.includes('areas.map'));
+    assert.ok(page.includes('tables.map'));
+    assert.ok(page.includes('dining/tables'));
+    assert.ok(read('resources/js/pages/verticals/restaurant/floor/index.tsx').includes("export { default } from '../live/index'"));
 });
 
 void test('restaurant reservations use server-backed intake, table assignment and reasoned transitions', () => {
@@ -500,18 +513,24 @@ void test('store returns support request intake, review, reasoned rejection and 
     assert.match(source, /aria-live="polite"/);
 });
 
-void test('restaurant billing supports local bill detail and guest item splitting', () => {
-    const source = read(
-        'resources/js/pages/verticals/restaurant/billing/index.tsx',
-    );
-    assert.match(source, /const prepareSplit/);
-    assert.match(source, /const confirmSplit/);
-    assert.match(source, /pendingSplit/);
-    assert.match(source, /group/);
-    assert.match(source, /تأیید تفکیک نمونه/);
-    assert.match(source, /هیچ مبلغی تغییر یا محاسبه نمی‌شود/);
-    assert.match(source, /هیچ صورتحسابی را تسویه یا بسته اعلام نمی‌کند/);
-    assert.match(source, /aria-live="polite"/);
+void test('restaurant billing subpage uses split bills, partial payments and ledger-backed settlement', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
+    const routes = read('routes/restaurant.php');
+    assert.ok(routes.includes("Route::get('/billing', [RestaurantController::class, 'billingPage'])"));
+    assert.ok(controller.includes("'pageMode' => 'billing'"));
+    assert.ok(controller.includes('verticals/restaurant/billing/index'));
+    assert.ok(page.includes("pageMode === 'all' || pageMode === 'billing'"));
+    assert.ok(page.includes('function createBills'));
+    assert.ok(page.includes('function payBill'));
+    assert.ok(page.includes('billAllocationComplete'));
+    assert.ok(page.includes('billPaymentAccounts'));
+    assert.ok(page.includes('ledgerEntryId'));
+    assert.ok(page.includes('expected_revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
+    assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
+    assert.ok(routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"));
+    assert.ok(read('resources/js/pages/verticals/restaurant/billing/index.tsx').includes("export { default } from '../live/index'"));
 });
 
 void test('gaming reservations use server-backed intake, station approval and reasoned transitions', () => {
