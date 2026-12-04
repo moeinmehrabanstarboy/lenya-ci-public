@@ -5,7 +5,7 @@ namespace Tests\Unit\Operations;
 use App\Support\Operations\WeightMeasurement;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 final class WeightMeasurementTest extends TestCase
 {
