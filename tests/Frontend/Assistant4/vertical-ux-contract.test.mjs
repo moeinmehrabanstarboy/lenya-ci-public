@@ -51,27 +51,49 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
-void test('Restaurant menu, floor and billing URLs render the live page', () => {
-    const routes = read('routes/restaurant.php');
-    const controller = read(
-        'app/Http/Controllers/Workspaces/RestaurantController.php',
-    );
-
-    for (const section of ['menu', 'floor', 'billing']) {
-        assert.ok(
-            routes.includes(
-                `Route::get('/${section}', [RestaurantController::class, 'show'])`,
-            ),
+void test(
+    'Restaurant menu, floor and billing URLs render dedicated live page modes',
+    () => {
+        const routes = read('routes/restaurant.php');
+        const controller = read(
+            'app/Http/Controllers/Workspaces/RestaurantController.php',
         );
-    }
+        const page = read(
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+        );
 
-    assert.ok(controller.includes('verticals/restaurant/live/index'));
-    assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
-    assert.ok(
-        routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"),
-    );
-    assert.ok(routes.includes("Route::post('/orders'"));
-});
+        for (const [section, action] of [
+            ['menu', 'menuPage'],
+            ['floor', 'floorPage'],
+            ['billing', 'billingPage'],
+        ]) {
+            assert.ok(
+                routes.includes(
+                    `Route::get('/${section}', [RestaurantController::class, '${action}'])`,
+                ),
+            );
+            assert.ok(controller.includes(`'pageMode' => '${section}'`));
+            assert.ok(
+                controller.includes(`verticals/restaurant/${section}/index`),
+            );
+            assert.ok(
+                read(`resources/js/pages/verticals/restaurant/${section}/index.tsx`)
+                    .includes("export { default } from '../live/index'"),
+            );
+        }
+
+        assert.ok(page.includes("pageMode === 'all' || pageMode === 'menu'"));
+        assert.ok(page.includes("pageMode === 'all' || pageMode === 'floor'"));
+        assert.ok(page.includes("pageMode === 'all' || pageMode === 'billing'"));
+        assert.ok(page.includes('function toggleTableStatus('));
+        assert.ok(page.includes('function createBills('));
+        assert.ok(page.includes('function payBill('));
+        assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
+        assert.ok(
+            routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"),
+        );
+    },
+);
 
 void test('Gaming entry point uses persisted session, station and tariff operations', () => {
     const routes = read('routes/gaming.php');

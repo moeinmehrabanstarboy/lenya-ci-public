@@ -124,16 +124,35 @@ await test('UI does not introduce mock API calls or browser persistence', () => 
     }
 });
 
-await test('protected membership audit and shared operations surfaces remain intact', () => {
-    const members = read('resources/js/pages/workspaces/members/index.tsx');
-    const operations = read(
-        'resources/js/pages/workspaces/operations/index.tsx',
-    );
-    assert.match(members, /تاریخچه فعالیت‌ها/);
-    assert.match(members, /auditEvents\.map/);
-    assert.match(operations, /OperationsShell/);
-    assert.match(operations, /نمای کلی عملیات/);
-});
+await test(
+    'protected membership audit and live shared operations dashboard remain intact',
+    () => {
+        const members = read('resources/js/pages/workspaces/members/index.tsx');
+        const operations = read(
+            'resources/js/pages/workspaces/operations/index.tsx',
+        );
+        const controller = read(
+            'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+        );
+        const routes = read('routes/operations.php');
+
+        assert.match(members, /تاریخچه فعالیت‌ها/);
+        assert.match(members, /auditEvents\.map/);
+        assert.match(operations, /const props = usePage\(\)\.props as unknown as PageProps/);
+        assert.match(operations, /metrics\.products/);
+        assert.match(operations, /recentSales/);
+        assert.match(operations, /recentPurchases/);
+        assert.match(operations, /recentMovements/);
+        assert.match(operations, /props\.canManageInventory/);
+        assert.match(operations, /OperationsDashboard\.layout/);
+        assert.match(controller, /public function dashboard\(/);
+        assert.match(routes, /workspaces\.operations\.dashboard/);
+        assert.doesNotMatch(
+            operations,
+            /OperationsShell|SamplePageNote|sampleSales|samplePurchases/,
+        );
+    },
+);
 
 await test('dashboard uses the existing tenant-switch endpoint rather than inventing workspace switching', () => {
     const dashboard = read(pages.dashboard);
@@ -423,3 +442,5 @@ await test('workspace ledger renders event timestamps in the organization timezo
     assert.match(source, /timezone: string/);
     assert.match(source, /timeZone: workspace\.timezone/);
 });
+
+// Formatter run requested by Assistant 1.

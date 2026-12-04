@@ -298,3 +298,10 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - The temporary formatter workflow is confirmed absent from the current tree. The two temporary formatter comments are removed in this correction.
 - Next: verify Oxfmt on the exact new SHA, then run frontend contracts, Vite build, full MySQL 8.4 Laravel suite, and dependency/security audit. Do not mark the connected-subpages branch `VERIFIED` until these checks pass.
 
+## 14. Frontend contract reconciliation — 2026-12-04
+- The latest `tests` run on `229de7a48101b55d379dd4d58f67a710711dee28` passed static quality (Pint, lint and Oxfmt) but failed 4 frontend contracts (124 passed, 4 failed).
+- All four failures were stale assertions that still described the retired sample/demo implementations: old restaurant `show` routes, local-only floor confirmations, snake_case ledger fields in an Inertia prop, and the old `OperationsShell` dashboard.
+- The application now uses dedicated restaurant page-mode actions, persisted table status transitions, camelCase `ledgerEntryId` in the server payload, and a live Workspace Operations dashboard. The four tests are being updated to assert these current server-backed contracts rather than restore demo code or weaken behavior.
+- Security audit passed on `229de7a`. MySQL 8.4 suite for `229de7a` was still running at the last observation; await its final result and run it again on the next tested SHA.
+- Authoritative next step: run frontend contracts and Vite build on the corrected test commit, then complete MySQL 8.4 and update the six branch statuses only with final evidence.
+
