@@ -41,7 +41,10 @@ void test('kitchen queue auto-refresh stays within the authenticated workspace a
     const service = read('app/Services/Restaurant/RestaurantService.php');
 
     assert.match(page, /window\.setInterval\(refreshQueue, 4000\)/);
-    assert.match(page, /props\.workspace\.id \+ '\/branches\/' \+ props\.branch\.id/);
+    assert.match(
+        page,
+        /props\.workspace\.id \+ '\/branches\/' \+ props\.branch\.id/,
+    );
     assert.match(page, /router\.reload\(\{ only: \['orders', 'serverTime'\]/);
     assert.match(page, /document\.visibilityState !== 'visible'/);
     assert.match(page, /pollingRef\.current/);
