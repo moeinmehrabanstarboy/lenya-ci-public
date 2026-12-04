@@ -1,0 +1,274 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const read = (path) =>
+    readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
+
+void test('Store dashboard links to live purchase payments', () => {
+    const overview = read('resources/js/pages/verticals/store/live/index.tsx');
+    const financeRoutes = read('routes/business-finance.php');
+    const financeController = read(
+        'app/Http/Controllers/Workspaces/BusinessFinancialIntegrationController.php',
+    );
+
+    assert.ok(overview.includes("href: 'purchase-payments'"));
+    assert.ok(overview.includes('پرداخت‌های خرید'));
+    assert.ok(overview.includes('CreditCard'));
+    assert.ok(financeRoutes.includes("Route::get('/purchase-payments'"));
+    assert.ok(
+        financeRoutes.includes("Route::post('/purchases/{order}/payments'"),
+    );
+    assert.ok(
+        financeController.includes(
+            'verticals/store/live/purchase-payments/index',
+        ),
+    );
+    assert.ok(financeController.includes('recordPurchasePayment'));
+});
+
+void test('Store operations use server pagination and guarded live mutations', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    assert.ok(service.includes('paginate(20)->withQueryString()'));
+    assert.ok(page.includes('router.get('));
+    assert.ok(page.includes('aria-label="صفحه‌بندی"'));
+    assert.ok(page.includes('links.map'));
+    assert.ok(page.includes('preserveScroll: true'));
+    assert.ok(page.includes('processingRef.current'));
+    assert.ok(page.includes('onError:'));
+    assert.ok(page.includes('onSuccess:'));
+    assert.ok(page.includes('window.confirm'));
+
+    for (const path of ['/purchasing/', '/sales/', '/pos/sales/']) {
+        assert.ok(page.includes(path), `Missing live operation: ${path}`);
+    }
+});
+
+void test('Restaurant menu, floor and billing URLs render the live page', () => {
+    const routes = read('routes/restaurant.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
+    );
+
+    for (const section of ['menu', 'floor', 'billing']) {
+        assert.ok(
+            routes.includes(
+                `Route::get('/${section}', [RestaurantController::class, 'show'])`,
+            ),
+        );
+    }
+
+    assert.ok(controller.includes('verticals/restaurant/live/index'));
+    assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
+    assert.ok(
+        routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"),
+    );
+    assert.ok(routes.includes("Route::post('/orders'"));
+});
+
+void test('Gaming entry point uses persisted session, station and tariff operations', () => {
+    const routes = read('routes/gaming.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+
+    assert.ok(
+        routes.includes(
+            "Route::get('/', [GamingCenterController::class, 'show'])",
+        ),
+    );
+    assert.ok(controller.includes('verticals/gaming/live/index'));
+
+    for (const endpoint of [
+        "Route::post('/stations/{station}/sessions'",
+        "Route::patch('/sessions/{session}/end'",
+        "Route::post('/sessions/{session}/services'",
+        "Route::post('/sessions/{session}/bills/{bill}/payments'",
+        "Route::post('/tariffs'",
+        "Route::post('/time-packages'",
+        "Route::post('/services'",
+    ]) {
+        assert.ok(
+            routes.includes(endpoint),
+            `Missing Gaming endpoint: ${endpoint}`,
+        );
+    }
+
+    assert.ok(service.includes('function startSession'));
+    assert.ok(service.includes('function endSession'));
+    assert.ok(page.includes('router.post('));
+    assert.ok(page.includes('router.patch('));
+    assert.ok(page.includes('sessions: GamingSession[]'));
+    assert.ok(page.includes('stations: GamingStation[]'));
+});
+
+void test('Hospitality legacy URLs use the live page and server operations', () => {
+    const routes = read('routes/hospitality.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
+    );
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+
+    assert.ok(
+        routes.includes(
+            "foreach (['reservations', 'rooms', 'room-types', 'rates', 'check-in', 'housekeeping', 'folio'] as $section)",
+        ),
+    );
+    assert.ok(controller.includes('verticals/hospitality/live/index'));
+    assert.ok(routes.includes("Route::post('/reservations'"));
+    assert.ok(
+        routes.includes("Route::post('/reservations/{reservation}/check-in'"),
+    );
+    assert.ok(routes.includes("Route::post('/stays/{stay}/check-out'"));
+    assert.ok(routes.includes("Route::post('/folios/{folio}/settlement'"));
+    assert.ok(
+        routes.includes("Route::patch('/housekeeping/tasks/{task}/status'"),
+    );
+    assert.ok(service.includes('function availability'));
+    assert.ok(service.includes('function checkIn'));
+    assert.ok(service.includes('function checkOut'));
+    assert.ok(page.includes('props.reservations'));
+    assert.ok(page.includes('props.rooms'));
+    assert.ok(page.includes('props.tasks'));
+});
+
+void test('All four operational report pages use scoped database metrics', () => {
+    const routes = read('routes/vertical-reports.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/VerticalOperationalReportController.php',
+    );
+    const service = read(
+        'app/Services/Workspaces/BuildVerticalOperationalReport.php',
+    );
+    const page = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+
+    for (const vertical of ['store', 'restaurant', 'gaming', 'hospitality']) {
+        assert.ok(routes.includes(`workspaces.${vertical}.reports`));
+        assert.ok(controller.includes(`'${vertical}'`));
+    }
+
+    for (const table of [
+        'operations_sales_orders as orders',
+        'restaurant_orders',
+        'gaming_sessions',
+        'hospitality_reservations',
+    ]) {
+        assert.ok(service.includes(`DB::table('${table}')`));
+    }
+
+    assert.ok(service.includes("->where('tenant_id', $tenantId)"));
+    assert.ok(service.includes("->where('workspace_id', $workspaceId)"));
+    assert.ok(page.includes('router.get('));
+    assert.ok(page.includes('preserveScroll: true'));
+    assert.ok(page.includes('props.metrics.map'));
+    assert.ok(page.includes('props.financialTotals'));
+    assert.ok(page.includes('aria-live="polite"'));
+});
+
+void test('Store catalog variants apply server-side filters and use backend pagination', () => {
+    const page = read('resources/js/pages/verticals/store/variants/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/StoreCatalogExtensionController.php',
+    );
+    const service = read(
+        'app/Services/Operations/StoreCatalogExtensionService.php',
+    );
+
+    assert.ok(page.includes('productsPagination: ProductsPagination'));
+    assert.ok(page.includes('filters: CatalogFilters'));
+    assert.ok(page.includes('router.get('));
+    assert.ok(page.includes('applyCatalogFilters'));
+    assert.ok(page.includes('visitCatalogPage'));
+    assert.ok(page.includes('aria-label="صفحه‌بندی کاتالوگ"'));
+    assert.ok(page.includes('props.productsPagination.hasMorePages'));
+    assert.ok(
+        controller.includes(
+            '$store->catalogData($workspace, $request->user(), $this->catalogFilters($request))',
+        ),
+    );
+    assert.ok(service.includes('->paginate($perPage'));
+    assert.ok(service.includes('->withQueryString()'));
+    assert.ok(service.includes("'productsPagination' =>"));
+    assert.ok(service.includes("'filters' =>"));
+    assert.ok(service.includes("->when($search !== ''"));
+    assert.ok(service.includes("->when($statusFilter !== ''"));
+    assert.ok(service.includes("->when($typeFilter !== ''"));
+    assert.doesNotMatch(
+        page,
+        /props\.products\.filter\(\(product\) =>\s*!query\.trim\(\)/,
+    );
+});
+
+void test('Gaming results use the persisted API contract and fail closed until enabled', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+
+    assert.match(page, /matchResultsEnabled\?: boolean/);
+    assert.match(page, /canCorrectMatchResults\?: boolean/);
+    assert.match(page, /result\?: GamingMatchResult \| null/);
+    assert.ok(page.includes('/result/corrections'));
+    assert.ok(page.includes('expected_revision: result.revision'));
+    assert.ok(page.includes('winner_name: winnerName'));
+    assert.ok(page.includes('loser_name: loserName'));
+    assert.ok(page.includes('reason: correctionReason'));
+    assert.ok(page.includes('session.result.history.map'));
+    assert.ok(page.includes('station?.deviceType'));
+    assert.ok(page.includes("'billiard', 'playstation'"));
+    assert.ok(page.includes('props.matchResultsEnabled === true'));
+    assert.ok(page.includes('props.canCorrectMatchResults === true'));
+    assert.ok(
+        !page.includes('props.canCorrectMatchResults ?? props.canManage'),
+    );
+    assert.ok(
+        page.includes(
+            'هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود.',
+        ),
+    );
+    assert.ok(
+        page.includes('aria-describedby="gaming-match-results-dependency"'),
+    );
+    assert.ok(page.includes('value="playstation"'));
+    assert.ok(page.includes('value="billiard"'));
+});
+
+void test('Customer and supplier pages distinguish intent without pretending the Backend filters the shared directory', () => {
+    const customerPage = read(
+        'resources/js/pages/verticals/store/live/customers/index.tsx',
+    );
+    const supplierPage = read(
+        'resources/js/pages/verticals/store/live/suppliers/index.tsx',
+    );
+    const operationsPage = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+
+    assert.ok(customerPage.includes('partyKind="customer"'));
+    assert.ok(supplierPage.includes('partyKind="supplier"'));
+    assert.ok(
+        operationsPage.includes("type PartyKind = 'customer' | 'supplier'"),
+    );
+    assert.ok(operationsPage.includes('const defaultPartyType = partyKind ??'));
+    assert.ok(operationsPage.includes("partyKind === 'customer'"));
+    assert.ok(operationsPage.includes("partyKind === 'supplier'"));
+    assert.ok(
+        operationsPage.includes('همه طرف‌های تجاری Workspace را نمایش می‌دهد'),
+    );
+    assert.ok(
+        operationsPage.includes('فیلتر سروری مستقل برای مشتری/تأمین‌کننده'),
+    );
+    assert.ok(operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
+    assert.ok(operationsPage.includes('aria-live="polite"'));
+});

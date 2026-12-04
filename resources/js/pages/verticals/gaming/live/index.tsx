@@ -62,6 +62,19 @@ type GamingCatalogService = {
     unit_price: string;
     currency: string;
 };
+type GamingMatchResultHistoryEntry = {
+    revision: number;
+    winnerName: string;
+    loserName: string;
+    recordedAt: string;
+    actorUserId: number;
+    reason: string | null;
+    previousWinnerName?: string | null;
+    previousLoserName?: string | null;
+};
+type GamingMatchResult = GamingMatchResultHistoryEntry & {
+    history: GamingMatchResultHistoryEntry[];
+};
 type GamingSession = {
     id: number;
     stationId: number;
@@ -77,11 +90,7 @@ type GamingSession = {
     payment: GamingPayment | null;
     payments?: GamingPayment[];
     bill?: GamingBill | null;
-    result?: {
-        winnerName: string;
-        loserName: string;
-        recordedAt: string;
-    } | null;
+    result?: GamingMatchResult | null;
 };
 type GamingStation = {
     id: number;
@@ -134,6 +143,8 @@ type PageProps = {
     catalogServices: GamingCatalogService[];
     canManage: boolean;
     canSettle: boolean;
+    matchResultsEnabled?: boolean;
+    canCorrectMatchResults?: boolean;
     financialAccounts: FinancialAccount[];
     incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
@@ -212,12 +223,6 @@ export default function GamingLiveOperations() {
     const [sessionServiceQuantity, setSessionServiceQuantity] = useState<
         Record<number, string>
     >({});
-    const [sessionWinners, setSessionWinners] = useState<
-        Record<number, string>
-    >({});
-    const [sessionLosers, setSessionLosers] = useState<Record<number, string>>(
-        {},
-    );
     const [paymentAccounts, setPaymentAccounts] = useState<
         Record<number, string>
     >({});
@@ -227,9 +232,20 @@ export default function GamingLiveOperations() {
     const [paymentAmounts, setPaymentAmounts] = useState<
         Record<number, string>
     >({});
+    const [matchResultDrafts, setMatchResultDrafts] = useState<
+        Record<number, { winnerName: string; loserName: string }>
+    >({});
+    const [matchResultCorrections, setMatchResultCorrections] = useState<
+        Record<
+            number,
+            { winnerName: string; loserName: string; reason: string }
+        >
+    >({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const matchResultsEnabled = props.matchResultsEnabled === true;
+    const canCorrectMatchResults = props.canCorrectMatchResults === true;
     const selectedStationRecord = stations.find(
         (station) => String(station.id) === selectedStation,
     );
@@ -420,25 +436,39 @@ export default function GamingLiveOperations() {
         );
     }
 
-    function endSession(session: GamingSession) {
-        if (!props.canManage || submitting) return;
+    function endSession(
+        session: GamingSession,
+        matchResult?: { winnerName: string; loserName: string },
+    ) {
+        if (!props.canManage) return;
+
         const station = stations.find((item) => item.id === session.stationId);
-        const requiresResult = ['billiard', 'playstation'].includes(
+        const requiresMatchResult = ['billiard', 'playstation'].includes(
             station?.deviceType ?? '',
         );
-        const winnerName = (sessionWinners[session.id] ?? '').trim();
-        const loserName = (sessionLosers[session.id] ?? '').trim();
 
+        if (requiresMatchResult && !matchResultsEnabled) {
+            setNotice(
+                'پایان نشست میز بیلیارد یا پلی‌استیشن تا فعال‌شدن قرارداد ثبت نتیجه در Backend غیرفعال است.',
+            );
+            return;
+        }
+
+        if (requiresMatchResult && !matchResult) {
+            setNotice('برای پایان این نشست، نام برنده و بازنده را ثبت کنید.');
+            return;
+        }
+
+        const winnerName = matchResult?.winnerName.trim() ?? '';
+        const loserName = matchResult?.loserName.trim() ?? '';
         if (
-            requiresResult &&
+            matchResult &&
             (!winnerName ||
                 !loserName ||
                 winnerName.toLocaleLowerCase() ===
                     loserName.toLocaleLowerCase())
         ) {
-            setNotice(
-                'برای پایان نشست بیلیارد یا پلی‌استیشن، نام متفاوت برنده و بازنده را ثبت کنید.',
-            );
+            setNotice('نام برنده و بازنده باید معتبر و متفاوت باشد.');
             return;
         }
 
@@ -447,31 +477,106 @@ export default function GamingLiveOperations() {
             base + '/sessions/' + session.id + '/end',
             {
                 expected_revision: session.revision,
-                ...(requiresResult
-                    ? { winner_name: winnerName, loser_name: loserName }
+                idempotency_key: requestKey(),
+                ...(matchResult
+                    ? {
+                          winner_name: winnerName,
+                          loser_name: loserName,
+                      }
                     : {}),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice(
+                        requiresMatchResult
+                            ? 'نشست پایان یافت و نتیجه مسابقه در Backend ثبت شد.'
+                            : 'پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.',
+                    );
+                    setMatchResultDrafts((current) => ({
+                        ...current,
+                        [session.id]: { winnerName: '', loserName: '' },
+                    }));
+                },
+                onError: () =>
+                    setNotice(
+                        'پایان نشست یا ثبت نتیجه رد شد؛ خطاهای سرور و نسخه نشست را بررسی کنید.',
+                    ),
+                onFinish: () => setSubmitting(false),
+            },
+        );
+    }
+
+    function correctSessionResult(session: GamingSession) {
+        const result = session.result;
+        if (
+            !result ||
+            !matchResultsEnabled ||
+            !canCorrectMatchResults ||
+            submitting
+        ) {
+            return;
+        }
+
+        const draft = matchResultCorrections[session.id] ?? {
+            winnerName: result.winnerName,
+            loserName: result.loserName,
+            reason: '',
+        };
+        const winnerName = draft.winnerName.trim();
+        const loserName = draft.loserName.trim();
+        const correctionReason = draft.reason.trim();
+
+        if (
+            !winnerName ||
+            !loserName ||
+            winnerName.toLocaleLowerCase() === loserName.toLocaleLowerCase() ||
+            correctionReason.length < 10
+        ) {
+            setNotice(
+                'برای اصلاح نتیجه، نام‌های متفاوت و دلیل حداقل ۱۰ نویسه‌ای وارد کنید.',
+            );
+            return;
+        }
+
+        if (
+            !window.confirm(
+                'اصلاح نتیجه نشست #' +
+                    session.id.toLocaleString('fa-IR') +
+                    ' ثبت شود؟ نتیجه قبلی در تاریخچه غیرقابل‌حذف باقی می‌ماند.',
+            )
+        ) {
+            return;
+        }
+
+        setSubmitting(true);
+        router.post(
+            base + '/sessions/' + session.id + '/result/corrections',
+            {
+                expected_revision: result.revision,
+                winner_name: winnerName,
+                loser_name: loserName,
+                reason: correctionReason,
                 idempotency_key: requestKey(),
             },
             {
                 preserveScroll: true,
                 onSuccess: () => {
                     setNotice(
-                        requiresResult
-                            ? 'نتیجه مسابقه و پایان نشست ثبت شد.'
-                            : 'پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.',
+                        'اصلاح نتیجه در Backend ثبت شد و تاریخچه قبلی حفظ شد.',
                     );
-                    setSessionWinners((current) => ({
+                    setMatchResultCorrections((current) => ({
                         ...current,
-                        [session.id]: '',
-                    }));
-                    setSessionLosers((current) => ({
-                        ...current,
-                        [session.id]: '',
+                        [session.id]: {
+                            winnerName,
+                            loserName,
+                            reason: '',
+                        },
                     }));
                 },
                 onError: () =>
                     setNotice(
-                        'پایان نشست رد شد؛ اطلاعات نتیجه و نسخه نشست را بررسی و تازه‌سازی کنید.',
+                        'اصلاح نتیجه رد شد؛ احتمالاً نسخه نتیجه تغییر کرده یا مجوز کافی ندارید. تاریخچه را تازه‌سازی کنید.',
                     ),
                 onFinish: () => setSubmitting(false),
             },
@@ -950,6 +1055,12 @@ export default function GamingLiveOperations() {
                                     >
                                         <option value="pc">کامپیوتر</option>
                                         <option value="console">کنسول</option>
+                                        <option value="playstation">
+                                            پلی‌استیشن
+                                        </option>
+                                        <option value="billiard">
+                                            میز بیلیارد
+                                        </option>
                                         <option value="simulator">
                                             شبیه‌ساز
                                         </option>
@@ -1029,6 +1140,12 @@ export default function GamingLiveOperations() {
                                 >
                                     <option value="pc">کامپیوتر</option>
                                     <option value="console">کنسول</option>
+                                    <option value="playstation">
+                                        پلی‌استیشن
+                                    </option>
+                                    <option value="billiard">
+                                        میز بیلیارد
+                                    </option>
                                     <option value="simulator">شبیه‌ساز</option>
                                 </select>
                             </label>
@@ -1590,6 +1707,24 @@ export default function GamingLiveOperations() {
                                 const station = stations.find(
                                     (item) => item.id === session.stationId,
                                 );
+                                const requiresMatchResult = [
+                                    'billiard',
+                                    'playstation',
+                                ].includes(station?.deviceType ?? '');
+                                const matchResultDraft = matchResultDrafts[
+                                    session.id
+                                ] ?? {
+                                    winnerName: '',
+                                    loserName: '',
+                                };
+                                const correctionDraft = matchResultCorrections[
+                                    session.id
+                                ] ?? {
+                                    winnerName:
+                                        session.result?.winnerName ?? '',
+                                    loserName: session.result?.loserName ?? '',
+                                    reason: '',
+                                };
                                 return (
                                     <div
                                         key={session.id}
@@ -1634,20 +1769,171 @@ export default function GamingLiveOperations() {
                                                 </span>
                                             )}
                                             {session.status === 'active' ? (
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={
-                                                        submitting ||
-                                                        !props.canManage
-                                                    }
-                                                    onClick={() =>
-                                                        endSession(session)
-                                                    }
-                                                >
-                                                    <Square className="size-4" />{' '}
-                                                    پایان نشست
-                                                </Button>
+                                                requiresMatchResult ? (
+                                                    matchResultsEnabled ? (
+                                                        <form
+                                                            onSubmit={(
+                                                                event,
+                                                            ) => {
+                                                                event.preventDefault();
+                                                                endSession(
+                                                                    session,
+                                                                    matchResultDraft,
+                                                                );
+                                                            }}
+                                                            className="grid w-full gap-2 sm:grid-cols-2"
+                                                        >
+                                                            <label className="grid gap-1 text-xs">
+                                                                نام برنده
+                                                                <input
+                                                                    required
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    value={
+                                                                        matchResultDraft.winnerName
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultDrafts(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...matchResultDraft,
+                                                                                        winnerName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting ||
+                                                                        !props.canManage
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                    aria-label={
+                                                                        'نام برنده نشست ' +
+                                                                        session.id
+                                                                    }
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs">
+                                                                نام بازنده
+                                                                <input
+                                                                    required
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    value={
+                                                                        matchResultDraft.loserName
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultDrafts(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...matchResultDraft,
+                                                                                        loserName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting ||
+                                                                        !props.canManage
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                    aria-label={
+                                                                        'نام بازنده نشست ' +
+                                                                        session.id
+                                                                    }
+                                                                />
+                                                            </label>
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                className="sm:col-span-2"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    !props.canManage ||
+                                                                    !matchResultDraft.winnerName.trim() ||
+                                                                    !matchResultDraft.loserName.trim() ||
+                                                                    matchResultDraft.winnerName
+                                                                        .trim()
+                                                                        .toLocaleLowerCase() ===
+                                                                        matchResultDraft.loserName
+                                                                            .trim()
+                                                                            .toLocaleLowerCase()
+                                                                }
+                                                            >
+                                                                <Square className="size-4" />{' '}
+                                                                ثبت نتیجه و
+                                                                پایان نشست
+                                                            </Button>
+                                                        </form>
+                                                    ) : (
+                                                        <div className="w-full space-y-2">
+                                                            <p
+                                                                id={
+                                                                    'gaming-match-result-required-' +
+                                                                    session.id
+                                                                }
+                                                                role="status"
+                                                                className="text-xs text-muted-foreground"
+                                                            >
+                                                                این نشست به
+                                                                نتیجه
+                                                                برنده/بازنده
+                                                                نیاز دارد؛
+                                                                عملیات تا اعلام
+                                                                پشتیبانی Backend
+                                                                غیرفعال است.
+                                                            </p>
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled
+                                                                aria-describedby={
+                                                                    'gaming-match-result-required-' +
+                                                                    session.id
+                                                                }
+                                                            >
+                                                                پایان نشست همراه
+                                                                نتیجه
+                                                            </Button>
+                                                        </div>
+                                                    )
+                                                ) : (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            submitting ||
+                                                            !props.canManage
+                                                        }
+                                                        onClick={() =>
+                                                            endSession(session)
+                                                        }
+                                                    >
+                                                        <Square className="size-4" />{' '}
+                                                        پایان نشست
+                                                    </Button>
+                                                )
                                             ) : (
                                                 <span className="text-xs text-muted-foreground">
                                                     مدت ثبت‌شده:{' '}
@@ -1659,85 +1945,255 @@ export default function GamingLiveOperations() {
                                             )}
                                         </div>
                                         {session.result && (
-                                            <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
-                                                نتیجه مسابقه: برنده{' '}
-                                                <strong>
-                                                    {session.result.winnerName}
-                                                </strong>
-                                                {' · '}بازنده{' '}
-                                                <strong>
-                                                    {session.result.loserName}
-                                                </strong>
-                                                <span className="mr-2 text-xs text-muted-foreground">
-                                                    {new Date(
-                                                        session.result
-                                                            .recordedAt,
-                                                    ).toLocaleString('fa-IR')}
-                                                </span>
+                                            <div className="space-y-3 rounded-lg border p-3">
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <div>
+                                                        <p className="font-medium">
+                                                            نتیجه ثبت‌شده از سرور
+                                                        </p>
+                                                        <p className="mt-1 text-sm">
+                                                            برنده:{' '}
+                                                            {
+                                                                session.result
+                                                                    .winnerName
+                                                            }
+                                                            {' · '}
+                                                            بازنده:{' '}
+                                                            {
+                                                                session.result
+                                                                    .loserName
+                                                            }
+                                                        </p>
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            ثبت در نسخه{' '}
+                                                            {session.result.revision.toLocaleString(
+                                                                'fa-IR',
+                                                            )}
+                                                            {' · '}
+                                                            {new Date(
+                                                                session.result
+                                                                    .recordedAt,
+                                                            ).toLocaleString(
+                                                                'fa-IR',
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                    <Badge variant="outline">
+                                                        نتیجه معتبر سرور
+                                                    </Badge>
+                                                </div>
+                                                {session.result.history.length >
+                                                    1 && (
+                                                    <details className="rounded-md border p-3">
+                                                        <summary className="cursor-pointer text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                                                            تاریخچه اصلاحات نتیجه
+                                                        </summary>
+                                                        <ol className="mt-3 space-y-2 text-xs text-muted-foreground">
+                                                            {session.result.history.map(
+                                                                (entry) => (
+                                                                    <li
+                                                                        key={
+                                                                            entry.revision
+                                                                        }
+                                                                        className="rounded-md bg-muted/40 p-2"
+                                                                    >
+                                                                        <p>
+                                                                            نسخه{' '}
+                                                                            {entry.revision.toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            {
+                                                                                entry.winnerName
+                                                                            }{' '}
+                                                                            برنده،{' '}
+                                                                            {
+                                                                                entry.loserName
+                                                                            }{' '}
+                                                                            بازنده
+                                                                        </p>
+                                                                        <p className="mt-1">
+                                                                            {new Date(
+                                                                                entry.recordedAt,
+                                                                            ).toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            {entry.reason
+                                                                                ? ' · دلیل: ' +
+                                                                                  entry.reason
+                                                                                : ''}
+                                                                        </p>
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ol>
+                                                    </details>
+                                                )}
+                                                {canCorrectMatchResults &&
+                                                    matchResultsEnabled && (
+                                                        <form
+                                                            onSubmit={(
+                                                                event,
+                                                            ) => {
+                                                                event.preventDefault();
+                                                                correctSessionResult(
+                                                                    session,
+                                                                );
+                                                            }}
+                                                            className="grid gap-2 border-t pt-3 sm:grid-cols-2"
+                                                        >
+                                                            <label className="grid gap-1 text-xs">
+                                                                برنده اصلاح‌شده
+                                                                <input
+                                                                    required
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    value={
+                                                                        correctionDraft.winnerName
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultCorrections(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...correctionDraft,
+                                                                                        winnerName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs">
+                                                                بازنده اصلاح‌شده
+                                                                <input
+                                                                    required
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    value={
+                                                                        correctionDraft.loserName
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultCorrections(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...correctionDraft,
+                                                                                        loserName:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs sm:col-span-2">
+                                                                دلیل اصلاح (حداقل
+                                                                ۱۰ نویسه)
+                                                                <textarea
+                                                                    required
+                                                                    minLength={
+                                                                        10
+                                                                    }
+                                                                    maxLength={
+                                                                        500
+                                                                    }
+                                                                    rows={2}
+                                                                    value={
+                                                                        correctionDraft.reason
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setMatchResultCorrections(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    {
+                                                                                        ...correctionDraft,
+                                                                                        reason: event
+                                                                                            .target
+                                                                                            .value,
+                                                                                    },
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        submitting
+                                                                    }
+                                                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                                />
+                                                            </label>
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="sm:col-span-2"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    !correctionDraft.winnerName.trim() ||
+                                                                    !correctionDraft.loserName.trim() ||
+                                                                    !correctionDraft.reason.trim() ||
+                                                                    correctionDraft.winnerName
+                                                                        .trim()
+                                                                        .toLocaleLowerCase() ===
+                                                                        correctionDraft.loserName
+                                                                            .trim()
+                                                                            .toLocaleLowerCase() ||
+                                                                    correctionDraft.reason.trim()
+                                                                        .length <
+                                                                        10
+                                                                }
+                                                            >
+                                                                ثبت اصلاح و
+                                                                افزودن به
+                                                                تاریخچه
+                                                            </Button>
+                                                        </form>
+                                                    )}
                                             </div>
                                         )}
-                                        {session.status === 'active' &&
-                                            props.canManage &&
-                                            (station?.deviceType ===
-                                                'billiard' ||
-                                                station?.deviceType ===
-                                                    'playstation') && (
-                                                <div className="grid gap-2 sm:grid-cols-2">
-                                                    <input
-                                                        type="text"
-                                                        maxLength={120}
-                                                        required
-                                                        aria-label={
-                                                            'نام برنده نشست ' +
-                                                            session.id
-                                                        }
-                                                        placeholder="نام برنده"
-                                                        value={
-                                                            sessionWinners[
-                                                                session.id
-                                                            ] ?? ''
-                                                        }
-                                                        onChange={(event) =>
-                                                            setSessionWinners(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [session.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                    />
-                                                    <input
-                                                        type="text"
-                                                        maxLength={120}
-                                                        required
-                                                        aria-label={
-                                                            'نام بازنده نشست ' +
-                                                            session.id
-                                                        }
-                                                        placeholder="نام بازنده"
-                                                        value={
-                                                            sessionLosers[
-                                                                session.id
-                                                            ] ?? ''
-                                                        }
-                                                        onChange={(event) =>
-                                                            setSessionLosers(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [session.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                    />
-                                                </div>
+                                        {session.status === 'completed' &&
+                                            requiresMatchResult &&
+                                            matchResultsEnabled &&
+                                            !session.result && (
+                                                <p
+                                                    role="status"
+                                                    className="rounded-md border border-dashed p-3 text-xs text-muted-foreground"
+                                                >
+                                                    نتیجه این نشست در داده سرور
+                                                    موجود نیست؛ آن را ثبت‌شده فرض
+                                                    نکنید.
+                                                </p>
                                             )}
                                         {session.status === 'active' &&
                                             props.canManage &&
@@ -2089,6 +2545,39 @@ export default function GamingLiveOperations() {
                                     </div>
                                 );
                             })
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card className="border-dashed">
+                    <CardHeader>
+                        <CardTitle>نتایج مسابقات</CardTitle>
+                        <CardDescription>
+                            {matchResultsEnabled
+                                ? 'نتایج و تاریخچه اصلاحات از Backend و در محدوده همین شعبه نمایش داده می‌شوند.'
+                                : 'ثبت و مشاهده نتیجه تا اعلام پشتیبانی و مجوزهای مربوط از سوی Backend غیرفعال است.'}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <p
+                            id="gaming-match-results-dependency"
+                            role="status"
+                            className="text-sm leading-6 text-muted-foreground"
+                        >
+                            {matchResultsEnabled
+                                ? 'برای میز بیلیارد و پلی‌استیشن، نام برنده و بازنده هنگام پایان نشست در سرور ذخیره می‌شود. اصلاحات فقط با مجوز و دلیل ثبت و به تاریخچه افزوده می‌شوند.'
+                                : 'هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود. پس از فعال‌شدن قرارداد نتیجه و مجوز لازم، ثبت و نمایش این قابلیت در دسترس قرار می‌گیرد.'}
+                        </p>
+                        {!matchResultsEnabled && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled
+                                aria-describedby="gaming-match-results-dependency"
+                                title="پس از فعال‌شدن قرارداد نتیجه و مجوز Backend فعال می‌شود."
+                            >
+                                ثبت نتیجه مسابقه
+                            </Button>
                         )}
                     </CardContent>
                 </Card>
