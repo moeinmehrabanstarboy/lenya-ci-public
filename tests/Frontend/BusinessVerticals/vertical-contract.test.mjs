@@ -142,29 +142,29 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
     assert.ok(page.includes('stationEvents'));
     assert.ok(page.includes('sessionEvents'));
-});;
+});
 
 
 void test('hospitality reservations use the server for availability, creation, cancellation and check-in', () => {
     const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
     const routes = read('routes/hospitality.php');
-    assert.match(page, /function createReservation\(/);
-    assert.match(page, /function updateDates\(/);
-    assert.match(page, /function cancelReservation\(/);
-    assert.match(page, /function checkIn\(/);
-    assert.match(page, /availabilityRooms === null/);
-    assert.match(page, /guest_count: Number\\(guestCount\\)/);
-    assert.match(page, /expected_revision: reservation\\.revision/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
-    assert.match(page, /برای لغو رزرو، دلیل را وارد کنید/);
-    assert.match(controller, /public function storeReservation\\(/);
-    assert.match(controller, /public function cancelReservation\\(/);
-    assert.match(controller, /public function checkIn\\(/);
-    assert.match(controller, /'guest_count' => \\['required', 'integer', 'min:1', 'max:300'\\]/);
-    assert.match(routes, /Route::post\\('\\/reservations'/);
-    assert.match(routes, /Route::post\\('\\/reservations\\/\\{reservation\\}\\/cancel'/);
-    assert.match(routes, /Route::post\\('\\/reservations\\/\\{reservation\\}\\/check-in'/);
+    assert.ok(page.includes('function createReservation('));
+    assert.ok(page.includes('function updateDates('));
+    assert.ok(page.includes('function cancelReservation('));
+    assert.ok(page.includes('function checkIn('));
+    assert.ok(page.includes('availabilityRooms === null'));
+    assert.ok(page.includes('guest_count: Number(guestCount)'));
+    assert.ok(page.includes('expected_revision: reservation.revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
+    assert.ok(page.includes('برای لغو رزرو، دلیل را وارد کنید'));
+    assert.ok(controller.includes('public function storeReservation('));
+    assert.ok(controller.includes('public function cancelReservation('));
+    assert.ok(controller.includes('public function checkIn('));
+    assert.ok(controller.includes("'guest_count' => ['required', 'integer', 'min:1', 'max:300']"));
+    assert.ok(routes.includes("Route::post('/reservations'"));
+    assert.ok(routes.includes("Route::post('/reservations/{reservation}/cancel'"));
+    assert.ok(routes.includes("Route::post('/reservations/{reservation}/check-in'"));
 });
 
 void test('store purchasing supports local order creation, partial receipt and supplier returns', () => {
@@ -246,16 +246,16 @@ void test('gaming station maintenance transitions require a reason and preserve 
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const routes = read('routes/gaming.php');
-    assert.match(page, /const allowedTargets/);
-    assert.match(page, /function updateStation\\(/);
-    assert.match(page, /!reason\\.trim\\(\\)/);
-    assert.match(page, /expected_revision: station\\.revision/);
-    assert.match(page, /next_status: nextStatus/);
-    assert.match(page, /stationEvents\\.map/);
-    assert.match(page, /if \\(!props\\.canManage\\) return/);
-    assert.match(controller, /public function updateStationStatus\\(/);
-    assert.match(controller, /'reason' => \\['required', 'string', 'min:2'/);
-    assert.match(routes, /Route::patch\\('\\/stations\\/\\{station\\}\\/status'/);
+    assert.ok(page.includes('const allowedTargets'));
+    assert.ok(page.includes('function updateStation('));
+    assert.ok(page.includes('!reason.trim()'));
+    assert.ok(page.includes('expected_revision: station.revision'));
+    assert.ok(page.includes('next_status: nextStatus'));
+    assert.ok(page.includes('stationEvents.map'));
+    assert.ok(page.includes('if (!props.canManage) return'));
+    assert.ok(controller.includes('public function updateStationStatus('));
+    assert.ok(controller.includes("'reason' => ['required', 'string', 'min:2'"));
+    assert.ok(routes.includes("Route::patch('/stations/{station}/status'"));
 });
 
 void test('restaurant menu subpage uses persisted server-backed menu and modifier configuration', () => {
