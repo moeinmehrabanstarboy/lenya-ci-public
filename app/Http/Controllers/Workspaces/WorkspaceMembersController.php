@@ -105,7 +105,7 @@ class WorkspaceMembersController extends Controller
             'members' => $workspace->users()
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])
-                ->map(function (User $user) use ($actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
+                ->map(function (User $user) use ($workspace, $actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
                     $currentRole = (string) $user->pivot->role;
                     $currentPermissions = $rolePermissions[$currentRole]
                         ?? $permissions->permissionsFor($currentRole, (int) $workspace->getKey());
