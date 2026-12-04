@@ -1,0 +1,48 @@
+name: Temporary formatting repair
+on:
+  push:
+    branches:
+      - assistant-2-finance-billing
+      - feat/specialized-operations-reconciled
+permissions:
+  contents: write
+jobs:
+  format:
+    if: github.actor == 'moeinmehrabanstarboy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - if: github.ref_name == 'feat/specialized-operations-reconciled'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: github.ref_name == 'feat/specialized-operations-reconciled'
+        run: npm ci
+      - if: github.ref_name == 'feat/specialized-operations-reconciled'
+        run: npx vp fmt --write resources/js/pages/verticals/gaming/live/index.tsx resources/js/pages/verticals/restaurant/orders/index.tsx
+      - if: github.ref_name == 'assistant-2-finance-billing'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+      - if: github.ref_name == 'assistant-2-finance-billing'
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - if: github.ref_name == 'assistant-2-finance-billing'
+        run: vendor/bin/pint tests/Feature/Payments/VandarRefundTest.php
+      - name: Commit formatting changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$GITHUB_REF_NAME" = "feat/specialized-operations-reconciled" ]; then
+            git add resources/js/pages/verticals/gaming/live/index.tsx resources/js/pages/verticals/restaurant/orders/index.tsx
+          else
+            git add tests/Feature/Payments/VandarRefundTest.php
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "style: apply repository formatter to changed files"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
