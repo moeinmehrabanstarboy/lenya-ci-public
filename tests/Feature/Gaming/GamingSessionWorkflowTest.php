@@ -699,7 +699,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->firstOrFail();
 
             $this->post(route('workspaces.gaming.tariffs.store', [$workspace->getKey(), $branch->id]), [
-                'code' => 'RATE-'.$case['type'],
+                'code' => 'RATE-'.strtoupper($case['type']),
                 'name' => 'تعرفه '.$case['type'],
                 'device_type' => $case['type'],
                 'rate_amount' => '10.0000',
@@ -713,7 +713,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
-                ->where('code', 'RATE-'.$case['type'])
+                ->where('code', 'RATE-'.strtoupper($case['type']))
                 ->value('id');
 
             $this->post(route('workspaces.gaming.sessions.start', [
