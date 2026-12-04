@@ -184,10 +184,9 @@ class ManufacturingWorkflowTest extends TestCase
             'scrap_quantity' => '0.0000',
             'idempotency_key' => 'mfg-output-test-000001',
         ]);
-        $this->assertDatabaseHas('manufacturing_production_outputs', [
-            'id' => $outputId,
-            'inventory_movement_id' => DB::table('manufacturing_production_outputs')->where('id', $outputId)->value('inventory_movement_id'),
-        ]);
+        $movementId = (int) DB::table('manufacturing_production_outputs')->where('id', $outputId)->value('inventory_movement_id');
+        $this->assertGreaterThan(0, $movementId);
+        $this->assertDatabaseHas('operations_inventory_movements', ['id' => $movementId]);
 
         $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'complete', [
             'idempotency_key' => 'mfg-complete-test-00001',
