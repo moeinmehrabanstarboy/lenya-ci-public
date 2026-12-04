@@ -5,6 +5,7 @@ namespace App\Services\Loyalty;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Integrations\SmsService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -337,6 +338,14 @@ final class LoyaltyService
             ]);
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.membership.enrolled', 'loyalty_membership', $id);
+            app(SmsService::class)->queueEvent(
+                $workspaceId,
+                $partyId,
+                $actor,
+                'loyalty.member.enrolled',
+                $id,
+                ['member_number' => (string) DB::table('loyalty_memberships')->where('id', $id)->value('member_number')],
+            );
 
             return $id;
         });
