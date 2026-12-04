@@ -34,7 +34,7 @@ class CreateCheckoutController extends Controller
             ->firstOrFail();
 
         return redirect()->away(
-            $checkout->create($tenant, $plan, (string) $request->user()->email, $request->user()->phone ?? null)
+            $checkout->create($tenant, $plan, $request->user()->phone ?? null)
         );
     }
 }
