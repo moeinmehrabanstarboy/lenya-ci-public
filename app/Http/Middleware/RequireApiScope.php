@@ -30,7 +30,7 @@ final class RequireApiScope
         $requiredPermission = match ($scope) {
             'parties:write', 'imports:write', 'webhooks:manage' => 'operations.manage',
             'sales:read' => 'finance.view',
-            'parties:read', 'products:read', 'exports:read' => 'operations.view',
+            'parties:read', 'products:read', 'imports:read', 'exports:request', 'exports:read' => 'operations.view',
             default => null,
         };
 
