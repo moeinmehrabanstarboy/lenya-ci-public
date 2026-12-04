@@ -2734,10 +2734,7 @@ class GamingCenterService
                 $actor,
                 'gaming.session.ended',
                 (int) $session->id,
-                [
-                    'duration_seconds' => $duration,
-                    'match_result_recorded' => $requiresMatchResult,
-                ],
+                ['duration_seconds' => $duration],
             );
         });
     }
