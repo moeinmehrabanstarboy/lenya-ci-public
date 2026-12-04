@@ -472,7 +472,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->get(route('workspaces.hospitality.show', $base))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('verticals/hospitality/'.$mode.'/index')
+                ->component('verticals/hospitality/live/index')
                 ->where('canSettle', true)
                 ->has('financialAccounts')
                 ->has('reservations', 2)
@@ -507,7 +507,7 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->get(route('workspaces.hospitality.'.$mode, $base))
                 ->assertOk()
                 ->assertInertia(fn ($page) => $page
-                    ->component('verticals/hospitality/live/index')
+                    ->component('verticals/hospitality/'.$mode.'/index')
                     ->where('pageMode', $mode)
                     ->where('workspace.id', $workspace->getKey())
                     ->where('branch.id', $branch->getKey()));
