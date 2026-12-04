@@ -559,7 +559,6 @@ void test('selected vertical forms expose visible keyboard focus for every nativ
     const styles = read('resources/css/app.css');
     assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
     assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
-    }
 });
 
 
