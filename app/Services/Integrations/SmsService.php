@@ -558,19 +558,35 @@ final class SmsService
 
     public function markFailed(int $messageId, string $reason): void
     {
-        $message = DB::table('sms_messages')->where('id', $messageId)->first();
-        if (! $message) {
-            return;
-        }
+        DB::transaction(function () use ($messageId, $reason): void {
+            $message = DB::table('sms_messages')
+                ->where('id', $messageId)
+                ->lockForUpdate()
+                ->first();
 
-        DB::table('sms_messages')->where('id', $messageId)->update([
-            'status' => 'failed',
-            'sending_at' => null,
-            'last_error' => mb_substr($reason, 0, 500),
-            'updated_at' => now(),
-        ]);
+            if (! $message || ! in_array($message->status, ['queued', 'sending', 'retrying'], true)) {
+                return;
+            }
 
-        $this->audit((int) $message->tenant_id, (int) $message->workspace_id, $message->created_by === null ? null : (int) $message->created_by, 'sms.message.failed', 'sms_message', $messageId);
+            DB::table('sms_messages')
+                ->where('id', $messageId)
+                ->whereIn('status', ['queued', 'sending', 'retrying'])
+                ->update([
+                    'status' => 'failed',
+                    'sending_at' => null,
+                    'last_error' => mb_substr($reason, 0, 500),
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $message->tenant_id,
+                (int) $message->workspace_id,
+                $message->created_by === null ? null : (int) $message->created_by,
+                'sms.message.failed',
+                'sms_message',
+                $messageId,
+            );
+        });
     }
 
     public function recordDeliveryReport(string $providerMessageId, bool $delivered, ?int $statusCode = null): void
