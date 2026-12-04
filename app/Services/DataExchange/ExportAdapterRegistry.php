@@ -50,8 +50,8 @@ final class ExportAdapterRegistry
     /**
      * @return iterable<ExportAdapter>
      */
-    public function all(): iterable
+    public function all(): array
     {
-        return $this->adapters;
+        return is_array($this->adapters) ? array_values($this->adapters) : iterator_to_array($this->adapters);
     }
 }
