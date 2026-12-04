@@ -321,3 +321,16 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - Therefore `assistant-3-specialized-backend` remains `IN_PROGRESS`, not `SUPERSEDED`, until the new migration and MySQL/SQLite tests pass. The specialized-operations branch remains `SUPERSEDED` only for its reconciled feature set, subject to the same full-suite validation.
 - Next: run the full SQLite Feature suite and MySQL 8.4 suite for the new migration; fix any trigger ordering/driver issue without weakening the constraint, then update this branch decision with exact CI evidence.
 
+## 17. SQLite trigger parity follow-up — 2026-12-04
+- MySQL 8.4 migration and complete Laravel suite passed on `d6a0d470d975ed683cbf4399cbe621d212a2ecf9`; `tests` (static, 128 frontend contracts, Vite build) and `security-audit` also passed on that SHA.
+- Cross-driver review found a separate SQLite-only trigger conflict: the existing unconditional receipt-item BEFORE UPDATE trigger blocked the AFTER INSERT snapshot trigger's one-time internal update. MySQL did not exhibit this because its snapshot is assigned in BEFORE INSERT.
+- A follow-up migration is being added to replace only the SQLite update trigger with a guarded one-time NULL-to-snapshot transition. The MySQL immutability trigger and all delete protections remain unchanged.
+- The `tests` workflow is being extended to run the receipt Feature tests against PHPUnit's in-memory SQLite database, so the SQLite path is executable CI coverage rather than an untested compatibility claim.
+- `assistant-3-specialized-backend` remains `IN_PROGRESS` until the new SQLite migration and targeted SQLite tests pass; the parent-order validation and MySQL tests are already successful.
+
+## 18. SQLite first-run finding — 2026-12-04
+- The first targeted SQLite run of `SharedOperationsServiceTest.php --filter=receipt` exposed 3 failures. The new guarded trigger correctly blocked ordinary updates, but it also blocked the SQLite AFTER INSERT trigger from re-writing the exact snapshot values already supplied by `SharedOperationsService::receivePurchase`.
+- MySQL 8.4 migration and complete suite had passed on `d6a0d470`; this SQLite-only incompatibility was not visible in the MySQL run.
+- A follow-up migration `2026_12_04_130000_allow_sqlite_receipt_snapshot_noop.php` is being added. It permits only a no-op snapshot refresh where cost and currency remain equal to the existing values and still match the same receipt/order line; quantity, identity, timestamps, later cost/currency changes and deletion remain immutable.
+- The targeted SQLite receipt tests must pass before this branch is marked `VERIFIED`. Re-run MySQL 8.4 as well after the follow-up migration.
+
