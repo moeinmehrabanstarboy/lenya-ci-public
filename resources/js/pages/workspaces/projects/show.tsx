@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 type Project = {
-    id: number; code: string; title: string; currency: string; budget_amount: string;
+    id: number; code: string; title: string; currency: string; budget_amount: string | null;
     branch_id: number | null; starts_on: string | null; ends_on: string | null;
     location: string | null; status: string; cost_center_id: number | null;
 };
@@ -26,7 +26,7 @@ type ContractRevision = {
 };
 type Stage = {
     id: number; parent_stage_id: number | null; code: string; title: string;
-    weight_percent: string; budget_amount: string; status: string;
+    weight_percent: string; budget_amount: string | null; status: string;
     planned_start_on: string | null; planned_finish_on: string | null;
 };
 type ProgressReport = {
