@@ -391,6 +391,7 @@ final class SmsService
 
         $body = preg_replace_callback('/\{\{([a-zA-Z0-9_]+)\}\}/', static function (array $match) use ($variables): string {
             $value = $variables[$match[1]] ?? '';
+
             return is_scalar($value) ? (string) $value : '';
         }, (string) $template->body) ?? '';
 
@@ -461,6 +462,7 @@ final class SmsService
 
         if (! $settings || ! $settings->enabled) {
             $this->markFailed($messageId, 'ارسال پیامک در تنظیمات Workspace خاموش شده است.');
+
             return;
         }
 
