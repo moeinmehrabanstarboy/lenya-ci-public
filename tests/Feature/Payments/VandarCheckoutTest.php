@@ -30,6 +30,33 @@ class VandarCheckoutTest extends TestCase
         app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
     }
 
+    public function test_retry_reuses_a_recent_pending_vandar_checkout_without_creating_another_payment(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-existing-token',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        $url = app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+
+        $this->assertSame('https://ipg.vandar.io/v3/vandar-existing-token', $url);
+        $this->assertDatabaseCount('payments', 1);
+        Http::assertNothingSent();
+    }
+
     public function test_vandar_checkout_creates_iranian_rial_payment_and_redirect_url(): void
     {
         config([
