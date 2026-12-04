@@ -6,9 +6,20 @@ use Illuminate\Support\Facades\DB;
 
 final class PartyExportAdapter implements ExportAdapter
 {
-    public function key(): string { return 'parties'; }
-    public function label(): string { return 'مشتریان و تأمین‌کنندگان'; }
-    public function permission(): string { return 'operations.view'; }
+    public function key(): string
+    {
+        return 'parties';
+    }
+
+    public function label(): string
+    {
+        return 'مشتریان و تأمین‌کنندگان';
+    }
+
+    public function permission(): string
+    {
+        return 'operations.view';
+    }
 
     public function columns(): array
     {
