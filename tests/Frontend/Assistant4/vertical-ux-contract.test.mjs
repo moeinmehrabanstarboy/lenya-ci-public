@@ -254,12 +254,18 @@ void test('Customer and supplier pages distinguish intent without pretending the
 
     assert.ok(customerPage.includes('partyKind="customer"'));
     assert.ok(supplierPage.includes('partyKind="supplier"'));
-    assert.ok(operationsPage.includes("type PartyKind = 'customer' | 'supplier'"));
+    assert.ok(
+        operationsPage.includes("type PartyKind = 'customer' | 'supplier'"),
+    );
     assert.ok(operationsPage.includes('const defaultPartyType = partyKind ??'));
-    assert.ok(operationsPage.includes('partyKind === \'customer\''));
-    assert.ok(operationsPage.includes('partyKind === \'supplier\''));
-    assert.ok(operationsPage.includes('همه طرف‌های تجاری Workspace را نمایش می‌دهد'));
-    assert.ok(operationsPage.includes('فیلتر سروری مستقل برای مشتری/تأمین‌کننده'));
+    assert.ok(operationsPage.includes("partyKind === 'customer'"));
+    assert.ok(operationsPage.includes("partyKind === 'supplier'"));
+    assert.ok(
+        operationsPage.includes('همه طرف‌های تجاری Workspace را نمایش می‌دهد'),
+    );
+    assert.ok(
+        operationsPage.includes('فیلتر سروری مستقل برای مشتری/تأمین‌کننده'),
+    );
     assert.ok(operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
     assert.ok(operationsPage.includes('aria-live="polite"'));
 });
