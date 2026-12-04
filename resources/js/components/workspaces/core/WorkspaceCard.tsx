@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { ArrowLeft, Building2, CircleUserRound, ClipboardList, Settings, ShoppingBag, Store, Wallet } from 'lucide-react';
+import { ArrowLeft, Building2, CircleUserRound, ClipboardList, Factory, FolderKanban, Settings, ShoppingBag, Store, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { WorkspaceSummary } from '@/types';
@@ -106,6 +106,20 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <Button asChild variant="outline" className="w-full">
                         <Link href={'/workspaces/' + workspace.id + '/operations/parties'}>
                             <ClipboardList aria-hidden="true" className="ml-2 size-4" />عملیات مشترک کسب‌وکار<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                        </Link>
+                    </Button>
+                )}
+                {!isPersonal && workspace.canReadManufacturing && (
+                    <Button asChild variant="outline" className="w-full">
+                        <Link href={'/workspaces/' + workspace.id + '/manufacturing'}>
+                            <Factory aria-hidden="true" className="ml-2 size-4" />تولید و مدیریت کارخانه<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                        </Link>
+                    </Button>
+                )}
+                {!isPersonal && workspace.canReadProjects && (
+                    <Button asChild variant="outline" className="w-full">
+                        <Link href={'/workspaces/' + workspace.id + '/projects'}>
+                            <FolderKanban aria-hidden="true" className="ml-2 size-4" />پروژه و پیمانکاری<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
                         </Link>
                     </Button>
                 )}
