@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ final class SendFinancialDueReminders extends Command
         $todayUtc = now()->toDateString();
 
         $workspaces = DB::table('workspaces')
-            ->where('kind', 'business')
+            ->where('type', 'business')
             ->whereNull('archived_at')
             ->orderBy('tenant_id')
             ->orderBy('id')
@@ -100,11 +101,7 @@ final class SendFinancialDueReminders extends Command
                         'customer_id' => (int) $invoice->customer_party_id,
                         'total_amount' => (string) $invoice->total_amount,
                         'received_amount' => (string) $invoice->received_amount,
-                        'remaining_amount' => bcsub(
-                            (string) $invoice->total_amount,
-                            (string) $invoice->received_amount,
-                            4,
-                        ),
+                        'remaining_amount' => Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
                         'currency' => (string) $invoice->currency,
                         'due_date' => (string) $invoice->due_date,
                     ];
@@ -145,11 +142,7 @@ final class SendFinancialDueReminders extends Command
                         'supplier_id' => (int) $payable->supplier_party_id,
                         'total_amount' => (string) $payable->total_amount,
                         'paid_amount' => (string) $payable->paid_amount,
-                        'remaining_amount' => bcsub(
-                            (string) $payable->total_amount,
-                            (string) $payable->paid_amount,
-                            4,
-                        ),
+                        'remaining_amount' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
                         'currency' => (string) $payable->currency,
                         'due_date' => (string) $payable->due_date,
                     ];
