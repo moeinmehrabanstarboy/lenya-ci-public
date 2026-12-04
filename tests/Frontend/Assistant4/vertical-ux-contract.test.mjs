@@ -194,6 +194,7 @@ void test('Gaming results use the persisted API contract and fail closed until e
     assert.ok(page.includes('station?.deviceType'));
     assert.ok(page.includes("'billiard', 'playstation'"));
     assert.ok(page.includes('props.matchResultsEnabled === true'));
+    assert.ok(page.includes('props.canCorrectMatchResults ?? props.canManage'));
     assert.ok(
         page.includes(
             'هیچ برنده یا بازنده‌ای از وضعیت ایستگاه، نشست یا دستگاه استنتاج نمی‌شود.',
