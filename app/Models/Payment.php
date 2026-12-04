@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Payment extends Model
+{
+    protected $fillable = [
+        'tenant_id',
+        'subscription_id',
+        'plan_id',
+        'provider',
+        'provider_checkout_id',
+        'provider_payment_id',
+        'provider_subscription_id',
+        'status',
+        'amount',
+        'currency',
+        'billing_interval',
+        'invoice_number',
+        'tax_snapshot',
+        'paid_at',
+        'refunded_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'integer',
+            'tax_snapshot' => 'array',
+            'paid_at' => 'datetime',
+            'refunded_at' => 'datetime',
+        ];
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function subscription(): BelongsTo
+    {
+        return $this->belongsTo(Subscription::class);
+    }
+}
