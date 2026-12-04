@@ -52,6 +52,7 @@ class VandarCheckoutService
                 'tax_snapshot' => [
                     'country' => 'IR',
                     'currency_unit' => 'rial',
+                    'vandar_flow' => 'ipg',
                     'tax_policy' => 'manual_configuration_required',
                 ],
             ]);
