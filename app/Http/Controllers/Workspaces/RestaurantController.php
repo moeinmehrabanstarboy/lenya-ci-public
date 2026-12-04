@@ -636,5 +636,4 @@ class RestaurantController extends Controller
 
         return back()->with('status', 'restaurant-waitlist-entry-updated');
     }
-
 }
