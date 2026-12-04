@@ -27,7 +27,11 @@ type Section =
     | 'sales'
     | 'cash-register'
     | 'pos';
-type Row = Record<string, unknown> & { id?: number | string };
+type PartyKind = 'customer' | 'supplier';
+type Row = Record<string, unknown> & {
+    id?: number | string;
+    branch_id?: number | string | null;
+};
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     section: Section;
@@ -459,8 +463,22 @@ function Lines({
     );
 }
 
-export default function OperationsLivePage({ section }: { section: Section }) {
+export default function OperationsLivePage({
+    section,
+    partyKind,
+}: {
+    section: Section;
+    partyKind?: PartyKind;
+}) {
     const props = usePage().props as unknown as Props;
+    const partyTitle =
+        partyKind === 'customer'
+            ? 'مشتریان'
+            : partyKind === 'supplier'
+              ? 'تأمین‌کنندگان'
+              : 'طرف‌های تجاری';
+    const defaultPartyType = partyKind ?? 'customer';
+    const pageTitle = section === 'parties' ? partyTitle : titles[section];
     const records = props.records ?? {};
     const workspaceId = props.workspace?.id;
     const base = `/workspaces/${workspaceId}/operations`;
@@ -695,12 +713,14 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const transferSourceWarehouse = inventoryWriteWarehouses.find(
         (warehouse) => String(warehouse.id) === val('from_warehouse_id'),
     );
+    const isSameBranch = (warehouse: Row) =>
+        String(warehouse.branch_id ?? '') ===
+        String(transferSourceWarehouse?.branch_id ?? '');
     const transferDestinationOptions = optionRows(
         inventoryWriteWarehouses.filter(
             (warehouse) =>
                 String(warehouse.id) !== val('from_warehouse_id') &&
-                scalarString(warehouse.branch_id) ===
-                    scalarString(transferSourceWarehouse?.branch_id),
+                isSameBranch(warehouse),
         ),
     );
     const orderLines = (orderId: unknown) =>
@@ -751,12 +771,20 @@ export default function OperationsLivePage({ section }: { section: Section }) {
             return (
                 <>
                     {panel(
-                        'ثبت طرف تجاری',
-                        'مشتری و تأمین‌کننده در محدوده همین فضای کاری.',
+                        partyKind === 'customer'
+                            ? 'ثبت مشتری'
+                            : partyKind === 'supplier'
+                              ? 'ثبت تأمین‌کننده'
+                              : 'ثبت طرف تجاری',
+                        partyKind === 'customer'
+                            ? 'ثبت اطلاعات مشتری در محدوده همین فضای کاری.'
+                            : partyKind === 'supplier'
+                              ? 'ثبت اطلاعات تأمین‌کننده در محدوده همین فضای کاری.'
+                              : 'مشتری و تأمین‌کننده در محدوده همین فضای کاری.',
                         <form
                             onSubmit={submit('/parties', () => ({
                                 ...values,
-                                type: val('type', 'customer'),
+                                type: val('type', defaultPartyType),
                             }))}
                             className="grid gap-3 md:grid-cols-3"
                         >
@@ -773,7 +801,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                             />
                             <SelectField
                                 label="نوع"
-                                value={val('type', 'customer')}
+                                value={val('type', defaultPartyType)}
                                 onChange={(v) => set('type', v)}
                                 options={[
                                     { value: 'customer', label: 'مشتری' },
@@ -797,14 +825,30 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                                 className="self-end"
                                 disabled={!canManage || processing}
                             >
-                                ثبت طرف تجاری
+                                {partyKind === 'customer'
+                                    ? 'ثبت مشتری'
+                                    : partyKind === 'supplier'
+                                      ? 'ثبت تأمین‌کننده'
+                                      : 'ثبت طرف تجاری'}
                             </Button>
                         </form>,
                     )}
                     {panel(
-                        'فهرست طرف‌های تجاری',
+                        partyTitle,
                         'جست‌وجو در نتایج صفحه جاری؛ صفحه‌بندی از سرور.',
                         <>
+                            {partyKind && (
+                                <p
+                                    role="status"
+                                    aria-live="polite"
+                                    className="mb-3 rounded-lg border border-dashed p-3 text-sm text-muted-foreground"
+                                >
+                                    این صفحه فعلاً همه طرف‌های تجاری Workspace را
+                                    نمایش می‌دهد؛ نوع هر رکورد در ستون «نوع» مشخص
+                                    است. فیلتر سروری مستقل برای مشتری/تأمین‌کننده
+                                    و API ویرایش مشخصات هنوز ارائه نشده است.
+                                </p>
+                            )}
                             <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
@@ -2917,7 +2961,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
 
     return (
         <>
-            <Head title={titles[section]} />
+            <Head title={pageTitle} />
             <div
                 dir="rtl"
                 className="mx-auto max-w-7xl min-w-0 space-y-6 pb-10"
@@ -2925,9 +2969,7 @@ export default function OperationsLivePage({ section }: { section: Section }) {
                 <header className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h1 className="text-2xl font-bold">
-                                {titles[section]}
-                            </h1>
+                            <h1 className="text-2xl font-bold">{pageTitle}</h1>
                             <p className="text-sm text-muted-foreground">
                                 {props.workspace?.name} · عملیات مشترک فضای کاری
                             </p>
