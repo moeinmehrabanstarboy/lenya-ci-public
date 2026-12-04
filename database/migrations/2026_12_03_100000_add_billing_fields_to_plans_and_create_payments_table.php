@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('plans', function (Blueprint $table): void {
             $table->unsignedBigInteger('price_amount')->nullable()->after('sort_order');
-            $table->char('price_currency', 3)->default('EUR')->after('price_amount');
+            $table->char('price_currency', 3)->default('IRR')->after('price_amount');
             $table->string('billing_interval', 20)->default('month')->after('price_currency');
             $table->string('stripe_price_id')->nullable()->unique()->after('billing_interval');
             $table->boolean('tax_inclusive')->default(false)->after('stripe_price_id');
