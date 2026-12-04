@@ -521,7 +521,8 @@ export default function PlansIndex({
                                                     ? plan.stripeYearlyPurchasable
                                                     : plan.stripeMonthlyPurchasable) && (
                                                     <p className="text-center text-xs leading-5 text-muted-foreground">
-                                                        قیمت‌گذاری و پرداخت هنوز فعال نشده است.
+                                                        قیمت‌گذاری و پرداخت هنوز
+                                                        فعال نشده است.
                                                     </p>
                                                 )}
                                         </CardFooter>
