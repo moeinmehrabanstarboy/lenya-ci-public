@@ -9,7 +9,7 @@
 - Base branch: `development`
 - Base SHA at branch creation: `be3c587b70ed3875435bda4a919913aec6471b51`
 - Branch created from the current `development` ref; no existing work on this workstream branch was present.
-- Latest workstream SHA: pending first status commit.
+- Last recorded workstream SHA: `d60089ff99ff6009f4fa58b850526292ae36c773` (initial status checkpoint; this update advances the branch).
 
 ## قابلیت‌ها و پیشرفت واقعی
 | قابلیت | پیشرفت | وضعیت |
