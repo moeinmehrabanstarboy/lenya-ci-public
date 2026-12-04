@@ -429,6 +429,22 @@ class SharedOperationsServiceTest extends TestCase
             ]);
         }
 
+        try {
+            DB::table('operations_purchase_receipt_items')
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_item_id', $item)
+                ->update(['currency' => 'EUR']);
+
+            $this->fail('A historical receipt currency snapshot must be immutable.');
+        } catch (QueryException $exception) {
+            $this->assertDatabaseHas('operations_purchase_receipt_items', [
+                'workspace_id' => $workspace->id,
+                'purchase_order_item_id' => $item,
+                'unit_cost_snapshot' => '2.0000',
+                'currency' => 'USD',
+            ]);
+        }
+
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'partially_received']);
 
         try {
@@ -441,6 +457,30 @@ class SharedOperationsServiceTest extends TestCase
         app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, [
             'idempotency_key' => 'receipt-2', 'items' => [['order_item_id' => $item, 'quantity' => '3.0000']],
         ]);
+
+        DB::table('operations_purchase_order_items')
+            ->where('id', $item)
+            ->update(['unit_price' => '9.0000']);
+
+        $this->assertSame(
+            ['2.0000', '2.0000'],
+            DB::table('operations_purchase_receipt_items')
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_item_id', $item)
+                ->orderBy('id')
+                ->pluck('unit_cost_snapshot')
+                ->all(),
+        );
+        $this->assertSame(
+            ['USD', 'USD'],
+            DB::table('operations_purchase_receipt_items')
+                ->where('workspace_id', $workspace->id)
+                ->where('purchase_order_item_id', $item)
+                ->orderBy('id')
+                ->pluck('currency')
+                ->all(),
+        );
+
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'received']);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '5.0000']);
 
