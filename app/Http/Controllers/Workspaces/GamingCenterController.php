@@ -319,6 +319,7 @@ class GamingCenterController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $gaming->createReservation($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'gaming-reservation-created')->with('created_reservation_id', $id);
     }
 
@@ -332,6 +333,7 @@ class GamingCenterController extends Controller
         ]);
         $gaming->confirmReservation($workspace, $branch, $reservation, $request->user(),
             (int) $data['expected_revision'], (int) $data['station_id'], $data['idempotency_key']);
+
         return back()->with('status', 'gaming-reservation-confirmed');
     }
 
@@ -347,6 +349,7 @@ class GamingCenterController extends Controller
         $gaming->transitionReservation($workspace, $branch, $reservation, $request->user(),
             (int) $data['expected_revision'], $data['next_status'],
             (string) ($data['reason'] ?? ''), $data['idempotency_key']);
+
         return back()->with('status', 'gaming-reservation-status-updated');
     }
 
@@ -374,6 +377,7 @@ class GamingCenterController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $gaming->createWaitlistEntry($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'gaming-waitlist-entry-created')->with('created_waitlist_entry_id', $id);
     }
 
@@ -391,9 +395,9 @@ class GamingCenterController extends Controller
             (int) $data['expected_revision'], $data['next_status'],
             isset($data['station_id']) ? (int) $data['station_id'] : null,
             (string) ($data['reason'] ?? ''), $data['idempotency_key']);
+
         return back()->with('status', 'gaming-waitlist-entry-updated');
     }
-
 
     public function storeTimePackage(Request $request, int $workspace, int $branch, GamingCenterService $gaming): RedirectResponse
     {
@@ -406,6 +410,7 @@ class GamingCenterController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $gaming->createTimePackage($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'gaming-time-package-created')->with('created_time_package_id', $id);
     }
 
@@ -420,6 +425,7 @@ class GamingCenterController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $gaming->createCatalogService($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'gaming-service-created')->with('created_service_id', $id);
     }
 
@@ -439,6 +445,7 @@ class GamingCenterController extends Controller
             (string) $data['quantity'],
             $data['idempotency_key'],
         );
+
         return back()->with('status', 'gaming-session-service-added')->with('created_session_service_id', $id);
     }
 
@@ -461,7 +468,7 @@ class GamingCenterController extends Controller
             (string) $data['amount'],
             $data['idempotency_key'],
         );
+
         return back()->with('status', 'gaming-session-payment-recorded')->with('ledger_entry_id', $entryId);
     }
-
 }
