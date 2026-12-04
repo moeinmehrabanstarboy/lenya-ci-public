@@ -429,6 +429,14 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('branch_id', $branch->id)
             ->firstOrFail();
 
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.service.created',
+            'subject_type' => 'gaming_catalog_service',
+            'subject_id' => $service->id,
+        ]);
+
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,
