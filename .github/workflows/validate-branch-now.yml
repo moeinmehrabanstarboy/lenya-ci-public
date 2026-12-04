@@ -1,0 +1,23 @@
+name: validate-branch-now
+
+on:
+  push:
+    branches:
+      - verify/development-final-ci-2026-12-03
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Dispatch canonical validation workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run tests.yml --ref "${GITHUB_REF_NAME}"
+          gh workflow run operations-mysql.yml --ref "${GITHUB_REF_NAME}"
+          gh workflow run security-audit.yml --ref "${GITHUB_REF_NAME}"
