@@ -283,8 +283,7 @@ export default function RestaurantReservations() {
             return;
         }
 
-        post(
-            '/reservations',
+        post('/reservations',
             {
                 guest_name: guestName,
                 contact: contact || null,
@@ -315,8 +314,7 @@ export default function RestaurantReservations() {
             setNotice('برای تأیید رزرو، یک میز سازگار انتخاب کنید.');
             return;
         }
-        post(
-            '/reservations/' + reservation.id + '/confirm',
+        post('/reservations/' + reservation.id + '/confirm',
             {
                 expected_revision: reservation.revision,
                 table_id: Number(selectedTableId),
