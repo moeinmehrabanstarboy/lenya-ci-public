@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\DataImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,11 +14,22 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class DataExchangeController extends Controller
 {
-    public function __construct(private readonly DataImportService $imports) {}
+    public function __construct(
+        private readonly DataImportService $imports,
+        private readonly DataExportService $exports,
+    ) {}
 
     public function index(Request $request, int $workspace): InertiaResponse
     {
-        return Inertia::render('workspaces/data-exchange/index', $this->imports->dashboard($workspace, $request->user()));
+        $imports = $this->imports->dashboard($workspace, $request->user());
+        $exports = $this->exports->dashboard($workspace, $request->user());
+
+        return Inertia::render('workspaces/data-exchange/index', [
+            ...$imports,
+            'exportResources' => $this->exports->resourceCatalog(),
+            'branches' => $exports['branches'],
+            'exports' => $exports['exports'],
+        ]);
     }
 
     public function store(Request $request, int $workspace): RedirectResponse
@@ -74,6 +86,52 @@ final class DataExchangeController extends Controller
         $this->imports->confirm($workspace, $import, $request->user());
 
         return back()->with('success', 'Import تأیید شد و پردازش در صف قرار گرفت.');
+    }
+
+    public function createExport(Request $request, int $workspace): RedirectResponse
+    {
+        $resourceKeys = array_keys($this->exports->resourceCatalog());
+        $data = $request->validate([
+            'resource_key' => ['required', 'string', Rule::in($resourceKeys)],
+            'format' => ['required', Rule::in(['csv', 'xlsx'])],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'status' => ['nullable', 'string', 'max:32'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'search' => ['nullable', 'string', 'max:120'],
+            'columns' => ['nullable', 'array', 'max:40'],
+            'columns.*' => ['required', 'string', 'max:80'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $id = $this->exports->create(
+            $workspace,
+            $request->user(),
+            $data['resource_key'],
+            $data['format'],
+            [
+                'from' => $data['from'] ?? null,
+                'to' => $data['to'] ?? null,
+                'status' => $data['status'] ?? null,
+                'branch_id' => $data['branch_id'] ?? null,
+                'search' => $data['search'] ?? null,
+            ],
+            $data['columns'] ?? [],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'ساخت خروجی در صف قرار گرفت. شناسه: '.$id);
+    }
+
+    public function exportDownload(Request $request, int $workspace, int $export): BinaryFileResponse
+    {
+        $path = $this->exports->download($workspace, $export, $request->user());
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return response()->download($path, 'lenya-export-'.$export.'.'.$extension, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function errorReport(Request $request, int $workspace, int $import): BinaryFileResponse
