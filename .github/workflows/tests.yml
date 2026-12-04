@@ -88,6 +88,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Run SQLite purchase receipt integrity tests
+        run: php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php --filter=receipt
+
       - name: Install frontend dependencies
         run: npm ci
 
