@@ -806,8 +806,26 @@ class RecordAuditEvent
             return [];
         }
 
-        if ($eventKey === 'financial.transaction.recorded') {
         if ($eventKey === 'payroll.employee.created') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+            $costCenterId = $metadata['cost_center_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || ($costCenterId !== null && (! is_int($costCenterId) || $costCenterId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll employee audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'branch_id' => $branchId,
+                'cost_center_id' => $costCenterId,
+                'has_national_id' => $this->boolean($metadata['has_national_id'] ?? null),
+            ];
+        }
+
         if ($eventKey === 'payroll.contract.created') {
             $contractNumber = $metadata['contract_number'] ?? null;
             $employeeId = $metadata['employee_id'] ?? null;
@@ -831,25 +849,7 @@ class RecordAuditEvent
             ];
         }
 
-            $employeeCode = $metadata['employee_code'] ?? null;
-            $branchId = $metadata['branch_id'] ?? null;
-            $costCenterId = $metadata['cost_center_id'] ?? null;
-
-            if (! is_string($employeeCode)
-                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
-                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))
-                || ($costCenterId !== null && (! is_int($costCenterId) || $costCenterId < 1))) {
-                throw new InvalidArgumentException('Invalid payroll employee audit metadata.');
-            }
-
-            return [
-                'employee_code' => $employeeCode,
-                'branch_id' => $branchId,
-                'cost_center_id' => $costCenterId,
-                'has_national_id' => $this->boolean($metadata['has_national_id'] ?? null),
-            ];
-        }
-
+        if ($eventKey === 'financial.transaction.recorded') {
             return [
                 'type' => $this->financialTransactionType($metadata['type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),

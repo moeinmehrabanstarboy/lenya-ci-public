@@ -18,8 +18,7 @@ final class PayrollAuthorization
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
-    ) {
-    }
+    ) {}
 
     /**
      * Return null for workspace-wide access, or the branch IDs explicitly

@@ -18,8 +18,7 @@ final class CreatePayrollEmployee
         private readonly CurrentTenant $currentTenant,
         private readonly PayrollAuthorization $authorization,
         private readonly RecordAuditEvent $audit,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): PayrollEmployee
     {

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Payroll;
 
 use App\Models\AuditEvent;
+use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -125,7 +126,7 @@ class CreatePayrollEmployeeTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
     private function createBusinessWorkspace(string $name): array
     {

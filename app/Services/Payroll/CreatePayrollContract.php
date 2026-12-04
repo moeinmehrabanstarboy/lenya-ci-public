@@ -21,8 +21,7 @@ final class CreatePayrollContract
         private readonly PayrollAuthorization $authorization,
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly RecordAuditEvent $audit,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): PayrollContract
     {
