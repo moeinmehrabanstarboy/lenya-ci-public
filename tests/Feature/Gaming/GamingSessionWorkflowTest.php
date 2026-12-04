@@ -961,6 +961,14 @@ class GamingSessionWorkflowTest extends TestCase
             ->post($correctionRoute, [
                 ...$correctionPayload,
                 'winner_name' => 'امیر',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('idempotency_key');
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($correctionRoute, [
+                ...$correctionPayload,
+                'winner_name' => 'امیر',
                 'expected_revision' => 1,
                 'idempotency_key' => 'gaming-result-correction-stale-0001',
             ])
