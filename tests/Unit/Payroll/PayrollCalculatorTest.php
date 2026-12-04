@@ -88,7 +88,7 @@ class PayrollCalculatorTest extends TestCase
         $result = app(CalculatePayrollAmounts::class)->execute([
             'currency' => 'USD',
             'precision' => 2,
-            'base_salary' => '100.00',
+            'base_salary' => '500.00',
             'taxable_income_ytd' => '4000.00',
             'tax_paid_ytd' => '350.00',
             'tax_rules' => [
@@ -111,6 +111,7 @@ class PayrollCalculatorTest extends TestCase
         $this->assertSame('250.0000', $result['tax_total']);
         $this->assertSame('0.0000', $result['employee_insurance_total']);
         $this->assertSame('0.0000', $result['employer_insurance_total']);
+        $this->assertSame('250.0000', $result['net_total']);
     }
 
     public function test_payroll_rejects_deductions_that_exceed_gross_pay(): void
