@@ -130,8 +130,8 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     const routes = read('routes/gaming.php');
     assert.match(page, /function startSession\(/);
     assert.match(page, /function endSession\(/);
-    assert.match(page, /base \+ '\\/stations\\/' \\+ station\\.id \\+ '\\/sessions'/);
-    assert.match(page, /base \+ '\\/sessions\\/' \\+ session\\.id \\+ '\\/end'/);
+    assert.ok(page.includes("base + '/stations/' + station.id + '/sessions'"));
+    assert.ok(page.includes("base + '/sessions/' + session.id + '/end'"));
     assert.match(page, /expected_revision: session\\.revision/);
     assert.match(page, /idempotency_key: requestKey\\(\\)/);
     assert.match(page, /if \\(!props\\.canManage\\) return/);
