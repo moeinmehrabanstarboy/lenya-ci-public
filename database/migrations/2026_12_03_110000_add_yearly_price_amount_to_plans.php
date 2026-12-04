@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -20,7 +20,13 @@ return new class extends Migration
         });
 
         foreach (self::PRICES as $code => $prices) {
-            $updated = DB::table('plans')
+            $planExists = DB::table('plans')->where('code', $code)->exists();
+
+            if (! $planExists) {
+                throw new RuntimeException("Required plan [{$code}] is missing while applying pricing.");
+            }
+
+            DB::table('plans')
                 ->where('code', $code)
                 ->update([
                     'price_amount' => $prices['monthly'],
@@ -29,10 +35,6 @@ return new class extends Migration
                     'billing_interval' => 'month',
                     'updated_at' => now(),
                 ]);
-
-            if ($updated !== 1) {
-                throw new RuntimeException("Expected exactly one plan [{$code}] while applying pricing.");
-            }
         }
     }
 
