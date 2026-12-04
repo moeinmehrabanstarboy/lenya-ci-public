@@ -7,13 +7,43 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    public function up(): void
+    private const IMMUTABLE_TRIGGERS = [
+        'gaming_session_results_immutable_update',
+        'gaming_session_results_immutable_delete',
+    ];
+
+    private function installImmutableTriggers(): void
     {
-        if (Schema::hasTable('gaming_session_results')) {
+        $driver = DB::getDriverName();
+        if (! in_array($driver, ['mysql', 'sqlite'], true)) {
             return;
         }
 
-        Schema::create('gaming_session_results', function (Blueprint $table): void {
+        foreach (self::IMMUTABLE_TRIGGERS as $trigger) {
+            DB::unprepared('DROP TRIGGER IF EXISTS '.$trigger);
+        }
+
+        if ($driver === 'mysql') {
+            DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_update BEFORE UPDATE ON gaming_session_results FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Gaming session results are immutable'; END\");
+            DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_delete BEFORE DELETE ON gaming_session_results FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Gaming session results are immutable'; END\");
+            return;
+        }
+
+        DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_update BEFORE UPDATE ON gaming_session_results FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Gaming session results are immutable'); END\");
+        DB::unprepared(\"CREATE TRIGGER gaming_session_results_immutable_delete BEFORE DELETE ON gaming_session_results FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Gaming session results are immutable'); END\");
+    }
+
+    private function dropImmutableTriggers(): void
+    {
+        foreach (self::IMMUTABLE_TRIGGERS as $trigger) {
+            DB::unprepared('DROP TRIGGER IF EXISTS '.$trigger);
+        }
+    }
+
+    public function up(): void
+    {
+        if (! Schema::hasTable('gaming_session_results')) {
+            Schema::create('gaming_session_results', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('workspace_id');
@@ -51,6 +81,7 @@ return new class extends Migration
             );
         }
 
+        $this->dropImmutableTriggers();
         Schema::dropIfExists('gaming_session_results');
     }
 };
