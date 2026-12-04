@@ -69,7 +69,8 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                         <CardDescription>فیلتر تاریخ روی داده‌های ذخیره‌شده اعمال می‌شود.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={submitFilters} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+                        <div role="group" aria-label="انتخاب بازه گزارش">
+                            <form onSubmit={submitFilters} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
                             <label className="grid gap-1.5 text-sm">از تاریخ
                                 <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
                             </label>
@@ -78,7 +79,8 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                             </label>
                             <Button type="submit"><Search className="size-4" /> اعمال بازه</Button>
                             <Button type="button" variant="outline" onClick={() => { setFrom(''); setTo(''); router.get(props.reportUrl, {}, { preserveScroll: true, preserveState: false, replace: true }); }}>حذف فیلتر</Button>
-                        </form>
+                            </form>
+                        </div>
                     </CardContent>
                 </Card>
 
