@@ -421,7 +421,6 @@ export default function WorkspaceFinancialAccounts({
                                         </Button>
                                     </div>
                                     )}
-                             </div>
                                 </article>
                             ))}
                         </div>
