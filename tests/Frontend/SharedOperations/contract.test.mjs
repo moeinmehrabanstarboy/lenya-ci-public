@@ -312,7 +312,7 @@ void test('POS loads active price lists and enforces branch, currency and date c
     assert.match(component, /list\.validUntil >= today/);
     assert.match(component, /selectedPosPriceMap/);
     assert.match(component, /readOnly=\{usesPriceList\}/);
-    assert.match(component, /price_list_id: Number\(selectedPosPriceList\)/);
+    assert.match(component, /price_list_id:\\s*Number\(selectedPosPriceList\)/);
     assert.match(
         component,
         /products\.filter\(\(product\) => priceMap\?\.\[Number\(product\.id\)\] !== undefined\)/,
