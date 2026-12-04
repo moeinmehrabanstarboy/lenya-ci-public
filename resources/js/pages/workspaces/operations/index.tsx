@@ -355,4 +355,3 @@ export default function OperationsDashboard() {
 }
 
 OperationsDashboard.layout = { breadcrumbs: [{ title: 'عملیات مشترک' }] };
-

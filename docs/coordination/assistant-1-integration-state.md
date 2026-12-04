@@ -292,3 +292,9 @@ This section supersedes earlier checkpoint values above where they conflict. The
 6. When the connected-subpages changes are functionally covered and all relevant CI is green, mark all six source branches `VERIFIED` or `SUPERSEDED` with evidence, update the progress accounting, and report the exact tested SHA.
 7. Keep `main` and all six source branches untouched throughout.
 
+## 13. Checkpoint correction — 2026-12-04
+- Current head before this correction: `3a7d40a7503c4a85d4b1751206680007420c0bd3`.
+- The first Oxfmt run did format the live Workspace Operations dashboard (formatter commit `42ef004`), but removing its temporary trigger comment left an extra blank line at EOF. The subsequent `tests` quality job therefore still failed Oxfmt on the dashboard file; PHP Pint and lint passed.
+- The temporary formatter workflow is confirmed absent from the current tree. The two temporary formatter comments are removed in this correction.
+- Next: verify Oxfmt on the exact new SHA, then run frontend contracts, Vite build, full MySQL 8.4 Laravel suite, and dependency/security audit. Do not mark the connected-subpages branch `VERIFIED` until these checks pass.
+
