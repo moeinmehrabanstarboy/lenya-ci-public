@@ -728,14 +728,6 @@ final class ProjectAccountingService
         return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
-            if (DB::table('project_accounting_stages')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('project_id', $projectId)
-                ->where('status', 'approved')
-                ->exists()) {
-                throw ValidationException::withMessages(['stages' => 'ساختار مصوب قفل است؛ برای اصلاح آن باید نسخه جدید ساختار ایجاد شود.']);
-            }
             $key = $this->key($data['idempotency_key'] ?? null);
             $code = strtoupper(trim((string) ($data['code'] ?? '')));
             $title = trim((string) ($data['title'] ?? ''));
@@ -784,6 +776,15 @@ final class ProjectAccountingService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مرحله دیگری استفاده شده است.']);
                 }
                 return (int) $existing->id;
+            }
+
+            if (DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'approved')
+                ->exists()) {
+                throw ValidationException::withMessages(['stages' => 'ساختار مصوب قفل است؛ برای اصلاح آن باید نسخه جدید ساختار ایجاد شود.']);
             }
 
             $id = (int) DB::table('project_accounting_stages')->insertGetId([
@@ -1204,6 +1205,16 @@ final class ProjectAccountingService
 
         if (! $entry || strtoupper((string) $entry->currency) !== strtoupper($currency)) {
             throw ValidationException::withMessages(['ledger_entry_id' => 'سند دفترکل در همین فضای کاری یا با همین ارز یافت نشد.']);
+        }
+
+        if ($type === 'income' && $entry->type !== 'income') {
+            throw ValidationException::withMessages(['allocation_type' => 'فقط سند درآمد برای تخصیص درآمدی قابل انتخاب است.']);
+        }
+        if ($type === 'expense' && $entry->type !== 'expense') {
+            throw ValidationException::withMessages(['allocation_type' => 'فقط سند هزینه برای تخصیص هزینه‌ای قابل انتخاب است.']);
+        }
+        if ($type !== 'reversal' && ! in_array($entry->type, ['income', 'expense', 'journal'], true)) {
+            throw ValidationException::withMessages(['ledger_entry_id' => 'سند انتقال یا ثبت معکوس را نمی‌توان مستقیماً به درآمد یا هزینه پروژه تخصیص داد.']);
         }
 
         $amount = $this->decimal($amount, 'allocated_amount', false);
@@ -1759,8 +1770,8 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $valuation || $valuation->status !== 'approved') {
-                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت تأییدشده قابل تسویه است.']);
+            if (! $valuation || ! in_array($valuation->status, ['approved', 'partially_paid'], true)) {
+                throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت تأییدشده با مانده قابل تسویه است.']);
             }
             if (DB::table('project_accounting_valuations')
                 ->where('tenant_id', $tenant->getKey())
