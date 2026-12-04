@@ -3,8 +3,8 @@
 namespace App\Services\Loyalty;
 
 use App\Jobs\AwardLoyaltyCampaignJob;
-use App\Models\Tenant;
 use App\Models\AuditEvent;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
@@ -942,7 +942,7 @@ final class LoyaltyService
 
         $expiredCount = 0;
         foreach ($dueMemberships as $scope) {
-            $tenant = \App\Models\Tenant::query()->find((int) $scope->tenant_id);
+            $tenant = Tenant::query()->find((int) $scope->tenant_id);
             $workspace = Workspace::query()
                 ->where('tenant_id', (int) $scope->tenant_id)
                 ->whereKey((int) $scope->workspace_id)
