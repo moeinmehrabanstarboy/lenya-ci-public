@@ -174,7 +174,7 @@ final class ManufacturingService
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
-        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $organizationCurrency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1641,7 +1641,7 @@ final class ManufacturingService
         );
 
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
-        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $currency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
