@@ -57,12 +57,19 @@ void test('Restaurant menu, floor and billing URLs render the live page', () => 
         'app/Http/Controllers/Workspaces/RestaurantController.php',
     );
 
-    for (const section of ['menu', 'floor', 'billing']) {
+    const dedicatedPages = {
+        menu: 'menuPage',
+        floor: 'floorPage',
+        billing: 'billingPage',
+    };
+    for (const [section, method] of Object.entries(dedicatedPages)) {
         assert.ok(
             routes.includes(
-                `Route::get('/${section}', [RestaurantController::class, 'show'])`,
+                `Route::get('/${section}', [RestaurantController::class, '${method}'])`,
             ),
+            `Missing dedicated ${section} route.`,
         );
+        assert.ok(controller.includes(`verticals/restaurant/${section}/index`));
     }
 
     assert.ok(controller.includes('verticals/restaurant/live/index'));
