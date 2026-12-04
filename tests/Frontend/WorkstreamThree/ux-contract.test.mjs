@@ -154,8 +154,6 @@ void test(
     const source = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    assert.ok(source.includes("const scalarString = (value: unknown, fallback = ''): string =>"));
-    assert.ok(source.includes("typeof value === 'string' || typeof value === 'number'"));
     assert.match(
         source,
         /const inventoryWriteWarehouses = warehouses\.filter\(\s*\(warehouse\)\s*=>\s*warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\s*,?\s*\)/,
@@ -174,7 +172,7 @@ void test(
     );
     assert.match(
         source,
-        /scalarString\(warehouse\.branch_id\)\s*===\s*scalarString\(transferSourceWarehouse\?\.branch_id\)/,
+        /String\(warehouse\.branch_id \?\? ''\) === String\(transferSourceWarehouse\?\.branch_id \?\? ''\)/,
     );
     assert.match(
         source,

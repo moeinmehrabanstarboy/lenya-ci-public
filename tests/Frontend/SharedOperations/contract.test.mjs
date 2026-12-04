@@ -302,7 +302,7 @@ void test('POS loads active price lists and enforces branch, currency and date c
     assert.match(component, /list\.status === 'active'/);
     assert.match(
         component,
-        /list\.currency ===\s*val\('currency', props\.workspace\.currency\)\.toUpperCase\(\)/,
+        /list\.currency === val\('currency', props\.workspace\.currency\)\.toUpperCase\(\)/,
     );
     assert.match(
         component,
