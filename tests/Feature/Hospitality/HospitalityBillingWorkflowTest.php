@@ -8,6 +8,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -406,7 +407,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             'role' => 'member',
             'status' => 'active',
         ]);
-        app(\App\Services\Workspaces\ManageBranchMembers::class)->add(
+        app(ManageBranchMembers::class)->add(
             $branch,
             $owner,
             (int) $maintenanceStaff->getKey(),
