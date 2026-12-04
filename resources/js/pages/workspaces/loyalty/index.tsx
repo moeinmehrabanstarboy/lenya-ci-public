@@ -32,6 +32,26 @@ type Member = {
     tier_name: string | null;
 };
 
+type Reward = {
+    id: number;
+    code: string;
+    name: string;
+    points_cost: number;
+    discount_amount: string;
+    currency: string;
+    usage_limit: number | null;
+    usage_count: number;
+    is_active: boolean;
+};
+type Campaign = {
+    id: number;
+    name: string;
+    description: string | null;
+    bonus_points: number;
+    status: string;
+    starts_at: string | null;
+    ends_at: string | null;
+};
 type Props = {
     workspace: { id: number; name: string };
     program: {
@@ -44,8 +64,10 @@ type Props = {
         is_active: boolean;
     } | null;
     tiers: Tier[];
+    rewards: Reward[];
+    campaigns: Campaign[];
     members: { data: Member[]; links: { url: string | null; label: string; active: boolean }[] };
-    summary: { members: number; pointsEarned: number; pointsSpent: number };
+    summary: { members: number; pointsEarned: number; pointsSpent: number; activeCampaigns: number; customerLifetimeValue: string };
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -60,7 +82,9 @@ type ProgramForm = {
     is_active: boolean;
 };
 
-export default function LoyaltyIndex({ workspace, program, tiers, members, summary, errors = {}, flash }: Props) {
+export default function LoyaltyIndex({ workspace, program, tiers, rewards, campaigns, members, summary, errors = {}, flash }: Props) {
+    const rewardForm = useForm({ code: '', name: '', points_cost: '100', discount_amount: '10000', currency: program?.currency ?? 'IRR', usage_limit: '' });
+    const campaignForm = useForm({ name: '', description: '', bonus_points: '50', starts_at: '', ends_at: '' });
     const form = useForm<ProgramForm>({
         name: program?.name ?? 'باشگاه مشتریان',
         points_per_base_amount: String(program?.points_per_base_amount ?? 1),
@@ -99,6 +123,35 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
         event.currentTarget.reset();
     }
 
+    function submitReward(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        rewardForm.transform((data) => ({
+            ...data,
+            points_cost: Number(data.points_cost),
+            usage_limit: data.usage_limit === '' ? null : Number(data.usage_limit),
+        })).post('/workspaces/' + workspace.id + '/loyalty/rewards', {
+            preserveScroll: true,
+            onSuccess: () => rewardForm.reset('code', 'name', 'points_cost', 'discount_amount', 'usage_limit'),
+        });
+    }
+
+    function submitCampaign(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        campaignForm.transform((data) => ({
+            ...data,
+            bonus_points: Number(data.bonus_points),
+            starts_at: data.starts_at || null,
+            ends_at: data.ends_at || null,
+        })).post('/workspaces/' + workspace.id + '/loyalty/campaigns', {
+            preserveScroll: true,
+            onSuccess: () => campaignForm.reset('name', 'description', 'starts_at', 'ends_at'),
+        });
+    }
+
+    function activateCampaign(campaignId: number) {
+        router.post('/workspaces/' + workspace.id + '/loyalty/campaigns/' + campaignId + '/activate', {}, { preserveScroll: true });
+    }
+
     return (
         <>
             <Head title={'باشگاه مشتریان ـ ' + workspace.name} />
@@ -114,6 +167,8 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
                     <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">اعضای فعال</p><p className="mt-2 text-2xl font-semibold">{summary.members.toLocaleString('fa-IR')}</p></article>
                     <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">امتیازهای صادرشده</p><p className="mt-2 text-2xl font-semibold">{summary.pointsEarned.toLocaleString('fa-IR')}</p></article>
                     <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">امتیازهای مصرف یا اصلاح‌شده</p><p className="mt-2 text-2xl font-semibold">{summary.pointsSpent.toLocaleString('fa-IR')}</p></article>
+                    <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">ارزش خرید اعضا</p><p className="mt-2 text-2xl font-semibold">{summary.customerLifetimeValue}</p></article>
+                    <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">کمپین‌های فعال</p><p className="mt-2 text-2xl font-semibold">{summary.activeCampaigns.toLocaleString('fa-IR')}</p></article>
                 </section>
 
                 <div className="grid gap-5 xl:grid-cols-2">
@@ -148,6 +203,44 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
                     </section>
                 </div>
 
+                <div className="grid gap-5 xl:grid-cols-2">
+                    <section className="rounded-xl border p-5">
+                        <h2 className="font-semibold">تعریف پاداش</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">مشتری هنگام ثبت سفارش می‌تواند امتیاز را برای تخفیف پاداش مصرف کند.</p>
+                        <form onSubmit={submitReward} className="mt-4 grid gap-3 sm:grid-cols-2">
+                            <div><Label htmlFor="reward-code">کد پاداش</Label><Input id="reward-code" value={rewardForm.data.code} onChange={(e) => rewardForm.setData('code', e.target.value)} required /></div>
+                            <div><Label htmlFor="reward-name">نام پاداش</Label><Input id="reward-name" value={rewardForm.data.name} onChange={(e) => rewardForm.setData('name', e.target.value)} required /></div>
+                            <div><Label htmlFor="reward-points">امتیاز موردنیاز</Label><Input id="reward-points" type="number" min="1" value={rewardForm.data.points_cost} onChange={(e) => rewardForm.setData('points_cost', e.target.value)} required /></div>
+                            <div><Label htmlFor="reward-discount">مبلغ تخفیف</Label><Input id="reward-discount" inputMode="decimal" value={rewardForm.data.discount_amount} onChange={(e) => rewardForm.setData('discount_amount', e.target.value)} required /></div>
+                            <div><Label htmlFor="reward-currency">ارز</Label><Input id="reward-currency" maxLength={3} value={rewardForm.data.currency} onChange={(e) => rewardForm.setData('currency', e.target.value.toUpperCase())} required /></div>
+                            <div><Label htmlFor="reward-limit">سقف استفاده (اختیاری)</Label><Input id="reward-limit" type="number" min="1" value={rewardForm.data.usage_limit} onChange={(e) => rewardForm.setData('usage_limit', e.target.value)} /></div>
+                            <div className="sm:col-span-2"><Button type="submit" disabled={rewardForm.processing}>ثبت پاداش</Button></div>
+                        </form>
+                        <div className="mt-4 divide-y rounded-lg border">
+                            {rewards.map((reward) => <div key={reward.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{reward.name}</p><p className="text-xs text-muted-foreground">{reward.code} · {reward.points_cost.toLocaleString('fa-IR')} امتیاز · {reward.discount_amount} {reward.currency}</p></div><span className="text-xs text-muted-foreground">{reward.usage_count.toLocaleString('fa-IR')}{reward.usage_limit ? ' / ' + reward.usage_limit.toLocaleString('fa-IR') : ''} استفاده</span></div>)}
+                            {!rewards.length ? <p className="p-4 text-sm text-muted-foreground">هنوز پاداشی تعریف نشده است.</p> : null}
+                        </div>
+                    </section>
+                    <section className="rounded-xl border p-5">
+                        <h2 className="font-semibold">کمپین امتیازی</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">با فعال‌سازی، امتیاز کمپین برای اعضای فعال در صف صادر می‌شود.</p>
+                        <form onSubmit={submitCampaign} className="mt-4 space-y-3">
+                            <div><Label htmlFor="campaign-name">نام کمپین</Label><Input id="campaign-name" value={campaignForm.data.name} onChange={(e) => campaignForm.setData('name', e.target.value)} required /></div>
+                            <div><Label htmlFor="campaign-description">توضیحات</Label><textarea id="campaign-description" rows={2} value={campaignForm.data.description} onChange={(e) => campaignForm.setData('description', e.target.value)} className="w-full rounded-md border bg-background p-3" /></div>
+                            <div><Label htmlFor="campaign-points">امتیاز هدیه برای هر عضو فعال</Label><Input id="campaign-points" type="number" min="1" value={campaignForm.data.bonus_points} onChange={(e) => campaignForm.setData('bonus_points', e.target.value)} required /></div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div><Label htmlFor="campaign-start">شروع (اختیاری)</Label><Input id="campaign-start" type="datetime-local" value={campaignForm.data.starts_at} onChange={(e) => campaignForm.setData('starts_at', e.target.value)} /></div>
+                                <div><Label htmlFor="campaign-end">پایان (اختیاری)</Label><Input id="campaign-end" type="datetime-local" value={campaignForm.data.ends_at} onChange={(e) => campaignForm.setData('ends_at', e.target.value)} /></div>
+                            </div>
+                            <Button type="submit" disabled={campaignForm.processing}>ذخیره پیش‌نویس کمپین</Button>
+                        </form>
+                        <div className="mt-4 divide-y rounded-lg border">
+                            {campaigns.map((campaign) => <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{campaign.name}</p><p className="text-xs text-muted-foreground">{campaign.bonus_points.toLocaleString('fa-IR')} امتیاز · {campaign.status}</p></div>{['draft', 'failed'].includes(campaign.status) ? <Button type="button" size="sm" variant="outline" onClick={() => activateCampaign(campaign.id)}>فعال‌سازی / اجرای مجدد</Button> : null}</div>)}
+                            {!campaigns.length ? <p className="p-4 text-sm text-muted-foreground">هنوز کمپینی ساخته نشده است.</p> : null}
+                        </div>
+                    </section>
+                </div>
+
                 <section className="rounded-xl border p-5">
                     <h2 className="font-semibold">عضویت مشتری</h2>
                     <p className="mt-1 text-sm text-muted-foreground">شناسه مشتری را از دفتر طرف‌حساب‌های همین فضای کاری وارد کنید.</p>
@@ -165,7 +258,7 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
                             <tbody className="divide-y">
                                 {members.data.map((member) => <tr key={member.id}>
                                     <td className="px-3 py-3"><div className="font-medium">{member.name}</div><div className="text-xs text-muted-foreground">{member.phone ?? member.email ?? 'اطلاعات تماس ثبت نشده'}</div></td>
-                                    <td className="px-3 py-3">{member.member_number}</td><td className="px-3 py-3">{member.tier_name ?? 'بدون سطح'}</td>
+                                    <td className="px-3 py-3"><a className="underline underline-offset-4" href={'/workspaces/' + workspace.id + '/loyalty/members/' + member.id}>{member.member_number}</a></td><td className="px-3 py-3">{member.tier_name ?? 'بدون سطح'}</td>
                                     <td className="px-3 py-3 tabular-nums">{member.points_balance.toLocaleString('fa-IR')}</td><td className="px-3 py-3 tabular-nums">{member.lifetime_points_earned.toLocaleString('fa-IR')}</td>
                                     <td className="px-3 py-3 tabular-nums">{member.lifetime_points_redeemed.toLocaleString('fa-IR')}</td><td className="px-3 py-3 tabular-nums">{member.lifetime_spend}</td><td className="px-3 py-3">{member.status === 'active' ? 'فعال' : 'غیرفعال'}</td>
                                 </tr>)}
