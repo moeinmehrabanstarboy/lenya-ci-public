@@ -3,7 +3,6 @@
 namespace App\Services\Integrations;
 
 use App\Models\AuditEvent;
-use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
