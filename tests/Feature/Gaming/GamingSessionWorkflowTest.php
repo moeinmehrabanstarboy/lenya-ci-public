@@ -795,6 +795,13 @@ class GamingSessionWorkflowTest extends TestCase
                 'id' => $session->id,
                 'status' => 'completed',
             ]);
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'gaming.session.result_recorded',
+                'subject_type' => 'gaming_session_result',
+            ]);
+
         }
 
         $this->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
