@@ -140,5 +140,4 @@ class VandarRefundTest extends TestCase
             Http::assertSentCount(1);
         }
     }
-
 }
