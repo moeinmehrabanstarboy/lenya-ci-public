@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Http\Middleware\AuthenticateApiToken;
-use App\Http\Middleware\RequireApiScope;
-use App\Http\Middleware\VerifySmsDeliveryReportSignature;
 use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
@@ -17,7 +14,6 @@ use App\Services\DataExchange\PurchaseExportAdapter;
 use App\Services\DataExchange\SalesExportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
-
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -58,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             ImportAdapterRegistry::class,
-            fn ($app) => new \App\Services\DataExchange\ImportAdapterRegistry([
+            fn ($app) => new ImportAdapterRegistry([
                 $app->make(PartyImportAdapter::class),
                 $app->make(ProductImportAdapter::class),
             ]),
@@ -66,7 +62,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             ExportAdapterRegistry::class,
-            fn ($app) => new \App\Services\DataExchange\ExportAdapterRegistry([
+            fn ($app) => new ExportAdapterRegistry([
                 $app->make(PartyExportAdapter::class),
                 $app->make(ProductExportAdapter::class),
                 $app->make(InventoryExportAdapter::class),
