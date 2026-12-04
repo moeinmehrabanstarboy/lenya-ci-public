@@ -1,87 +1,94 @@
 # Specialized Operations API / Inertia Contract
 
-This document is the hand-off contract for assistant four. Existing routes are same-origin Laravel web routes protected by the dashboard middleware and the active workspace/branch context. They are not a public unauthenticated API. Use the named routes below (Wayfinder-generated definitions are preferred) and preserve Inertia scroll/state semantics where appropriate.
+This is the Backend hand-off contract for assistant four. All routes below are existing same-origin Laravel web routes protected by the dashboard middleware. They are authenticated application routes, not public unauthenticated APIs.
 
-All mutations are branch/workspace scoped and require the backend's authorization. The server validates current tenant, workspace, branch, membership/role, module entitlement, object ownership, revision and idempotency. UI permission flags are hints for presentation only, never security controls.
+## Shared mutation rules
 
-## Shared mutation conventions
-
-- Send the relevant `expected_revision` for mutable versioned entities. A stale revision is rejected with a conflict; refresh and let the user reconcile rather than silently retrying with a new revision.
-- Send a unique `idempotency_key` for every retriable create/transition/payment/receipt request. Reuse the same key only for the exact same payload.
-- Render financial values and server timestamps returned by the server; do not calculate authoritative charges, tax, inventory valuation, or durations in React.
-- Preserve Laravel validation errors by field. Do not mask authorization or scope failures as successful client-side state changes.
-- Branch selectors use the backend-provided `availableBranches` collection. Do not infer branch membership from a local cache.
+- Resolve the active tenant, workspace and branch on the server. Never trust a client-supplied branch/workspace identifier without checking membership and resource ownership.
+- Submit `expected_revision` for versioned state transitions when the endpoint's service requires it. A stale revision must be surfaced as a conflict; do not silently retry with the latest revision.
+- Submit a unique `idempotency_key` for retriable session starts/ends, reservations, payments, receipts, settlements and other create/post actions where required by validation. Reuse a key only for the exact same request.
+- Render financial amounts, currency snapshots, timestamps and session duration returned by the Backend. React may animate a local elapsed-time display, but browser time is never the billing authority.
+- Preserve Laravel validation errors by field. A denied or failed request must not be presented as a successful local state change.
+- Capability props such as `canManage`, `canViewFinance` and `canSettle` are display hints only. Backend authorization is mandatory for every read and mutation.
 
 ## Gaming centre
 
-The page is rendered by `GamingCenterController::show`; `GET /data` returns the branch-scoped JSON data contract from `GamingCenterService::pageData`. The top-level page contract includes workspace/branch identity, `canManage`, `canViewFinance`, `canSettle`, server time, and the current data payload. The page data includes `availableBranches`, `stations`, `sessions`, `stationEvents`, `sessionEvents`, `tariffs`, `timePackages`, `catalogServices`, and finance/payment data only when permitted.
+Route base: `/workspaces/{workspace}/branches/{branch}/gaming`.
 
-| Operation | Method / relative route | Required fields |
+The Inertia page is returned by `GamingCenterController::show`; `GET {base}/data` returns the branch-scoped data produced by `GamingCenterService::pageData`. The response contains workspace, branch, authorized branch choices, stations, active and completed sessions, tariff/time-package/catalog-service data, station/session events, capability flags and server time. Financial account data, charge amounts, bills, bill items and payment details are returned only to an actor with `finance.view`.
+
+| Operation | Method / relative route | Notes |
 |---|---|---|
-| Create station | POST `/stations` | `code`, `name`, `device_type`, `capacity`, `idempotency_key` |
-| Update station | PUT `/stations/{station}` | station fields and `expected_revision` |
-| Station status | PATCH `/stations/{station}/status` | `expected_revision`, `next_status`, `reason`, `idempotency_key` |
-| Create tariff | POST `/tariffs` | device type, rate, currency, billing unit, minimum units, idempotency key |
-| Create time package | POST `/time-packages` | tariff, device type, included minutes, package price/currency, idempotency key |
-| Start session | POST `/stations/{station}/sessions` | `tariff_id` or supported package selection and `idempotency_key` |
-| End session | PATCH `/sessions/{session}/end` | `expected_revision`, `idempotency_key`; billiard/PlayStation also require `winner_name` and `loser_name` |
-| Add service | POST `/sessions/{session}/services` | catalog service, quantity, idempotency key |
-| Pay bill | POST `/sessions/{session}/bills/{bill}/payments` | amount, financial account, idempotency key |
-| Create reservation | POST `/reservations` | station/time/guest details, idempotency key |
-| Confirm reservation | POST `/reservations/{reservation}/confirm` | `expected_revision`, `station_id`, idempotency key |
-| Reservation status | PATCH `/reservations/{reservation}/status` | `expected_revision`, `next_status`, reason, idempotency key |
-| Create waitlist entry | POST `/waitlist` | customer/party details, idempotency key |
-| Waitlist status | PATCH `/waitlist/{entry}/status` | `expected_revision`, `next_status`, optional station, reason, idempotency key |
+| Read live data | GET `/data` | Server-owned session times, revisions and authorized financial fields |
+| Create/update station | POST `/stations`; PUT `/stations/{station}` | Logical station only; no console, controller or billiard-table hardware integration |
+| Change station status | PATCH `/stations/{station}/status` | Revision and valid state transition required |
+| Create/update tariff | POST `/tariffs`; PUT `/tariffs/{tariff}` | Tariff rates and currency are server validated |
+| Tariff status | PATCH `/tariffs/{tariff}/status` | Existing sessions retain their historical tariff snapshot |
+| Time packages / service catalogue | POST `/time-packages`; POST `/services` | Create package or additional service |
+| Start session | POST `/stations/{station}/sessions` | Manager starts it from the panel; include the selected tariff/package and idempotency key |
+| Add service to session | POST `/sessions/{session}/services` | Quantity and active session are validated by the server |
+| End session and record result | PATCH `/sessions/{session}/end` | Revision and idempotency key; billiard/PlayStation require distinct `winner_name` and `loser_name` |
+| Settle session | POST `/sessions/{session}/settlement` | Requires settlement authorization and financial account validation |
+| Pay session bill | POST `/sessions/{session}/bills/{bill}/payments` | Partial/full payments are validated and posted by Backend |
+| Reservations | GET `/reservations`, GET `/reservations/data`, POST `/reservations`, POST `/reservations/{reservation}/confirm`, PATCH `/reservations/{reservation}/status` | Station/time availability, status and revision validated server-side |
+| Waitlist | GET `/waitlist`, GET `/waitlist/data`, POST `/waitlist`, PATCH `/waitlist/{entry}/status` | Ordered branch-scoped entries and legal state transitions |
+| Branch report | GET `/reports/data?from=YYYY-MM-DD&to=YYYY-MM-DD` | Inclusive dates in Organization timezone; maximum 366 days |
 
-Branch reporting is available through `GET /workspaces/{workspace}/branches/{branch}/gaming/reports/data?from=YYYY-MM-DD&to=YYYY-MM-DD`. Both dates are required in the organization's timezone; the range is inclusive and capped at 366 days. The report returns completed session count, total and average duration, recorded match-result count, and a server generation timestamp. The `financial` summary (currency, billed, paid, and outstanding amounts) is returned only when the authenticated workspace role has `finance.view`; otherwise it is explicitly `null`. The branch is resolved and authorized by the backend, not accepted from query data.\n\nGaming session payloads expose server-owned `startedAt`, `endedAt`, `durationSeconds`, `chargeAmount`, `currency`, `revision`, bill/payment state, and `result` when recorded. `result` contains `winnerName`, `loserName`, and `recordedAt`. The browser may animate an elapsed-time display, but its clock must never be submitted as a billing source.
+The branch report returns completed-session count, total and average duration, recorded match-result count and generation time. Its `financial` summary (currency, billed, paid and outstanding amounts) is present only when the actor has `finance.view`; it is `null` otherwise.
+
+For billiard and PlayStation, the session-end transaction records one immutable match result with winner, loser, actor, timestamp and the exact tenant/workspace/branch/session scope. Duplicate results are rejected. Result rows cannot be updated or deleted through the database. A correction must not overwrite the original result; any future correction workflow must append a separately audited correction record.
 
 ## Restaurant
 
-`RestaurantController::show` renders the Inertia operational page; `GET /data` returns the branch-scoped page data. Backend-provided props include workspace/branch, `availableBranches`, `canManage`, `canViewFinance`, `canSettle`, menu categories/items/modifier groups/modifiers, dining areas/tables, orders/items, bills/payments when authorized, reservation/waitlist data, audit events, and server time.
+Route base: `/workspaces/{workspace}/branches/{branch}/restaurant`.
 
-| Operation | Method / relative route | Required fields |
-|---|---|---|
-| Create menu category/item | POST `/menu/categories` or `/menu/items` | validated catalog fields |
-| Create modifier group/modifier | POST `/menu/modifier-groups`, `/menu/modifiers` | group constraints and modifier price delta |
-| Attach modifiers | POST `/menu/items/{menuItem}/modifier-groups` | modifier group ID |
-| Create dining area/table | POST `/dining/areas`, `/dining/tables` | name, area, table number, capacity |
-| Update table/status | PUT `/dining/tables/{table}`, PATCH `/dining/tables/{table}/status` | current revision and next state |
-| Create order | POST `/orders` | channel/table, item/modifier selections, notes, idempotency key |
-| Transition order | PATCH `/orders/{order}/status` | `expected_revision`, `next_status`, idempotency key |
-| Split bills | POST `/orders/{order}/bills` | bill allocation lines and idempotency key |
-| Partial payment | POST `/orders/{order}/bills/{bill}/payments` | amount, account, idempotency key |
-| Create reservation/waitlist | POST `/reservations`, POST `/waitlist` | guest/party/time details and idempotency key |
-| Transition reservation/waitlist | PATCH `/reservations/{reservation}/status`, PATCH `/waitlist/{entry}/status` | revision, next state, idempotency key |
+`RestaurantController::show` renders the Inertia page and `GET {base}/data` returns persisted branch data. Backend data includes menu/categories/modifiers, dining areas/tables, orders and items, reservation/waitlist records, bills/payments subject to finance authorization, capability flags and server time.
 
-The kitchen queue refresh is a partial reload of persisted orders. It is polling/fallback behavior, not a WebSocket contract. Never synthesize successful order transitions in local React state before the server confirms the mutation.
+| Operation | Method / relative route |
+|---|---|
+| Read data / kitchen queue | GET `/data`; GET `/kitchen/queue` |
+| Orders page / kitchen status | GET `/orders`; PATCH `/kitchen/orders/{order}/status`; PATCH `/orders/{order}/status` |
+| Menu state and entities | PATCH `/menu/state`; PUT `/menu/{subject}/{subjectId}` |
+| Create menu structures | POST `/menu/categories`; POST `/menu/items`; POST `/menu/modifier-groups`; POST `/menu/modifiers`; POST `/menu/items/{menuItem}/modifier-groups` |
+| Dining areas/tables | POST `/dining/areas`; POST `/dining/tables`; PUT `/dining/tables/{table}`; PATCH `/dining/tables/{table}/status` |
+| Split bill / payments | POST `/orders/{order}/bills`; POST `/orders/{order}/bills/{bill}/payments`; POST `/orders/{order}/settlement` |
+| Reservation reads/writes | GET `/reservations`; GET `/reservations/data`; POST `/reservations`; POST `/reservations/{reservation}/confirm`; PATCH `/reservations/{reservation}/status` |
+| Waitlist reads/writes | GET `/waitlist/data`; POST `/waitlist`; PATCH `/waitlist/{entry}/status` |
+
+The kitchen queue is backed by persisted order state. Its current client refresh is polling/fallback behavior, not a WebSocket contract. Never synthesize successful order transitions in local React state before the server confirms the mutation.
 
 ## Hospitality
 
-`HospitalityController::show` renders page data and `GET /data` returns `HospitalityService::pageData`. Data is branch-scoped and includes rooms, room types, rates, reservations, reservation events, stays, folios/items/payments, housekeeping tasks/events, branch choices, capability flags and server-local date/time fields.
+Route base: `/workspaces/{workspace}/branches/{branch}/hospitality`.
 
-| Operation | Method / relative route | Required fields |
-|---|---|---|
-| Room type / room / rate | POST `/room-types`, `/rooms`, `/rates` | validated catalog/rate fields |
-| Availability | GET `/availability` | arrival/departure dates and guest count |
-| Create reservation | POST `/reservations` | guest, room type/rate, dates, party size, idempotency key |
-| Change dates | PATCH `/reservations/{reservation}/dates` | `expected_revision`, dates, idempotency key |
-| Cancel | POST `/reservations/{reservation}/cancel` | `expected_revision`, reason, idempotency key |
-| Check-in | POST `/reservations/{reservation}/check-in` | `expected_revision`, idempotency key |
-| Check-out | POST `/stays/{stay}/check-out` | `expected_revision`, idempotency key |
-| Add folio item | POST `/stays/{stay}/folio-items` | description, quantity, unit amount, idempotency key |
-| Settle folio | POST `/folios/{folio}/settlement` | amount, account, idempotency key |
-| Housekeeping | POST `/housekeeping/tasks`; PATCH assignee/status | task fields, revision and idempotency key |
+`HospitalityController::show` renders the page, `GET {base}/data` returns branch-scoped operational data and `GET {base}/availability` performs a server availability query. The data includes room types, rooms, rates, reservations, stays, folios/items/payments, housekeeping tasks/events and capability/branch metadata.
 
-The backend owns room overlap, capacity, room operational status, reservation/stay state transitions, deposits, tax values (only when configured), folio balance, and ledger settlement. The frontend must not present a room as available based only on previously fetched client state.
+| Operation | Method / relative route |
+|---|---|
+| Read data / availability | GET `/data`; GET `/availability` |
+| Create room type, room and rate | POST `/room-types`; POST `/rooms`; POST `/rates` |
+| Reservations | POST `/reservations`; PATCH `/reservations/{reservation}/dates`; POST `/reservations/{reservation}/cancel`; POST `/reservations/{reservation}/check-in` |
+| Check-out / folio | POST `/stays/{stay}/check-out`; POST `/stays/{stay}/folio-items`; POST `/folios/{folio}/settlement` |
+| Housekeeping / maintenance | POST `/housekeeping/tasks`; PATCH `/housekeeping/tasks/{task}/assignee`; PATCH `/housekeeping/tasks/{task}/status` |
+
+Maintenance uses the existing housekeeping task model with `task_type=maintenance`; it does not create a parallel maintenance ledger/table. Task assignment requires an eligible active member of the same branch. The Backend marks the room out of service while maintenance is active, records each revision/event and restores the room to ready only when all blocking work/stays have cleared.
+
+The Backend owns room/date overlap, capacity, room operational status, reservation/stay state transitions, deposits, folio balance and ledger settlement. Tax values are only applied when configured; React must not invent tax or cancellation amounts. The frontend must not present a room as available based only on previously fetched client state.
 
 ## Shared operations
 
-Routes are mounted under the workspace operations group. The shared service is the single source of truth for inventory and financial integration.
+Route base: `/workspaces/{workspace}/operations`. The section page is `GET {base}/{section}`; supported sections are parties, catalog, inventory, purchasing, sales, cash-register and pos. Store catalogue/vertical pages use the separate `/workspaces/{workspace}/store/{page?}` route family.
 
-- Catalog/parties: `POST /parties`, `PATCH /parties/{party}/status`, `POST /catalog/units`, `POST /catalog/products`, and category/unit/product update/status routes.
-- Inventory: `POST /inventory/warehouses`, `POST /inventory/adjustments`, `POST /inventory/transfers`, `POST /inventory/stocktakes`.
-- Purchasing: `POST /purchasing`, `POST /purchasing/{order}/receipts`, `POST /purchasing/{order}/returns`.
-- Sales/POS: `POST /sales`, `POST /sales/{order}/post`, `POST /pos/sales/{order}/post`, `POST /sales/{order}/returns`.
-- Cash register: `POST /cash-register/shifts`, `POST /cash-register/shifts/{shift}/movements`, `POST /cash-register/shifts/{shift}/close`.
+| Operation | Method / relative route |
+|---|---|
+| Parties | POST `/parties`; PATCH `/parties/{party}/status` |
+| Catalog | POST `/catalog/units`; PATCH `/catalog/units/{unit}`; PATCH `/catalog/units/{unit}/status`; POST `/catalog/categories`; PATCH `/catalog/categories/{category}`; PATCH `/catalog/categories/{category}/status`; POST `/catalog/products`; PATCH `/catalog/products/{product}`; PATCH `/catalog/products/{product}/status` |
+| Warehouses | POST `/inventory/warehouses`; PATCH `/inventory/warehouses/{warehouse}`; PATCH `/inventory/warehouses/{warehouse}/status` |
+| Inventory | POST `/inventory/adjustments`; POST `/inventory/transfers`; POST `/inventory/stocktakes` |
+| Purchasing | POST `/purchasing`; POST `/purchasing/{order}/receipts`; POST `/purchasing/{order}/returns` |
+| Sales and POS | POST `/sales`; POST `/sales/{order}/post`; POST `/pos/sales/{order}/post`; POST `/sales/{order}/returns` |
+| Cash register | POST `/cash-register/shifts`; POST `/cash-register/shifts/{shift}/movements`; POST `/cash-register/shifts/{shift}/close` |
 
-Mutations require validated workspace scope, permission, idempotency and appropriate revisions. Receipt items expose immutable `unit_cost_snapshot` and `currency`; after receipt, product or purchase-order price edits must not rewrite them. Stock movements and financial/ledger documents are persisted by the shared services. Do not add a vertical-specific ledger or inventory table from the frontend.
+Branch-to-branch transfer approvals use the separate branch transfer route family in `routes/web.php`, not a vertical-specific inventory implementation. All inventory, purchasing, sales, POS, cash and ledger postings continue to use the existing shared operations/financial services. There is no separate restaurant, hotel or gaming stock or ledger.
+
+Purchase receipt items expose immutable `unit_cost_snapshot` and `currency`, sourced from the accepted purchase-order line and its order currency. Existing valid historical rows are backfilled from their parent order line; invalid legacy references remain unresolved for reconciliation rather than being assigned a guessed product-catalog price.
