@@ -407,7 +407,6 @@ return new class extends Migration
                     'weight_finalized_by BIGINT NULL',
                     'weight_finalized_at DATETIME NULL',
                 ] as $definition) {
-                    $column = strtoupper(strtok($definition, ' '));
                     DB::statement("ALTER TABLE {$tableName} ADD COLUMN {$definition}");
                 }
 
@@ -492,26 +491,26 @@ return new class extends Migration
             Schema::table('operations_sales_orders', function (Blueprint $table): void {
                 $table->dropColumn(['loyalty_points_redeemed', 'loyalty_discount_amount']);
             });
-        }
 
-        Schema::table('operations_purchase_receipt_items', function (Blueprint $table): void {
-            $table->dropForeign('purchase_receipt_weight_recorded_by_fk');
-            $table->dropForeign('purchase_receipt_weight_finalized_by_fk');
-            $table->dropIndex('purchase_receipt_weight_recorded_index');
-            $table->dropColumn(['gross_weight', 'tare_weight', 'net_weight', 'weight_unit', 'weight_method', 'weight_recorded_by', 'weight_recorded_at', 'weight_finalized_by', 'weight_finalized_at']);
-        });
-
-        foreach (['operations_sales_order_items', 'operations_purchase_order_items'] as $tableName) {
-            $prefix = $tableName === 'operations_sales_order_items' ? 'sale_weight' : 'purchase_weight';
-            Schema::table($tableName, function (Blueprint $table) use ($prefix): void {
-                $table->dropForeign($prefix.'_recorded_by_fk');
-                $table->dropForeign($prefix.'_finalized_by_fk');
-                $table->dropIndex($prefix.'_recorded_index');
+            Schema::table('operations_purchase_receipt_items', function (Blueprint $table): void {
+                $table->dropForeign('purchase_receipt_weight_recorded_by_fk');
+                $table->dropForeign('purchase_receipt_weight_finalized_by_fk');
+                $table->dropIndex('purchase_receipt_weight_recorded_index');
                 $table->dropColumn(['gross_weight', 'tare_weight', 'net_weight', 'weight_unit', 'weight_method', 'weight_recorded_by', 'weight_recorded_at', 'weight_finalized_by', 'weight_finalized_at']);
             });
+
+            foreach (['operations_sales_order_items', 'operations_purchase_order_items'] as $tableName) {
+                $prefix = $tableName === 'operations_sales_order_items' ? 'sale_weight' : 'purchase_weight';
+                Schema::table($tableName, function (Blueprint $table) use ($prefix): void {
+                    $table->dropForeign($prefix.'_recorded_by_fk');
+                    $table->dropForeign($prefix.'_finalized_by_fk');
+                    $table->dropIndex($prefix.'_recorded_index');
+                    $table->dropColumn(['gross_weight', 'tare_weight', 'net_weight', 'weight_unit', 'weight_method', 'weight_recorded_by', 'weight_recorded_at', 'weight_finalized_by', 'weight_finalized_at']);
+                });
+            }
         }
 
-        foreach ([
+                foreach ([
             'api_webhook_deliveries', 'api_webhook_endpoints', 'api_tokens',
             'data_exports', 'data_import_rows', 'data_imports',
             'sms_messages', 'sms_templates', 'sms_consents', 'sms_workspace_settings',
