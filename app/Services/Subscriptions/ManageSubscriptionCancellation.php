@@ -75,6 +75,41 @@ class ManageSubscriptionCancellation
                 return $subscription->load('plan');
             }
 
+            $providerSubscriptionId = Payment::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereNotNull('provider_subscription_id')
+                ->where('status', 'paid')
+                ->latest('id')
+                ->value('provider_subscription_id');
+
+            if ($providerSubscriptionId) {
+                $secret = (string) config('services.stripe.secret');
+
+                if ($secret === '') {
+                    throw ValidationException::withMessages([
+                        'subscription' => 'اتصال درگاه برای مدیریت تمدید در دسترس نیست.',
+                    ]);
+                }
+
+                $providerResponse = Http::asForm()
+                    ->withToken($secret)
+                    ->withHeaders([
+                        'Idempotency-Key' => 'lenya-subscription-'.$subscription->getKey().'-'.($schedule ? 'cancel' : 'resume').'-'.($subscription->ends_at?->timestamp ?? 'period'),
+                    ])
+                    ->timeout(15)
+                    ->post('https://api.stripe.com/v1/subscriptions/'.rawurlencode($providerSubscriptionId), [
+                        'cancel_at_period_end' => $schedule ? 'true' : 'false',
+                    ]);
+
+                if (! $providerResponse->successful()) {
+                    report(new \\RuntimeException('Stripe subscription update failed: '.$providerResponse->status()));
+
+                    throw ValidationException::withMessages([
+                        'subscription' => 'درگاه پرداخت نتوانست وضعیت تمدید را تغییر دهد.',
+                    ]);
+                }
+            }
+
             $subscription->forceFill([
                 'cancel_at_period_end' => $schedule,
                 'canceled_at' => null,
