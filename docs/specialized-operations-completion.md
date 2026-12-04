@@ -20,6 +20,10 @@ Receipt acceptance, stock movement, payable creation, idempotency, and order sta
 
 The backend exposes a branch-scoped date-range report endpoint. It returns completed-session counts, total/average duration and match-result count. Financial totals are omitted for actors without `finance.view`. Gaming live-data responses similarly redact session charge amounts, bills, bill items and payment details unless the same permission is present.
 
+## Gaming result corrections
+
+Billiard and PlayStation result history is append-only. A manager with gaming-management permission can submit a correction with an expected revision, a reason and an idempotency key. The original result is never changed; each correction stores the previous and replacement participants, actor, timestamp and revision in a separate append-only table, and emits an Audit event. Stale revisions are rejected and exact retries do not duplicate correction rows.
+
 ## Restaurant
 
 The current development baseline already provides branch-scoped menu/category/modifier, dining area/table, order-state, reservation, waitlist, kitchen queue, split-bill, partial-payment, settlement, and audit workflows. The kitchen refresh uses the persisted order state as source of truth. No unapproved tax rate or fiscal policy is introduced.
