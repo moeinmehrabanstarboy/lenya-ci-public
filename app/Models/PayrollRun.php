@@ -17,6 +17,8 @@ class PayrollRun extends Model
         'tenant_id',
         'workspace_id',
         'period_id',
+        'tax_rule_set_id',
+        'insurance_rule_set_id',
         'branch_id',
         'run_scope_key',
         'revision',
@@ -69,6 +71,16 @@ class PayrollRun extends Model
     public function period(): BelongsTo
     {
         return $this->belongsTo(PayrollPeriod::class, 'period_id');
+    }
+
+    public function taxRuleSet(): BelongsTo
+    {
+        return $this->belongsTo(PayrollRuleSet::class, 'tax_rule_set_id');
+    }
+
+    public function insuranceRuleSet(): BelongsTo
+    {
+        return $this->belongsTo(PayrollRuleSet::class, 'insurance_rule_set_id');
     }
 
     public function branch(): BelongsTo
