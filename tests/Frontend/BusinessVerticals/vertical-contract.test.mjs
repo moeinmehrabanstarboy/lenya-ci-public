@@ -254,37 +254,26 @@ void test('hospitality check-in and checkout require explicit local confirmation
     assert.match(source, /aria-live="polite"/);
 });
 
-void test(
-    'restaurant floor uses persisted revision-guarded table lifecycle transitions',
-    () => {
-        const page = read(
-            'resources/js/pages/verticals/restaurant/live/index.tsx',
-        );
-        const controller = read(
-            'app/Http/Controllers/Workspaces/RestaurantController.php',
-        );
-        const routes = read('routes/restaurant.php');
+void test('restaurant floor uses persisted revision-guarded table lifecycle transitions', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
+    );
+    const routes = read('routes/restaurant.php');
 
-        assert.match(page, /function toggleTableStatus\(table: DiningTable\)/);
-        assert.match(page, /expected_revision: table\.revision/);
-        assert.match(
-            page,
-            /next_status: table\.status === 'available' \? 'out_of_service' : 'available'/,
-        );
-        assert.match(page, /idempotency_key: requestKey\(\)/);
-        assert.match(page, /برای خارج‌کردن میز از سرویس، دلیل را وارد کنید/);
-        assert.match(page, /pageMode === 'all' \|\| pageMode === 'floor'/);
-        assert.match(
-            controller,
-            /public function transitionDiningTableStatus\(/,
-        );
-        assert.match(
-            routes,
-            /Route::patch\('\/dining\/tables\/\{table\}\/status'/,
-        );
-        assert.match(page, /tableStatus\[table\.status\]/);
-    },
-);
+    assert.match(page, /function toggleTableStatus\(table: DiningTable\)/);
+    assert.match(page, /expected_revision: table\.revision/);
+    assert.match(
+        page,
+        /next_status: table\.status === 'available' \? 'out_of_service' : 'available'/,
+    );
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(page, /برای خارج‌کردن میز از سرویس، دلیل را وارد کنید/);
+    assert.match(page, /pageMode === 'all' \|\| pageMode === 'floor'/);
+    assert.match(controller, /public function transitionDiningTableStatus\(/);
+    assert.match(routes, /Route::patch\('\/dining\/tables\/\{table\}\/status'/);
+    assert.match(page, /tableStatus\[table\.status\]/);
+});
 
 void test('gaming station maintenance transitions require a reason and preserve server history', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
@@ -718,42 +707,34 @@ void test('hospitality folio entries and payments post through the financial bac
     assert.match(routes, /Route::post\('\/folios\/\{folio\}\/settlement'/);
 });
 
-void test(
-    'gaming session ancillary services and bill payments use server snapshots and ledger entries',
-    () => {
-        const page = read(
-            'resources/js/pages/verticals/gaming/live/index.tsx',
-        );
-        const controller = read(
-            'app/Http/Controllers/Workspaces/GamingCenterController.php',
-        );
-        const service = read('app/Services/Gaming/GamingCenterService.php');
-        const routes = read('routes/gaming.php');
+void test('gaming session ancillary services and bill payments use server snapshots and ledger entries', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const routes = read('routes/gaming.php');
 
-        assert.match(page, /function addSessionService\(/);
-        assert.match(page, /\/sessions\/' \+ session\.id \+ '\/services/);
-        assert.match(page, /service_id: Number\(serviceId\)/);
-        assert.match(page, /quantity,/);
-        assert.match(page, /function payBill\(/);
-        assert.match(page, /financial_account_id: Number\(accountId\)/);
-        assert.match(page, /ledgerEntryId/);
-        assert.match(page, /idempotency_key: requestKey\(\)/);
-        assert.match(
-            service,
-            /'ledgerEntryId' => \(int\) \$payment->ledger_entry_id/,
-        );
-        assert.match(controller, /public function addSessionService\(/);
-        assert.match(controller, /public function paySessionBill\(/);
-        assert.match(
-            routes,
-            /Route::post\('\/sessions\/\{session\}\/services'/,
-        );
-        assert.match(
-            routes,
-            /Route::post\('\/sessions\/\{session\}\/bills\/\{bill\}\/payments'/,
-        );
-    },
-);
+    assert.match(page, /function addSessionService\(/);
+    assert.match(page, /\/sessions\/' \+ session\.id \+ '\/services/);
+    assert.match(page, /service_id: Number\(serviceId\)/);
+    assert.match(page, /quantity,/);
+    assert.match(page, /function payBill\(/);
+    assert.match(page, /financial_account_id: Number\(accountId\)/);
+    assert.match(page, /ledgerEntryId/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(
+        service,
+        /'ledgerEntryId' => \(int\) \$payment->ledger_entry_id/,
+    );
+    assert.match(controller, /public function addSessionService\(/);
+    assert.match(controller, /public function paySessionBill\(/);
+    assert.match(routes, /Route::post\('\/sessions\/\{session\}\/services'/);
+    assert.match(
+        routes,
+        /Route::post\('\/sessions\/\{session\}\/bills\/\{bill\}\/payments'/,
+    );
+});
 
 void test('industry reports use shared database-backed report data and accessible date filters', () => {
     const reports = [

@@ -51,49 +51,43 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
-void test(
-    'Restaurant menu, floor and billing URLs render dedicated live page modes',
-    () => {
-        const routes = read('routes/restaurant.php');
-        const controller = read(
-            'app/Http/Controllers/Workspaces/RestaurantController.php',
-        );
-        const page = read(
-            'resources/js/pages/verticals/restaurant/live/index.tsx',
-        );
+void test('Restaurant menu, floor and billing URLs render dedicated live page modes', () => {
+    const routes = read('routes/restaurant.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
+    );
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
 
-        for (const [section, action] of [
-            ['menu', 'menuPage'],
-            ['floor', 'floorPage'],
-            ['billing', 'billingPage'],
-        ]) {
-            assert.ok(
-                routes.includes(
-                    `Route::get('/${section}', [RestaurantController::class, '${action}'])`,
-                ),
-            );
-            assert.ok(controller.includes(`'pageMode' => '${section}'`));
-            assert.ok(
-                controller.includes(`verticals/restaurant/${section}/index`),
-            );
-            assert.ok(
-                read(`resources/js/pages/verticals/restaurant/${section}/index.tsx`)
-                    .includes("export { default } from '../live/index'"),
-            );
-        }
-
-        assert.ok(page.includes("pageMode === 'all' || pageMode === 'menu'"));
-        assert.ok(page.includes("pageMode === 'all' || pageMode === 'floor'"));
-        assert.ok(page.includes("pageMode === 'all' || pageMode === 'billing'"));
-        assert.ok(page.includes('function toggleTableStatus('));
-        assert.ok(page.includes('function createBills('));
-        assert.ok(page.includes('function payBill('));
-        assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
+    for (const [section, action] of [
+        ['menu', 'menuPage'],
+        ['floor', 'floorPage'],
+        ['billing', 'billingPage'],
+    ]) {
         assert.ok(
-            routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"),
+            routes.includes(
+                `Route::get('/${section}', [RestaurantController::class, '${action}'])`,
+            ),
         );
-    },
-);
+        assert.ok(controller.includes(`'pageMode' => '${section}'`));
+        assert.ok(controller.includes(`verticals/restaurant/${section}/index`));
+        assert.ok(
+            read(
+                `resources/js/pages/verticals/restaurant/${section}/index.tsx`,
+            ).includes("export { default } from '../live/index'"),
+        );
+    }
+
+    assert.ok(page.includes("pageMode === 'all' || pageMode === 'menu'"));
+    assert.ok(page.includes("pageMode === 'all' || pageMode === 'floor'"));
+    assert.ok(page.includes("pageMode === 'all' || pageMode === 'billing'"));
+    assert.ok(page.includes('function toggleTableStatus('));
+    assert.ok(page.includes('function createBills('));
+    assert.ok(page.includes('function payBill('));
+    assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
+    assert.ok(
+        routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"),
+    );
+});
 
 void test('Gaming entry point uses persisted session, station and tariff operations', () => {
     const routes = read('routes/gaming.php');
@@ -114,7 +108,11 @@ void test('Gaming entry point uses persisted session, station and tariff operati
         ['stations', 'stationsPage', 'stations'],
         ['tariffs', 'tariffsPage', 'tariffs'],
     ]) {
-        assert.ok(routes.includes(`Route::get('/${section}', [GamingCenterController::class, '${method}'])`));
+        assert.ok(
+            routes.includes(
+                `Route::get('/${section}', [GamingCenterController::class, '${method}'])`,
+            ),
+        );
         assert.ok(controller.includes(`'pageMode' => '${mode}'`));
         assert.ok(controller.includes(`verticals/gaming/${section}/index`));
     }
@@ -125,7 +123,11 @@ void test('Gaming entry point uses persisted session, station and tariff operati
         'resources/js/pages/verticals/gaming/sessions/index.tsx',
         'resources/js/pages/verticals/gaming/stations/index.tsx',
         'resources/js/pages/verticals/gaming/tariffs/index.tsx',
-    ]) assert.ok(read(path).includes("export { default } from '../live/index'"), path);
+    ])
+        assert.ok(
+            read(path).includes("export { default } from '../live/index'"),
+            path,
+        );
 
     for (const endpoint of [
         "Route::post('/stations/{station}/sessions'",
@@ -165,11 +167,21 @@ void test('Hospitality legacy URLs use the live page and server operations', () 
         ['folio', 'folioPage', 'folio'],
         ['housekeeping', 'housekeepingPage', 'housekeeping'],
     ]) {
-        assert.ok(routes.includes(`Route::get('/${section}', [HospitalityController::class, '${method}'])`));
+        assert.ok(
+            routes.includes(
+                `Route::get('/${section}', [HospitalityController::class, '${method}'])`,
+            ),
+        );
         assert.ok(controller.includes(`'pageMode' => '${mode}'`));
-        assert.ok(controller.includes(`verticals/hospitality/${section}/index`));
+        assert.ok(
+            controller.includes(`verticals/hospitality/${section}/index`),
+        );
     }
-    assert.ok(routes.includes("foreach (['rooms', 'room-types', 'rates', 'check-in'] as $section)"));
+    assert.ok(
+        routes.includes(
+            "foreach (['rooms', 'room-types', 'rates', 'check-in'] as $section)",
+        ),
+    );
     assert.ok(controller.includes('verticals/hospitality/live/index'));
     assert.ok(page.includes("pageMode === 'reservations'"));
     assert.ok(page.includes("pageMode === 'folio'"));
@@ -178,7 +190,11 @@ void test('Hospitality legacy URLs use the live page and server operations', () 
         'resources/js/pages/verticals/hospitality/reservations/index.tsx',
         'resources/js/pages/verticals/hospitality/folio/index.tsx',
         'resources/js/pages/verticals/hospitality/housekeeping/index.tsx',
-    ]) assert.ok(read(path).includes("export { default } from '../live/index'"), path);
+    ])
+        assert.ok(
+            read(path).includes("export { default } from '../live/index'"),
+            path,
+        );
     assert.ok(routes.includes("Route::post('/reservations'"));
     assert.ok(
         routes.includes("Route::post('/reservations/{reservation}/check-in'"),
