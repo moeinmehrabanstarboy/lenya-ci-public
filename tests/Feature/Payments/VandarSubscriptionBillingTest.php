@@ -171,7 +171,9 @@ class VandarSubscriptionBillingTest extends TestCase
             'is_active' => true,
         ])->save();
 
-        Http::fake(function ($request) {
+        $initialTrackId = null;
+
+        Http::fake(function ($request) use (&$initialTrackId) {
             $url = $request->url();
 
             if (str_ends_with($url, '/subscription/authorization/store')) {
@@ -191,6 +193,10 @@ class VandarSubscriptionBillingTest extends TestCase
             if (str_ends_with($url, '/subscription/withdrawal/store')) {
                 $trackId = $request['track_id'];
 
+                if (str_contains($trackId, 'initial')) {
+                    $initialTrackId = $trackId;
+                }
+
                 return Http::response([
                     'result' => ['withdrawal' => [
                         'id' => str_contains($trackId, 'initial') ? 'withdrawal-initial' : 'withdrawal-renewal',
@@ -207,7 +213,7 @@ class VandarSubscriptionBillingTest extends TestCase
                     'result' => ['withdrawal' => [
                         'id' => 'withdrawal-initial',
                         'authorization_id' => 'authorization-123',
-                        'track_id' => 'lenya-initial-payment-1',
+                        'track_id' => $initialTrackId,
                         'amount' => 1200000,
                         'gateway_transaction_id' => 123456789,
                         'status' => 'DONE',
@@ -259,8 +265,11 @@ class VandarSubscriptionBillingTest extends TestCase
 
         $this->assertSame('paid', $paid->status);
         $this->assertSame('123456789', $paid->provider_payment_id);
-        $this->assertSame('vandar', $tenant->subscription()->firstOrFail()->fresh()->payment_provider);
-        $this->assertSame('authorization-123', $tenant->subscription()->firstOrFail()->fresh()->provider_subscription_id);
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $this->assertSame('vandar', $subscription->payment_provider);
+        $this->assertSame('authorization-123', $subscription->provider_subscription_id);
         $this->assertSame(2, Payment::query()->count());
 
         $renewal = Payment::query()->whereNotNull('billing_period_key')->sole();

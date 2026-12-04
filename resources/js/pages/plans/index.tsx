@@ -78,7 +78,12 @@ export default function PlansIndex({
         plan: '',
         billing_interval: 'month',
     });
-    const directDebit = useForm<{ plan: string; bank_code: string; mobile: string; direct_debit_consent: boolean }>({
+    const directDebit = useForm<{
+        plan: string;
+        bank_code: string;
+        mobile: string;
+        direct_debit_consent: boolean;
+    }>({
         plan: '',
         bank_code: '',
         mobile: '',
@@ -100,9 +105,11 @@ export default function PlansIndex({
     };
 
     const startStripeCheckout = (planCode: string) => {
-        stripeCheckout.transform(() => ({ plan: planCode, billing_interval: billingInterval }))
+        stripeCheckout
+            .transform(() => ({ plan: planCode, billing_interval: billingInterval }))
             .post('/plans/checkout/stripe');
     };
+
     return (
         <>
             <Head title="پلن‌های لنیا" />
@@ -133,16 +140,30 @@ export default function PlansIndex({
                 </header>
 
                 {plans.length > 0 ? (
-                <>
-                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="دوره پرداخت">
-                    <Button type="button" variant={billingInterval === 'month' ? 'default' : 'outline'} onClick={() => setBillingInterval('month')}>
-                        پرداخت ماهانه
-                    </Button>
-                    <Button type="button" variant={billingInterval === 'year' ? 'default' : 'outline'} onClick={() => setBillingInterval('year')}>
-                        پرداخت سالانه
-                    </Button>
-                    <span className="text-xs text-muted-foreground">مبلغ سالانه معادل ۱۲ ماه است و تخفیف جداگانه ندارد.</span>
-                </div>
+                    <>
+                        <div
+                            className="flex flex-wrap items-center gap-2"
+                            role="group"
+                            aria-label="دوره پرداخت"
+                        >
+                            <Button
+                                type="button"
+                                variant={billingInterval === 'month' ? 'default' : 'outline'}
+                                onClick={() => setBillingInterval('month')}
+                            >
+                                پرداخت ماهانه
+                            </Button>
+                            <Button
+                                type="button"
+                                variant={billingInterval === 'year' ? 'default' : 'outline'}
+                                onClick={() => setBillingInterval('year')}
+                            >
+                                پرداخت سالانه
+                            </Button>
+                            <span className="text-xs text-muted-foreground">
+                                مبلغ سالانه معادل ۱۲ ماه است و تخفیف جداگانه ندارد.
+                            </span>
+                        </div>
                 <section className="grid gap-5 md:grid-cols-3">
                     {plans.map((plan) => {
                         const isCurrent = plan.code === currentPlanCode;
@@ -187,7 +208,11 @@ export default function PlansIndex({
                                             <p className="text-xl font-bold">
                                                 {formatPlanPrice(selectedPrice, plan.priceCurrency)}
                                             </p>
-                                            {selectedPrice !== null && <p className="mt-1 text-xs text-muted-foreground">به‌ازای هر {billingInterval === 'year' ? 'سال' : 'ماه'}</p>}
+                                            {selectedPrice !== null && (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    به‌ازای هر {billingInterval === 'year' ? 'سال' : 'ماه'}
+                                                </p>
+                                            )}
                                         </div>
                                         <div className="flex items-start gap-2">
                                             {plan.personalFinanceEnabled ? (
@@ -233,14 +258,20 @@ export default function PlansIndex({
                                     >
                                         {isCurrent ? 'پلن فعال' : checkout.processing ? 'در حال انتقال...' : 'پرداخت آنلاین'}
                                     </Button>
-                                    {(billingInterval === 'year' ? plan.stripeYearlyPurchasable : plan.stripeMonthlyPurchasable) && !isCurrent && (
+                                    {(
+                                        billingInterval === 'year'
+                                            ? plan.stripeYearlyPurchasable
+                                            : plan.stripeMonthlyPurchasable
+                                    ) && !isCurrent && (
                                         <Button
                                             type="button"
                                             variant="outline"
                                             disabled={stripeCheckout.processing}
                                             onClick={() => startStripeCheckout(plan.code)}
                                         >
-                                            {stripeCheckout.processing ? 'در حال انتقال به Stripe...' : 'پرداخت با Stripe'}
+                                            {stripeCheckout.processing
+                                                ? 'در حال انتقال به Stripe...'
+                                                : 'پرداخت با Stripe'}
                                         </Button>
                                     )}
                                     {directDebitEnabled && !isCurrent && billingInterval === 'month' && (
@@ -270,11 +301,17 @@ export default function PlansIndex({
                                                 <input
                                                     type="checkbox"
                                                     checked={directDebit.data.direct_debit_consent}
-                                                    onChange={(event) => directDebit.setData('direct_debit_consent', event.target.checked)}
+                                                    onChange={(event) =>
+                                                        directDebit.setData('direct_debit_consent', event.target.checked)
+                                                    }
                                                     className="mt-1 size-4 shrink-0"
                                                 />
                                                 <span>
-                                                    با فعال‌سازی این گزینه، به وندار اجازه می‌دهم مبلغ و دوره اشتراک نمایش‌داده‌شده را در هر دوره از حساب بانکی انتخاب‌شده برداشت کند. این مجوز تا زمان لغو معتبر است و برداشت‌ها تابع شرایط بانک و وندار هستند. می‌توانم تمدیدهای آینده را لغو کنم؛ لغو، مبالغ سررسیدشده را از بین نمی‌برد.
+                                                    با فعال‌سازی این گزینه، به وندار اجازه می‌دهم مبلغ و دوره
+                                                    اشتراک نمایش‌داده‌شده را در هر دوره از حساب بانکی انتخاب‌شده
+                                                    برداشت کند. این مجوز تا زمان لغو معتبر است و برداشت‌ها تابع
+                                                    شرایط بانک و وندار هستند. می‌توانم تمدیدهای آینده را لغو کنم؛
+                                                    لغو، مبالغ سررسیدشده را از بین نمی‌برد.
                                                 </span>
                                             </label>
                                             <Button
@@ -287,15 +324,20 @@ export default function PlansIndex({
                                                     || directDebit.processing}
                                                 onClick={() => startDirectDebit(plan.code)}
                                             >
-                                                {directDebit.processing ? 'در حال انتقال...' : 'فعال‌سازی تمدید خودکار'}
+                                                {directDebit.processing
+                                                    ? 'در حال انتقال...'
+                                                    : 'فعال‌سازی تمدید خودکار'}
                                             </Button>
                                             <p className="text-xs leading-5 text-muted-foreground">
-                                                برداشت دوره‌ای فقط پس از تأیید صریح شما در صفحه بانک فعال می‌شود؛ اولین برداشت نیز پس از تأیید مجوز انجام خواهد شد.
+                                                برداشت دوره‌ای فقط پس از تأیید صریح شما در صفحه بانک فعال می‌شود؛
+                                                اولین برداشت نیز پس از تأیید مجوز انجام خواهد شد.
                                             </p>
                                         </div>
                                     )}
-                                    {!plan.purchasable
-                                        && !(billingInterval === 'year' ? plan.stripeYearlyPurchasable : plan.stripeMonthlyPurchasable) && (
+                                    {!plan.purchasable &&
+                                        !(billingInterval === 'year'
+                                            ? plan.stripeYearlyPurchasable
+                                            : plan.stripeMonthlyPurchasable) && (
                                         <p className="text-center text-xs leading-5 text-muted-foreground">
                                             خرید این پلن پس از ثبت قیمت ریالی و تأیید اطلاعات پذیرنده و سیاست مالیاتی فعال می‌شود.
                                         </p>
@@ -319,7 +361,7 @@ export default function PlansIndex({
                 )}
 
                 {plans.length > 0 && (
-                <section className="rounded-xl border p-5">
+                    <section className="rounded-xl border p-5">
                     <h2 className="font-semibold">چطور پلن مناسب را انتخاب کنیم؟</h2>
                     <p className="mt-2 text-sm leading-7 text-muted-foreground">
                         اگر فقط دخل‌وخرج شخصی را مدیریت می‌کنید، پلن شخصی برای
@@ -328,7 +370,8 @@ export default function PlansIndex({
                         اداره می‌کنید، پلن توسعه برای این مرحله طراحی شده است.
                     </p>
                     <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                        قیمت‌ها و دوره پرداخت از تنظیمات رسمی هر پلن خوانده می‌شوند و پیش از تأیید پرداخت در صفحه امن درگاه نمایش داده خواهند شد.
+                        قیمت‌ها و دوره پرداخت از تنظیمات رسمی هر پلن خوانده می‌شوند و پیش از تأیید پرداخت
+                        در صفحه امن درگاه نمایش داده خواهند شد.
                     </p>
                 </section>
                 )}

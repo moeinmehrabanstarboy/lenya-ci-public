@@ -108,7 +108,10 @@ class StripeWebhookTest extends TestCase
 
         $this->assertSame('paid', $payment->fresh()->status);
         $this->assertSame('pi_test_exact_amount', $payment->fresh()->provider_payment_id);
-        $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $this->assertSame($plan->getKey(), $subscription->plan_id);
     }
 
     public function test_expired_webhook_timestamp_is_rejected(): void

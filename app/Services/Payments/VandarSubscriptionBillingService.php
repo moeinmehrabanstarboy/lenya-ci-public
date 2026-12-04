@@ -278,16 +278,20 @@ class VandarSubscriptionBillingService
                     ? $periodStart->copy()->add($lockedPayment->billing_interval === 'year' ? '1 year' : '1 month')
                     : Carbon::parse($snapshot['period_end']);
 
-                $subscription->forceFill([
-                    'plan_id' => $lockedPayment->plan_id,
-                    'status' => Subscription::STATUS_ACTIVE,
-                    'payment_provider' => 'vandar',
-                    'provider_subscription_id' => $authorizationId,
-                    'starts_at' => $isInitial ? $periodStart : $subscription->starts_at,
-                    'ends_at' => $periodEnd,
-                    'cancel_at_period_end' => $isInitial ? false : $subscription->cancel_at_period_end,
-                    'canceled_at' => null,
-                ])->save();
+                DB::table('subscriptions')
+                    ->where('tenant_id', $lockedPayment->tenant_id)
+                    ->where('id', $subscription->getKey())
+                    ->update([
+                        'plan_id' => $lockedPayment->plan_id,
+                        'status' => Subscription::STATUS_ACTIVE,
+                        'payment_provider' => 'vandar',
+                        'provider_subscription_id' => $authorizationId,
+                        'starts_at' => $isInitial ? $periodStart : $subscription->starts_at,
+                        'ends_at' => $periodEnd,
+                        'cancel_at_period_end' => $isInitial ? false : $subscription->cancel_at_period_end,
+                        'canceled_at' => null,
+                        'updated_at' => now(),
+                    ]);
 
                 $lockedPayment->forceFill([
                     'subscription_id' => $subscription->getKey(),
