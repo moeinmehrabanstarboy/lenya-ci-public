@@ -800,7 +800,13 @@ final class ManufacturingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $bom || $bom->status !== 'draft') {
+            if (! $bom) {
+                abort(404);
+            }
+            if ($bom->status === 'approved') {
+                return;
+            }
+            if ($bom->status !== 'draft') {
                 throw ValidationException::withMessages(['bom' => 'فقط فرمول پیش‌نویس قابل تأیید است.']);
             }
             if ($bom->valid_from && $bom->valid_until && $bom->valid_until < $bom->valid_from) {
