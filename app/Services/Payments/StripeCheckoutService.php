@@ -28,19 +28,55 @@ class StripeCheckoutService
             ]);
         }
 
-        $payment = Payment::query()->create([
-            'tenant_id' => $tenant->getKey(),
-            'plan_id' => $plan->getKey(),
-            'provider' => 'stripe',
-            'status' => 'pending',
-            'amount' => $plan->price_amount,
-            'currency' => strtoupper($plan->price_currency),
-            'billing_interval' => $plan->billing_interval,
-            'tax_snapshot' => [
-                'tax_inclusive' => (bool) $plan->tax_inclusive,
-                'tax_calculation' => 'stripe_automatic_tax',
-            ],
-        ]);
+        $payment = Payment::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('plan_id', $plan->getKey())
+            ->where('provider', 'stripe')
+            ->where('status', 'pending')
+            ->where('created_at', '>=', now()->subHours(23))
+            ->latest('id')
+            ->first();
+
+        try {
+            if ($payment?->provider_checkout_id) {
+                $existingSession = Http::withToken($secret)
+                    ->acceptJson()
+                    ->timeout(10)
+                    ->get('https://api.stripe.com/v1/checkout/sessions/'.rawurlencode($payment->provider_checkout_id));
+
+                if ($existingSession->successful() === false) {
+                    throw ValidationException::withMessages([
+                        'payment' => 'وضعیت پرداخت قبلی قابل بررسی نیست؛ از ایجاد پرداخت جدید خودداری شد.',
+                    ]);
+                }
+
+                if ($existingSession->json('status') === 'open' && is_string($existingSession->json('url'))) {
+                    return $existingSession->json('url');
+                }
+
+                if ($existingSession->json('status') !== 'expired') {
+                    throw ValidationException::withMessages([
+                        'payment' => 'پرداخت قبلی در حال تکمیل یا بررسی است.',
+                    ]);
+                }
+
+                $payment->forceFill(['status' => 'expired'])->save();
+                $payment = null;
+            }
+
+            $payment ??= Payment::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'plan_id' => $plan->getKey(),
+                'provider' => 'stripe',
+                'status' => 'pending',
+                'amount' => $plan->price_amount,
+                'currency' => strtoupper($plan->price_currency),
+                'billing_interval' => $plan->billing_interval,
+                'tax_snapshot' => [
+                    'tax_inclusive' => (bool) $plan->tax_inclusive,
+                    'tax_calculation' => 'stripe_automatic_tax',
+                ],
+            ]);
 
         try {
             $response = Http::asForm()
