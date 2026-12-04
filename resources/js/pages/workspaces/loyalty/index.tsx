@@ -60,17 +60,8 @@ type ProgramForm = {
     is_active: boolean;
 };
 
-type TierForm = {
-    code: string;
-    name: string;
-    minimum_points: string;
-    minimum_lifetime_spend: string;
-    sort_order: string;
-    is_active: boolean;
-};
-
 export default function LoyaltyIndex({ workspace, program, tiers, members, summary, errors = {}, flash }: Props) {
-    const programForm = useForm<ProgramForm>({
+    const form = useForm<ProgramForm>({
         name: program?.name ?? 'باشگاه مشتریان',
         points_per_base_amount: String(program?.points_per_base_amount ?? 1),
         base_amount: program?.base_amount ?? '100000.0000',
@@ -80,43 +71,32 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
         is_active: program?.is_active ?? false,
     });
 
-    const tierForm = useForm<TierForm>({
-        code: '',
-        name: '',
-        minimum_points: '0',
-        minimum_lifetime_spend: '0.0000',
-        sort_order: String(tiers.length),
-        is_active: true,
-    });
-
-    const membershipForm = useForm({ party_id: '' });
-
     function submitProgram(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        programForm.patch('/workspaces/' + workspace.id + '/loyalty/program', { preserveScroll: true });
+        form.patch('/workspaces/' + workspace.id + '/loyalty/program', { preserveScroll: true });
     }
 
     function submitTier(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        tierForm.transform((data) => ({
-            ...data,
-            points_per_base_amount: undefined,
-            minimum_points: Number(data.minimum_points),
-            minimum_lifetime_spend: data.minimum_lifetime_spend || '0.0000',
-            sort_order: Number(data.sort_order),
-        })).post('/workspaces/' + workspace.id + '/loyalty/tiers', {
-            preserveScroll: true,
-            onSuccess: () => tierForm.reset('code', 'name', 'minimum_points', 'minimum_lifetime_spend'),
-        });
+        const data = new FormData(event.currentTarget);
+        router.post('/workspaces/' + workspace.id + '/loyalty/tiers', {
+            code: String(data.get('code') ?? ''),
+            name: String(data.get('name') ?? ''),
+            minimum_points: Number(data.get('minimum_points') ?? 0),
+            minimum_lifetime_spend: String(data.get('minimum_lifetime_spend') ?? '0'),
+            sort_order: tiers.length,
+            is_active: true,
+        }, { preserveScroll: true });
+        event.currentTarget.reset();
     }
 
     function enrollMember(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        membershipForm.transform((data) => ({ party_id: Number(data.party_id) }))
-            .post('/workspaces/' + workspace.id + '/loyalty/memberships', {
-                preserveScroll: true,
-                onSuccess: () => membershipForm.reset(),
-            });
+        const data = new FormData(event.currentTarget);
+        router.post('/workspaces/' + workspace.id + '/loyalty/memberships', {
+            party_id: Number(data.get('party_id')),
+        }, { preserveScroll: true });
+        event.currentTarget.reset();
     }
 
     return (
@@ -141,14 +121,14 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
                         <h2 className="font-semibold">قوانین امتیازدهی</h2>
                         <p className="mt-1 text-sm text-muted-foreground">امتیاز فقط پس از قطعی‌شدن فروش ثبت می‌شود.</p>
                         <form onSubmit={submitProgram} className="mt-4 grid gap-3 sm:grid-cols-2">
-                            <div className="sm:col-span-2"><Label htmlFor="loyalty-name">نام برنامه</Label><Input id="loyalty-name" {...programForm.register('name')} /></div>
-                            <div><Label htmlFor="loyalty-rate">امتیاز برای مبلغ پایه</Label><Input id="loyalty-rate" type="number" min="1" {...programForm.register('points_per_base_amount')} /><InputError message={programForm.errors.points_per_base_amount ?? errors.points_per_base_amount} /></div>
-                            <div><Label htmlFor="loyalty-base">مبلغ پایه</Label><Input id="loyalty-base" inputMode="decimal" {...programForm.register('base_amount')} /><InputError message={programForm.errors.base_amount ?? errors.base_amount} /></div>
-                            <div><Label htmlFor="loyalty-point-value">ارزش پولی هر امتیاز</Label><Input id="loyalty-point-value" inputMode="decimal" {...programForm.register('point_value_amount')} /><InputError message={programForm.errors.point_value_amount ?? errors.point_value_amount} /></div>
-                            <div><Label htmlFor="loyalty-currency">ارز</Label><Input id="loyalty-currency" maxLength={3} {...programForm.register('currency')} /></div>
-                            <div><Label htmlFor="loyalty-expiry">انقضا به روز (اختیاری)</Label><Input id="loyalty-expiry" type="number" min="1" {...programForm.register('points_expire_days')} /></div>
-                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={programForm.data.is_active} onChange={(event) => programForm.setData('is_active', event.target.checked)} /> فعال‌سازی برنامه</label>
-                            <div className="sm:col-span-2"><Button type="submit" disabled={programForm.processing}>ذخیره قوانین</Button></div>
+                            <div className="sm:col-span-2"><Label htmlFor="loyalty-name">نام برنامه</Label><Input id="loyalty-name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /><InputError message={form.errors.name ?? errors.name} /></div>
+                            <div><Label htmlFor="loyalty-rate">امتیاز برای مبلغ پایه</Label><Input id="loyalty-rate" type="number" min="1" value={form.data.points_per_base_amount} onChange={(e) => form.setData('points_per_base_amount', e.target.value)} /><InputError message={form.errors.points_per_base_amount ?? errors.points_per_base_amount} /></div>
+                            <div><Label htmlFor="loyalty-base">مبلغ پایه</Label><Input id="loyalty-base" inputMode="decimal" value={form.data.base_amount} onChange={(e) => form.setData('base_amount', e.target.value)} /><InputError message={form.errors.base_amount ?? errors.base_amount} /></div>
+                            <div><Label htmlFor="loyalty-point-value">ارزش پولی هر امتیاز</Label><Input id="loyalty-point-value" inputMode="decimal" value={form.data.point_value_amount} onChange={(e) => form.setData('point_value_amount', e.target.value)} /><InputError message={form.errors.point_value_amount ?? errors.point_value_amount} /></div>
+                            <div><Label htmlFor="loyalty-currency">ارز</Label><Input id="loyalty-currency" maxLength={3} value={form.data.currency} onChange={(e) => form.setData('currency', e.target.value.toUpperCase())} /></div>
+                            <div><Label htmlFor="loyalty-expiry">انقضا به روز (اختیاری)</Label><Input id="loyalty-expiry" type="number" min="1" value={form.data.points_expire_days} onChange={(e) => form.setData('points_expire_days', e.target.value)} /></div>
+                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} /> فعال‌سازی برنامه</label>
+                            <div className="sm:col-span-2"><Button type="submit" disabled={form.processing}>ذخیره قوانین</Button></div>
                         </form>
                     </section>
 
@@ -156,11 +136,11 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
                         <h2 className="font-semibold">تعریف سطح مشتری</h2>
                         <p className="mt-1 text-sm text-muted-foreground">سطح با امتیاز و سابقه خرید تعیین می‌شود.</p>
                         <form onSubmit={submitTier} className="mt-4 grid gap-3 sm:grid-cols-2">
-                            <div><Label htmlFor="tier-code">کد سطح</Label><Input id="tier-code" {...tierForm.register('code')} /><InputError message={tierForm.errors.code} /></div>
-                            <div><Label htmlFor="tier-name">نام سطح</Label><Input id="tier-name" {...tierForm.register('name')} /><InputError message={tierForm.errors.name} /></div>
-                            <div><Label htmlFor="tier-points">حداقل امتیاز</Label><Input id="tier-points" type="number" min="0" {...tierForm.register('minimum_points')} /></div>
-                            <div><Label htmlFor="tier-spend">حداقل سابقه خرید</Label><Input id="tier-spend" inputMode="decimal" {...tierForm.register('minimum_lifetime_spend')} /></div>
-                            <div className="sm:col-span-2"><Button type="submit" variant="outline" disabled={tierForm.processing}>افزودن سطح</Button></div>
+                            <div><Label htmlFor="tier-code">کد سطح</Label><Input id="tier-code" name="code" required /><InputError message={errors.code} /></div>
+                            <div><Label htmlFor="tier-name">نام سطح</Label><Input id="tier-name" name="name" required /><InputError message={errors.name} /></div>
+                            <div><Label htmlFor="tier-points">حداقل امتیاز</Label><Input id="tier-points" name="minimum_points" type="number" min="0" defaultValue="0" required /></div>
+                            <div><Label htmlFor="tier-spend">حداقل سابقه خرید</Label><Input id="tier-spend" name="minimum_lifetime_spend" inputMode="decimal" defaultValue="0.0000" /></div>
+                            <div className="sm:col-span-2"><Button type="submit">افزودن سطح</Button></div>
                         </form>
                         <div className="mt-4 divide-y rounded-lg border">
                             {tiers.length ? tiers.map((tier) => <div key={tier.id} className="flex items-center justify-between gap-3 p-3 text-sm"><span className="font-medium">{tier.name}</span><span className="text-muted-foreground">{tier.minimum_points.toLocaleString('fa-IR')} امتیاز · {tier.minimum_lifetime_spend}</span></div>) : <p className="p-4 text-sm text-muted-foreground">هنوز سطحی تعریف نشده است.</p>}
@@ -172,8 +152,8 @@ export default function LoyaltyIndex({ workspace, program, tiers, members, summa
                     <h2 className="font-semibold">عضویت مشتری</h2>
                     <p className="mt-1 text-sm text-muted-foreground">شناسه مشتری را از دفتر طرف‌حساب‌های همین فضای کاری وارد کنید.</p>
                     <form onSubmit={enrollMember} className="mt-4 flex flex-col gap-3 sm:flex-row">
-                        <div className="min-w-0 flex-1"><Label htmlFor="party-id">شناسه مشتری</Label><Input id="party-id" inputMode="numeric" {...membershipForm.register('party_id')} /><InputError message={membershipForm.errors.party_id} /></div>
-                        <Button type="submit" disabled={membershipForm.processing} className="sm:mt-6">عضویت در باشگاه</Button>
+                        <div className="min-w-0 flex-1"><Label htmlFor="party-id">شناسه مشتری</Label><Input id="party-id" name="party_id" inputMode="numeric" required /><InputError message={errors.party_id} /></div>
+                        <Button type="submit" className="sm:mt-6">عضویت در باشگاه</Button>
                     </form>
                 </section>
 
