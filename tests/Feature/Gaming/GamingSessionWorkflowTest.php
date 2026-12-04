@@ -1036,6 +1036,16 @@ class GamingSessionWorkflowTest extends TestCase
             'event_key' => 'gaming.session.result_corrected',
             'subject_type' => 'gaming_session_result_correction',
         ]);
+        $auditEvent = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'gaming.session.result_corrected')
+            ->firstOrFail();
+        $this->assertSame([
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'revision' => 2,
+        ], json_decode((string) $auditEvent->metadata, true, 512, JSON_THROW_ON_ERROR));
 
         $this->post($correctionRoute, $correctionPayload)
             ->assertRedirect()
