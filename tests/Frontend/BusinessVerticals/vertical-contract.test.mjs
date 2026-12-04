@@ -255,19 +255,23 @@ void test('hospitality check-in and checkout require explicit local confirmation
     assert.match(source, /aria-live="polite"/);
 });
 
-void test('restaurant floor supports confirmed local table lifecycle transitions', () => {
-    const source = read(
-        'resources/js/pages/verticals/restaurant/floor/index.tsx',
-    );
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /pendingAction/);
-    assert.match(source, /آغاز سرویس نمونه/);
-    assert.match(source, /درخواست صورتحساب نمونه/);
-    assert.match(source, /آزادسازی نمایشی میز/);
-    assert.match(source, /منتظر تسویه/);
-    assert.match(source, /هیچ پرداختی انجام نشد/);
-    assert.match(source, /بازنشانی سناریو/);
-    assert.match(source, /aria-live="polite"/);
+void test('restaurant floor compatibility entry uses server-backed table and billing transitions', () => {
+    const entry = read('resources/js/pages/verticals/restaurant/floor/index.tsx');
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
+    const routes = read('routes/restaurant.php');
+
+    assert.match(entry, /export \{ default \} from '\.\.\/live\/index'/);
+    assert.match(routes, /Route::get\('\/floor', \[RestaurantController::class, 'floorPage'\]\)/);
+    assert.match(controller, /verticals\/restaurant\/floor\/index/);
+    assert.match(page, /pageMode === 'floor'/);
+    assert.match(page, /function toggleTableStatus\(/);
+    assert.match(page, /function createOrder\(/);
+    assert.match(page, /function createBills\(/);
+    assert.match(page, /function payBill\(/);
+    assert.match(page, /expected_revision/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(page, /aria-live="polite"/);
 });
 
 void test('gaming station maintenance transitions require a reason and preserve server history', () => {
@@ -706,16 +710,20 @@ void test('gaming session ancillary services and bill payments use server snapsh
         'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
     const routes = read('routes/gaming.php');
+    const service = read('app/Services/Gaming/GamingCenterService.php');
     assert.match(page, /function addSessionService\(/);
     assert.match(page, /\/sessions\/' \+ session\.id \+ '\/services/);
     assert.match(page, /service_id: Number\(serviceId\)/);
     assert.match(page, /quantity,/);
     assert.match(page, /function payBill\(/);
     assert.match(page, /financial_account_id: Number\(accountId\)/);
-    assert.match(page, /ledger_entry_id/);
+    assert.match(page, /ledgerEntryId/);
     assert.match(page, /idempotency_key: requestKey\(\)/);
     assert.match(controller, /public function addSessionService\(/);
     assert.match(controller, /public function paySessionBill\(/);
+    assert.match(controller, /with\('ledger_entry_id', \$entryId\)/);
+    assert.match(service, /financialTransactions->execute/);
+    assert.match(service, /'ledger_entry_id' => \$entry->getKey\(\)/);
     assert.match(routes, /Route::post\('\/sessions\/\{session\}\/services'/);
     assert.match(
         routes,
@@ -798,7 +806,7 @@ void test('selected vertical forms expose visible keyboard focus for every nativ
 
     for (const path of paths) {
         const source = read(path);
-        const controls = [...source.matchAll(/<(?:input|select|textarea)\\b/g)]
+        const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)]
             .length;
         assert.ok(controls > 0, 'Expected native form controls in ' + path);
     }
@@ -913,7 +921,7 @@ void test('all native reservation form controls expose visible keyboard focus', 
         'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const styles = read('resources/css/app.css');
-    const controls = [...page.matchAll(/<(?:input|select|textarea)\\b/g)]
+    const controls = [...page.matchAll(/<(?:input|select|textarea)\b/g)]
         .length;
     assert.ok(controls >= 20, 'Expected live hospitality form controls.');
     assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
