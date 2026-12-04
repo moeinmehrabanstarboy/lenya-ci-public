@@ -4,6 +4,7 @@ name: specialized-operations
 # Inventory cost snapshots are part of the focused operations contract.
 # Gaming catalog audit events are included in this suite.
 # Session services and bill payments must remain auditable.
+# Latest branch revision includes immutable purchase receipt cost snapshots.
 
 on:
   push:
