@@ -85,18 +85,24 @@ class StripeRefundTest extends TestCase
             'billing_interval' => 'month',
         ]);
 
-        Http::fake([
-            'api.stripe.com/v1/refunds' => Http::sequence()
-                ->push(['error' => ['type' => 'api_error']], 500)
-                ->push([
-                    'id' => 're_test_retry',
-                    'object' => 'refund',
-                    'status' => 'succeeded',
-                    'payment_intent' => 'pi_refund_retry',
-                    'amount' => 2500,
-                    'currency' => 'eur',
-                ], 200),
-        ]);
+        $idempotencyKeys = [];
+
+        Http::fake(function ($request) use (&$idempotencyKeys) {
+            $idempotencyKeys[] = $request->header('Idempotency-Key')[0] ?? null;
+
+            if (count($idempotencyKeys) === 1) {
+                return Http::response(['error' => ['type' => 'api_error']], 500);
+            }
+
+            return Http::response([
+                'id' => 're_test_retry',
+                'object' => 'refund',
+                'status' => 'succeeded',
+                'payment_intent' => 'pi_refund_retry',
+                'amount' => 2500,
+                'currency' => 'eur',
+            ], 200);
+        });
 
         try {
             app(StripeRefundService::class)->requestFullRefund($payment);
@@ -110,17 +116,9 @@ class StripeRefundTest extends TestCase
         $this->assertSame('refunded', $refunded->status);
         $this->assertSame('lenya-refund-'.$payment->getKey(), $refunded->tax_snapshot['stripe_refund_idempotency_key']);
 
-        $requests = Http::recorded()->filter(
-            fn ($request) => $request->url() === 'https://api.stripe.com/v1/refunds',
-        );
-        $this->assertCount(2, $requests);
-        $this->assertSame(
+        $this->assertSame([
             'lenya-refund-'.$payment->getKey(),
-            $requests->first()->header('Idempotency-Key')[0],
-        );
-        $this->assertSame(
-            $requests->first()->header('Idempotency-Key')[0],
-            $requests->last()->header('Idempotency-Key')[0],
-        );
+            'lenya-refund-'.$payment->getKey(),
+        ], $idempotencyKeys);
     }
 }

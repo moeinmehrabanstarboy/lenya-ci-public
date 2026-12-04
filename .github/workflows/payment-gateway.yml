@@ -85,6 +85,7 @@ jobs:
           app/Http/Controllers/Payments/CreateVandarDirectDebitAuthorizationController.php
           app/Http/Controllers/Plans/ShowPlansController.php
           app/Services/Payments/StripeCheckoutService.php
+          app/Services/Payments/StripeRefundService.php
           app/Http/Controllers/Payments/CreateStripeCheckoutController.php
           app/Services/Payments/VandarCheckoutService.php
           app/Services/Payments/VandarDirectDebitService.php
@@ -102,4 +103,5 @@ jobs:
           tests/Feature/Payments/VandarRefundTest.php
           tests/Feature/Payments/VandarSubscriptionBillingTest.php
           tests/Feature/Payments/StripeCheckoutTest.php
+          tests/Feature/Payments/StripeRefundTest.php
           tests/Feature/Payments/StripeWebhookTest.php
