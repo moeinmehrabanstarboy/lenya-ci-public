@@ -18,7 +18,10 @@ class VandarCheckoutTest extends TestCase
 
     public function test_vandar_checkout_creates_iranian_rial_payment_and_redirect_url(): void
     {
-        config(['services.vandar.api_key' => 'vandar_test_key']);
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
 
         [$user, $tenant, $plan] = $this->billingContext();
 
