@@ -16,6 +16,20 @@ class VandarCheckoutTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_vandar_checkout_is_blocked_until_merchant_tax_policy_is_confirmed(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => false,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+
+        $this->expectException(ValidationException::class);
+
+        app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+    }
+
     public function test_vandar_checkout_creates_iranian_rial_payment_and_redirect_url(): void
     {
         config([
@@ -35,7 +49,6 @@ class VandarCheckoutTest extends TestCase
         $url = app(VandarCheckoutService::class)->create(
             $tenant,
             $plan,
-            $user->email,
             '09120000000',
         );
 
