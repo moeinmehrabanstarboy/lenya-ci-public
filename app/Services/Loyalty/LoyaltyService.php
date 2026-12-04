@@ -5,6 +5,7 @@ namespace App\Services\Loyalty;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Jobs\AwardLoyaltyCampaignJob;
 use App\Services\Integrations\SmsService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -741,7 +742,7 @@ final class LoyaltyService
 
             $job = AwardLoyaltyCampaignJob::dispatch($campaignId);
             if ($campaign->starts_at !== null && now()->lessThan($campaign->starts_at)) {
-                $job->delay($campaign->starts_at);
+                $job->delay(\Illuminate\Support\Carbon::parse($campaign->starts_at));
             }
             $job->afterCommit();
 
