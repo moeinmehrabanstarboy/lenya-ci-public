@@ -1,4 +1,5 @@
 name: security-audit
+# Fresh dependency audit for the final validation branch.
 # Run dependency auditing for security-focused verification branches.
 
 on:
