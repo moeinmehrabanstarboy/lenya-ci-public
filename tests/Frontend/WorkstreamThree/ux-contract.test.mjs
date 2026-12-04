@@ -88,7 +88,7 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
 
 void test('inventory transfer UX restricts destinations to a different authorized warehouse in the same branch', () => {
     const source = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    assert.match(source, /const inventoryWriteWarehouses = warehouses\.filter\(\(warehouse\) => warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\)/);
+    assert.match(source, /const inventoryWriteWarehouses = warehouses\.filter\(\s*\(warehouse\)\s*=>\s*warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\s*\)/);
     assert.match(source, /const transferSourceWarehouse = inventoryWriteWarehouses\.find/);
     assert.match(source, /const transferDestinationOptions = optionRows\(inventoryWriteWarehouses\.filter\(\(warehouse\) =>/);
     assert.match(source, /String\(warehouse\.id\) !== val\('from_warehouse_id'\)/);
@@ -103,7 +103,7 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     assert.match(source, /<Input type=\{type\} required=\{required\} min=\{min\} step=\{step\}/);
     assert.match(source, /<Field label="تعداد" type="number" min=\{0\.0001\} step="any"/);
     assert.match(source, /<Field label="مقدار" type="number" min=\{0\.0001\} step="any"/);
-    assert.match(source, /label=\{usesPriceList \? "قیمت واحد \(قیمت‌نامه\)" : "قیمت واحد \(ورودی\)"\} type="number" min=\{0\} step="any"/);
+    assert.match(source, /label=\{\s*usesPriceList\s*\?\s*["']قیمت واحد \(قیمت‌نامه\)["']\s*:\s*["']قیمت واحد \(ورودی\)["']\s*\}\s*type="number"\s*min=\{0\}\s*step="any"/);
 });
 
 void test('shared operations search inputs have explicit accessible names', () => {
