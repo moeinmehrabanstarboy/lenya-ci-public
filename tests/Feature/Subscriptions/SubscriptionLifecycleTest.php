@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Subscriptions;
 
-use App\Models\Plan;
-use App\Models\Subscription;
-use App\Models\Tenant;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\Subscriptions\ManageSubscriptionCancellation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -13,6 +11,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -80,6 +79,37 @@ class SubscriptionLifecycleTest extends TestCase
             'event_type' => 'cancellation_resumed',
             'actor_user_id' => $owner->id,
         ]);
+    }
+
+    public function test_scheduling_cancellation_is_synchronized_with_stripe(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        Payment::query()->create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'plan_id' => $subscription->plan_id,
+            'provider' => 'stripe',
+            'provider_subscription_id' => 'sub_test_123',
+            'status' => 'paid',
+            'amount' => 1000,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake([
+            'api.stripe.com/v1/subscriptions/sub_test_123' => Http::response([
+                'id' => 'sub_test_123',
+                'cancel_at_period_end' => true,
+            ], 200),
+        ]);
+
+        app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.stripe.com/v1/subscriptions/sub_test_123' && $request['cancel_at_period_end'] === 'true');
+        $this->assertTrue($subscription->fresh()->cancel_at_period_end);
     }
 
     public function test_non_owner_cannot_manage_subscription_cancellation(): void
