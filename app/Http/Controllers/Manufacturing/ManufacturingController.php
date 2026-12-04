@@ -143,7 +143,7 @@ final class ManufacturingController extends Controller
     public function reserveMaterials(Request $request, int $workspace, int $order): RedirectResponse
     {
         $data = $request->validate(['idempotency_key' => ['required', 'string', 'min:16', 'max:100']]);
-        $this->manufacturing->reserveMaterials($workspace, $order, $this->actor($request), $data['idempotency_key']);
+        $this->manufacturing->reserveMaterials($workspace, $order, $this->actor($request), $data);
 
         return back()->with('success', 'مواد موردنیاز از موجودی آزاد رزرو شد.');
     }
@@ -152,7 +152,7 @@ final class ManufacturingController extends Controller
     {
         abort_unless(in_array($action, ['start', 'pause', 'resume', 'complete', 'cancel'], true), 404);
         $data = $request->validate(['idempotency_key' => ['required', 'string', 'min:16', 'max:100']]);
-        $this->manufacturing->transitionOrder($workspace, $order, $this->actor($request), $action, $data['idempotency_key']);
+        $this->manufacturing->transitionOrder($workspace, $order, $this->actor($request), $action, $data);
 
         return back()->with('success', 'وضعیت سفارش تولید تغییر کرد.');
     }
