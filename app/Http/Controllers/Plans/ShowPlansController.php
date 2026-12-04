@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Plans;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 
 class ShowPlansController extends Controller
@@ -16,12 +18,26 @@ class ShowPlansController extends Controller
     public function __invoke(
         CurrentTenant $currentTenant,
         EntitlementService $entitlements,
+        VandarDirectDebitService $vandarDirectDebit,
     ): Response {
         $tenant = $currentTenant->require();
         $snapshot = $entitlements->snapshotForTenant($tenant);
         $currentPlanCode = ($snapshot['subscription']['is_effective'] ?? false)
             ? ($snapshot['subscription']['plan']['code'] ?? null)
             : null;
+
+        $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true;
+        $directDebitBanks = [];
+
+        if ($directDebitEnabled) {
+            try {
+                $directDebitBanks = $vandarDirectDebit->activeBanks();
+                $directDebitEnabled = $directDebitBanks !== [];
+            } catch (ValidationException $exception) {
+                report($exception);
+                $directDebitEnabled = false;
+            }
+        }
 
         $planRecords = Plan::query()
             ->where('is_active', true)
@@ -78,6 +94,8 @@ class ShowPlansController extends Controller
         return Inertia::render('plans/index', [
             'plans' => $plans,
             'currentPlanCode' => $currentPlanCode,
+            'directDebitEnabled' => $directDebitEnabled,
+            'directDebitBanks' => $directDebitBanks,
         ]);
     }
 }
