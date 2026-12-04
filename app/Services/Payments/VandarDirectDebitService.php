@@ -34,8 +34,10 @@ class VandarDirectDebitService
     ): string {
         $this->assertConfigured();
 
-        if (preg_match('/^09\d{9}$/', $mobile) !== 1 || $amount < 1000
-            || $monthlyCount < 1 || $monthlyCount > 31
+        if (preg_match('/^09\d{9}$/', $mobile) !== 1 || $amount < 1
+            || $bankCode === '' || $monthlyCount < 1
+            || preg_match('/^\d{4}-\d{2}-\d{2}$/', $expirationDate) !== 1
+            || $expirationDate <= now()->toDateString()
             || strlen($callbackUrl) > 255) {
             throw ValidationException::withMessages([
                 'payment_method' => 'اطلاعات مجوز برداشت بانکی معتبر نیست.',
@@ -99,9 +101,11 @@ class VandarDirectDebitService
     ): array {
         $this->assertConfigured();
 
-        if ($amount < 1000 || $trackId === '' || strlen($trackId) > 255
+        if ($amount < 1 || $authorizationId === '' || $trackId === ''
             || strlen($notifyUrl) > 2048 || $maxRetryCount < 1 || $maxRetryCount > 16
-            || ($instant === false && ($withdrawalDate === null || $withdrawalDate <= now()->toDateString()))) {
+            || ($instant === false && ($withdrawalDate === null
+                || preg_match('/^\d{4}-\d{2}-\d{2}$/', $withdrawalDate) !== 1
+                || $withdrawalDate <= now()->toDateString()))) {
             throw ValidationException::withMessages([
                 'payment' => 'اطلاعات برداشت بانکی معتبر نیست.',
             ]);
