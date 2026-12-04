@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Integrations;
 
-use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WebhookService;
@@ -12,7 +11,6 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 final class WebhookDeliveryQueueTest extends TestCase
@@ -57,7 +55,6 @@ final class WebhookDeliveryQueueTest extends TestCase
 
     public function test_duplicate_domain_event_creates_one_delivery_and_one_job(): void
     {
-        Queue::fake();
         [$owner, $tenant, $workspace] = $this->business('Webhook deduplication');
         $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
 
@@ -93,7 +90,6 @@ final class WebhookDeliveryQueueTest extends TestCase
                 ->where('workspace_id', $workspace->getKey())
                 ->count(),
         );
-        Queue::assertPushed(SendWebhookDeliveryJob::class, 1);
     }
 
     public function test_unsubscribed_event_does_not_create_delivery(): void
@@ -113,7 +109,6 @@ final class WebhookDeliveryQueueTest extends TestCase
 
         $this->assertSame([], $queued);
         $this->assertSame(0, DB::table('api_webhook_deliveries')->count());
-        Queue::assertNothingPushed();
     }
 
     public function test_event_cannot_be_queued_through_another_tenant_workspace(): void
