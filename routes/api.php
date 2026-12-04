@@ -12,6 +12,20 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
         ->middleware('api.scope:products:read');
     Route::get('/workspaces/{workspace}/sales', [PublicApiController::class, 'sales'])
         ->middleware('api.scope:sales:read');
+
+    Route::post('/workspaces/{workspace}/imports', [PublicApiController::class, 'createImport'])
+        ->middleware('api.scope:imports:write');
+    Route::get('/workspaces/{workspace}/imports/{import}', [PublicApiController::class, 'importStatus'])
+        ->middleware('api.scope:imports:read');
+    Route::patch('/workspaces/{workspace}/imports/{import}/mapping', [PublicApiController::class, 'updateImportMapping'])
+        ->middleware('api.scope:imports:write');
+
+    Route::post('/workspaces/{workspace}/exports', [PublicApiController::class, 'createExport'])
+        ->middleware('api.scope:exports:request');
+    Route::get('/workspaces/{workspace}/exports/{export}', [PublicApiController::class, 'exportStatus'])
+        ->middleware('api.scope:exports:read');
+    Route::get('/workspaces/{workspace}/exports/{export}/download', [PublicApiController::class, 'downloadExport'])
+        ->middleware('api.scope:exports:read');
 });
 
 
