@@ -80,6 +80,10 @@ Route::middleware($dashboardMiddleware)
         Route::post('/sessions/{session}/bills/{bill}/payments', [GamingCenterController::class, 'paySessionBill'])
             ->middleware('throttle:20,1')->name('workspaces.gaming.sessions.bills.payments.store');
 
+        Route::post('/sessions/{session}/result/corrections', [GamingCenterController::class, 'correctSessionResult'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.gaming.sessions.results.correct');
+
         Route::patch('/sessions/{session}/end', [GamingCenterController::class, 'endSession'])
             ->middleware('throttle:20,1')
             ->name('workspaces.gaming.sessions.end');
