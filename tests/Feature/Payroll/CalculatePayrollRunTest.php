@@ -261,7 +261,7 @@ class CalculatePayrollRunTest extends TestCase
     }
 
     /**
-     * @return array{0: PayrollRuleSet, 1: \App\Models\PayrollRuleSet}
+     * @return array{0: PayrollRuleSet, 1: PayrollRuleSet}
      */
     private function createActiveRules(
         Workspace $workspace,
@@ -275,7 +275,7 @@ class CalculatePayrollRunTest extends TestCase
         ];
     }
 
-    private function createTaxRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): \App\Models\PayrollRuleSet
+    private function createTaxRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): PayrollRuleSet
     {
         $rule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
             'rule_type' => 'income_tax',
@@ -300,7 +300,7 @@ class CalculatePayrollRunTest extends TestCase
         return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
     }
 
-    private function createInsuranceRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): \App\Models\PayrollRuleSet
+    private function createInsuranceRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): PayrollRuleSet
     {
         $rule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
             'rule_type' => 'social_insurance',
