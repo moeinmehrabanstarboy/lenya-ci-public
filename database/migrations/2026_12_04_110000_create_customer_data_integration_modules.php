@@ -97,15 +97,15 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamp('occurred_at');
             $table->timestamps();
+            // The composite unique key must precede the self-referencing foreign key,
+            // so MySQL can resolve the full tenant/workspace/id target at DDL time.
+            $this->scopedId($table, 'loyalty_ledger_scope_id_unique');
             $this->workspaceForeign($table, 'loyalty_ledger_workspace_fk');
             $table->foreign(['tenant_id', 'workspace_id', 'membership_id'], 'loyalty_ledger_membership_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_memberships')->restrictOnDelete();
-            // The self-reference targets the globally unique primary key. The service
-            // additionally verifies tenant/workspace ownership before creating reversals.
-            $table->foreign('reverses_entry_id', 'loyalty_ledger_reversal_fk')
-                ->references('id')->on('loyalty_points_ledger')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'reverses_entry_id'], 'loyalty_ledger_reversal_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_points_ledger')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
-            $this->scopedId($table, 'loyalty_ledger_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'loyalty_ledger_idempotency_unique');
             $table->index(['tenant_id', 'workspace_id', 'membership_id', 'occurred_at'], 'loyalty_ledger_history_index');
             $table->index(['tenant_id', 'workspace_id', 'membership_id', 'expires_at'], 'loyalty_ledger_expiry_index');
