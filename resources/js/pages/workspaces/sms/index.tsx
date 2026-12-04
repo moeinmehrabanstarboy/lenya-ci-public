@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 type Party = { id: number; name: string; phone: string | null };
+type Consent = { party_id: number; category: string; status: string; created_at: string };
 type Template = { id: number; code: string; name: string; category: string; event_key: string | null; body: string; is_active: boolean };
 type Message = { id: number; category: string; event_key: string | null; status: string; attempts: number; provider_status_code: number | null; last_error: string | null; sent_at: string | null; delivered_at: string | null; created_at: string; party_name: string | null };
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
     templates: Template[];
     messages: Message[];
     consentParties: Party[];
+    consents: Consent[];
     summary: { queued: number; sent: number; failed: number };
     environmentProviderConfigured: boolean;
     flash?: { success?: string };
@@ -21,7 +23,7 @@ type Props = {
 
 const statusLabel: Record<string, string> = { queued: 'در صف', retrying: 'در تلاش مجدد', sent: 'ارسال‌شده', delivered: 'تحویل‌شده', failed: 'ناموفق' };
 
-export default function SmsIndex({ workspace, settings, templates, messages, consentParties, summary, environmentProviderConfigured, flash }: Props) {
+export default function SmsIndex({ workspace, settings, templates, messages, consentParties, consents, summary, environmentProviderConfigured, flash }: Props) {
     const settingsForm = useForm({
         sender_id: settings?.sender_id ?? '',
         enabled: settings?.enabled ?? false,
@@ -31,7 +33,6 @@ export default function SmsIndex({ workspace, settings, templates, messages, con
     });
     const templateForm = useForm({ code: '', name: '', category: 'transactional', event_key: '', body: '', is_active: true });
     const sendForm = useForm({ party_id: '', category: 'transactional', body: '', idempotency_key: '' });
-    const consentForm = useForm({ category: 'marketing', status: 'granted' });
     const bulkForm = useForm({ party_ids: [] as number[], category: 'marketing', body: '', batch_key: '' });
 
     function submitSettings(event: FormEvent<HTMLFormElement>) {
@@ -53,6 +54,10 @@ export default function SmsIndex({ workspace, settings, templates, messages, con
         bulkForm.transform((data) => ({ ...data, batch_key: data.batch_key || (globalThis.crypto?.randomUUID?.() ?? 'sms-bulk-' + Date.now()) }))
             .post('/workspaces/' + workspace.id + '/sms/send-bulk', { preserveScroll: true, onSuccess: () => bulkForm.reset('body', 'party_ids', 'batch_key') });
     }
+    function latestConsent(partyId: number, category: string): string {
+        return consents.find((item) => item.party_id === partyId && item.category === category)?.status ?? 'not_recorded';
+    }
+
     function updateConsent(partyId: number, category: string, status: string) {
         router.post('/workspaces/' + workspace.id + '/sms/parties/' + partyId + '/consent', { category, status }, { preserveScroll: true });
     }
@@ -122,7 +127,15 @@ export default function SmsIndex({ workspace, settings, templates, messages, con
                     <div className="divide-y">
                         {consentParties.map((party) => (
                             <div key={party.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                                <div><p className="text-sm font-medium">{party.name}</p><p dir="ltr" className="text-xs text-muted-foreground">{party.phone}</p></div>
+                                <div>
+                                    <p className="text-sm font-medium">{party.name}</p>
+                                    <p dir="ltr" className="text-xs text-muted-foreground">{party.phone}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        تبلیغاتی: {latestConsent(party.id, 'marketing') === 'granted' ? 'مجاز' : latestConsent(party.id, 'marketing') === 'revoked' ? 'لغوشده' : 'ثبت‌نشده'}
+                                        {' · '}
+                                        تراکنشی: {latestConsent(party.id, 'transactional') === 'granted' ? 'مجاز' : latestConsent(party.id, 'transactional') === 'revoked' ? 'لغوشده' : 'ثبت‌نشده'}
+                                    </p>
+                                </div>
                                 <div className="flex flex-wrap gap-2">
                                     <Button type="button" size="sm" variant="outline" onClick={() => updateConsent(party.id, 'marketing', 'granted')}>اجازه تبلیغاتی</Button>
                                     <Button type="button" size="sm" variant="outline" onClick={() => updateConsent(party.id, 'marketing', 'revoked')}>لغو تبلیغاتی</Button>
