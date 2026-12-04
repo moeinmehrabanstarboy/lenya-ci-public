@@ -273,3 +273,17 @@ The profile page and destructive endpoint use the same `canDeleteAccount` predic
 - The current repository tree contains no application Job classes or queued listeners. Workspace invitation creation persists the invitation and audit event inside `DB::transaction`, then calls the non-`ShouldQueue` `WorkspaceInvitationNotification` synchronously after that transaction has returned. This current path therefore does not enqueue a job against uncommitted invitation state.
 - The asynchronous queue connections still specify `after_commit=false`. Before introducing a queued job or queued notification from a transactional service, dispatch it with Laravel's `afterCommit()` semantics or set and verify the connection's after-commit behavior; add regression tests proving rollback suppresses dispatch and committed state is visible to the worker.
 - No production SMTP credentials, actual delivery, queue worker, or host supervisor configuration were available to verify during this repository review. These remain deployment-owner checks, not claims of completed production validation.
+
+
+### 8.12 Custom Workspace role grants are scoped to one Tenant and Workspace
+
+Custom role permissions are not resolved from a role key alone. The server-side resolver requires the active Tenant context and the exact Workspace ID, then loads permissions only from the matching `tenant_id`, `workspace_id`, and `role_key` tuple. A custom role lookup without a Workspace ID, without an active Tenant, or against another Workspace returns no permissions. Built-in `owner`, `admin`, `manager`, and `member` capabilities remain defined centrally and are not loaded from custom-role rows.
+
+All permission consumers that evaluate custom roles must pass the Workspace being authorized. This includes Workspace authorization, member and role management, branch staff access, branch transfers, audit visibility, branch/vertical reports, and Inertia capability sharing. A permission shown in Inertia is still only a presentation hint; every protected server action resolves the same scoped capability before reading or mutating data.
+
+Regression coverage in `WorkspaceRolesTest` verifies that a custom role can grant its configured capability in its own Workspace, cannot grant that capability in another Workspace under the same Tenant, and grants nothing when the Workspace context is omitted. The feature suite must be green on both SQLite and MySQL 8.4 before this change is considered verified.
+
+
+### 8.13 Access-control matrix and quota race coverage
+
+The built-in role matrix, custom permission catalog, Branch authority boundaries, and regression-test map are maintained in [Access-Control Matrix](access-control-matrix.md). The MySQL concurrency suite now exercises two independent requests competing for the final Workspace member seat and the final Branch quota slot; each race must commit only one creation.
