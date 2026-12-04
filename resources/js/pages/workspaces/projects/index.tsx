@@ -70,8 +70,10 @@ export default function ProjectsIndex() {
         event.preventDefault();
         form.post(base, {
             preserveScroll: true,
-            onSuccess: () => form.reset('code', 'title', 'branch_id', 'client_party_id', 'contractor_party_id', 'cost_center_id', 'location', 'starts_on', 'ends_on'),
-            onFinish: () => form.setData('idempotency_key', key()),
+            onSuccess: () => {
+                form.reset('code', 'title', 'branch_id', 'client_party_id', 'contractor_party_id', 'cost_center_id', 'location', 'starts_on', 'ends_on');
+                form.setData('idempotency_key', key());
+            },
         });
     }
 
