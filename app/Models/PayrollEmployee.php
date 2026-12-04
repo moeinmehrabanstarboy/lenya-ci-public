@@ -32,6 +32,8 @@ class PayrollEmployee extends Model
     ];
 
     protected $hidden = [
+        'full_name',
+        'birth_date',
         'national_id',
         'national_id_fingerprint',
         'mobile_phone',
