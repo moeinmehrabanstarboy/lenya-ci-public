@@ -442,5 +442,3 @@ await test('workspace ledger renders event timestamps in the organization timezo
     assert.match(source, /timezone: string/);
     assert.match(source, /timeZone: workspace\.timezone/);
 });
-
-// Formatter run requested by Assistant 1.

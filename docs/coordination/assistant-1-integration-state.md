@@ -305,3 +305,11 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - Security audit passed on `229de7a`. MySQL 8.4 suite for `229de7a` was still running at the last observation; await its final result and run it again on the next tested SHA.
 - Authoritative next step: run frontend contracts and Vite build on the corrected test commit, then complete MySQL 8.4 and update the six branch statuses only with final evidence.
 
+## 15. Frontend contract formatter checkpoint — 2026-12-04
+- On `229de7a`, the static quality step passed; the frontend contract suite reported 124 passing and 4 failures. The failures were stale contracts for restaurant subpages, the restaurant floor demo, Gaming payment ledger prop naming, and the previous `OperationsShell` sample dashboard.
+- The four contracts have been rewritten to assert the current live routes, revision-guarded server mutations, camelCase `ledgerEntryId` payload, and the persisted Workspace Operations dashboard. They have not yet been revalidated on the latest formatted commit.
+- Repository Oxfmt successfully formatted the three updated frontend contract files on `a5c86286836bcbc5ccbdf83360ab6ce9a0d4963e`.
+- The temporary one-time formatter workflow `.github/workflows/assistant-1-format-once.yml` is being removed in the next commit; it is not part of the permanent CI design.
+- Security audit passed on `229de7a`. The full MySQL 8.4 run on `913fddc` was still running when last checked; the MySQL run for the next exact tested SHA must be awaited.
+- Next action: remove the temporary workflow and its trigger comment, trigger CI on the clean formatted tree, inspect each failing test by assertion and fix actual behavior/contract mismatches, then require green frontend contracts, Vite build, MySQL suite and security audit before marking the connected-subpages branch `VERIFIED`.
+
