@@ -6,39 +6,71 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Tenant;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 class StripeCheckoutService
 {
-    public function create(Tenant $tenant, Plan $plan, string $email): string
+    public function create(Tenant $tenant, Plan $plan, string $email, string $billingInterval = 'month'): string
     {
         $secret = (string) config('services.stripe.secret');
-        $priceId = (string) $plan->stripe_price_id;
+        $priceId = (string) ($billingInterval === 'year' ? $plan->stripe_yearly_price_id : $plan->stripe_price_id);
+        $amount = $billingInterval === 'year'
+            ? (int) $plan->yearly_price_amount
+            : (int) $plan->price_amount;
+        $currency = strtoupper((string) $plan->price_currency);
 
-        if ($secret === '' || $priceId === '' || $plan->price_amount === null || (int) $plan->price_amount <= 0 || $plan->is_active === false) {
+        if ($secret === '' || $priceId === '' || $amount <= 0 || $plan->is_active !== true
+            || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+            || in_array($billingInterval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
-                'payment' => 'پرداخت این پلن هنوز پیکربندی نشده است.',
+                'payment' => 'پرداخت این پلن یا دوره انتخاب‌شده در Stripe پیکربندی نشده است.',
             ]);
         }
 
-        if (in_array($plan->billing_interval, ['month', 'year'], true) === false) {
-            throw ValidationException::withMessages([
-                'payment' => 'دوره پرداخت پلن معتبر نیست.',
-            ]);
-        }
+        $payment = DB::transaction(function () use ($tenant, $plan, $billingInterval, $amount, $currency): Payment {
+            Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
-        $payment = Payment::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('plan_id', $plan->getKey())
-            ->where('provider', 'stripe')
-            ->where('status', 'pending')
-            ->where('created_at', '>=', now()->subHours(23))
-            ->latest('id')
-            ->first();
+            $pending = Payment::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('provider', 'stripe')
+                ->whereIn('status', ['pending', 'gateway_unknown'])
+                ->where('created_at', '>=', now()->subHours(24))
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($pending !== null) {
+                if ((int) $pending->plan_id !== (int) $plan->getKey()
+                    || $pending->billing_interval !== $billingInterval
+                    || (int) $pending->amount !== $amount
+                    || strtoupper((string) $pending->currency) !== $currency) {
+                    throw ValidationException::withMessages([
+                        'payment' => 'یک پرداخت Stripe قبلی هنوز تعیین تکلیف نشده است؛ ابتدا همان پرداخت را تکمیل یا بررسی کنید.',
+                    ]);
+                }
+
+                return $pending;
+            }
+
+            return Payment::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'plan_id' => $plan->getKey(),
+                'provider' => 'stripe',
+                'status' => 'pending',
+                'amount' => $amount,
+                'currency' => $currency,
+                'billing_interval' => $billingInterval,
+                'tax_snapshot' => [
+                    'tax_inclusive' => (bool) $plan->tax_inclusive,
+                    'tax_calculation' => 'stripe_automatic_tax',
+                ],
+            ]);
+        }, attempts: 1);
 
         try {
-            if ($payment?->provider_checkout_id) {
+            if (filled($payment->provider_checkout_id)) {
                 $existingSession = Http::withToken($secret)
                     ->acceptJson()
                     ->timeout(10)
@@ -61,22 +93,9 @@ class StripeCheckoutService
                 }
 
                 $payment->forceFill(['status' => 'expired'])->save();
-                $payment = null;
-            }
 
-            $payment ??= Payment::query()->create([
-                'tenant_id' => $tenant->getKey(),
-                'plan_id' => $plan->getKey(),
-                'provider' => 'stripe',
-                'status' => 'pending',
-                'amount' => $plan->price_amount,
-                'currency' => strtoupper($plan->price_currency),
-                'billing_interval' => $plan->billing_interval,
-                'tax_snapshot' => [
-                    'tax_inclusive' => (bool) $plan->tax_inclusive,
-                    'tax_calculation' => 'stripe_automatic_tax',
-                ],
-            ]);
+                return $this->create($tenant, $plan, $email, $billingInterval);
+            }
 
             $response = Http::asForm()
                 ->withToken($secret)
@@ -101,15 +120,19 @@ class StripeCheckoutService
                     'automatic_tax[enabled]' => 'true',
                 ]);
         } catch (ConnectionException $exception) {
+            $payment->forceFill(['status' => 'gateway_unknown'])->save();
             report($exception);
 
             throw ValidationException::withMessages([
-                'payment' => 'ارتباط با درگاه برقرار نشد؛ می‌توانید بدون ایجاد پرداخت تکراری دوباره تلاش کنید.',
+                'payment' => 'پاسخ Stripe دریافت نشد؛ برای جلوگیری از پرداخت تکراری، تلاش بعدی با همان شناسه یکتا انجام می‌شود.',
             ]);
         }
 
-        if ($response->successful() === false || is_string($response->json('url')) === false) {
-            $payment->forceFill(['status' => 'failed'])->save();
+        if ($response->successful() === false || ! is_string($response->json('url'))
+            || ! is_string($response->json('id'))) {
+            $payment->forceFill([
+                'status' => $response->serverError() ? 'gateway_unknown' : 'failed',
+            ])->save();
 
             report(new \RuntimeException('Stripe Checkout session creation failed: '.$response->status()));
 
@@ -120,6 +143,7 @@ class StripeCheckoutService
 
         $payment->forceFill([
             'provider_checkout_id' => $response->json('id'),
+            'status' => 'pending',
         ])->save();
 
         return $response->json('url');

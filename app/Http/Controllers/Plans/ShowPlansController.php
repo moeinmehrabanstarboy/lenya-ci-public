@@ -4,24 +4,41 @@ namespace App\Http\Controllers\Plans;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ShowPlansController extends Controller
 {
     public function __invoke(
         CurrentTenant $currentTenant,
         EntitlementService $entitlements,
+        VandarDirectDebitService $vandarDirectDebit,
     ): Response {
         $tenant = $currentTenant->require();
         $snapshot = $entitlements->snapshotForTenant($tenant);
         $currentPlanCode = ($snapshot['subscription']['is_effective'] ?? false)
             ? ($snapshot['subscription']['plan']['code'] ?? null)
             : null;
+
+        $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true
+            && config('services.vandar.tax_policy_confirmed') === true;
+        $directDebitBanks = [];
+
+        if ($directDebitEnabled) {
+            try {
+                $directDebitBanks = $vandarDirectDebit->activeBanks();
+                $directDebitEnabled = $directDebitBanks !== [];
+            } catch (Throwable $exception) {
+                report($exception);
+                $directDebitEnabled = false;
+            }
+        }
 
         $planRecords = Plan::query()
             ->where('is_active', true)
@@ -40,12 +57,15 @@ class ShowPlansController extends Controller
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
-
                 $personalFinanceEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)?->value ?? [];
                 $businessWorkspaceMode = ($businessEntitlement['mode'] ?? null) === 'multi'
                     ? 'multi'
                     : (((int) ($businessEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
+                $vandarPurchasable = (int) $plan->price_amount >= 1000
+                    && strtoupper((string) $plan->price_currency) === 'IRR'
+                    && filled(config('services.vandar.api_key'))
+                    && config('services.vandar.tax_policy_confirmed') === true;
 
                 return [
                     'code' => $plan->code,
@@ -53,6 +73,14 @@ class ShowPlansController extends Controller
                     'tagline' => $presentation['tagline'],
                     'description' => $presentation['description'],
                     'level' => $plan->level,
+                    'monthlyPriceAmount' => $plan->price_amount,
+                    'yearlyPriceAmount' => $plan->yearly_price_amount,
+                    'priceCurrency' => strtoupper((string) ($plan->price_currency ?: 'IRR')),
+                    'purchasable' => $vandarPurchasable,
+                    'stripeMonthlyPurchasable' => filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
+                    'stripeYearlyPurchasable' => filled(config('services.stripe.secret'))
+                        && filled($plan->stripe_yearly_price_id)
+                        && (int) $plan->yearly_price_amount > 0,
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
                     'businessWorkspaceMode' => $businessWorkspaceMode,
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
@@ -71,6 +99,8 @@ class ShowPlansController extends Controller
         return Inertia::render('plans/index', [
             'plans' => $plans,
             'currentPlanCode' => $currentPlanCode,
+            'directDebitEnabled' => $directDebitEnabled,
+            'directDebitBanks' => $directDebitBanks,
         ]);
     }
 }
