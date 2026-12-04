@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class VandarCheckoutService
 {
-    public function create(Tenant $tenant, Plan $plan, string $email, ?string $mobile = null): string
+    public function create(Tenant $tenant, Plan $plan, ?string $mobile = null): string
     {
         $apiKey = (string) config('services.vandar.api_key');
         $amount = (int) $plan->price_amount;
@@ -26,7 +26,7 @@ class VandarCheckoutService
             ]);
         }
 
-        return DB::transaction(function () use ($tenant, $plan, $email, $mobile, $apiKey, $amount): string {
+        return DB::transaction(function () use ($tenant, $plan, $mobile, $apiKey, $amount): string {
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $pending = Payment::query()
