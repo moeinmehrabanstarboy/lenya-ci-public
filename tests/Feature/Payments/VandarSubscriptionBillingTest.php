@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -247,7 +248,16 @@ class VandarSubscriptionBillingTest extends TestCase
             'payment_id' => $payment->getKey(),
             'user_id' => $user->getKey(),
             'consent_version' => 'lenya-vandar-direct-debit-v1',
+            'bank_code' => '012',
         ]);
+        $consent = DB::table('vandar_direct_debit_consents')
+            ->where('payment_id', $payment->getKey())
+            ->first();
+        $this->assertSame(
+            hash_hmac('sha256', '09120000000', (string) config('app.key')),
+            $consent->mobile_sha256,
+        );
+        $this->assertStringNotContainsString('09120000000', json_encode($consent, JSON_THROW_ON_ERROR));
         $this->assertSame(
             'https://subscription.vandar.io/authorizations/authorization-token-1',
             $checkoutUrl,

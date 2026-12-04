@@ -17,7 +17,7 @@ class VandarSubscriptionBillingService
 {
     private const CONSENT_VERSION = 'lenya-vandar-direct-debit-v1';
 
-    private const CONSENT_TEXT = 'I authorize Vandar to debit my selected bank account for the subscription amount and billing period displayed by Lenya. I understand that this authorization remains active until revoked and that withdrawals are subject to the bank and Vandar terms. I can request cancellation of future renewals; cancellation does not erase amounts already due.';
+    private const CONSENT_TEXT = 'با فعال‌سازی این گزینه، به وندار اجازه می‌دهم مبلغ و دوره اشتراک نمایش‌داده‌شده را در هر دوره از حساب بانکی انتخاب‌شده برداشت کند. این مجوز تا زمان لغو معتبر است و برداشت‌ها تابع شرایط بانک و وندار هستند. می‌توانم تمدیدهای آینده را لغو کنم؛ لغو، مبالغ سررسیدشده را از بین نمی‌برد.';
 
     public function __construct(
         private readonly VandarDirectDebitService $directDebit,
@@ -48,7 +48,15 @@ class VandarSubscriptionBillingService
             ]);
         }
 
-        $payment = DB::transaction(function () use ($tenant, $plan, $user, $ipHash, $userAgentHash): Payment {
+        $payment = DB::transaction(function () use (
+            $tenant,
+            $plan,
+            $user,
+            $bankCode,
+            $mobile,
+            $ipHash,
+            $userAgentHash,
+        ): Payment {
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $hasPendingAuthorization = Payment::query()
@@ -89,6 +97,8 @@ class VandarSubscriptionBillingService
                 'user_id' => $user->getKey(),
                 'consent_version' => self::CONSENT_VERSION,
                 'terms_sha256' => hash('sha256', self::CONSENT_TEXT),
+                'bank_code' => $bankCode,
+                'mobile_sha256' => hash_hmac('sha256', $mobile, (string) config('app.key')),
                 'ip_sha256' => $ipHash,
                 'user_agent_sha256' => $userAgentHash,
                 'consented_at' => $now,

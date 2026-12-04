@@ -20,6 +20,8 @@ return new class extends Migration
             $table->unsignedBigInteger('user_id');
             $table->string('consent_version', 48);
             $table->char('terms_sha256', 64);
+            $table->string('bank_code', 12);
+            $table->char('mobile_sha256', 64);
             $table->char('ip_sha256', 64)->nullable();
             $table->char('user_agent_sha256', 64)->nullable();
             $table->timestamp('consented_at');
