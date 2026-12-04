@@ -1,9 +1,16 @@
 name: tests
+# Revalidate the exact final commit after IRR payment expectation correction.
+# Fresh final validation branch run after payment and station test corrections.
+# Re-run quality checks after the final gaming and restaurant test corrections.
+# Re-run quality checks after the final UX contract formatting.
+# Keep the validation branch in the push CI matrix.
 
 on:
   push:
     branches:
       - main
+      - development
+      - 'verify/**'
     paths:
       - 'app/**'
       - 'bootstrap/**'

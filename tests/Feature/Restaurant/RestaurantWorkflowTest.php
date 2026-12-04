@@ -7,9 +7,9 @@ use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -56,6 +56,9 @@ class RestaurantWorkflowTest extends TestCase
             $expectedStatus = $nextStatus;
             $revision++;
         }
+
+        // HTTP middleware restores the previous tenant context after each request.
+        app(CurrentTenant::class)->set($tenant);
 
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق صورت‌حساب',
@@ -105,6 +108,17 @@ class RestaurantWorkflowTest extends TestCase
             ->get();
 
         $this->assertCount(2, $bills);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.restaurant.orders.settlement', $routeParameters), [
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $category->getKey(),
+                'idempotency_key' => 'restaurant-legacy-settlement-blocked-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('order');
+
         $this->assertSame('250.0000', $bills[0]->subtotal_amount);
         $this->assertSame('25.0000', $bills[0]->discount_amount);
         $this->assertSame('23.0000', $bills[0]->tax_amount);
@@ -163,7 +177,7 @@ class RestaurantWorkflowTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post($paymentRoute((int) $bills[0]->id), [
                 ...$paymentPayload,
-                'amount' => '148.0000',
+                'amount' => '147.5000',
                 'idempotency_key' => 'restaurant-bill-one-payment-0002',
             ])
             ->assertRedirect()

@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -84,7 +85,11 @@ class RecordAuditEvent
         'gaming.station.created' => 'gaming_station',
         'gaming.station.updated' => 'gaming_station',
         'gaming.station.status_changed' => 'gaming_station',
+        'gaming.service.created' => 'gaming_catalog_service',
+        'gaming.time_package.created' => 'gaming_time_package',
         'gaming.session.started' => 'gaming_session',
+        'gaming.session.service_added' => 'gaming_session',
+        'gaming.session.bill_paid' => 'gaming_session_bill',
         'gaming.session.ended' => 'gaming_session',
         'gaming.reservation.created' => 'gaming_reservation',
         'gaming.reservation.confirmed' => 'gaming_reservation',
@@ -162,10 +167,14 @@ class RecordAuditEvent
         'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
         'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
         'gaming.tariff.status_changed' => ['is_active', 'revision'],
+        'gaming.service.created' => ['branch_id', 'category', 'currency'],
+        'gaming.time_package.created' => ['branch_id', 'tariff_id', 'included_minutes', 'currency'],
         'gaming.station.created' => ['device_type', 'capacity'],
         'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
         'gaming.session.started' => ['station_id', 'device_type'],
+        'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
+        'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
         'gaming.session.ended' => ['duration_seconds'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
@@ -175,7 +184,7 @@ class RecordAuditEvent
     ];
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      *
      * @throws JsonException
      */
@@ -343,7 +352,27 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'gaming_catalog_service' => DB::table('gaming_catalog_services')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_catalog_service' => DB::table('gaming_catalog_services')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_time_package' => DB::table('gaming_time_packages')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'gaming_station' => DB::table('gaming_stations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'gaming_session_bill' => DB::table('gaming_session_bills')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -404,6 +433,68 @@ class RecordAuditEvent
                 $tenant,
                 $workspace,
             );
+        }
+
+        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added'], true)) {
+            $branchId = $metadata['branch_id'] ?? null;
+
+            if (! is_int($branchId)
+                || ! DB::table('branches')
+                    ->where('id', $branchId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw new AuthorizationException('The gaming event branch does not belong to this workspace.');
+            }
+        }
+
+        if ($eventKey === 'gaming.session.bill_paid') {
+            $bill = DB::table('gaming_session_bills')
+                ->where('id', $subjectId)
+                ->where('session_id', $metadata['session_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first();
+
+            $payment = $bill ? DB::table('gaming_session_payments')
+                ->where('bill_id', $bill->id)
+                ->where('session_id', $metadata['session_id'] ?? 0)
+                ->where('ledger_entry_id', $metadata['ledger_entry_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first() : null;
+
+            $branchBelongsToWorkspace = $payment && DB::table('branches')
+                ->where('id', $payment->branch_id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            $paymentMatches = $payment
+                && Decimal::compare((string) $payment->amount, (string) ($metadata['amount'] ?? '0')) === 0
+                && strtoupper((string) $payment->currency) === strtoupper((string) ($metadata['currency'] ?? ''));
+
+            if (! $bill
+                || ! $payment
+                || ! $branchBelongsToWorkspace
+                || ! $paymentMatches) {
+                throw new AuthorizationException('The gaming bill payment does not belong to this workspace bill.');
+            }
+        }
+
+        if ($eventKey === 'gaming.session.service_added') {
+            $line = DB::table('gaming_session_services')
+                ->where('id', $metadata['service_line_id'] ?? 0)
+                ->where('session_id', $subjectId)
+                ->where('service_id', $metadata['service_id'] ?? 0)
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first();
+
+            if (! $line) {
+                throw new AuthorizationException('The gaming session service does not belong to this workspace session.');
+            }
         }
 
         if ($eventKey === 'gaming.tariff.created') {
@@ -474,7 +565,7 @@ class RecordAuditEvent
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      * @return array<string, mixed>
      */
     private function normalizeMetadata(
@@ -482,8 +573,7 @@ class RecordAuditEvent
         array $metadata,
         Tenant $tenant,
         Workspace $workspace,
-    ): array
-    {
+    ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
         }
@@ -895,6 +985,48 @@ class RecordAuditEvent
             return ['station_id' => $stationId, 'device_type' => $deviceType];
         }
 
+        if ($eventKey === 'gaming.session.bill_paid') {
+            $amount = $metadata['amount'] ?? null;
+            $status = $metadata['status'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0
+                || ! is_string($status)
+                || ! in_array($status, ['partial', 'settled'], true)) {
+                throw new InvalidArgumentException('Invalid gaming bill payment audit metadata.');
+            }
+
+            return [
+                'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
+                'ledger_entry_id' => $this->positiveIdentifier($metadata['ledger_entry_id'] ?? null),
+                'amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'status' => $status,
+            ];
+        }
+
+        if ($eventKey === 'gaming.session.service_added') {
+            $quantity = $metadata['quantity'] ?? null;
+            $totalAmount = $metadata['total_amount'] ?? null;
+
+            if (! is_string($quantity)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,4})?$/', $quantity) !== 1
+                || ! is_string($totalAmount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $totalAmount) !== 1) {
+                throw new InvalidArgumentException('Invalid gaming session service audit amounts.');
+            }
+
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'service_line_id' => $this->positiveIdentifier($metadata['service_line_id'] ?? null),
+                'service_id' => $this->positiveIdentifier($metadata['service_id'] ?? null),
+                'quantity' => $quantity,
+                'total_amount' => $totalAmount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
         if ($eventKey === 'gaming.session.ended') {
             $duration = $metadata['duration_seconds'] ?? null;
 
@@ -1017,6 +1149,59 @@ class RecordAuditEvent
                 'change_type' => $changeType,
                 'existing_business_workspaces' => $existingCount,
                 'over_quota_business_workspaces' => $overQuotaCount,
+            ];
+        }
+
+        if ($eventKey === 'gaming.service.created') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $category = $metadata['category'] ?? null;
+
+            if (! is_int($branchId) || $branchId < 1
+                || ! is_string($category)
+                || ! in_array($category, ['food', 'drink', 'accessory', 'rental', 'other'], true)) {
+                throw new InvalidArgumentException('Invalid gaming service audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'category' => $category,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.service.created') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $category = $metadata['category'] ?? null;
+
+            if (! is_int($branchId) || $branchId < 1
+                || ! is_string($category)
+                || ! in_array($category, ['food', 'drink', 'accessory', 'rental', 'other'], true)) {
+                throw new InvalidArgumentException('Invalid gaming service audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'category' => $category,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'gaming.time_package.created') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $tariffId = $metadata['tariff_id'] ?? null;
+            $includedMinutes = $metadata['included_minutes'] ?? null;
+
+            if (! is_int($branchId) || $branchId < 1
+                || ! is_int($tariffId) || $tariffId < 1
+                || ! is_int($includedMinutes) || $includedMinutes < 1) {
+                throw new InvalidArgumentException('Invalid gaming time package audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'tariff_id' => $tariffId,
+                'included_minutes' => $includedMinutes,
+                'currency' => $this->currency($metadata['currency'] ?? null),
             ];
         }
 

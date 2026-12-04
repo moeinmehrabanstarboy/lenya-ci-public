@@ -4,14 +4,13 @@ namespace Tests\Feature\Operations;
 
 use App\Models\Plan;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -128,6 +127,8 @@ class StoreVerticalRoutesTest extends TestCase
             'is_inventory' => true,
         ]);
 
+        // Request middleware clears the tenant context after every HTTP request.
+        app(CurrentTenant::class)->set($tenant);
         $documents = app(FinancialDocumentService::class);
         $journalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
         $replayedJournalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
@@ -309,6 +310,7 @@ class StoreVerticalRoutesTest extends TestCase
                 'payment_amount' => '20.0000',
                 'financial_account_id' => $account->id,
                 'category_id' => $incomeCategory->id,
+                'exchange_rate' => '1.0000',
             ])
             ->assertRedirect();
 
@@ -320,9 +322,12 @@ class StoreVerticalRoutesTest extends TestCase
             'id' => $postedOrder->ledger_entry_id,
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
-            'type' => 'income',
+            'type' => 'journal',
             'amount' => '20.0000',
-            'currency' => 'USD',
+            'currency' => (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->value('currency'),
         ]);
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->id,

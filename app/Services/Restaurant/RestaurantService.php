@@ -6,10 +6,11 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
-use App\Support\Operations\Decimal;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -32,8 +33,7 @@ class RestaurantService
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $permissions,
         private readonly RecordFinancialTransaction $financialTransactions,
-    ) {
-    }
+    ) {}
 
     private function context(
         int $workspaceId,
@@ -526,7 +526,7 @@ class RestaurantService
             'canSettle' => $canSettle,
             'canViewFinance' => $canViewFinance,
             'orders' => $orders->map(fn (object $order): array => [
-                ... (array) $order,
+                ...(array) $order,
                 'items' => $orderItems->get($order->id, collect())
                     ->map(fn (object $item): array => [
                         ...(array) $item,
@@ -1202,6 +1202,17 @@ class RestaurantService
                 ]);
             }
 
+            if (DB::table('restaurant_order_bill_batches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('order_id', $orderId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'order' => 'این سفارش دارای فاکتور تفکیکی است؛ پرداخت باید به هر فاکتور اختصاص یابد.',
+                ]);
+            }
+
             $items = DB::table('restaurant_order_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1447,7 +1458,6 @@ class RestaurantService
      *
      * @return array{precision: int, rounding_mode: string}
      */
-
     private function multiplyIntegerStrings(string $left, string $right): string
     {
         $left = ltrim($left, '0') ?: '0';
@@ -1523,9 +1533,8 @@ class RestaurantService
     /**
      * Create an immutable batch of split bills for a completed order.
      *
-     * @param array{ idempotency_key: string, bills: array<int, array{label: string, discount_type?: string, discount_value?: string, tax_rate?: string, items: array<int, array{order_item_id: int, quantity: string}>}> } $data
+     * @param  array{ idempotency_key: string, bills: array<int, array{label: string, discount_type?: string, discount_value?: string, tax_rate?: string, items: array<int, array{order_item_id: int, quantity: string}>}> }  $data
      */
-
     private function assertFinancePermission(int $workspaceId, int $tenantId, User $actor): void
     {
         $role = DB::table('workspace_user')
@@ -1787,6 +1796,7 @@ class RestaurantService
                         'idempotency_key' => 'این کلید برای ویرایش دیگری در پیکربندی رستوران استفاده شده است.',
                     ]);
                 }
+
                 return;
             }
 
@@ -1909,6 +1919,7 @@ class RestaurantService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای ویرایش میز دیگری استفاده شده است.']);
                 }
+
                 return;
             }
 
@@ -3393,8 +3404,8 @@ class RestaurantService
             $this->assertRestaurantIdempotencyKey($key);
             $timezone = (string) DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->value('timezone');
-            $startsAt = \Carbon\CarbonImmutable::parse((string) $data['starts_at'], $timezone ?: config('app.timezone'))->utc();
-            $endsAt = \Carbon\CarbonImmutable::parse((string) $data['ends_at'], $timezone ?: config('app.timezone'))->utc();
+            $startsAt = CarbonImmutable::parse((string) $data['starts_at'], $timezone ?: config('app.timezone'))->utc();
+            $endsAt = CarbonImmutable::parse((string) $data['ends_at'], $timezone ?: config('app.timezone'))->utc();
             $minutes = $startsAt->diffInMinutes($endsAt);
             $guestName = trim((string) $data['guest_name']);
             $partySize = (int) $data['party_size'];
@@ -3425,6 +3436,7 @@ class RestaurantService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای رزرو دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -3449,6 +3461,7 @@ class RestaurantService
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.created', $id, [
                 'party_size' => $partySize, 'starts_at' => $startsAt->toISOString(),
             ]);
+
             return $id;
         });
     }
@@ -3476,6 +3489,7 @@ class RestaurantService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر رزرو دیگری استفاده شده است.']);
                 }
+
                 return;
             }
 
@@ -3542,8 +3556,8 @@ class RestaurantService
             abort_unless($reservation, 404);
             $reason = trim((string) $reason);
             $nowUtc = now()->utc();
-            $reservationStartsAt = \Carbon\CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
-            $reservationEndsAt = \Carbon\CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
+            $reservationStartsAt = CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
+            $reservationEndsAt = CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
 
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'reservation_id' => $reservationId,
@@ -3556,6 +3570,7 @@ class RestaurantService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای عملیات دیگری استفاده شده است.']);
                 }
+
                 return;
             }
 
@@ -3624,10 +3639,10 @@ class RestaurantService
         });
     }
 
-
     public function waitlistData(int $workspaceId, int $branchId, User $actor): array
     {
         [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
@@ -3694,8 +3709,10 @@ class RestaurantService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای درخواست دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
+
             $id = (int) DB::table('restaurant_waitlist_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'branch_id' => $branch->id,
                 'area_id' => $areaId, 'guest_name' => $name,
@@ -3709,6 +3726,7 @@ class RestaurantService
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.waitlist.created', $id, [
                 'party_size' => $partySize,
             ]);
+
             return $id;
         });
     }
@@ -3736,6 +3754,7 @@ class RestaurantService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای تغییر دیگری استفاده شده است.']);
                 }
+
                 return;
             }
             if ((int) $entry->revision !== $expectedRevision) {
@@ -3759,5 +3778,4 @@ class RestaurantService
             ]);
         });
     }
-
 }

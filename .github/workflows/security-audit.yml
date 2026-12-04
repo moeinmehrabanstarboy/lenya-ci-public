@@ -1,15 +1,20 @@
 name: security-audit
+# Revalidate security checks for the final commit.
+# Fresh dependency audit for the final validation branch.
+# Run dependency auditing for security-focused verification branches.
 
 on:
   push:
     branches:
       - main
       - development
+      - 'verify/**'
     paths:
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
       - 'package-lock.json'
+      - 'app/Services/Audit/**'
       - '.github/workflows/security-audit.yml'
   pull_request:
     branches:

@@ -18,8 +18,8 @@ class CreateFinancialAccount
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+        private readonly ChartOfAccounts $chart,
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -108,6 +108,9 @@ class CreateFinancialAccount
                     : null,
                 'is_active' => true,
             ]);
+
+            // Keep every newly created financial account mapped in the ledger chart.
+            $this->chart->ensure($lockedWorkspace, $actor);
 
             $this->auditEvents->execute(
                 $tenant,

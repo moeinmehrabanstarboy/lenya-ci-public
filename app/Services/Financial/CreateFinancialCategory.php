@@ -18,8 +18,8 @@ class CreateFinancialCategory
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+        private readonly ChartOfAccounts $chart,
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, string $type, string $name): FinancialCategory
     {
@@ -62,6 +62,9 @@ class CreateFinancialCategory
                 'name' => $name,
                 'is_active' => true,
             ]);
+
+            // Keep the new category immediately available to ledger posting.
+            $this->chart->ensure($lockedWorkspace, $actor);
 
             $this->auditEvents->execute(
                 $tenant,

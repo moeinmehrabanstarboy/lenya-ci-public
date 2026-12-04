@@ -4,7 +4,9 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Branch;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -19,7 +21,7 @@ class MainBranchConcurrencyTest extends TestCase
     use DatabaseTruncation;
 
     /** @var list<string> */
-    protected array $exceptTables = ['plans', 'plan_entitlements'];
+    protected array $exceptTables = ['plans', 'plan_entitlements', 'plan_quotas'];
 
     protected function setUp(): void
     {
@@ -89,7 +91,7 @@ class MainBranchConcurrencyTest extends TestCase
     }
 
     /**
-     * @return array{0: \App\Models\Tenant, 1: \App\Models\Workspace, 2: User, 3: list<Branch>}
+     * @return array{0: Tenant, 1: Workspace, 2: User, 3: list<Branch>}
      */
     private function createScenario(int $branchCount): array
     {

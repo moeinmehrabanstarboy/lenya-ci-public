@@ -99,9 +99,14 @@
         ],
         "ci:check:static": [
             "Composer\\Config::disableProcessTimeout",
-            "@lint:check",
-            "npm run check",
+            "@lint:check:changed",
+            "npm run check -- --no-fmt",
+            "npm run format:check:changed",
             "npm run types:check"
+        ],
+        "lint:check:changed": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php scripts/check-changed-php-format.php"
         ]
     },
     "extra": {

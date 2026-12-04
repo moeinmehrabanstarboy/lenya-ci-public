@@ -5,7 +5,14 @@ import { useRef, useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -48,7 +55,11 @@ type AuditActivity = {
 
 type Props = {
     workspace: { id: number; name: string };
-    memberQuota: { limit: number; used: number; remaining: number };
+    memberQuota: {
+        limit: number | null;
+        used: number;
+        remaining: number | null;
+    };
     canManageMembers: boolean;
     canInviteMembers: boolean;
     isReadOnly: boolean;
@@ -67,16 +78,40 @@ type Props = {
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
 
-export default function WorkspaceMembers({ workspace, memberQuota, members, invitations, ownershipTransfers, auditEvents, canGrantAdmin, canTransferOwnership, canCancelOwnershipTransfers, customRoles, permissionGroups, canManageRoles, canCreateRoles, canManageMembers, canInviteMembers, isReadOnly }: Props) {
+export default function WorkspaceMembers({
+    workspace,
+    memberQuota,
+    members,
+    invitations,
+    ownershipTransfers,
+    auditEvents,
+    canGrantAdmin,
+    canTransferOwnership,
+    canCancelOwnershipTransfers,
+    customRoles,
+    permissionGroups,
+    canManageRoles,
+    canCreateRoles,
+    canManageMembers,
+    canInviteMembers,
+    isReadOnly,
+}: Props) {
     const form = useForm({ email: '', role: 'member' });
-    const invitationErrors = form.errors as typeof form.errors & { plan?: string };
+    const invitationErrors = form.errors as typeof form.errors & {
+        plan?: string;
+    };
     const roleForm = useForm({ name: '', permissions: [] as string[] });
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
-    const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+    const [feedback, setFeedback] = useState<{
+        type: 'status' | 'alert';
+        message: string;
+    } | null>(null);
     const [ownershipTarget, setOwnershipTarget] = useState<Member | null>(null);
     const [ownershipPassword, setOwnershipPassword] = useState('');
-    const [ownershipPasswordError, setOwnershipPasswordError] = useState<string | null>(null);
+    const [ownershipPasswordError, setOwnershipPasswordError] = useState<
+        string | null
+    >(null);
 
     function runMutation(
         key: string,
@@ -92,8 +127,10 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
 
         action({
             preserveScroll: true,
-            onSuccess: () => setFeedback({ type: 'status', message: successMessage }),
-            onError: () => setFeedback({ type: 'alert', message: errorMessage }),
+            onSuccess: () =>
+                setFeedback({ type: 'status', message: successMessage }),
+            onError: () =>
+                setFeedback({ type: 'alert', message: errorMessage }),
             onFinish: () => {
                 mutationRef.current = false;
                 setPendingMutation(null);
@@ -114,7 +151,9 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
         if (role === 'admin') return 'مدیر ارشد';
         if (role === 'manager') return 'مدیر';
         if (role === 'member') return 'عضو';
-        return customRoles.find((item) => item.key === role)?.name ?? 'نقش سفارشی';
+        return (
+            customRoles.find((item) => item.key === role)?.name ?? 'نقش سفارشی'
+        );
     }
 
     function submitRole(event: FormEvent) {
@@ -137,27 +176,48 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
     }
 
     function deleteRole(role: CustomRole) {
-        if (pendingMutation !== null || !window.confirm('نقش «' + role.name + '» حذف شود؟ نقش‌های استفاده‌شده تا زمان تغییر اعضا و دعوت‌نامه‌های مربوط قابل حذف نیستند.')) return;
+        if (
+            pendingMutation !== null ||
+            !window.confirm(
+                'نقش «' +
+                    role.name +
+                    '» حذف شود؟ نقش‌های استفاده‌شده تا زمان تغییر اعضا و دعوت‌نامه‌های مربوط قابل حذف نیستند.',
+            )
+        )
+            return;
         runMutation(
             'role:' + role.key,
             'نقش «' + role.name + '» حذف شد.',
             'حذف نقش انجام نشد؛ ممکن است هنوز برای عضو یا دعوت‌نامه‌ای استفاده شده باشد.',
-            (options) => router.delete('/workspaces/' + workspace.id + '/roles/' + role.key, options),
+            (options) =>
+                router.delete(
+                    '/workspaces/' + workspace.id + '/roles/' + role.key,
+                    options,
+                ),
         );
     }
 
     function update(member: Member, field: 'role' | 'status', value: string) {
         if (member.role === 'owner' || value === member[field]) return;
 
-        const confirmation = field === 'role'
-            ? value === 'admin'
-                ? 'نقش «' + member.name + '» به مدیر ارشد ارتقا یابد؟ مدیر ارشد می‌تواند تنظیمات، اعضا و عملیات Workspace را مدیریت کند اما مالکیت و اشتراک در اختیار مالک باقی می‌ماند.'
-                : value === 'manager'
-                    ? 'نقش «' + member.name + '» به مدیر ارتقا یابد؟ مدیر به عملیات مدیریتی مجاز این فضای کاری دسترسی خواهد داشت.'
-                    : 'نقش «' + member.name + '» به عضو تغییر کند؟ دسترسی‌های مدیریتی او حذف می‌شود.'
-            : value === 'inactive'
-                ? 'عضویت «' + member.name + '» غیرفعال شود؟ دسترسی او به این فضای کاری قطع می‌شود.'
-                : 'عضویت «' + member.name + '» دوباره فعال شود؟';
+        const confirmation =
+            field === 'role'
+                ? value === 'admin'
+                    ? 'نقش «' +
+                      member.name +
+                      '» به مدیر ارشد ارتقا یابد؟ مدیر ارشد می‌تواند تنظیمات، اعضا و عملیات Workspace را مدیریت کند اما مالکیت و اشتراک در اختیار مالک باقی می‌ماند.'
+                    : value === 'manager'
+                      ? 'نقش «' +
+                        member.name +
+                        '» به مدیر ارتقا یابد؟ مدیر به عملیات مدیریتی مجاز این فضای کاری دسترسی خواهد داشت.'
+                      : 'نقش «' +
+                        member.name +
+                        '» به عضو تغییر کند؟ دسترسی‌های مدیریتی او حذف می‌شود.'
+                : value === 'inactive'
+                  ? 'عضویت «' +
+                    member.name +
+                    '» غیرفعال شود؟ دسترسی او به این فضای کاری قطع می‌شود.'
+                  : 'عضویت «' + member.name + '» دوباره فعال شود؟';
 
         if (!window.confirm(confirmation)) return;
 
@@ -165,63 +225,94 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
             'member:' + member.id,
             'تغییر دسترسی «' + member.name + '» با موفقیت ثبت شد.',
             'تغییر دسترسی ثبت نشد. مجوز و وضعیت فعلی عضو را بررسی کنید.',
-            (options) => router.patch(
-                '/workspaces/' + workspace.id + '/members/' + member.id,
-                {
-                    role: field === 'role' ? value : member.role,
-                    status: field === 'status' ? value : member.status,
-                },
-                options,
-            ),
+            (options) =>
+                router.patch(
+                    '/workspaces/' + workspace.id + '/members/' + member.id,
+                    {
+                        role: field === 'role' ? value : member.role,
+                        status: field === 'status' ? value : member.status,
+                    },
+                    options,
+                ),
         );
     }
 
     function remove(member: Member) {
-        if (!window.confirm('عضویت «' + member.name + '» از این فضای کاری حذف شود؟')) return;
+        if (
+            !window.confirm(
+                'عضویت «' + member.name + '» از این فضای کاری حذف شود؟',
+            )
+        )
+            return;
 
         runMutation(
             'member:' + member.id,
             'عضویت «' + member.name + '» حذف شد.',
             'حذف عضویت انجام نشد. وضعیت و مجوز دسترسی را بررسی کنید.',
-            (options) => router.delete('/workspaces/' + workspace.id + '/members/' + member.id, options),
+            (options) =>
+                router.delete(
+                    '/workspaces/' + workspace.id + '/members/' + member.id,
+                    options,
+                ),
         );
     }
 
     function resendInvitation(invitation: Invitation) {
         if (pendingMutation !== null) return;
 
-        if (!window.confirm(
-            'برای «' + invitation.email + '» دعوت تازه‌ای با یک پیوند جدید ارسال شود؟ پیوند قبلی باطل خواهد شد.',
-        )) return;
+        if (
+            !window.confirm(
+                'برای «' +
+                    invitation.email +
+                    '» دعوت تازه‌ای با یک پیوند جدید ارسال شود؟ پیوند قبلی باطل خواهد شد.',
+            )
+        )
+            return;
 
         runMutation(
             'resend:' + invitation.id,
             'دعوت‌نامه تازه برای ' + invitation.email + ' ایجاد و ارسال شد.',
             'ارسال مجدد دعوت‌نامه انجام نشد. وضعیت دعوت و تنظیمات ایمیل را بررسی کنید.',
-            (options) => router.post(
-                '/workspaces/' + workspace.id + '/invitations/' + invitation.id + '/resend',
-                {},
-                options,
-            ),
+            (options) =>
+                router.post(
+                    '/workspaces/' +
+                        workspace.id +
+                        '/invitations/' +
+                        invitation.id +
+                        '/resend',
+                    {},
+                    options,
+                ),
         );
     }
 
     function leaveWorkspace(member: Member) {
-        if (!member.isCurrentUser || member.role === 'owner' || pendingMutation !== null) return;
+        if (
+            !member.isCurrentUser ||
+            member.role === 'owner' ||
+            pendingMutation !== null
+        )
+            return;
 
-        if (!window.confirm(
-            'از فضای کاری «' + workspace.name + '» خارج شوید؟ دسترسی شما به این فضا قطع می‌شود و عضویت شما در فضای حساب حفظ خواهد شد.',
-        )) return;
+        if (
+            !window.confirm(
+                'از فضای کاری «' +
+                    workspace.name +
+                    '» خارج شوید؟ دسترسی شما به این فضا قطع می‌شود و عضویت شما در فضای حساب حفظ خواهد شد.',
+            )
+        )
+            return;
 
         runMutation(
             'leave:' + member.id,
             'در حال خروج از فضای کاری...',
             'خروج از فضای کاری انجام نشد. اگر مالک هستید، ابتدا مالکیت را منتقل کنید.',
-            (options) => router.post(
-                '/workspaces/' + workspace.id + '/leave',
-                {},
-                options,
-            ),
+            (options) =>
+                router.post(
+                    '/workspaces/' + workspace.id + '/leave',
+                    {},
+                    options,
+                ),
         );
     }
 
@@ -244,17 +335,27 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
         mutationRef.current = true;
         setPendingMutation('ownership:' + ownershipTarget.id);
         setOwnershipPasswordError(null);
-        setFeedback({ type: 'status', message: 'در حال ثبت درخواست انتقال مالکیت...' });
+        setFeedback({
+            type: 'status',
+            message: 'در حال ثبت درخواست انتقال مالکیت...',
+        });
 
         router.post(
-            '/workspaces/' + workspace.id + '/members/' + ownershipTarget.id + '/transfer-ownership',
+            '/workspaces/' +
+                workspace.id +
+                '/members/' +
+                ownershipTarget.id +
+                '/transfer-ownership',
             { current_password: ownershipPassword },
             {
                 preserveScroll: true,
                 onSuccess: () => {
                     setFeedback({
                         type: 'status',
-                        message: 'درخواست انتقال مالکیت برای «' + ownershipTarget.name + '» ارسال شد؛ انتقال پس از پذیرش او انجام می‌شود.',
+                        message:
+                            'درخواست انتقال مالکیت برای «' +
+                            ownershipTarget.name +
+                            '» ارسال شد؛ انتقال پس از پذیرش او انجام می‌شود.',
                     });
                     setOwnershipTarget(null);
                     setOwnershipPassword('');
@@ -263,7 +364,8 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     setOwnershipPasswordError(errors.current_password ?? null);
                     setFeedback({
                         type: 'alert',
-                        message: 'درخواست انتقال مالکیت ثبت نشد. اطلاعات عضویت و رمز عبور را بررسی کنید.',
+                        message:
+                            'درخواست انتقال مالکیت ثبت نشد. اطلاعات عضویت و رمز عبور را بررسی کنید.',
                     });
                 },
                 onFinish: () => {
@@ -285,19 +387,31 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
     function cancelOwnershipTransfer(transfer: OwnershipTransfer) {
         if (pendingMutation !== null) return;
 
-        if (!window.confirm(
-            'درخواست انتقال مالکیت به «' + (transfer.recipientName ?? transfer.recipientEmail ?? 'عضو') + '» لغو شود؟',
-        )) return;
+        if (
+            !window.confirm(
+                'درخواست انتقال مالکیت به «' +
+                    (transfer.recipientName ??
+                        transfer.recipientEmail ??
+                        'عضو') +
+                    '» لغو شود؟',
+            )
+        )
+            return;
 
         runMutation(
             'ownership-cancel:' + transfer.id,
             'درخواست انتقال مالکیت لغو شد.',
             'لغو درخواست انتقال مالکیت انجام نشد.',
-            (options) => router.post(
-                '/workspaces/' + workspace.id + '/ownership-transfers/' + transfer.id + '/cancel',
-                {},
-                options,
-            ),
+            (options) =>
+                router.post(
+                    '/workspaces/' +
+                        workspace.id +
+                        '/ownership-transfers/' +
+                        transfer.id +
+                        '/cancel',
+                    {},
+                    options,
+                ),
         );
     }
 
@@ -308,10 +422,14 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
             'invitation:' + invitation.id,
             'دعوت‌نامه ' + invitation.email + ' لغو شد.',
             'لغو دعوت‌نامه انجام نشد. دوباره وضعیت آن را بررسی کنید.',
-            (options) => router.delete(
-                '/workspaces/' + workspace.id + '/invitations/' + invitation.id,
-                options,
-            ),
+            (options) =>
+                router.delete(
+                    '/workspaces/' +
+                        workspace.id +
+                        '/invitations/' +
+                        invitation.id,
+                    options,
+                ),
         );
     }
 
@@ -320,73 +438,134 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
             <Head title={'اعضای ' + workspace.name} />
             <div dir="rtl" className="mx-auto max-w-5xl space-y-6 p-6">
                 <div>
-                    <Link href="/dashboard" className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+                    <Link
+                        href="/dashboard"
+                        className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
+                    >
                         <ArrowRight className="size-4" />
                         بازگشت به داشبورد
                     </Link>
                     <h1 className="text-2xl font-bold">مدیریت اعضا</h1>
-                    <p className="text-sm text-muted-foreground">{workspace.name}</p>
-                    <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
-                        اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')} از {memberQuota.limit.toLocaleString('fa-IR')}
-                        {memberQuota.remaining === 0 && ' · ظرفیت تکمیل شده است'}
+                    <p className="text-sm text-muted-foreground">
+                        {workspace.name}
+                    </p>
+                    <p
+                        className="mt-2 text-sm text-muted-foreground"
+                        aria-live="polite"
+                    >
+                        اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}{' '}
+                        از{' '}
+                        {memberQuota.limit === null
+                            ? 'نامحدود'
+                            : memberQuota.limit.toLocaleString('fa-IR')}
+                        {memberQuota.remaining === 0 &&
+                            ' · ظرفیت تکمیل شده است'}
                     </p>
                     {isReadOnly && (
-                        <p className="mt-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground" role="status">
-                            این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛ می‌توانید دسترسی اعضای فعلی را کاهش دهید یا دعوت‌ها را لغو کنید، اما افزودن عضو و افزایش دسترسی ممکن نیست.
+                        <p
+                            className="mt-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+                            role="status"
+                        >
+                            این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛
+                            می‌توانید دسترسی اعضای فعلی را کاهش دهید یا دعوت‌ها را
+                            لغو کنید، اما افزودن عضو و افزایش دسترسی ممکن نیست.
                         </p>
                     )}
                 </div>
                 {feedback && (
-                    <p role={feedback.type} aria-live={feedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    <p
+                        role={feedback.type}
+                        aria-live={
+                            feedback.type === 'alert' ? 'assertive' : 'polite'
+                        }
+                        aria-atomic="true"
+                        className="rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+                    >
                         {feedback.message}
                     </p>
                 )}
 
                 {canInviteMembers && (
-                <section className="space-y-4 rounded-xl border p-5">
-                    <h2 className="font-semibold">دعوت عضو جدید</h2>
-                    <p className="text-sm text-muted-foreground">
-                        با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود. ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است؛ تا پیش از تکمیل آن، دریافت ایمیل را قطعی فرض نکنید.
-                        دعوت‌نامه تا ۷۲ ساعت برای پذیرش معتبر است و پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
-                        {memberQuota.remaining === 0
-                            ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
-                            : ' ظرفیت باقی‌مانده: ' + memberQuota.remaining.toLocaleString('fa-IR') + ' عضو.'}
-                    </p>
-                    <form onSubmit={submit} className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
-                        <div className="md:col-span-3"><InputError message={invitationErrors.plan} /></div>
-                        <div className="space-y-2">
-                            <Label htmlFor="member-email">ایمیل دعوت‌شونده</Label>
-                            <Input
-                                id="member-email"
-                                type="email"
-                                value={form.data.email}
-                                onChange={(event) => form.setData('email', event.target.value)}
-                                required
-                            />
-                            <InputError message={form.errors.email} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="member-role">نقش</Label>
-                            <select
-                                id="member-role"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={form.data.role}
-                                onChange={(event) => form.setData('role', event.target.value)}
+                    <section className="space-y-4 rounded-xl border p-5">
+                        <h2 className="font-semibold">دعوت عضو جدید</h2>
+                        <p className="text-sm text-muted-foreground">
+                            با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود.
+                            ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته
+                            است؛ تا پیش از تکمیل آن، دریافت ایمیل را قطعی فرض
+                            نکنید. دعوت‌نامه تا ۷۲ ساعت برای پذیرش معتبر است و
+                            پذیرش فقط با حساب دارای همان ایمیل امکان‌پذیر است.
+                            {memberQuota.remaining === null
+                                ? ' ظرفیت اعضا در پلن فعلی نامحدود است.'
+                                : memberQuota.remaining === 0
+                                  ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
+                                  : ' ظرفیت باقی‌مانده: ' +
+                                    memberQuota.remaining.toLocaleString(
+                                        'fa-IR',
+                                    ) +
+                                    ' عضو.'}
+                        </p>
+                        <form
+                            onSubmit={submit}
+                            className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end"
+                        >
+                            <div className="md:col-span-3">
+                                <InputError message={invitationErrors.plan} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="member-email">
+                                    ایمیل دعوت‌شونده
+                                </Label>
+                                <Input
+                                    id="member-email"
+                                    type="email"
+                                    value={form.data.email}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'email',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                                <InputError message={form.errors.email} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="member-role">نقش</Label>
+                                <select
+                                    id="member-role"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.role}
+                                    onChange={(event) =>
+                                        form.setData('role', event.target.value)
+                                    }
+                                >
+                                    <option value="member">عضو</option>
+                                    <option value="manager">مدیر</option>
+                                    {canGrantAdmin && (
+                                        <option value="admin">مدیر ارشد</option>
+                                    )}
+                                    {customRoles.map((role) => (
+                                        <option key={role.key} value={role.key}>
+                                            {role.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={form.errors.role} />
+                            </div>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    form.processing ||
+                                    memberQuota.remaining === 0
+                                }
                             >
-                                <option value="member">عضو</option>
-                                <option value="manager">مدیر</option>
-                                {canGrantAdmin && <option value="admin">مدیر ارشد</option>}
-                                {customRoles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}
-                            </select>
-                            <InputError message={form.errors.role} />
-                        </div>
-                        <Button type="submit" disabled={form.processing || memberQuota.remaining === 0}>
-                            <UserPlus className="ml-2 size-4" />
-                            {form.processing ? 'در حال ارسال...' : 'ارسال دعوت‌نامه'}
-                        </Button>
-                    </form>
-                </section>
-
+                                <UserPlus className="ml-2 size-4" />
+                                {form.processing
+                                    ? 'در حال ارسال...'
+                                    : 'ارسال دعوت‌نامه'}
+                            </Button>
+                        </form>
+                    </section>
                 )}
 
                 {canManageRoles && (
@@ -394,51 +573,104 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                         <div>
                             <h2 className="font-semibold">نقش‌های سفارشی</h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل واگذاری به نقش سفارشی نیست.
+                                برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب
+                                کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل
+                                واگذاری به نقش سفارشی نیست.
                             </p>
                         </div>
-                        {canCreateRoles && <form onSubmit={submitRole} className="space-y-4">
-                            <div className="max-w-md space-y-2">
-                                <Label htmlFor="custom-role-name">نام نقش جدید</Label>
-                                <Input
-                                    id="custom-role-name"
-                                    value={roleForm.data.name}
-                                    onChange={(event) => roleForm.setData('name', event.target.value)}
-                                    maxLength={100}
-                                    required
+                        {canCreateRoles && (
+                            <form onSubmit={submitRole} className="space-y-4">
+                                <div className="max-w-md space-y-2">
+                                    <Label htmlFor="custom-role-name">
+                                        نام نقش جدید
+                                    </Label>
+                                    <Input
+                                        id="custom-role-name"
+                                        value={roleForm.data.name}
+                                        onChange={(event) =>
+                                            roleForm.setData(
+                                                'name',
+                                                event.target.value,
+                                            )
+                                        }
+                                        maxLength={100}
+                                        required
+                                    />
+                                    <InputError
+                                        message={roleForm.errors.name}
+                                    />
+                                </div>
+                                <div className="grid gap-3 md:grid-cols-2">
+                                    {Object.entries(permissionGroups).map(
+                                        ([groupKey, group]) => (
+                                            <fieldset
+                                                key={groupKey}
+                                                className="space-y-2 rounded-lg border p-3"
+                                            >
+                                                <legend className="px-1 text-sm font-medium">
+                                                    {group.label}
+                                                </legend>
+                                                {Object.entries(
+                                                    group.permissions,
+                                                ).map(([permission, label]) => (
+                                                    <label
+                                                        key={permission}
+                                                        className="flex items-center gap-2 text-sm"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            className="size-4 rounded border-input accent-primary"
+                                                            checked={roleForm.data.permissions.includes(
+                                                                permission,
+                                                            )}
+                                                            onChange={(event) =>
+                                                                togglePermission(
+                                                                    permission,
+                                                                    event.target
+                                                                        .checked,
+                                                                )
+                                                            }
+                                                        />
+                                                        {label}
+                                                    </label>
+                                                ))}
+                                            </fieldset>
+                                        ),
+                                    )}
+                                </div>
+                                <InputError
+                                    message={roleForm.errors.permissions}
                                 />
-                                <InputError message={roleForm.errors.name} />
-                            </div>
-                            <div className="grid gap-3 md:grid-cols-2">
-                                {Object.entries(permissionGroups).map(([groupKey, group]) => (
-                                    <fieldset key={groupKey} className="space-y-2 rounded-lg border p-3">
-                                        <legend className="px-1 text-sm font-medium">{group.label}</legend>
-                                        {Object.entries(group.permissions).map(([permission, label]) => (
-                                            <label key={permission} className="flex items-center gap-2 text-sm">
-                                                <input
-                                                    type="checkbox"
-                                                    className="size-4 rounded border-input accent-primary"
-                                                    checked={roleForm.data.permissions.includes(permission)}
-                                                    onChange={(event) => togglePermission(permission, event.target.checked)}
-                                                />
-                                                {label}
-                                            </label>
-                                        ))}
-                                    </fieldset>
-                                ))}
-                            </div>
-                            <InputError message={roleForm.errors.permissions} />
-                            <Button type="submit" disabled={roleForm.processing || roleForm.data.permissions.length === 0}>
-                                {roleForm.processing ? 'در حال ایجاد نقش...' : 'ایجاد نقش سفارشی'}
-                            </Button>
-                        </form>}
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        roleForm.processing ||
+                                        roleForm.data.permissions.length === 0
+                                    }
+                                >
+                                    {roleForm.processing
+                                        ? 'در حال ایجاد نقش...'
+                                        : 'ایجاد نقش سفارشی'}
+                                </Button>
+                            </form>
+                        )}
                         {customRoles.length > 0 ? (
                             <div className="space-y-2 border-t pt-4">
                                 {customRoles.map((role) => (
-                                    <div key={role.key} className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div
+                                        key={role.key}
+                                        className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+                                    >
                                         <div>
-                                            <p className="font-medium">{role.name}</p>
-                                            <p className="text-xs text-muted-foreground">{role.permissions.length.toLocaleString('fa-IR')} مجوز فعال</p>
+                                            <p className="font-medium">
+                                                {role.name}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {role.permissions.length.toLocaleString(
+                                                    'fa-IR',
+                                                )}{' '}
+                                                مجوز فعال
+                                            </p>
                                         </div>
                                         <Button
                                             type="button"
@@ -462,31 +694,63 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                 )}
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">دعوت‌های در انتظار ({invitations.length})</h2>
+                    <h2 className="font-semibold">
+                        دعوت‌های در انتظار ({invitations.length})
+                    </h2>
                     {invitations.length === 0 && (
                         <p className="rounded-xl border p-4 text-sm text-muted-foreground">
                             دعوت‌نامه فعالی وجود ندارد.
                         </p>
                     )}
                     {invitations.map((invitation) => (
-                        <div key={invitation.id} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div
+                            key={invitation.id}
+                            className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
                             <div>
-                                <p dir="ltr" className="text-left font-medium">{invitation.email}</p>
+                                <p dir="ltr" className="text-left font-medium">
+                                    {invitation.email}
+                                </p>
                                 <p className="text-xs text-muted-foreground">
-                                    {roleLabel(invitation.role)} · انقضا: {new Date(invitation.expiresAt).toLocaleString('fa-IR')}
+                                    {roleLabel(invitation.role)} · انقضا:{' '}
+                                    {new Date(
+                                        invitation.expiresAt,
+                                    ).toLocaleString('fa-IR')}
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {canManageMembers && (
                                     <>
                                         {canInviteMembers && (
-                                            <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => resendInvitation(invitation)}>
-                                                {pendingMutation === 'resend:' + invitation.id ? 'در حال ارسال...' : 'ارسال مجدد'}
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={
+                                                    pendingMutation !== null
+                                                }
+                                                onClick={() =>
+                                                    resendInvitation(invitation)
+                                                }
+                                            >
+                                                {pendingMutation ===
+                                                'resend:' + invitation.id
+                                                    ? 'در حال ارسال...'
+                                                    : 'ارسال مجدد'}
                                             </Button>
                                         )}
-                                        <Button type="button" size="sm" variant="outline" disabled={pendingMutation !== null} onClick={() => revoke(invitation)}>
-                                                                        {pendingMutation === 'invitation:' + invitation.id ? 'در حال لغو...' : 'لغو دعوت'}
-                                                                    </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={pendingMutation !== null}
+                                            onClick={() => revoke(invitation)}
+                                        >
+                                            {pendingMutation ===
+                                            'invitation:' + invitation.id
+                                                ? 'در حال لغو...'
+                                                : 'لغو دعوت'}
+                                        </Button>
                                     </>
                                 )}
                             </div>
@@ -494,111 +758,212 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     ))}
                 </section>
 
-                {canCancelOwnershipTransfers && ownershipTransfers.length > 0 && (
-                    <section className="space-y-3 rounded-xl border p-5">
-                        <h2 className="font-semibold">درخواست‌های انتقال مالکیت در انتظار پاسخ</h2>
-                        {ownershipTransfers.map((transfer) => (
-                            <div key={transfer.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <p className="font-medium">{transfer.recipientName ?? 'عضو فضای کاری'}</p>
-                                    <p className="text-sm text-muted-foreground">{transfer.recipientEmail ?? ''}</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        مهلت پذیرش: {new Date(transfer.expiresAt).toLocaleString('fa-IR')}
-                                    </p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={pendingMutation !== null}
-                                    onClick={() => cancelOwnershipTransfer(transfer)}
+                {canCancelOwnershipTransfers &&
+                    ownershipTransfers.length > 0 && (
+                        <section className="space-y-3 rounded-xl border p-5">
+                            <h2 className="font-semibold">
+                                درخواست‌های انتقال مالکیت در انتظار پاسخ
+                            </h2>
+                            {ownershipTransfers.map((transfer) => (
+                                <div
+                                    key={transfer.id}
+                                    className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                                 >
-                                    {pendingMutation === 'ownership-cancel:' + transfer.id ? 'در حال لغو...' : 'لغو درخواست'}
-                                </Button>
-                            </div>
-                        ))}
-                    </section>
-                )}
+                                    <div>
+                                        <p className="font-medium">
+                                            {transfer.recipientName ??
+                                                'عضو فضای کاری'}
+                                        </p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {transfer.recipientEmail ?? ''}
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            مهلت پذیرش:{' '}
+                                            {new Date(
+                                                transfer.expiresAt,
+                                            ).toLocaleString('fa-IR')}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={pendingMutation !== null}
+                                        onClick={() =>
+                                            cancelOwnershipTransfer(transfer)
+                                        }
+                                    >
+                                        {pendingMutation ===
+                                        'ownership-cancel:' + transfer.id
+                                            ? 'در حال لغو...'
+                                            : 'لغو درخواست'}
+                                    </Button>
+                                </div>
+                            ))}
+                        </section>
+                    )}
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">اعضای فضای کاری ({members.length})</h2>
+                    <h2 className="font-semibold">
+                        اعضای فضای کاری ({members.length})
+                    </h2>
                     {members.length === 0 && (
                         <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
                             هنوز عضوی ثبت نشده است.
                         </p>
                     )}
                     {members.map((member) => (
-                        <div key={member.id} className="flex flex-col gap-4 rounded-xl border p-4 md:flex-row md:items-center md:justify-between">
+                        <div
+                            key={member.id}
+                            className="flex flex-col gap-4 rounded-xl border p-4 md:flex-row md:items-center md:justify-between"
+                        >
                             <div>
                                 <p className="font-medium">{member.name}</p>
-                                <p className="text-sm text-muted-foreground">{member.email}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {member.email}
+                                </p>
                                 {member.role === 'owner' && (
                                     <>
-                                        <span className="mt-1 inline-block text-xs text-primary">مالک فضای کاری</span>
-                                        <p className="mt-1 text-xs text-muted-foreground">نقش مالک اصلی قابل تغییر یا حذف نیست؛ برای خروج ابتدا مالکیت را منتقل کنید.</p>
+                                        <span className="mt-1 inline-block text-xs text-primary">
+                                            مالک فضای کاری
+                                        </span>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            نقش مالک اصلی قابل تغییر یا حذف
+                                            نیست؛ برای خروج ابتدا مالکیت را
+                                            منتقل کنید.
+                                        </p>
                                     </>
                                 )}
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <select
                                     aria-label={'نقش ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     value={member.role}
-                                    disabled={(isReadOnly && member.manageableRoles.length <= 1) || member.role === 'owner' || !member.canManage || pendingMutation !== null}
-                                    onChange={(event) => update(member, 'role', event.target.value)}
+                                    disabled={
+                                        (isReadOnly &&
+                                            member.manageableRoles.length <=
+                                                1) ||
+                                        member.role === 'owner' ||
+                                        !member.canManage ||
+                                        pendingMutation !== null
+                                    }
+                                    onChange={(event) =>
+                                        update(
+                                            member,
+                                            'role',
+                                            event.target.value,
+                                        )
+                                    }
                                 >
-                                    {isReadOnly
-                                        ? member.manageableRoles.map((role) => (
-                                            <option key={role} value={role}>{roleLabel(role)}</option>
+                                    {isReadOnly ? (
+                                        member.manageableRoles.map((role) => (
+                                            <option key={role} value={role}>
+                                                {roleLabel(role)}
+                                            </option>
                                         ))
-                                        : (
-                                            <>
-                                                <option value="member">عضو</option>
-                                                <option value="manager">مدیر</option>
-                                                {(canGrantAdmin || member.role === 'admin') && <option value="admin">مدیر ارشد</option>}
-                                                {customRoles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}
-                                                {member.role === 'owner' && <option value="owner">مالک</option>}
-                                            </>
-                                        )}
+                                    ) : (
+                                        <>
+                                            <option value="member">عضو</option>
+                                            <option value="manager">
+                                                مدیر
+                                            </option>
+                                            {(canGrantAdmin ||
+                                                member.role === 'admin') && (
+                                                <option value="admin">
+                                                    مدیر ارشد
+                                                </option>
+                                            )}
+                                            {customRoles.map((role) => (
+                                                <option
+                                                    key={role.key}
+                                                    value={role.key}
+                                                >
+                                                    {role.name}
+                                                </option>
+                                            ))}
+                                            {member.role === 'owner' && (
+                                                <option value="owner">
+                                                    مالک
+                                                </option>
+                                            )}
+                                        </>
+                                    )}
                                 </select>
                                 <select
                                     aria-label={'وضعیت ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     value={member.status}
-                                    disabled={(isReadOnly && member.status === 'inactive') || member.role === 'owner' || !member.canManage || pendingMutation !== null}
-                                    onChange={(event) => update(member, 'status', event.target.value)}
+                                    disabled={
+                                        (isReadOnly &&
+                                            member.status === 'inactive') ||
+                                        member.role === 'owner' ||
+                                        !member.canManage ||
+                                        pendingMutation !== null
+                                    }
+                                    onChange={(event) =>
+                                        update(
+                                            member,
+                                            'status',
+                                            event.target.value,
+                                        )
+                                    }
                                 >
-                                    <option value="active" disabled={isReadOnly}>فعال</option>
+                                    <option
+                                        value="active"
+                                        disabled={isReadOnly}
+                                    >
+                                        فعال
+                                    </option>
                                     <option value="inactive">غیرفعال</option>
                                 </select>
-                                {canTransferOwnership && member.canReceiveOwnership && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={pendingMutation !== null}
-                                        onClick={() => transferOwnership(member)}
-                                    >
-                                        <Crown aria-hidden="true" className="ml-1 size-4" />
-                                        {pendingMutation === 'ownership:' + member.id ? 'در حال انتقال...' : 'انتقال مالکیت'}
-                                    </Button>
-                                )}
-                                {member.isCurrentUser && member.role !== 'owner' && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={pendingMutation !== null}
-                                        onClick={() => leaveWorkspace(member)}
-                                    >
-                                        {pendingMutation === 'leave:' + member.id ? 'در حال خروج...' : 'خروج از فضا'}
-                                    </Button>
-                                )}
+                                {canTransferOwnership &&
+                                    member.canReceiveOwnership && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={pendingMutation !== null}
+                                            onClick={() =>
+                                                transferOwnership(member)
+                                            }
+                                        >
+                                            <Crown
+                                                aria-hidden="true"
+                                                className="ml-1 size-4"
+                                            />
+                                            {pendingMutation ===
+                                            'ownership:' + member.id
+                                                ? 'در حال انتقال...'
+                                                : 'انتقال مالکیت'}
+                                        </Button>
+                                    )}
+                                {member.isCurrentUser &&
+                                    member.role !== 'owner' && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={pendingMutation !== null}
+                                            onClick={() =>
+                                                leaveWorkspace(member)
+                                            }
+                                        >
+                                            {pendingMutation ===
+                                            'leave:' + member.id
+                                                ? 'در حال خروج...'
+                                                : 'خروج از فضا'}
+                                        </Button>
+                                    )}
                                 <Button
                                     type="button"
                                     size="sm"
                                     variant="destructive"
-                                    disabled={member.role === 'owner' || !member.canManage || pendingMutation !== null}
+                                    disabled={
+                                        member.role === 'owner' ||
+                                        !member.canManage ||
+                                        pendingMutation !== null
+                                    }
                                     onClick={() => remove(member)}
                                 >
                                     <Trash2 className="ml-1 size-4" />
@@ -614,7 +979,8 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                         <div>
                             <h2 className="font-semibold">تاریخچه فعالیت‌ها</h2>
                             <p className="text-sm text-muted-foreground">
-                                آخرین تغییرات دسترسی اعضا و دعوت‌نامه‌ها؛ فقط برای مالک فضای کاری
+                                آخرین تغییرات دسترسی اعضا و دعوت‌نامه‌ها؛ فقط برای
+                                مالک فضای کاری
                             </p>
                         </div>
                         <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
@@ -629,18 +995,31 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                     ) : (
                         <ol className="space-y-4">
                             {auditEvents.map((event) => (
-                                <li key={event.id} className="border-r-2 border-muted pr-4">
+                                <li
+                                    key={event.id}
+                                    className="border-r-2 border-muted pr-4"
+                                >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p className="font-medium">{event.title}</p>
-                                        <time className="text-xs text-muted-foreground" dateTime={event.occurredAt}>
-                                            {new Date(event.occurredAt).toLocaleString('fa-IR')}
+                                        <p className="font-medium">
+                                            {event.title}
+                                        </p>
+                                        <time
+                                            className="text-xs text-muted-foreground"
+                                            dateTime={event.occurredAt}
+                                        >
+                                            {new Date(
+                                                event.occurredAt,
+                                            ).toLocaleString('fa-IR')}
                                         </time>
                                     </div>
                                     {event.details && (
-                                        <p className="mt-1 text-sm text-muted-foreground">{event.details}</p>
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            {event.details}
+                                        </p>
                                     )}
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        ثبت‌کننده: {event.actorName ?? 'کاربر حذف‌شده'}
+                                        ثبت‌کننده:{' '}
+                                        {event.actorName ?? 'کاربر حذف‌شده'}
                                     </p>
                                 </li>
                             ))}
@@ -649,18 +1028,30 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                 </section>
             </div>
 
-            <Dialog open={ownershipTarget !== null} onOpenChange={closeOwnershipDialog}>
+            <Dialog
+                open={ownershipTarget !== null}
+                onOpenChange={closeOwnershipDialog}
+            >
                 <DialogContent>
-                    <form onSubmit={submitOwnershipTransfer} className="space-y-5">
+                    <form
+                        onSubmit={submitOwnershipTransfer}
+                        className="space-y-5"
+                    >
                         <DialogHeader>
-                            <DialogTitle>تأیید هویت برای درخواست انتقال مالکیت</DialogTitle>
+                            <DialogTitle>
+                                تأیید هویت برای درخواست انتقال مالکیت
+                            </DialogTitle>
                             <DialogDescription>
-                                درخواست انتقال مالکیت «{workspace.name}» به «{ownershipTarget?.name ?? ''}» ثبت می‌شود.
-                                مالکیت فقط پس از پذیرش مستقل عضو مقصد تغییر می‌کند و نقش شما به مدیر تبدیل خواهد شد.
+                                درخواست انتقال مالکیت «{workspace.name}» به «
+                                {ownershipTarget?.name ?? ''}» ثبت می‌شود. مالکیت
+                                فقط پس از پذیرش مستقل عضو مقصد تغییر می‌کند و نقش
+                                شما به مدیر تبدیل خواهد شد.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-2">
-                            <Label htmlFor="ownership-current-password">رمز عبور فعلی شما</Label>
+                            <Label htmlFor="ownership-current-password">
+                                رمز عبور فعلی شما
+                            </Label>
                             <PasswordInput
                                 id="ownership-current-password"
                                 name="current_password"
@@ -674,7 +1065,9 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                                 aria-invalid={Boolean(ownershipPasswordError)}
                                 disabled={pendingMutation !== null}
                             />
-                            <InputError message={ownershipPasswordError ?? undefined} />
+                            <InputError
+                                message={ownershipPasswordError ?? undefined}
+                            />
                         </div>
                         <DialogFooter>
                             <Button
@@ -687,9 +1080,15 @@ export default function WorkspaceMembers({ workspace, memberQuota, members, invi
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={pendingMutation !== null || ownershipPassword.length === 0}
+                                disabled={
+                                    pendingMutation !== null ||
+                                    ownershipPassword.length === 0
+                                }
                             >
-                                {pendingMutation === 'ownership:' + ownershipTarget?.id ? 'در حال ثبت...' : 'تأیید و ارسال درخواست'}
+                                {pendingMutation ===
+                                'ownership:' + ownershipTarget?.id
+                                    ? 'در حال ثبت...'
+                                    : 'تأیید و ارسال درخواست'}
                             </Button>
                         </DialogFooter>
                     </form>

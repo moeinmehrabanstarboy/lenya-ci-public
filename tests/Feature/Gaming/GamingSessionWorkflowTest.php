@@ -3,11 +3,16 @@
 namespace Tests\Feature\Gaming;
 
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Gaming\GamingCenterService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -346,7 +351,7 @@ class GamingSessionWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         DB::table('gaming_sessions')->insert([
             'tenant_id' => $tenant->getKey(),
@@ -386,14 +391,19 @@ class GamingSessionWorkflowTest extends TestCase
             ->firstOrFail();
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
 
-        $this->post(route('workspaces.gaming.time-packages.store', [$workspace->getKey(), $branch->id]), [
+        $packageResponse = $this->post(route('workspaces.gaming.time-packages.store', [$workspace->getKey(), $branch->id]), [
             'tariff_id' => $tariffId,
             'code' => 'PACK-60',
             'name' => 'بسته یک‌ساعته',
             'included_minutes' => 60,
             'package_price' => '15.5000',
             'idempotency_key' => 'gaming-package-create-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ]);
+        $this->assertTrue(
+            $packageResponse->isRedirect(),
+            'Gaming time-package endpoint returned '.$packageResponse->getStatusCode().': '.$packageResponse->getContent(),
+        );
+        $packageResponse->assertSessionHasNoErrors();
 
         $package = DB::table('gaming_time_packages')
             ->where('tenant_id', $tenant->getKey())
@@ -497,13 +507,13 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_session_bill_items', 3);
 
         app(CurrentTenant::class)->set($tenant);
-        $account = app(\App\Services\Financial\CreateFinancialAccount::class)->execute($workspace, $owner, [
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق گیم‌نت',
             'type' => 'cash',
             'currency' => (string) $bill->currency,
             'branch_id' => $branch->id,
         ]);
-        $category = app(\App\Services\Financial\CreateFinancialCategory::class)->execute(
+        $category = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
             'income',
@@ -555,6 +565,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-status-station-create-0002',
                 'code' => 'PC-STATUS-02',
                 'name' => 'ایستگاه نشست',
                 'device_type' => 'pc',
@@ -580,11 +591,14 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-status-needs-review-01',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,
             $station->id,
         ]), [
+            'tariff_id' => $tariffId,
             'idempotency_key' => 'gaming-start-review-blocked-01',
         ])->assertSessionHasErrors('station_id');
 
@@ -597,11 +611,13 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-status-restored-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        // A valid tariff is required even after the station becomes available.
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,
             $station->id,
         ]), [
+            'tariff_id' => $tariffId,
             'idempotency_key' => 'gaming-start-after-review-01',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -628,6 +644,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-status-station-create-0003',
                 'code' => 'PC-STATUS-03',
                 'name' => 'ایستگاه دسترسی',
                 'device_type' => 'pc',
@@ -693,7 +710,7 @@ class GamingSessionWorkflowTest extends TestCase
 
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
 
-        app(\App\Services\Gaming\GamingCenterService::class)->startSession(
+        app(GamingCenterService::class)->startSession(
             $workspace->getKey(),
             $branch->id,
             $station->id,
@@ -711,7 +728,7 @@ class GamingSessionWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace, $branch, $station, $session];
     }
 
-    private function createTariff(\App\Models\User $owner, \App\Models\Tenant $tenant, int $workspaceId, int $branchId): int
+    private function createTariff(User $owner, Tenant $tenant, int $workspaceId, int $branchId): int
     {
         app(CurrentTenant::class)->set($tenant);
 
@@ -720,7 +737,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('workspace_id', $workspaceId)
             ->value('currency');
 
-        return app(\App\Services\Gaming\GamingCenterService::class)->createTariff(
+        return app(GamingCenterService::class)->createTariff(
             $workspaceId,
             $branchId,
             $owner,
@@ -762,3 +779,4 @@ class GamingSessionWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace, $branch];
     }
 }
+
