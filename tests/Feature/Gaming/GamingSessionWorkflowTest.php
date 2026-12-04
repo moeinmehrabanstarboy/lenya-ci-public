@@ -899,10 +899,126 @@ class GamingSessionWorkflowTest extends TestCase
 
         }
 
-        $this->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+        $correctionRoute = route('workspaces.gaming.sessions.results.correct', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]);
+        $correctionPayload = [
+            'expected_revision' => 1,
+            'winner_name' => 'نرگس',
+            'loser_name' => 'سارا',
+            'reason' => 'بازبینی رسمی نتیجه توسط مدیر شعبه',
+            'idempotency_key' => 'gaming-result-correction-ps-0001',
+        ];
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($correctionRoute, $correctionPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_session_results', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'winner_name' => 'مینا',
+            'loser_name' => 'سارا',
+            'recorded_by' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('gaming_session_result_corrections', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'revision' => 2,
+            'previous_winner_name' => 'مینا',
+            'previous_loser_name' => 'سارا',
+            'winner_name' => 'نرگس',
+            'loser_name' => 'سارا',
+            'actor_user_id' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.session.result_corrected',
+            'subject_type' => 'gaming_session_result_correction',
+        ]);
+
+        // A replay of the exact correction is idempotent and does not create another history row.
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($correctionRoute, $correctionPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, DB::table('gaming_session_result_corrections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('session_id', $session->id)
+            ->count());
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($correctionRoute, [
+                ...$correctionPayload,
+                'winner_name' => 'امیر',
+                'expected_revision' => 1,
+                'idempotency_key' => 'gaming-result-correction-stale-0001',
+            ])
+            ->assertStatus(409);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $this->actingAs($member)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($correctionRoute, [
+                ...$correctionPayload,
+                'expected_revision' => 2,
+                'winner_name' => 'امیر',
+                'idempotency_key' => 'gaming-result-correction-forbidden-0001',
+            ])
+            ->assertForbidden();
+
+        $correction = DB::table('gaming_session_result_corrections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('session_id', $session->id)
+            ->firstOrFail();
+        try {
+            DB::table('gaming_session_result_corrections')
+                ->where('id', $correction->id)
+                ->update(['reason' => 'دست‌کاری تاریخچه']);
+
+            $this->fail('A recorded gaming result correction must be immutable.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('gaming_session_result_corrections', [
+                'id' => $correction->id,
+                'reason' => 'بازبینی رسمی نتیجه توسط مدیر شعبه',
+            ]);
+        }
+        try {
+            DB::table('gaming_session_result_corrections')
+                ->where('id', $correction->id)
+                ->delete();
+
+            $this->fail('A recorded gaming result correction must not be deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('gaming_session_result_corrections', [
+                'id' => $correction->id,
+                'winner_name' => 'نرگس',
+            ]);
+        }
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
             ->assertOk()
-            ->assertJsonFragment(['winnerName' => 'علی', 'loserName' => 'رضا'])
-            ->assertJsonFragment(['winnerName' => 'مینا', 'loserName' => 'سارا']);
+            ->assertJsonFragment(['winnerName' => 'علی', 'loserName' => 'رضا', 'revision' => 1])
+            ->assertJsonFragment(['winnerName' => 'نرگس', 'loserName' => 'سارا', 'revision' => 2])
+            ->assertJsonFragment(['previousWinnerName' => 'مینا', 'previousLoserName' => 'سارا']);
 
         $this->get(route('workspaces.gaming.reports.data', [
             $workspace->getKey(),
