@@ -88,6 +88,7 @@ class RecordAuditEvent
         'gaming.service.created' => 'gaming_catalog_service',
         'gaming.time_package.created' => 'gaming_time_package',
         'gaming.session.started' => 'gaming_session',
+        'gaming.session.service_added' => 'gaming_session',
         'gaming.session.ended' => 'gaming_session',
         'gaming.reservation.created' => 'gaming_reservation',
         'gaming.reservation.confirmed' => 'gaming_reservation',
@@ -171,6 +172,7 @@ class RecordAuditEvent
         'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
         'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
         'gaming.session.started' => ['station_id', 'device_type'],
+        'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
         'gaming.session.ended' => ['duration_seconds'],
         'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
         'gaming.reservation.confirmed' => ['station_id'],
@@ -424,6 +426,34 @@ class RecordAuditEvent
                 $tenant,
                 $workspace,
             );
+        }
+
+        if (in_array($eventKey, ['gaming.service.created', 'gaming.time_package.created', 'gaming.session.service_added'], true)) {
+            $branchId = $metadata['branch_id'] ?? null;
+
+            if (! is_int($branchId)
+                || ! DB::table('branches')
+                    ->where('id', $branchId)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                throw new AuthorizationException('The gaming event branch does not belong to this workspace.');
+            }
+        }
+
+        if ($eventKey === 'gaming.session.service_added') {
+            $line = DB::table('gaming_session_services')
+                ->where('id', $metadata['service_line_id'] ?? 0)
+                ->where('session_id', $subjectId)
+                ->where('service_id', $metadata['service_id'] ?? 0)
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first();
+
+            if (! $line) {
+                throw new AuthorizationException('The gaming session service does not belong to this workspace session.');
+            }
         }
 
         if ($eventKey === 'gaming.tariff.created') {
@@ -912,6 +942,27 @@ class RecordAuditEvent
             }
 
             return ['station_id' => $stationId, 'device_type' => $deviceType];
+        }
+
+        if ($eventKey === 'gaming.session.service_added') {
+            $quantity = $metadata['quantity'] ?? null;
+            $totalAmount = $metadata['total_amount'] ?? null;
+
+            if (! is_string($quantity)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,4})?$/', $quantity) !== 1
+                || ! is_string($totalAmount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $totalAmount) !== 1) {
+                throw new InvalidArgumentException('Invalid gaming session service audit amounts.');
+            }
+
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'service_line_id' => $this->positiveIdentifier($metadata['service_line_id'] ?? null),
+                'service_id' => $this->positiveIdentifier($metadata['service_id'] ?? null),
+                'quantity' => $quantity,
+                'total_amount' => $totalAmount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
         }
 
         if ($eventKey === 'gaming.session.ended') {
