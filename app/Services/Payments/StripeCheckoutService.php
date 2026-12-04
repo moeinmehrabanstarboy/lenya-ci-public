@@ -62,7 +62,6 @@ class StripeCheckoutService
                 'subscription_data[metadata][tenant_id]' => (string) $tenant->getKey(),
                 'subscription_data[metadata][plan_id]' => (string) $plan->getKey(),
                 'automatic_tax[enabled]' => 'true',
-                'allow_promotion_codes' => 'true',
             ]);
 
         if (! $response->successful() || ! is_string($response->json('url'))) {
