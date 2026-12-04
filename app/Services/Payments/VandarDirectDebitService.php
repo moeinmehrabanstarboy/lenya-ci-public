@@ -234,7 +234,7 @@ class VandarDirectDebitService
             $this->businessUrl('subscription/withdrawal/'.rawurlencode($withdrawalId)),
         );
 
-        if ($response->successful() === false) {
+        if ($response->successful() === false && ! in_array($response->status(), [404, 410], true)) {
             throw ValidationException::withMessages([
                 'payment' => 'لغو برداشت زمان‌بندی‌شده توسط وندار پذیرفته نشد.',
             ]);
@@ -249,7 +249,7 @@ class VandarDirectDebitService
             $this->businessUrl('subscription/authorization/'.rawurlencode($authorizationId)),
         );
 
-        if ($response->successful() === false) {
+        if ($response->successful() === false && ! in_array($response->status(), [404, 410], true)) {
             throw ValidationException::withMessages([
                 'payment_method' => 'لغو مجوز برداشت بانکی توسط وندار پذیرفته نشد.',
             ]);
