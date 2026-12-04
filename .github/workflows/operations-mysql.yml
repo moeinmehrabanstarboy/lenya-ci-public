@@ -1,4 +1,5 @@
 name: operations-mysql
+# Keep the validation branch in the MySQL 8.4 push matrix.
 
 on:
   pull_request:
