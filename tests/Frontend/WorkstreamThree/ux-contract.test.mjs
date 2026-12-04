@@ -270,3 +270,5 @@ void test('live operations render readable record cards on mobile and tables on 
 
 
 // Trigger final frontend contract formatting.
+
+// Retry formatter workflow trigger.
