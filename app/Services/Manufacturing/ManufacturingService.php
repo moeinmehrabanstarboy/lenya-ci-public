@@ -249,6 +249,7 @@ final class ManufacturingService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
@@ -271,6 +272,27 @@ final class ManufacturingService
                 $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId);
             }
 
+            $hash = hash('sha256', json_encode([
+                'branch_id' => $branchId,
+                'code' => $code,
+                'name' => $name,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مرکز تولید متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
             try {
                 $id = (int) DB::table('manufacturing_work_centers')->insertGetId([
                     'tenant_id' => $tenant->getKey(),
@@ -279,6 +301,8 @@ final class ManufacturingService
                     'code' => $code,
                     'name' => $name,
                     'status' => 'active',
+                    'idempotency_key' => $key,
+                    'payload_hash' => $hash,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -295,14 +319,22 @@ final class ManufacturingService
         });
     }
 
-    public function storeWorkStation(int $workspaceId, User $actor, array $data): int
+    public function storeWorkStation(int $workspaceId, int $centerId, User $actor, array $data): int
     {
-        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        return DB::transaction(function () use ($workspaceId, $centerId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $name = trim((string) ($data['name'] ?? ''));
+
+            if ($code === '' || $name === '' || mb_strlen($code) > 64 || mb_strlen($name) > 160) {
+                throw ValidationException::withMessages(['name' => 'کد و عنوان ایستگاه کاری الزامی است.']);
+            }
+
             $center = DB::table('manufacturing_work_centers')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', (int) $data['work_center_id'])
+                ->where('id', $centerId)
                 ->where('status', 'active')
                 ->lockForUpdate()
                 ->first();
@@ -311,13 +343,44 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['work_center_id' => 'خط تولید فعال انتخاب کنید.']);
             }
 
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $center->branch_id !== null ? (int) $center->branch_id : null,
+            );
+
+            $hash = hash('sha256', json_encode([
+                'center_id' => $centerId,
+                'code' => $code,
+                'name' => $name,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_work_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ایستگاه کاری متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
             $id = (int) DB::table('manufacturing_work_stations')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'work_center_id' => $center->id,
-                'code' => strtoupper(trim((string) $data['code'])),
-                'name' => trim((string) $data['name']),
+                'code' => $code,
+                'name' => $name,
                 'status' => 'active',
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -469,34 +532,80 @@ final class ManufacturingService
         return $percent;
     }
 
-    public function addBomAlternative(int $workspaceId, User $actor, int $bomId, int $bomItemId, array $data): int
+    public function addBomAlternative(int $workspaceId, int $bomItemId, User $actor, array $data): int
     {
-        return DB::transaction(function () use ($workspaceId, $actor, $bomId, $bomItemId, $data): int {
+        return DB::transaction(function () use ($workspaceId, $bomItemId, $actor, $data): int {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
-            $bom = DB::table('manufacturing_boms')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('id', $bomId)->lockForUpdate()->first();
-            if (! $bom || $bom->status !== 'draft') {
-                throw ValidationException::withMessages(['bom' => 'جایگزین فقط برای فرمول پیش‌نویس قابل تعریف است.']);
-            }
             $item = DB::table('manufacturing_bom_items')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('bom_id', $bomId)->where('id', $bomItemId)->first();
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bomItemId)
+                ->lockForUpdate()
+                ->first();
+
             if (! $item) {
                 throw ValidationException::withMessages(['bom_item_id' => 'ردیف فرمول معتبر نیست.']);
             }
+
+            $bom = DB::table('manufacturing_boms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $item->bom_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $bom || $bom->status !== 'draft') {
+                throw ValidationException::withMessages(['bom' => 'جایگزین فقط برای فرمول پیش‌نویس قابل تعریف است.']);
+            }
+
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $alternative = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $data['product_id']);
             if ((int) $alternative->unit_id !== (int) $item->unit_id) {
                 throw ValidationException::withMessages(['product_id' => 'واحد کالای جایگزین باید با واحد جزء اصلی یکسان باشد.']);
             }
+
+            if ((int) $alternative->id === (int) $item->product_id) {
+                throw ValidationException::withMessages(['product_id' => 'کالای اصلی نمی‌تواند جایگزین خودش باشد.']);
+            }
+
             $factor = $this->positiveQuantity($data['quantity_factor'] ?? '1', 'quantity_factor');
+            $notes = isset($data['notes']) ? trim((string) $data['notes']) : null;
+            $hash = hash('sha256', json_encode([
+                'bom_item_id' => $bomItemId,
+                'product_id' => (int) $alternative->id,
+                'quantity_factor' => $factor,
+                'notes' => $notes,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_bom_item_alternatives')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای جایگزین ماده دیگری استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
             $id = (int) DB::table('manufacturing_bom_item_alternatives')->insertGetId([
-                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-                'bom_item_id' => $bomItemId, 'product_id' => $alternative->id,
-                'quantity_factor' => $factor, 'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
-                'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'bom_item_id' => $bomItemId,
+                'product_id' => $alternative->id,
+                'quantity_factor' => $factor,
+                'notes' => $notes,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
-            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.alternative_added', $bomId, ['alternative_count' => 1]);
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.alternative_added', (int) $bom->id, ['alternative_id' => $id]);
             return $id;
         });
     }
@@ -551,7 +660,8 @@ final class ManufacturingService
     public function addBomOperation(int $workspaceId, User $actor, int $bomId, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $bomId, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $bom = DB::table('manufacturing_boms')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -574,6 +684,14 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['work_center_id' => 'مرکز کاری فعال انتخاب کنید.']);
             }
 
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $center->branch_id !== null ? (int) $center->branch_id : null,
+            );
+
             $stationId = isset($data['work_station_id']) && $data['work_station_id'] !== ''
                 ? (int) $data['work_station_id']
                 : null;
@@ -585,6 +703,39 @@ final class ManufacturingService
                 ->where('status', 'active')
                 ->exists()) {
                 throw ValidationException::withMessages(['work_station_id' => 'ایستگاه کاری متعلق به مرکز انتخاب‌شده نیست.']);
+            }
+
+            $name = trim((string) ($data['name'] ?? ''));
+            if ($name === '' || mb_strlen($name) > 160) {
+                throw ValidationException::withMessages(['name' => 'عنوان مرحله عملیاتی الزامی است.']);
+            }
+
+            $standardMinutes = $this->nonNegativeQuantity($data['standard_minutes'] ?? '0', 'standard_minutes');
+            $laborRate = $this->nonNegativeQuantity($data['labor_rate'] ?? '0', 'labor_rate');
+            $overheadRate = $this->nonNegativeQuantity($data['overhead_rate'] ?? '0', 'overhead_rate');
+            $hash = hash('sha256', json_encode([
+                'bom_id' => $bomId,
+                'work_center_id' => (int) $center->id,
+                'work_station_id' => $stationId,
+                'name' => $name,
+                'standard_minutes' => $standardMinutes,
+                'labor_rate' => $laborRate,
+                'overhead_rate' => $overheadRate,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_bom_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مرحله عملیاتی دیگری استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
             }
 
             $sequence = (int) DB::table('manufacturing_bom_operations')
@@ -601,15 +752,17 @@ final class ManufacturingService
                 'work_center_id' => $center->id,
                 'work_station_id' => $stationId,
                 'sequence' => $sequence,
-                'name' => trim((string) $data['name']),
-                'standard_minutes' => $this->nonNegativeQuantity($data['standard_minutes'] ?? '0', 'standard_minutes'),
-                'labor_rate' => $this->nonNegativeQuantity($data['labor_rate'] ?? '0', 'labor_rate'),
-                'overhead_rate' => $this->nonNegativeQuantity($data['overhead_rate'] ?? '0', 'overhead_rate'),
+                'name' => $name,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'standard_minutes' => $standardMinutes,
+                'labor_rate' => $laborRate,
+                'overhead_rate' => $overheadRate,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
-            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.operation_added', $bomId, ['sequence' => $sequence]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.operation_added', $bomId, ['operation_id' => $id, 'sequence' => $sequence]);
 
             return $id;
         });
@@ -1025,12 +1178,11 @@ final class ManufacturingService
         }
     }
 
-    public function consumeMaterial(int $workspaceId, int $orderId, User $actor, array $data): int
+    public function consumeMaterial(int $workspaceId, int $orderId, int $materialId, User $actor, array $data): int
     {
-        return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
+        return DB::transaction(function () use ($workspaceId, $orderId, $materialId, $actor, $data): int {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
-            $materialId = (int) ($data['order_material_id'] ?? 0);
             $quantity = $this->positiveQuantity($data['quantity'] ?? null);
             $scrap = $this->nonNegativeQuantity($data['scrap_quantity'] ?? '0', 'scrap_quantity');
 
@@ -1367,7 +1519,7 @@ final class ManufacturingService
             }
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $costType = (string) ($data['cost_type'] ?? '');
-            if (! in_array($costType, ['labor', 'overhead', 'other'], true)) {
+            if (! in_array($costType, ['labor', 'overhead', 'operation', 'scrap', 'other'], true)) {
                 throw ValidationException::withMessages(['cost_type' => 'نوع هزینه تولید معتبر نیست.']);
             }
             $amount = $this->positiveQuantity($data['amount'] ?? null, 'amount');
