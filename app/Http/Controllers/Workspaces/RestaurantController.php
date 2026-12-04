@@ -46,7 +46,9 @@ class RestaurantController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/restaurant/menu/index',
-            $restaurant->pageData($workspace, $branch, $request->user()),
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'menu',
+            ]),
         );
     }
 
@@ -58,7 +60,9 @@ class RestaurantController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/restaurant/billing/index',
-            $restaurant->pageData($workspace, $branch, $request->user()),
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'billing',
+            ]),
         );
     }
 

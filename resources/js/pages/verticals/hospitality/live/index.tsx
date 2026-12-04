@@ -141,6 +141,7 @@ type Props = {
     financialAccounts: FinancialAccount[];
     errors?: Record<string, string>;
     flash?: { success?: string };
+    pageMode?: 'all' | 'reservations' | 'folio' | 'housekeeping';
 };
 
 const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('hospitality-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
@@ -174,6 +175,12 @@ const taskStatus: Record<string, string> = {
 export default function HospitalityLiveOperations() {
     const props = usePage().props as unknown as Props;
     const { workspace, branch } = props;
+    const pageMode = props.pageMode ?? 'all';
+    const pageTitle = pageMode === 'reservations'
+        ? 'رزروهای اقامتگاه'
+        : pageMode === 'folio'
+            ? 'صورتحساب و پرونده مهمان'
+            : pageMode === 'housekeeping' ? 'خانه‌داری اقامتگاه' : 'عملیات هتل و اقامتگاه';
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/hospitality';
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [busy, setBusy] = useState(false);
@@ -525,17 +532,20 @@ export default function HospitalityLiveOperations() {
 
     return (
         <>
-            <Head title={'مدیریت هتل و اقامتگاه | ' + workspace.name + ' | لنیا'} />
+            <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">عملیات هتل و اقامتگاه</h1>
+                            <h1 className="text-2xl font-bold tracking-tight">{pageTitle}</h1>
                             <Badge variant="outline">متصل به سرور</Badge>
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · منطقه زمانی {workspace.timezone}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/reservations'}>رزروها</Link></Button>
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/folio'}>صورتحساب</Link></Button>
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/housekeeping'}>خانه‌داری</Link></Button>
                         <Button type="button" variant="outline" asChild><Link href={base + '/reports'}>گزارش‌های هتل</Link></Button>
                         <Button type="button" variant="outline" onClick={() => router.reload({ preserveScroll: true })}>
                             <RefreshCw className="size-4" /> تازه‌سازی
@@ -558,7 +568,8 @@ export default function HospitalityLiveOperations() {
                 </div>
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    {(pageMode === 'all') && (
+<Card>
                         <CardHeader><CardTitle><BedDouble className="ml-2 inline size-5" />تعریف نوع اتاق</CardTitle><CardDescription>نوع اتاق در سطح Workspace تعریف و در شعب همان فضای کاری قابل استفاده است.</CardDescription></CardHeader>
                         <CardContent>
                             <form onSubmit={createRoomType} className="grid gap-3 sm:grid-cols-2">
@@ -573,8 +584,10 @@ export default function HospitalityLiveOperations() {
                             <div className="mt-4 flex flex-wrap gap-2">{props.roomTypes.map((type) => <Badge key={type.id} variant={type.is_active ? 'secondary' : 'outline'}>{type.name} · ظرفیت {type.capacity}</Badge>)}</div>
                         </CardContent>
                     </Card>
+)}
 
-                    <Card>
+                    {(pageMode === 'all') && (
+<Card>
                         <CardHeader><CardTitle>ثبت اتاق فیزیکی</CardTitle><CardDescription>شماره اتاق در هر شعبه یکتا است.</CardDescription></CardHeader>
                         <CardContent>
                             <form onSubmit={createRoom} className="grid gap-3 sm:grid-cols-2">
@@ -586,9 +599,11 @@ export default function HospitalityLiveOperations() {
                             </form>
                         </CardContent>
                     </Card>
+)}
                 </section>
 
-                <Card>
+                {(pageMode === 'all') && (
+<Card>
                     <CardHeader><CardTitle>اتاق‌های شعبه</CardTitle><CardDescription>وضعیت عملیاتی اتاق از وضعیت رزرو جداست.</CardDescription></CardHeader>
                     <CardContent>
                         {props.rooms.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">برای این شعبه اتاقی ثبت نشده است.</p> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -600,9 +615,11 @@ export default function HospitalityLiveOperations() {
                         </div>}
                     </CardContent>
                 </Card>
+)}
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    {(pageMode === 'all') && (
+<Card>
                         <CardHeader><CardTitle>تعریف تعرفه اتاق</CardTitle><CardDescription>تعرفه برای نوع اتاق و شعبه مشخص می‌شود؛ مالیات و تخفیف خارج از محاسبه هستند.</CardDescription></CardHeader>
                         <CardContent>
                             <form onSubmit={createRate} className="grid gap-3 sm:grid-cols-2">
@@ -618,8 +635,10 @@ export default function HospitalityLiveOperations() {
                             <div className="mt-4 space-y-2">{props.rates.map((rate) => <div key={rate.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><p className="font-medium">{rate.name}</p><p className="text-xs text-muted-foreground">{props.roomTypes.find((type) => type.id === rate.room_type_id)?.name ?? 'نوع اتاق'} · {rate.valid_from} تا {rate.valid_until ?? 'بدون تاریخ پایان'}</p></div><div className="text-left"><p className="font-semibold tabular-nums">{rate.nightly_rate} {rate.currency}</p><p className="text-xs text-muted-foreground">حداقل {rate.minimum_nights} شب · ظرفیت {rate.max_occupancy}</p></div></div>)}</div>
                         </CardContent>
                     </Card>
+)}
 
-                    <Card>
+                    {(pageMode === 'all' || pageMode === 'reservations') && (
+<Card>
                         <CardHeader><CardTitle><CalendarDays className="ml-2 inline size-5" />ثبت رزرو</CardTitle><CardDescription>تأیید نهایی و جلوگیری از هم‌پوشانی در تراکنش سمت سرور انجام می‌شود.</CardDescription></CardHeader>
                         <CardContent>
                             <form onSubmit={createReservation} className="grid gap-3 sm:grid-cols-2">
@@ -642,9 +661,11 @@ export default function HospitalityLiveOperations() {
                             </form>
                         </CardContent>
                     </Card>
+)}
                 </section>
 
-                <Card>
+                {(pageMode === 'all' || pageMode === 'reservations') && (
+<Card>
                     <CardHeader><CardTitle>رزروها و پذیرش</CardTitle><CardDescription>تغییر تاریخ، لغو و پذیرش با نسخه مورد انتظار و سابقه رخداد انجام می‌شود.</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
                         {props.reservations.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">رزروی برای این شعبه ثبت نشده است.</p> : props.reservations.map((reservation) => {
@@ -669,8 +690,10 @@ export default function HospitalityLiveOperations() {
                         })}
                     </CardContent>
                 </Card>
+)}
 
-                <Card>
+                {(pageMode === 'all' || pageMode === 'folio') && (
+<Card>
                     <CardHeader><CardTitle>اقامت و پرونده مهمان</CardTitle><CardDescription>در خروج، فاکتور، مالیات و پیش‌پرداخت در دفترکل شناسایی می‌شوند؛ مانده با یک یا چند پرداخت دریافت می‌شود.</CardDescription></CardHeader>
                     <CardContent className="space-y-4">
                         {props.stays.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">اقامتی در این شعبه ثبت نشده است.</p> : props.stays.map((stay) => <article key={stay.id} className="space-y-3 rounded-xl border p-4">
@@ -703,9 +726,11 @@ export default function HospitalityLiveOperations() {
                         </article>)}
                     </CardContent>
                 </Card>
+)}
 
                 <section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-                    <Card>
+                    {(pageMode === 'all' || pageMode === 'housekeeping') && (
+<Card>
                         <CardHeader><CardTitle><ClipboardList className="ml-2 inline size-5" />ایجاد وظیفه خانه‌داری</CardTitle><CardDescription>تکمیل نهایی فقط پس از بازرسی ثبت می‌شود.</CardDescription></CardHeader>
                         <CardContent>
                             <form onSubmit={createTask} className="space-y-3">
@@ -718,7 +743,9 @@ export default function HospitalityLiveOperations() {
                             </form>
                         </CardContent>
                     </Card>
-                    <Card>
+)}
+                    {(pageMode === 'all' || pageMode === 'housekeeping') && (
+<Card>
                         <CardHeader><CardTitle><ShieldCheck className="ml-2 inline size-5" />صف و تاریخچه وظایف</CardTitle><CardDescription>اتاق تا پایان بازرسی آماده رزرو نمی‌شود.</CardDescription></CardHeader>
                         <CardContent className="space-y-3">
                             {props.tasks.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">وظیفه‌ای ثبت نشده است.</p> : props.tasks.map((task) => {
@@ -738,6 +765,7 @@ export default function HospitalityLiveOperations() {
                             })}
                         </CardContent>
                     </Card>
+)}
                 </section>
 
                 <p className="text-xs leading-5 text-muted-foreground">اتاق‌ها، رزروها، نشست اقامت و وظایف با Tenant، Workspace و Branch جاری محدود شده‌اند. پذیرش و خروج از زمان سرور استفاده می‌کنند؛ تسویه فقط پس از خروج و با مجوز مالی انجام می‌شود.</p>

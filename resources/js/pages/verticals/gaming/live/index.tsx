@@ -55,6 +55,7 @@ type PageProps = {
     financialAccounts: FinancialAccount[];
     incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
+    pageMode?: 'all' | 'sessions' | 'stations' | 'tariffs';
 };
 
 const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('gaming-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
@@ -75,6 +76,12 @@ const durationLabel = (seconds: number) => {
 export default function GamingLiveOperations() {
     const props = usePage().props as unknown as PageProps;
     const { workspace, branch, stations, sessions, stationEvents, sessionEvents, tariffs, timePackages, catalogServices } = props;
+    const pageMode = props.pageMode ?? 'all';
+    const pageTitle = pageMode === 'sessions'
+        ? 'مدیریت نشست‌های گیم‌نت'
+        : pageMode === 'stations'
+            ? 'مدیریت ایستگاه‌های گیم‌نت'
+            : pageMode === 'tariffs' ? 'تعرفه‌ها و بسته‌های زمانی' : 'عملیات گیم‌نت';
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
 
     const [code, setCode] = useState('');
@@ -308,14 +315,17 @@ export default function GamingLiveOperations() {
 
     return (
         <>
-            <Head title={'عملیات گیم‌نت | ' + workspace.name + ' | لنیا'} />
+            <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">عملیات گیم‌نت</h1><Badge variant="outline">{props.canManage ? 'متصل به سرور · دسترسی مدیریت' : 'متصل به سرور · فقط مشاهده'}</Badge></div>
+                        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">{pageTitle}</h1><Badge variant="outline">{props.canManage ? 'متصل به سرور · دسترسی مدیریت' : 'متصل به سرور · فقط مشاهده'}</Badge></div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز {workspace.currency} · زمان نشست از ساعت سرور</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/sessions'}>نشست‌ها</Link></Button>
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/stations'}>ایستگاه‌ها</Link></Button>
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/tariffs'}>تعرفه‌ها</Link></Button>
                         <Button type="button" variant="outline" asChild><Link href={base + '/reservations'}>رزرو ایستگاه</Link></Button>
                         <Button type="button" variant="outline" asChild><Link href={base + '/waitlist'}>صف انتظار</Link></Button>
                         <Button type="button" variant="outline" asChild><Link href={base + '/reports'}>گزارش‌های گیم‌نت</Link></Button>
@@ -327,9 +337,13 @@ export default function GamingLiveOperations() {
                 {errors.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">کل ایستگاه‌ها</p><p className="mt-1 text-2xl font-bold tabular-nums">{stations.length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    {(pageMode === 'all' || pageMode === 'stations' || pageMode === 'sessions') && (
+<Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">کل ایستگاه‌ها</p><p className="mt-1 text-2xl font-bold tabular-nums">{stations.length.toLocaleString('fa-IR')}</p></CardContent></Card>
+)}
                     <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">آماده</p><p className="mt-1 text-2xl font-bold tabular-nums">{stations.filter((station) => station.status === 'available').length.toLocaleString('fa-IR')}</p></CardContent></Card>
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">نشست‌های جاری</p><p className="mt-1 text-2xl font-bold tabular-nums">{sessions.filter((session) => session.status === 'active').length.toLocaleString('fa-IR')}</p></CardContent></Card>
+                    {(pageMode === 'all' || pageMode === 'sessions') && (
+<Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">نشست‌های جاری</p><p className="mt-1 text-2xl font-bold tabular-nums">{sessions.filter((session) => session.status === 'active').length.toLocaleString('fa-IR')}</p></CardContent></Card>
+)}
                     <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">نشست‌های پایان‌یافته</p><p className="mt-1 text-2xl font-bold tabular-nums">{sessions.filter((session) => session.status === 'completed').length.toLocaleString('fa-IR')}</p></CardContent></Card>
                 </section>
 
@@ -361,7 +375,8 @@ export default function GamingLiveOperations() {
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    {(pageMode === 'all' || pageMode === 'stations') && (
+<Card>
                         <CardHeader><CardTitle>ثبت ایستگاه جدید</CardTitle><CardDescription>کد در محدوده همین شعبه یکتا است.</CardDescription></CardHeader>
                         <CardContent>
                             <form onSubmit={createStation} className="space-y-3">
@@ -373,10 +388,12 @@ export default function GamingLiveOperations() {
                             </form>
                         </CardContent>
                     </Card>
+)}
                 </section>
 
 
-                <Card>
+                {(pageMode === 'all' || pageMode === 'tariffs') && (
+<Card>
                     <CardHeader><CardTitle>تعریف تعرفه زمانی</CardTitle><CardDescription>نرخ هر واحد، طول واحد و حداقل تعداد واحد را تعیین کنید. هر واحد آغازشده به واحد کامل محاسبه می‌شود.</CardDescription></CardHeader>
                     <CardContent className="grid gap-3 md:grid-cols-2">
                         <form onSubmit={createTariff} className="space-y-3">
@@ -395,8 +412,10 @@ export default function GamingLiveOperations() {
                         </div>
                     </CardContent>
                 </Card>
+)}
                                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    {(pageMode === 'all' || pageMode === 'tariffs') && (
+<Card>
                         <CardHeader><CardTitle>بسته‌های زمانی</CardTitle><CardDescription>بسته به یک تعرفه متصل است؛ اضافه‌مصرف پس از پایان زمان بسته با همان تعرفه محاسبه و جداگانه درج می‌شود.</CardDescription></CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-2">
                             <form onSubmit={createTimePackage} className="space-y-3">
@@ -414,7 +433,9 @@ export default function GamingLiveOperations() {
                             </div>
                         </CardContent>
                     </Card>
-                    <Card>
+)}
+                    {(pageMode === 'all' || pageMode === 'sessions' || pageMode === 'tariffs') && (
+<Card>
                         <CardHeader><CardTitle>خدمات جانبی</CardTitle><CardDescription>کاتالوگ خدمات این شعبه برای افزودن به نشست فعال</CardDescription></CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-2">
                             <form onSubmit={createCatalogService} className="space-y-3">
@@ -432,8 +453,10 @@ export default function GamingLiveOperations() {
                             </div>
                         </CardContent>
                     </Card>
+)}
                 </section>
-                <Card>
+                {(pageMode === 'all' || pageMode === 'stations') && (
+<Card>
                     <CardHeader><CardTitle>تغییر وضعیت ایستگاه</CardTitle><CardDescription>دلیل، نسخه مورد انتظار و کلید یکتا به سرور ارسال می‌شوند.</CardDescription></CardHeader>
                     <CardContent>
                         <form onSubmit={updateStation} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -450,20 +473,25 @@ export default function GamingLiveOperations() {
                         </form>
                     </CardContent>
                 </Card>
+)}
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    {(pageMode === 'all' || pageMode === 'stations') && (
+<Card>
                         <CardHeader><CardTitle>تاریخچه ایستگاه‌ها</CardTitle><CardDescription>آخرین تغییر وضعیت‌های ثبت‌شده در همین شعبه</CardDescription></CardHeader>
                         <CardContent className="space-y-2">
                             {stationEvents.length === 0 ? <p className="text-sm text-muted-foreground">رویدادی ثبت نشده است.</p> : stationEvents.map((event) => <div key={event.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">ایستگاه #{event.stationId} · {stationStatus[event.fromStatus ?? ''] ?? 'ایجاد'} ← {stationStatus[event.toStatus] ?? event.toStatus}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{event.reason && <p className="mt-1 text-xs text-muted-foreground">دلیل: {event.reason}</p>}</div>)}
                         </CardContent>
                     </Card>
-                    <Card>
+)}
+                    {(pageMode === 'all' || pageMode === 'sessions') && (
+<Card>
                         <CardHeader><CardTitle>تاریخچه نشست‌ها</CardTitle><CardDescription>شروع و پایان نشست‌ها با زمان ثبت سرور</CardDescription></CardHeader>
                         <CardContent className="space-y-2">
                             {sessionEvents.length === 0 ? <p className="text-sm text-muted-foreground">رویدادی ثبت نشده است.</p> : sessionEvents.map((event) => <div key={event.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">نشست #{event.sessionId} · {event.fromStatus ?? '—'} ← {event.toStatus}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleString('fa-IR')} · {event.actorName ?? 'کاربر'}</p>{event.reason && <p className="mt-1 text-xs text-muted-foreground">دلیل: {event.reason}</p>}</div>)}
                         </CardContent>
                     </Card>
+)}
                 </section>
 
                 <Card>

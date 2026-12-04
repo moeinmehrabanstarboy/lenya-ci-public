@@ -64,26 +64,29 @@ void test('business vertical prototype entry points exist', () => {
     }
 });
 
-void test('legacy subpage routes reuse the canonical server-backed vertical operations screens', () => {
-    const entries = [
-        ['resources/js/pages/verticals/restaurant/menu/index.tsx', 'resources/js/pages/verticals/restaurant/live/index.tsx'],
-        ['resources/js/pages/verticals/restaurant/billing/index.tsx', 'resources/js/pages/verticals/restaurant/live/index.tsx'],
-        ['resources/js/pages/verticals/gaming/sessions/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx'],
-        ['resources/js/pages/verticals/gaming/stations/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx'],
-        ['resources/js/pages/verticals/gaming/tariffs/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx'],
-        ['resources/js/pages/verticals/hospitality/reservations/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx'],
-        ['resources/js/pages/verticals/hospitality/folio/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx'],
-        ['resources/js/pages/verticals/hospitality/housekeeping/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx'],
+void test('legacy subpages expose isolated server-backed workflows rather than the whole vertical dashboard', () => {
+    const pages = [
+        ['resources/js/pages/verticals/restaurant/menu/index.tsx', 'resources/js/pages/verticals/restaurant/live/index.tsx', "pageMode === 'all' || pageMode === 'menu'"],
+        ['resources/js/pages/verticals/restaurant/billing/index.tsx', 'resources/js/pages/verticals/restaurant/live/index.tsx', "pageMode === 'all' || pageMode === 'billing'"],
+        ['resources/js/pages/verticals/gaming/sessions/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx', "pageMode === 'all' || pageMode === 'sessions'"],
+        ['resources/js/pages/verticals/gaming/stations/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx', "pageMode === 'all' || pageMode === 'stations'"],
+        ['resources/js/pages/verticals/gaming/tariffs/index.tsx', 'resources/js/pages/verticals/gaming/live/index.tsx', "pageMode === 'all' || pageMode === 'tariffs'"],
+        ['resources/js/pages/verticals/hospitality/reservations/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx', "pageMode === 'all' || pageMode === 'reservations'"],
+        ['resources/js/pages/verticals/hospitality/folio/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx', "pageMode === 'all' || pageMode === 'folio'"],
+        ['resources/js/pages/verticals/hospitality/housekeeping/index.tsx', 'resources/js/pages/verticals/hospitality/live/index.tsx', "pageMode === 'all' || pageMode === 'housekeeping'"],
     ];
 
-    for (const [entryPath, livePath] of entries) {
-        assert.match(read(entryPath), /export\s+\{\s*default\s*\}\s+from\s+['"]\.\.\/live\/index['"]/,
+    for (const [entryPath, livePath, modeGuard] of pages) {
+        const entry = read(entryPath);
+        assert.ok(entry.includes("export { default } from '../live/index'"),
             'Legacy entry point must delegate to the live page: ' + entryPath);
         const live = read(livePath);
-        assert.match(live, /<Head title=/, 'Live page must set its document title: ' + livePath);
-        assert.match(live, /usePage\(\)/, 'Live page must consume server props: ' + livePath);
-        assert.match(live, /router\.(?:post|patch)\(/, 'Live page must submit server-backed mutations: ' + livePath);
-        assert.match(live, /props\.canManage/, 'Live page must respect server permissions: ' + livePath);
+        assert.ok(live.includes('pageMode?:'), 'Live page must accept a server-selected workflow mode.');
+        assert.ok(live.includes(modeGuard), 'Live page must isolate its selected workflow: ' + entryPath);
+        assert.ok(live.includes('<Head title='));
+        assert.ok(live.includes('usePage()'));
+        assert.ok(live.includes('router.post(') || live.includes('router.patch('));
+        assert.ok(live.includes('props.canManage'));
     }
 });
 

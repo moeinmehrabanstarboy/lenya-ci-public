@@ -386,6 +386,7 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->has('stays', 1)
             );
     }
+
     public function test_reservations_folio_and_housekeeping_pages_render_live_hospitality_data(): void
     {
         $owner = User::factory()->create();
@@ -408,18 +409,19 @@ class HospitalityBillingWorkflowTest extends TestCase
         $parameters = [$workspace->getKey(), $branch->getKey()];
 
         $pages = [
-            ['workspaces.hospitality.reservations', 'verticals/hospitality/reservations/index'],
-            ['workspaces.hospitality.folio', 'verticals/hospitality/folio/index'],
-            ['workspaces.hospitality.housekeeping', 'verticals/hospitality/housekeeping/index'],
+            ['workspaces.hospitality.reservations', 'verticals/hospitality/reservations/index', 'reservations'],
+            ['workspaces.hospitality.folio', 'verticals/hospitality/folio/index', 'folio'],
+            ['workspaces.hospitality.housekeeping', 'verticals/hospitality/housekeeping/index', 'housekeeping'],
         ];
 
-        foreach ($pages as [$routeName, $component]) {
+        foreach ($pages as [$routeName, $component, $pageMode]) {
             $this->actingAs($owner)
                 ->withSession(['current_tenant_id' => $tenant->getKey()])
                 ->get(route($routeName, $parameters))
                 ->assertOk()
                 ->assertInertia(fn (Assert $page) => $page
                     ->component($component)
+                    ->where('pageMode', $pageMode)
                     ->where('workspace.id', $workspace->getKey())
                     ->where('branch.id', $branch->getKey())
                     ->where('canManage', true));

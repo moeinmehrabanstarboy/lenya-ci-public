@@ -563,6 +563,7 @@ class RestaurantWorkflowTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('verticals/restaurant/menu/index')
+                ->where('pageMode', 'menu')
                 ->where('workspace.id', $workspace->getKey())
                 ->has('menuItems')
                 ->has('orders'));
@@ -573,6 +574,7 @@ class RestaurantWorkflowTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('verticals/restaurant/billing/index')
+                ->where('pageMode', 'billing')
                 ->where('branch.id', $branch->id)
                 ->has('orders')
                 ->has('financialAccounts'));

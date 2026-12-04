@@ -42,7 +42,9 @@ class HospitalityController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/hospitality/reservations/index',
-            $hospitality->pageData($workspace, $branch, $request->user()),
+            array_merge($hospitality->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'reservations',
+            ]),
         );
     }
 
@@ -54,7 +56,9 @@ class HospitalityController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/hospitality/folio/index',
-            $hospitality->pageData($workspace, $branch, $request->user()),
+            array_merge($hospitality->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'folio',
+            ]),
         );
     }
 
@@ -66,7 +70,9 @@ class HospitalityController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/hospitality/housekeeping/index',
-            $hospitality->pageData($workspace, $branch, $request->user()),
+            array_merge($hospitality->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'housekeeping',
+            ]),
         );
     }
 

@@ -13,6 +13,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -350,7 +351,7 @@ class GamingSessionWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         DB::table('gaming_sessions')->insert([
             'tenant_id' => $tenant->getKey(),
@@ -679,18 +680,19 @@ class GamingSessionWorkflowTest extends TestCase
         $parameters = [$workspace->getKey(), $branch->id];
 
         $pages = [
-            ['workspaces.gaming.sessions', 'verticals/gaming/sessions/index'],
-            ['workspaces.gaming.stations', 'verticals/gaming/stations/index'],
-            ['workspaces.gaming.tariffs', 'verticals/gaming/tariffs/index'],
+            ['workspaces.gaming.sessions', 'verticals/gaming/sessions/index', 'sessions'],
+            ['workspaces.gaming.stations', 'verticals/gaming/stations/index', 'stations'],
+            ['workspaces.gaming.tariffs', 'verticals/gaming/tariffs/index', 'tariffs'],
         ];
 
-        foreach ($pages as [$routeName, $component]) {
+        foreach ($pages as [$routeName, $component, $pageMode]) {
             $this->actingAs($owner)
                 ->withSession(['current_tenant_id' => $tenant->getKey()])
                 ->get(route($routeName, $parameters))
                 ->assertOk()
                 ->assertInertia(fn ($page) => $page
                     ->component($component)
+                    ->where('pageMode', $pageMode)
                     ->where('workspace.id', $workspace->getKey())
                     ->where('branch.id', $branch->id)
                     ->has('stations')

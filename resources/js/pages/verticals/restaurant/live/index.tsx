@@ -48,6 +48,7 @@ type PageProps = {
     financialAccounts: FinancialAccount[];
     incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
+    pageMode?: 'all' | 'menu' | 'billing';
 };
 
 const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('restaurant-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
@@ -71,6 +72,10 @@ const tableStatus: Record<string, string> = {
 export default function RestaurantLiveOperations() {
     const props = usePage().props as unknown as PageProps;
     const { workspace, branch, menuCategories, menuItems, modifierGroups, modifiers, menuItemModifierGroups, areas, tables, arrivedReservations, orders } = props;
+    const pageMode = props.pageMode ?? 'all';
+    const pageTitle = pageMode === 'menu'
+        ? 'مدیریت منوی رستوران'
+        : pageMode === 'billing' ? 'صورتحساب رستوران' : 'عملیات رستوران و کافه';
     const base = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/restaurant';
 
     const [categoryName, setCategoryName] = useState('');
@@ -455,17 +460,19 @@ export default function RestaurantLiveOperations() {
 
     return (
         <>
-            <Head title={'عملیات رستوران | ' + workspace.name + ' | لنیا'} />
+            <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">عملیات رستوران و کافه</h1>
+                            <h1 className="text-2xl font-bold tracking-tight">{pageTitle}</h1>
                             <Badge variant="outline">{props.canManage ? 'متصل به سرور · دسترسی مدیریت' : 'متصل به سرور · فقط مشاهده'}</Badge>
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · {branch.name} · ارز سازمان: {workspace.currency}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/menu'}>منو</Link></Button>
+                        <Button type="button" size="sm" variant="outline" asChild><Link href={base + '/billing'}>صورتحساب</Link></Button>
                         <Button type="button" variant="outline" onClick={() => router.reload()}>
                             <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
                         </Button>
@@ -489,7 +496,8 @@ export default function RestaurantLiveOperations() {
                 </section>
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    {(pageMode === 'all' || pageMode === 'menu') && (
+<Card>
                         <CardHeader><CardTitle>منوی شعبه و دسته‌بندی‌ها</CardTitle><CardDescription>اطلاعات از پایگاه داده Workspace دریافت می‌شود.</CardDescription></CardHeader>
                         <CardContent className="space-y-4">
                             <form className="flex flex-wrap gap-2" onSubmit={(event) => {
@@ -524,8 +532,10 @@ export default function RestaurantLiveOperations() {
                             </div>
                         </CardContent>
                     </Card>
+)}
 
-                    <Card>
+                    {(pageMode === 'all') && (
+<Card>
                         <CardHeader><CardTitle>سالن و میزها</CardTitle><CardDescription>وضعیت میز با رزرو و سفارش باز محافظت می‌شود؛ پس از تسویه موفق، میز به‌صورت خودکار آزاد می‌شود.</CardDescription></CardHeader>
                         <CardContent className="space-y-4">
                             <form className="flex flex-wrap gap-2" onSubmit={(event) => {
@@ -556,9 +566,11 @@ export default function RestaurantLiveOperations() {
                             </div>
                         </CardContent>
                     </Card>
+)}
                 </section>
 
-                <Card>
+                {(pageMode === 'all' || pageMode === 'menu') && (
+<Card>
                     <CardHeader><CardTitle>گروه‌های افزودنی و گزینه‌ها</CardTitle><CardDescription>قواعد انتخاب توسط سرور اعتبارسنجی می‌شوند و snapshot افزودنی‌ها در سفارش حفظ می‌شود.</CardDescription></CardHeader>
                     <CardContent className="space-y-4">
                         <form className="grid gap-2 sm:grid-cols-4" onSubmit={(event) => {
@@ -603,8 +615,10 @@ export default function RestaurantLiveOperations() {
                             })}</div>
                     </CardContent>
                 </Card>
+)}
 
-            <Card>
+            {(pageMode === 'all') && (
+<Card>
                     <CardHeader><CardTitle>ثبت سفارش جدید</CardTitle><CardDescription>چند قلم و افزودنی را به سبد اضافه کنید؛ قیمت و Snapshot نهایی در سرور ثبت می‌شود.</CardDescription></CardHeader>
                     <CardContent>
                         <form onSubmit={createOrder} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -629,8 +643,10 @@ export default function RestaurantLiveOperations() {
                         </form>
                     </CardContent>
                 </Card>
+)}
 
-                <Card>
+                {(pageMode === 'all' || pageMode === 'billing') && (
+<Card>
                     <CardHeader><CardTitle>صف سفارش‌ها</CardTitle><CardDescription>وضعیت‌ها و تاریخچه از سرور خوانده می‌شوند؛ انتقال وضعیت با revision و کلید یکتا انجام می‌شود.</CardDescription></CardHeader>
                     <CardContent className="space-y-3">
                         {orders.length === 0 ? <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground"><Coffee className="mx-auto mb-2 size-7" />سفارشی برای این شعبه ثبت نشده است.</div> : orders.map((order) => {
@@ -719,6 +735,7 @@ export default function RestaurantLiveOperations() {
                         })}
                     </CardContent>
                 </Card>
+)}
 
                 <div className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
                     چرخه سفارش، رزرو میز، صف انتظار، صف آشپزخانه و تسویه کامل از مسیر دفترکل مشترک متصل‌اند. مقصد سفارش ارسال، فاکتور مستقل، مالیات و تخفیف تا تعیین قرارداد و سیاست محصول فعال نیستند؛ هیچ مبلغ یا قاعده تجاری در مرورگر حدس زده نمی‌شود.

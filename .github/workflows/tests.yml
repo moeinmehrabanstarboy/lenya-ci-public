@@ -89,6 +89,19 @@ jobs:
       - name: Run static quality checks
         run: composer ci:check:static
 
+      - name: Check modified PHP files
+        if: always()
+        run: >-
+          vendor/bin/pint --test
+          app/Http/Controllers/Workspaces/RestaurantController.php
+          app/Http/Controllers/Workspaces/GamingCenterController.php
+          app/Http/Controllers/Workspaces/HospitalityController.php
+          app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php
+          tests/Feature/Restaurant/RestaurantWorkflowTest.php
+          tests/Feature/Gaming/GamingSessionWorkflowTest.php
+          tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php
+          tests/Feature/Operations/StoreVerticalRoutesTest.php
+
       - name: Run frontend contract tests
         if: always()
         run: npm run test:frontend:contracts

@@ -12,7 +12,10 @@ use Inertia\Response;
 
 class SharedOperationsController extends Controller
 {
-    public function __construct(private readonly SharedOperationsService $operations) {}
+    public function __construct(
+        private readonly SharedOperationsService $operations,
+    ) {
+    }
 
     public function dashboard(Request $request, int $workspace): Response
     {
@@ -43,6 +46,7 @@ class SharedOperationsController extends Controller
     public function index(Request $request, int $workspace, string $section): Response
     {
         abort_unless(in_array($section, ['parties', 'catalog', 'inventory', 'purchasing', 'sales', 'cash-register', 'pos'], true), 404);
+
         return Inertia::render('workspaces/operations/'.$section.'/index',
             $this->operations->pageData($workspace, $request->user(), $section, $request->only('search', 'status')));
     }

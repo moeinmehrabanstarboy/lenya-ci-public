@@ -45,7 +45,9 @@ class GamingCenterController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/gaming/sessions/index',
-            $gaming->pageData($workspace, $branch, $request->user()),
+            array_merge($gaming->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'sessions',
+            ]),
         );
     }
 
@@ -57,7 +59,9 @@ class GamingCenterController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/gaming/stations/index',
-            $gaming->pageData($workspace, $branch, $request->user()),
+            array_merge($gaming->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'stations',
+            ]),
         );
     }
 
@@ -69,7 +73,9 @@ class GamingCenterController extends Controller
     ): Response {
         return Inertia::render(
             'verticals/gaming/tariffs/index',
-            $gaming->pageData($workspace, $branch, $request->user()),
+            array_merge($gaming->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'tariffs',
+            ]),
         );
     }
 
