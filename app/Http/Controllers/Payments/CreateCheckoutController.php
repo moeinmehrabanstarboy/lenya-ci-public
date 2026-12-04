@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
-use App\Services\Payments\StripeCheckoutService;
+use App\Services\Payments\VandarCheckoutService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +14,7 @@ class CreateCheckoutController extends Controller
     public function __invoke(
         Request $request,
         CurrentTenant $currentTenant,
-        StripeCheckoutService $checkout,
+        VandarCheckoutService $checkout,
     ): RedirectResponse {
         $data = $request->validate([
             'plan' => ['required', 'string', 'exists:plans,code'],
@@ -34,7 +34,7 @@ class CreateCheckoutController extends Controller
             ->firstOrFail();
 
         return redirect()->away(
-            $checkout->create($tenant, $plan, (string) $request->user()->email)
+            $checkout->create($tenant, $plan, (string) $request->user()->email, $request->user()->phone ?? null)
         );
     }
 }
