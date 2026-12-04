@@ -56,7 +56,19 @@ jobs:
 
       - name: Check formatting of changed PHP files
         run: |
-          vendor/bin/pint --test --diff \
+          vendor/bin/pint \
+            app/Http/Controllers/Workspaces/GamingCenterController.php \
+            app/Services/Audit/RecordAuditEvent.php \
+            app/Services/Gaming/GamingCenterService.php \
+            database/migrations/2026_12_03_130000_create_gaming_session_results.php \
+            tests/Feature/Gaming/GamingSessionWorkflowTest.php
+          git diff -- \
+            app/Http/Controllers/Workspaces/GamingCenterController.php \
+            app/Services/Audit/RecordAuditEvent.php \
+            app/Services/Gaming/GamingCenterService.php \
+            database/migrations/2026_12_03_130000_create_gaming_session_results.php \
+            tests/Feature/Gaming/GamingSessionWorkflowTest.php
+          git diff --quiet -- \
             app/Http/Controllers/Workspaces/GamingCenterController.php \
             app/Services/Audit/RecordAuditEvent.php \
             app/Services/Gaming/GamingCenterService.php \
