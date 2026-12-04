@@ -1132,7 +1132,7 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view');
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
 
         $financial = null;
         if ($canViewFinance) {
