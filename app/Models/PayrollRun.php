@@ -39,6 +39,18 @@ class PayrollRun extends Model
         'locked_at',
     ];
 
+    protected $hidden = [
+        'gross_total',
+        'deduction_total',
+        'tax_total',
+        'employee_insurance_total',
+        'employer_insurance_total',
+        'net_total',
+        'calculation_hash',
+        'idempotency_key',
+        'idempotency_hash',
+    ];
+
     protected function casts(): array
     {
         return [
