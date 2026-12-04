@@ -21,7 +21,9 @@ final class ApiTokenService
         'parties:write',
         'products:read',
         'sales:read',
+        'imports:read',
         'imports:write',
+        'exports:request',
         'exports:read',
         'webhooks:manage',
     ];
