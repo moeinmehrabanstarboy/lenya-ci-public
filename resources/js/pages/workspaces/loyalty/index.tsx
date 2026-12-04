@@ -82,6 +82,12 @@ type ProgramForm = {
     is_active: boolean;
 };
 
+function readFormString(data: FormData, key: string, fallback = ''): string {
+    const value = data.get(key);
+
+    return typeof value === 'string' ? value : fallback;
+}
+
 export default function LoyaltyIndex({ workspace, program, tiers, rewards, campaigns, members, summary, errors = {}, flash }: Props) {
     const rewardForm = useForm({ code: '', name: '', points_cost: '100', discount_amount: '10000', currency: program?.currency ?? 'IRR', usage_limit: '' });
     const campaignForm = useForm({ name: '', description: '', bonus_points: '50', starts_at: '', ends_at: '' });
@@ -104,10 +110,10 @@ export default function LoyaltyIndex({ workspace, program, tiers, rewards, campa
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         router.post('/workspaces/' + workspace.id + '/loyalty/tiers', {
-            code: String(data.get('code') ?? ''),
-            name: String(data.get('name') ?? ''),
-            minimum_points: Number(data.get('minimum_points') ?? 0),
-            minimum_lifetime_spend: String(data.get('minimum_lifetime_spend') ?? '0'),
+            code: readFormString(data, 'code'),
+            name: readFormString(data, 'name'),
+            minimum_points: Number(readFormString(data, 'minimum_points', '0')),
+            minimum_lifetime_spend: readFormString(data, 'minimum_lifetime_spend', '0'),
             sort_order: tiers.length,
             is_active: true,
         }, { preserveScroll: true });
