@@ -759,7 +759,7 @@ void test('store, restaurant, gaming and hospitality reports use the shared live
     const shared = read(
         'resources/js/components/verticals/reports/operational-reports-page.tsx',
     );
-    assert.match(shared, /router\.get\(props\.reportUrl/);
+    assert.match(shared, /router\.get\(\s*props\.reportUrl/);
     assert.match(shared, /financialTotals/);
     assert.match(shared, /props\.metrics\.map/);
     assert.match(shared, /props\.trend\.map/);
