@@ -240,8 +240,8 @@ await test('workspace members page displays and enforces the active plan member 
     );
     assert.doesNotMatch(
         source,
-        /disabled=\{[^}]*memberQuota\.limit === null/,
-        'An unlimited quota (null limit) must not disable invitations.',
+        /disabled=\{[^}]*memberQuota\.(?:limit|remaining) === null/,
+        'Unlimited member quotas must not disable invitations.',
     );
     assert.match(source, /invitationErrors\.plan/);
 });
