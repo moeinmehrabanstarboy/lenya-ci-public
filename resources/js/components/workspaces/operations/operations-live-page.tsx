@@ -699,7 +699,8 @@ export default function OperationsLivePage({ section }: { section: Section }) {
         (warehouse) => String(warehouse.id) === val('from_warehouse_id'),
     );
     const isSameBranch = (warehouse: Row) =>
-        String(warehouse.branch_id ?? '') === String(transferSourceWarehouse?.branch_id ?? '');
+        String(warehouse.branch_id ?? '') ===
+        String(transferSourceWarehouse?.branch_id ?? '');
     const transferDestinationOptions = optionRows(
         inventoryWriteWarehouses.filter(
             (warehouse) =>
@@ -730,7 +731,8 @@ export default function OperationsLivePage({ section }: { section: Section }) {
     const availablePosPriceLists = storePriceLists.filter(
         (list) =>
             list.status === 'active' &&
-            list.currency === val('currency', props.workspace.currency).toUpperCase() &&
+            list.currency ===
+                val('currency', props.workspace.currency).toUpperCase() &&
             (list.branchId === null ||
                 list.branchId ===
                     Number(selectedPosWarehouse?.branch_id ?? -1)) &&

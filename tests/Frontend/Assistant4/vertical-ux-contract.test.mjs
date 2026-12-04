@@ -68,9 +68,7 @@ void test('Restaurant menu, floor and billing URLs render the live page', () => 
     assert.ok(controller.includes('verticals/restaurant/live/index'));
     assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
     assert.ok(
-        routes.includes(
-            "Route::post('/orders/{order}/bills/{bill}/payments'",
-        ),
+        routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"),
     );
     assert.ok(routes.includes("Route::post('/orders'"));
 });
@@ -84,7 +82,9 @@ void test('Gaming entry point uses persisted session, station and tariff operati
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
     assert.ok(
-        routes.includes("Route::get('/', [GamingCenterController::class, 'show'])"),
+        routes.includes(
+            "Route::get('/', [GamingCenterController::class, 'show'])",
+        ),
     );
     assert.ok(controller.includes('verticals/gaming/live/index'));
 
@@ -97,7 +97,10 @@ void test('Gaming entry point uses persisted session, station and tariff operati
         "Route::post('/time-packages'",
         "Route::post('/services'",
     ]) {
-        assert.ok(routes.includes(endpoint), `Missing Gaming endpoint: ${endpoint}`);
+        assert.ok(
+            routes.includes(endpoint),
+            `Missing Gaming endpoint: ${endpoint}`,
+        );
     }
 
     assert.ok(service.includes('function startSession'));
@@ -114,7 +117,9 @@ void test('Hospitality legacy URLs use the live page and server operations', () 
         'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
     const service = read('app/Services/Hospitality/HospitalityService.php');
-    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
 
     assert.ok(
         routes.includes(
@@ -124,16 +129,12 @@ void test('Hospitality legacy URLs use the live page and server operations', () 
     assert.ok(controller.includes('verticals/hospitality/live/index'));
     assert.ok(routes.includes("Route::post('/reservations'"));
     assert.ok(
-        routes.includes(
-            "Route::post('/reservations/{reservation}/check-in'",
-        ),
+        routes.includes("Route::post('/reservations/{reservation}/check-in'"),
     );
     assert.ok(routes.includes("Route::post('/stays/{stay}/check-out'"));
     assert.ok(routes.includes("Route::post('/folios/{folio}/settlement'"));
     assert.ok(
-        routes.includes(
-            "Route::patch('/housekeeping/tasks/{task}/status'",
-        ),
+        routes.includes("Route::patch('/housekeeping/tasks/{task}/status'"),
     );
     assert.ok(service.includes('function availability'));
     assert.ok(service.includes('function checkIn'));

@@ -106,10 +106,7 @@ export default function StoreOperationsOverview() {
     return (
         <>
             <Head title={`عملیات فروشگاه | ${workspace.name} | لنیا`} />
-            <main
-                dir="rtl"
-                className="mx-auto max-w-7xl space-y-6 p-4 md:p-8"
-            >
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -176,7 +173,7 @@ export default function StoreOperationsOverview() {
                                         ? `/workspaces/${workspace.id}/store-catalog`
                                         : `${base}/${section.href}`
                                 }
-                                className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
                                 <Card className="h-full transition-colors hover:border-primary/50">
                                     <CardHeader className="flex flex-row items-start justify-between gap-3">
