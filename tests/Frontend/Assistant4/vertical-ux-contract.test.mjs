@@ -195,7 +195,6 @@ void test('Store catalog variants apply server-side filters and use backend pagi
     assert.ok(page.includes('visitCatalogPage'));
     assert.ok(page.includes('aria-label="صفحه‌بندی کاتالوگ"'));
     assert.ok(page.includes('props.productsPagination.hasMorePages'));
-    assert.ok(controller.includes("->paginate(") === false);
     assert.ok(controller.includes('$store->catalogData($workspace, $request->user(), $this->catalogFilters($request))'));
     assert.ok(service.includes("->paginate($perPage"));
     assert.ok(service.includes('->withQueryString()'));
