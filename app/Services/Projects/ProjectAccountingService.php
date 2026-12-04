@@ -2022,9 +2022,48 @@ final class ProjectAccountingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
                 ->where('currency', $project->currency)
+                ->where(function ($query) use ($project): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $project->branch_id);
+                })
                 ->orderBy('name')
                 ->get(['id', 'name', 'currency', 'branch_id'])
             : collect();
+
+        $financialCategories = $canManageFinance
+            ? DB::table('financial_categories')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->orderBy('type')
+                ->orderBy('name')
+                ->get(['id', 'name', 'type'])
+            : collect();
+
+        $contracts = $canViewFinance
+            ? DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $contractIds = $contracts->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $contractRevisions = $canViewFinance && $contractIds !== []
+            ? DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('contract_id', $contractIds)
+                ->orderByDesc('revision_number')
+                ->get()
+            : collect();
+
+        $documents = DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->orderByDesc('created_at')
+            ->get(['id', 'original_name', 'mime_type', 'size_bytes', 'created_at', 'progress_report_id']);
 
         $allocations = DB::table('project_accounting_ledger_allocations')
             ->where('tenant_id', $tenant->getKey())
@@ -2071,6 +2110,7 @@ final class ProjectAccountingService
             'canViewFinance' => $canViewFinance,
             'parties' => $parties,
             'financialAccounts' => $financialAccounts,
+            'financialCategories' => $financialCategories,
             'financial' => $canViewFinance ? [
                 'income' => $netIncome,
                 'expenses' => $netExpenses,
@@ -2078,12 +2118,9 @@ final class ProjectAccountingService
                 'budget' => (string) $project->budget_amount,
                 'currency' => $project->currency,
             ] : null,
-            'contracts' => $canViewFinance ? DB::table('project_accounting_contracts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('project_id', $projectId)
-                ->orderByDesc('id')
-                ->get() : [],
+            'contracts' => $contracts,
+            'contractRevisions' => $contractRevisions,
+            'documents' => $documents,
             'valuations' => $canViewFinance ? DB::table('project_accounting_valuations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
