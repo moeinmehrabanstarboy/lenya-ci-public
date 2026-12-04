@@ -73,7 +73,6 @@ class HospitalityBillingWorkflowTest extends TestCase
         $roomTypeId = (int) DB::table('hospitality_room_types')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->getKey())
             ->where('code', 'STD')
             ->value('id');
 
