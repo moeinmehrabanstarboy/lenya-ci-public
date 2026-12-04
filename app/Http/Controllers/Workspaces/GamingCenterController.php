@@ -284,6 +284,36 @@ class GamingCenterController extends Controller
         return back()->with('status', 'gaming-session-settled');
     }
 
+    public function correctSessionResult(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $session,
+        GamingCenterService $gaming,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'winner_name' => ['required', 'string', 'min:1', 'max:120'],
+            'loser_name' => ['required', 'string', 'min:1', 'max:120', 'different:winner_name'],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $gaming->correctSessionResult(
+            $workspace,
+            $branch,
+            $session,
+            $request->user(),
+            (int) $data['expected_revision'],
+            $data['winner_name'],
+            $data['loser_name'],
+            $data['reason'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'gaming-session-result-corrected');
+    }
+
     public function endSession(
         Request $request,
         int $workspace,
