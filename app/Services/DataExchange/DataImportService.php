@@ -521,10 +521,6 @@ final class DataImportService
                 'rows_skipped' => $skipped,
             ]);
         } catch (Throwable $exception) {
-            DB::table('data_imports')->where('id', $importId)->update([
-                'status' => 'failed',
-                'updated_at' => now(),
-            ]);
             throw $exception;
         } finally {
             $this->currentTenant->set(null);
