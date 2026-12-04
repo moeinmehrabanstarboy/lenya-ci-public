@@ -10,4 +10,6 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/data-ex
     Route::patch('/imports/{import}/mapping', [DataExchangeController::class, 'mapping'])->middleware('throttle:10,1')->name('workspaces.data-exchange.imports.mapping');
     Route::post('/imports/{import}/confirm', [DataExchangeController::class, 'confirm'])->middleware('throttle:5,1')->name('workspaces.data-exchange.imports.confirm');
     Route::get('/imports/{import}/errors', [DataExchangeController::class, 'errorReport'])->name('workspaces.data-exchange.imports.errors');
+    Route::post('/exports', [DataExchangeController::class, 'createExport'])->middleware('throttle:10,1')->name('workspaces.data-exchange.exports.store');
+    Route::get('/exports/{export}/download', [DataExchangeController::class, 'exportDownload'])->name('workspaces.data-exchange.exports.download');
 });
