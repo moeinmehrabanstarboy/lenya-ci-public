@@ -560,7 +560,8 @@ void test('gaming sessions support confirmed ancillary services without price or
     assert.match(source, /aria-live="polite"/);
 });
 
-void test('industry report period controls update their matching local sample scenarios', () => {
+
+void test('industry reports use shared database-backed report data and accessible date filters', () => {
     const reports = [
         'resources/js/pages/verticals/store/reports/index.tsx',
         'resources/js/pages/verticals/restaurant/reports/index.tsx',
@@ -570,65 +571,22 @@ void test('industry report period controls update their matching local sample sc
 
     for (const path of reports) {
         const source = read(path);
-        assert.match(
-            source,
-            /const snapshots: Record<Period, Snapshot>/,
-            'Missing period snapshots: ' + path,
-        );
-        assert.match(
-            source,
-            /const report = snapshots\[period\]/,
-            'Selected period must drive report data: ' + path,
-        );
-        assert.match(
-            source,
-            /aria-pressed/,
-            'Period selection must expose accessible pressed state: ' + path,
-        );
-        assert.match(
-            source,
-            /نمونه نمایشی/,
-            'Missing sample disclosure: ' + path,
-        );
-        assert.match(
-            source,
-            /سناریوی\s+نمونه/,
-            'Period changes must remain clearly sample-only: ' + path,
-        );
-        assert.doesNotMatch(
-            source,
-            /\b(fetch|axios)\s*\(|localStorage|sessionStorage/,
-            'Report page must not claim or perform live operations: ' + path,
-        );
+        assert.match(source, /OperationalReportsPage/);
+        assert.doesNotMatch(source, /snapshots|const periods|نمونه نمایشی/);
     }
+
+    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(shared, /router\.get\(\s*props\.reportUrl/);
+    assert.match(shared, /type="date"/);
+    assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-void test('industry report filters announce only a concise period update', () => {
-    const reports = [
-        'resources/js/pages/verticals/store/reports/index.tsx',
-        'resources/js/pages/verticals/restaurant/reports/index.tsx',
-        'resources/js/pages/verticals/gaming/reports/index.tsx',
-        'resources/js/pages/verticals/hospitality/reports/index.tsx',
-    ];
 
-    for (const path of reports) {
-        const source = read(path);
-        assert.match(
-            source,
-            /className="sr-only" aria-live="polite" aria-atomic="true"/,
-            'Missing concise report announcement: ' + path,
-        );
-        assert.doesNotMatch(
-            source,
-            /<section[^>]*aria-live="polite"/,
-            'Do not announce entire report sections: ' + path,
-        );
-        assert.match(
-            source,
-            /aria-pressed/,
-            'Period buttons must remain accessible: ' + path,
-        );
-    }
+void test('shared operational report filters announce concise updates without live-announcing the full report', () => {
+    const shared = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    assert.match(shared, /className="sr-only" aria-live="polite" aria-atomic="true"/);
+    assert.match(shared, /بازه گزارش به‌روزرسانی شد/);
+    assert.doesNotMatch(shared, /<section[^>]*aria-live="polite"/);
 });
 
 void test('hospitality reservation edits and guest counts are validated before local state changes', () => {
