@@ -229,7 +229,7 @@ await test('workspace members page displays and enforces the active plan member 
     const source = compact('resources/js/pages/workspaces/members/index.tsx');
     assert.match(
         source,
-        /memberQuota: \{ limit: number \| null; used: number; remaining: number \| null \}/,
+        /memberQuota: \{ limit: number \| null; used: number; remaining: number \| null;? \}/,
     );
     assert.match(source, /اعضای فعال:/);
     assert.match(source, /memberQuota\.remaining === 0/);
