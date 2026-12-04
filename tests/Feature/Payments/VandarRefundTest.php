@@ -36,6 +36,7 @@ class VandarRefundTest extends TestCase
             'amount' => 1200000,
             'currency' => 'IRR',
             'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
         ]);
 
         Http::fake([
