@@ -9,7 +9,9 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -565,4 +567,54 @@ class StoreVerticalRoutesTest extends TestCase
             ])
             ->assertNotFound();
     }
+
+    public function test_branch_scoped_store_member_cannot_read_or_update_workspace_party_directory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه محدود به شعبه');
+        app(CurrentTenant::class)->set($tenant);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه محدود',
+            'code' => 'LIMITED',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $partyId = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری محرمانه Workspace',
+            'type' => 'customer',
+        ]);
+
+        $branchMember = User::factory()->create();
+        $tenant->users()->attach($branchMember->id, ['role' => 'member']);
+        $workspace->users()->attach($branchMember->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $branchMember->id, 'branch_manager');
+
+        $this->actingAs($branchMember)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', [
+                'workspace' => $workspace->id,
+                'page' => 'customers',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('partyKind', 'customer')
+                ->has('records.parties.data', 0)
+                ->where('records.parties.total', 0));
+
+        $this->actingAs($branchMember)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'تغییر غیرمجاز از شعبه',
+                'type' => 'supplier',
+            ])
+            ->assertForbidden();
+    }
+
 }
