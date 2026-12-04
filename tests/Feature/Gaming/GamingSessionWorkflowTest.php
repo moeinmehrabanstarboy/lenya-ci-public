@@ -778,8 +778,5 @@ class GamingSessionWorkflowTest extends TestCase
     }
 }
 
-// Pull-request CI refresh marker; no test behavior changes.
 
-// Dispatch canonical CI workflows for the final validation head.
 
-// Trigger canonical validation workflow dispatch.
