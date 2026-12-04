@@ -27,6 +27,13 @@ return [
         'tax_policy_confirmed' => env('VANDAR_TAX_POLICY_CONFIRMED', false),
     ],
 
+    'api_webhooks' => [
+        'allowed_hosts' => array_values(array_filter(array_map(
+            static fn (string $host): string => trim($host),
+            explode(',', (string) env('API_WEBHOOK_ALLOWED_HOSTS', '')),
+        ))),
+    ],
+
     'sms' => [
         'enabled' => (bool) env('SMS_ENABLED', false),
         'provider' => env('SMS_PROVIDER', 'generic_http'),
