@@ -1954,9 +1954,9 @@ final class ProjectAccountingService
         });
     }
 
-    public function attachDocument(int $workspaceId, int $projectId, User $actor, UploadedFile $file, ?int $progressReportId = null): int
+    public function attachDocument(int $workspaceId, int $projectId, User $actor, UploadedFile $file, string $idempotencyKey, ?int $progressReportId = null): int
     {
-        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $progressReportId): int {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
 
@@ -1974,6 +1974,35 @@ final class ProjectAccountingService
             $mime = (string) $file->getMimeType();
             if (! in_array($mime, $allowedMimes, true)) {
                 throw ValidationException::withMessages(['file' => 'فقط PDF، تصویر JPG/PNG و فایل DOCX/XLSX مجاز است.']);
+            }
+
+            $key = $this->key($idempotencyKey);
+            $fileHash = hash_file('sha256', $file->getRealPath());
+            if (! is_string($fileHash) || $fileHash === '') {
+                throw ValidationException::withMessages(['file' => 'محاسبه اثرانگشت فایل ناموفق بود.']);
+            }
+            $payloadHash = hash('sha256', json_encode([
+                'project_id' => $projectId,
+                'progress_report_id' => $progressReportId,
+                'sha256' => $fileHash,
+                'mime_type' => $mime,
+                'original_name' => basename($file->getClientOriginalName()),
+                'size_bytes' => (int) $file->getSize(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_documents')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مدرک متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
             }
 
             if ($progressReportId !== null && ! DB::table('project_accounting_progress_reports')
@@ -2004,7 +2033,9 @@ final class ProjectAccountingService
                 'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
                 'mime_type' => $mime,
                 'size_bytes' => (int) $file->getSize(),
-                'sha256' => hash_file('sha256', $file->getRealPath()),
+                'sha256' => $fileHash,
+                'idempotency_key' => $key,
+                'payload_hash' => $payloadHash,
                 'uploaded_by' => $actor->getKey(),
                 'created_at' => now(),
                 'updated_at' => now(),
