@@ -87,7 +87,9 @@ jobs:
         run: php artisan wayfinder:generate --with-form
 
       - name: Run static quality checks
-        run: composer ci:check:static
+        run: |
+          npm run check
+          npm run types:check
 
       - name: Check modified PHP files
         if: always()
