@@ -1026,6 +1026,25 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'gaming.time_package.created') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $tariffId = $metadata['tariff_id'] ?? null;
+            $includedMinutes = $metadata['included_minutes'] ?? null;
+
+            if (! is_int($branchId) || $branchId < 1
+                || ! is_int($tariffId) || $tariffId < 1
+                || ! is_int($includedMinutes) || $includedMinutes < 1) {
+                throw new InvalidArgumentException('Invalid gaming time package audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'tariff_id' => $tariffId,
+                'included_minutes' => $includedMinutes,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
         $normalized = [
             'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
         ];
