@@ -171,7 +171,7 @@ class FinancialDocumentService
                 abort(403);
             }
 
-            $this->permissions->assert((string) $membership->role, 'operations.manage');
+            $this->permissions->assert((string) $membership->role, 'operations.manage', (int) $workspace->getKey());
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
 
             $order = DB::table('operations_purchase_orders')

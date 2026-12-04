@@ -68,8 +68,8 @@ class StoreCatalogExtensionService
         abort_unless($organization, 404);
 
         $workspaceRole = (string) $membership->role;
-        $canViewWorkspace = $this->permissions->allows($workspaceRole, 'operations.view');
-        $canManageWorkspace = $this->permissions->allows($workspaceRole, 'operations.manage');
+        $canViewWorkspace = $this->permissions->allows($workspaceRole, 'operations.view', (int) $workspace->getKey());
+        $canManageWorkspace = $this->permissions->allows($workspaceRole, 'operations.manage', (int) $workspace->getKey());
 
         $branchCanManage = $write && $requiredBranchId !== null
             && $this->canManageBranch(
@@ -203,7 +203,7 @@ class StoreCatalogExtensionService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows((string) $workspaceRole, 'operations.manage')
+        if (! $this->permissions->allows((string) $workspaceRole, 'operations.manage', $workspaceId)
             && ! $this->canManageBranch($tenantId, $workspaceId, $branchId, (int) $actor->getKey())) {
             throw new AuthorizationException('مجوز مدیریت موجودی این شعبه را ندارید.');
         }
@@ -423,8 +423,8 @@ class StoreCatalogExtensionService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage');
-        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view');
+        $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
 
         $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())

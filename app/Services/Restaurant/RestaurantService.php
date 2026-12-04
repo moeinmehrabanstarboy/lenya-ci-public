@@ -107,7 +107,7 @@ class RestaurantService
         $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
             || (! $hasAnyBranchMembership
                 && ! $hasBranchManagerAssignment
-                && $this->permissions->allows($membership->role, 'restaurant.view'));
+                && $this->permissions->allows($membership->role, 'restaurant.view', (int) $workspace->getKey()));
         $branchMembership = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -130,7 +130,7 @@ class RestaurantService
             ->where('branches.organization_id', $organization->id)
             ->exists();
 
-        $workspaceCanManage = $this->permissions->allows($membership->role, 'restaurant.manage');
+        $workspaceCanManage = $this->permissions->allows($membership->role, 'restaurant.manage', (int) $workspace->getKey());
         $branchCanManage = $organizationManager
             || ($branchMembership && $branchMembership->role === 'branch_manager');
         $canManage = $workspaceCanManage || $branchCanManage;
@@ -194,7 +194,7 @@ class RestaurantService
 
         $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
             || ($branchMemberships->isEmpty()
-                && $this->permissions->allows($membership->role, 'restaurant.view'));
+                && $this->permissions->allows($membership->role, 'restaurant.view', (int) $workspace->getKey()));
 
         $organizationManager = DB::table('branch_memberships as branch_membership')
             ->join('branches', function ($join): void {
@@ -270,9 +270,9 @@ class RestaurantService
             ->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
         $canManage = $canManage && $isWorkspaceWritable;
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view');
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
         $canSettle = $isWorkspaceWritable
-            && $this->permissions->allows($workspaceRole, 'finance.manage');
+            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $reservationNow = now()->utc();
 
         $orders = $scope(DB::table('restaurant_orders'))
@@ -1544,7 +1544,7 @@ class RestaurantService
             ->where('status', 'active')
             ->value('role');
 
-        if (! $this->permissions->allows($role, 'finance.manage')) {
+        if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
             throw new AuthorizationException('برای تسویه سفارش، مجوز مدیریت مالی فضای کاری لازم است.');
         }
     }
