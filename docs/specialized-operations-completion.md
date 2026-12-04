@@ -26,6 +26,8 @@ Each accepted receipt item snapshots the purchase-order line unit cost and order
 
 Receipt acceptance, stock movement, payable creation, idempotency, and order status changes remain in the existing shared operations transaction. Partial receipt and return quantities continue to use the purchase-order line and received quantities.
 
+Supplier payable drafts and payable item unit prices are calculated from the receipt's immutable cost/currency snapshots, never from the live purchase-order line. If any snapshot is missing or receipt lines disagree on currency, payable creation fails closed and leaves the receipt available for reconciliation.
+
 ## Gaming branch reporting and finance visibility
 
 The backend exposes a branch-scoped date-range report endpoint. It returns completed-session counts, total/average duration and match-result count. Financial totals are omitted for actors without `finance.view`. Gaming live-data responses similarly redact session charge amounts, bills, bill items and payment details unless the same permission is present.
