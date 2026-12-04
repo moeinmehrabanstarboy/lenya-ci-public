@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - 'verify/**'
     paths:
       - 'app/**'
       - 'bootstrap/**'
