@@ -646,8 +646,8 @@ final class ManufacturingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $bom || $bom->status !== 'draft') {
-                throw ValidationException::withMessages(['bom' => 'جایگزین فقط برای فرمول پیش‌نویس قابل تعریف است.']);
+            if (! $bom) {
+                abort(404);
             }
 
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
@@ -682,6 +682,10 @@ final class ManufacturingService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if ($bom->status !== 'draft') {
+                throw ValidationException::withMessages(['bom' => 'جایگزین فقط برای فرمول پیش‌نویس قابل تعریف است.']);
             }
 
             $id = (int) DB::table('manufacturing_bom_item_alternatives')->insertGetId([
