@@ -621,6 +621,17 @@ class GamingCenterService
                 ->keyBy('session_id')
             : collect();
 
+        $sessionResultCorrections = Schema::hasTable('gaming_session_result_corrections')
+            ? DB::table('gaming_session_result_corrections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('session_id', $sessions->pluck('id'))
+                ->orderBy('revision')
+                ->get()
+                ->groupBy('session_id')
+            : collect();
+
         $stationEvents = DB::table('gaming_station_events as events')
             ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
             ->where('events.tenant_id', $tenant->getKey())
@@ -822,7 +833,7 @@ class GamingCenterService
                     ? $this->sessionPayload($activeByStation[$station->id], $now, $canViewFinance)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $canViewFinance): array {
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance): array {
                 $payload = $this->sessionPayload($session, $now, $canViewFinance);
 
                 if ($canViewFinance) {
@@ -860,11 +871,34 @@ class GamingCenterService
                 }
 
                 $result = $sessionResults->get($session->id);
-                $payload['result'] = $result ? [
-                    'winnerName' => $result->winner_name,
-                    'loserName' => $result->loser_name,
-                    'recordedAt' => $result->recorded_at,
-                ] : null;
+                $corrections = $sessionResultCorrections->get($session->id, collect());
+                if ($result) {
+                    $history = collect([[
+                        'revision' => 1,
+                        'winnerName' => $result->winner_name,
+                        'loserName' => $result->loser_name,
+                        'recordedAt' => $result->recorded_at,
+                        'actorUserId' => (int) $result->recorded_by,
+                        'reason' => null,
+                    ]])->concat($corrections->map(fn (object $correction): array => [
+                        'revision' => (int) $correction->revision,
+                        'winnerName' => $correction->winner_name,
+                        'loserName' => $correction->loser_name,
+                        'recordedAt' => $correction->occurred_at,
+                        'actorUserId' => (int) $correction->actor_user_id,
+                        'reason' => $correction->reason,
+                        'previousWinnerName' => $correction->previous_winner_name,
+                        'previousLoserName' => $correction->previous_loser_name,
+                    ]))->values();
+
+                    $effectiveResult = $history->last();
+                    $payload['result'] = [
+                        ...$effectiveResult,
+                        'history' => $history,
+                    ];
+                } else {
+                    $payload['result'] = null;
+                }
 
                 return $payload;
             })->values(),
@@ -887,6 +921,157 @@ class GamingCenterService
                 'occurredAt' => $event->occurred_at,
             ])->values(),
         ];
+    }
+
+    public function correctSessionResult(
+        int $workspaceId,
+        int $branchId,
+        int $sessionId,
+        User $actor,
+        int $expectedRevision,
+        string $winnerName,
+        string $loserName,
+        string $reason,
+        string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $sessionId,
+            $actor,
+            $expectedRevision,
+            $winnerName,
+            $loserName,
+            $reason,
+            $idempotencyKey,
+        ): void {
+            [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $winnerName = trim($winnerName);
+            $loserName = trim($loserName);
+            $reason = trim($reason);
+
+            if ($winnerName === '' || $loserName === '' || mb_strtolower($winnerName, 'UTF-8') === mb_strtolower($loserName, 'UTF-8')) {
+                throw ValidationException::withMessages([
+                    'loser_name' => 'نام برنده و بازنده باید غیرخالی و متفاوت باشد.',
+                ]);
+            }
+
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'reason' => 'دلیل اصلاح نتیجه الزامی است.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => (int) $actor->getKey(),
+                'session_id' => $sessionId,
+                'expected_revision' => $expectedRevision,
+                'winner_name' => $winnerName,
+                'loser_name' => $loserName,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingCorrection = DB::table('gaming_session_result_corrections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingCorrection) {
+                if (! hash_equals((string) $existingCorrection->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای اصلاح متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $session = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($session, 404);
+
+            if ($session->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'session' => 'فقط نتیجه نشست تکمیل‌شده قابل اصلاح است.',
+                ]);
+            }
+
+            $originalResult = DB::table('gaming_session_results')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($originalResult, 404);
+
+            $latestCorrection = DB::table('gaming_session_result_corrections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $sessionId)
+                ->orderByDesc('revision')
+                ->lockForUpdate()
+                ->first();
+
+            $currentRevision = $latestCorrection ? (int) $latestCorrection->revision : 1;
+            if ($currentRevision !== $expectedRevision) {
+                abort(409, 'نتیجه مسابقه توسط کاربر دیگری اصلاح شده است؛ تاریخچه را تازه‌سازی کنید.');
+            }
+
+            $previousWinner = $latestCorrection?->winner_name ?? $originalResult->winner_name;
+            $previousLoser = $latestCorrection?->loser_name ?? $originalResult->loser_name;
+            if (mb_strtolower($previousWinner, 'UTF-8') === mb_strtolower($winnerName, 'UTF-8')
+                && mb_strtolower($previousLoser, 'UTF-8') === mb_strtolower($loserName, 'UTF-8')) {
+                throw ValidationException::withMessages([
+                    'winner_name' => 'نتیجه جدید با آخرین نتیجه ثبت‌شده تفاوتی ندارد.',
+                ]);
+            }
+
+            $occurredAt = now();
+            $correctionId = (int) DB::table('gaming_session_result_corrections')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'session_id' => $sessionId,
+                'revision' => $currentRevision + 1,
+                'previous_winner_name' => $previousWinner,
+                'previous_loser_name' => $previousLoser,
+                'winner_name' => $winnerName,
+                'loser_name' => $loserName,
+                'reason' => $reason,
+                'actor_user_id' => $actor->getKey(),
+                'occurred_at' => $occurredAt,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'gaming.session.result_corrected',
+                $correctionId,
+                [
+                    'branch_id' => (int) $branch->id,
+                    'session_id' => (int) $sessionId,
+                    'revision' => $currentRevision + 1,
+                ],
+            );
+        });
     }
 
     public function reportData(
