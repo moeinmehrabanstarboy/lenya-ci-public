@@ -84,6 +84,7 @@ class VandarRefundTest extends TestCase
             Http::assertSentCount(1);
         }
     }
+
     public function test_vandar_refund_with_mismatched_total_stays_pending_and_is_not_resubmitted(): void
     {
         config([
