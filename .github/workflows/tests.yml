@@ -94,13 +94,6 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Inspect exact frontend formatter output
-        run: |
-          npm exec -- vp fmt pint.json resources/js/pages/plans/index.tsx
-          echo '--- FORMATTED pint.json ---'
-          cat pint.json
-          echo '--- FORMATTED plans page ---'
-          cat resources/js/pages/plans/index.tsx
       - name: Run static quality checks
         run: composer ci:check:static
 
