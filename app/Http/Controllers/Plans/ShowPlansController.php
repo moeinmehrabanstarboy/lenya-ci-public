@@ -56,7 +56,10 @@ class ShowPlansController extends Controller
                     'priceAmount' => $plan->price_amount,
                     'priceCurrency' => $plan->price_currency,
                     'billingInterval' => $plan->billing_interval,
-                    'purchasable' => $plan->price_amount !== null && filled($plan->stripe_price_id),
+                    'purchasable' => $plan->price_amount !== null
+                        && (int) $plan->price_amount >= 1000
+                        && strtoupper((string) $plan->price_currency) === 'IRR'
+                        && filled(config('services.vandar.api_key')),
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
                     'businessWorkspaceMode' => $businessWorkspaceMode,
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
