@@ -252,7 +252,6 @@ class StripeWebhookController extends Controller
         return response()->json(['received' => true]);
     }
 
-
     private function subscriptionIdFromInvoice(array $invoice): ?string
     {
         $subscriptionId = data_get($invoice, 'parent.subscription_details.subscription')
