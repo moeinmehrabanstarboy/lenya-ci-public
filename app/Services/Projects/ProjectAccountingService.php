@@ -1265,19 +1265,6 @@ final class ProjectAccountingService
             }
         }
 
-        if ($type !== 'reversal') {
-            $allocated = (string) DB::table('project_accounting_ledger_allocations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('ledger_entry_id', $ledgerEntryId)
-                ->whereIn('allocation_type', ['income', 'expense'])
-                ->sum('allocated_amount');
-
-            if (Decimal::compare(Decimal::add($allocated, $amount), (string) $entry->amount) > 0) {
-                throw ValidationException::withMessages(['allocated_amount' => 'مجموع تخصیص‌های پروژه از مبلغ سند دفترکل بیشتر می‌شود.']);
-            }
-        }
-
         $hash = hash('sha256', json_encode([
             'project_id' => $projectId, 'ledger_entry_id' => $ledgerEntryId,
             'type' => $type, 'amount' => $amount, 'currency' => $currency,
@@ -1296,6 +1283,19 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای تخصیص مالی دیگری استفاده شده است.']);
             }
             return (int) $existing->id;
+        }
+
+        if ($type !== 'reversal') {
+            $allocated = (string) DB::table('project_accounting_ledger_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('ledger_entry_id', $ledgerEntryId)
+                ->whereIn('allocation_type', ['income', 'expense'])
+                ->sum('allocated_amount');
+
+            if (Decimal::compare(Decimal::add($allocated, $amount), (string) $entry->amount) > 0) {
+                throw ValidationException::withMessages(['allocated_amount' => 'مجموع تخصیص‌های پروژه از مبلغ سند دفترکل بیشتر می‌شود.']);
+            }
         }
 
         $id = (int) DB::table('project_accounting_ledger_allocations')->insertGetId([
