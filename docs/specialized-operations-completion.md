@@ -16,7 +16,7 @@ Gaming-centre equipment is not remotely controlled and does not require a physic
 - The manager starts a session by choosing an available station and applicable tariff; the server records the authoritative start timestamp.
 - The elapsed-time display advances automatically while a session is active, but the client clock is display-only. The server remains authoritative for end time, duration, and charge.
 - The manager ends the session from the panel. The server calculates the charge from the immutable tariff snapshot and creates/reconciles the session bill.
-- For billiard and PlayStation matches, the manager must record the winner and loser before ending the session. Both names are stored with the session, branch, recording manager, and timestamp, and appear in session history.
+- For billiard and PlayStation matches, the manager must record the winner and loser before ending the session. Both names are stored with the session, branch, recording manager, and timestamp, and appear in session history. The result is inserted atomically with session completion and billing, protected against update/delete at the database layer, and written to the workspace audit log.
 - Prevent two active sessions from occupying the same station. Support safe concurrent requests with row locking, revisions, and idempotency keys.
 - Keep the session and station audit history, including the responsible manager and branch.
 
