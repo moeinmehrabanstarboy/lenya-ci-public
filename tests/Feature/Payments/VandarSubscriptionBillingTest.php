@@ -4,6 +4,7 @@ namespace Tests\Feature\Payments;
 
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
