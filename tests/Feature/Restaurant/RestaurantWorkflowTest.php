@@ -177,7 +177,7 @@ class RestaurantWorkflowTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post($paymentRoute((int) $bills[0]->id), [
                 ...$paymentPayload,
-                'amount' => '148.0000',
+                'amount' => '147.5000',
                 'idempotency_key' => 'restaurant-bill-one-payment-0002',
             ])
             ->assertRedirect()
@@ -195,7 +195,7 @@ class RestaurantWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('restaurant_order_bills', [
             'id' => $bills[0]->id,
-            'paid_amount' => '248.0000',
+            'paid_amount' => '247.5000',
             'status' => 'settled',
         ]);
         $this->assertDatabaseHas('restaurant_order_bills', [
