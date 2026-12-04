@@ -64,7 +64,7 @@ Parallel kitchen stations receive updates without cross-branch leakage; duplicat
 Unit conversions are deterministic; recipe cost reconciles to ingredient ledger movements; historical reports do not change when a recipe or supplier price is edited; concurrent consumption cannot oversell stock.
 
 ### Current implementation gap
-The existing inventory ledger records quantities and purchase-line prices, but this branch has not yet added recipe-to-ingredient links, cost valuation layers, weighted-average/FIFO valuation, recipe version snapshots, or COGS postings for restaurant sales. Do not infer a production COGS figure from purchase prices alone. Completion requires selecting the valuation method, defining opening-stock valuation, and connecting recipe consumption to the branch warehouse and sale lifecycle.
+Purchase receipt items now preserve the unit-cost and currency snapshot at the time each partial or complete receipt is accepted; the migration backfills existing receipt rows from their purchase-order lines. The branch has not yet added recipe-to-ingredient links, cost valuation layers, weighted-average/FIFO valuation, recipe version snapshots, or COGS postings for restaurant sales. Do not infer a production COGS figure from purchase prices alone. Completion requires selecting the valuation method, defining opening-stock valuation, and connecting recipe consumption to the branch warehouse and sale lifecycle.
 
 ## 4. Hospitality reservation and external management integrations
 
