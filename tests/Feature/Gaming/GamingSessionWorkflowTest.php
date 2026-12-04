@@ -15,6 +15,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class GamingSessionWorkflowTest extends TestCase
@@ -686,6 +687,68 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_station_events', 0);
     }
 
+    public function test_members_with_gaming_view_cannot_read_session_financial_details(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.gaming.sessions.end', [
+                $workspace->getKey(),
+                $branch->id,
+                $session->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'gaming-finance-privacy-end-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+        ]);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('matchResultsEnabled', true)
+            ->assertJsonPath('canCorrectMatchResults', false)
+            ->assertJsonPath('sessions.0.chargeAmount', null)
+            ->assertJsonPath('sessions.0.currency', null)
+            ->assertJsonPath('sessions.0.payment', null)
+            ->assertJsonPath('sessions.0.payments', [])
+            ->assertJsonPath('sessions.0.bill', null)
+            ->assertJsonPath('financialAccounts', [])
+            ->assertJsonPath('incomeCategories', []);
+
+        $this->get(route('workspaces.gaming.reports.data', [
+            $workspace->getKey(),
+            $branch->id,
+            'from' => now()->subDay()->toDateString(),
+            'to' => now()->addDay()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', false)
+            ->assertJsonPath('financial', null)
+            ->assertJsonPath('summary.completedSessions', 1);
+
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'session_id' => $session->id,
+        ]);
+    }
+
     public function test_billiard_and_playstation_sessions_require_and_persist_winner_and_loser(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
@@ -795,12 +858,285 @@ class GamingSessionWorkflowTest extends TestCase
                 'id' => $session->id,
                 'status' => 'completed',
             ]);
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'gaming.session.result_recorded',
+                'subject_type' => 'gaming_session_result',
+            ]);
+
+            $result = DB::table('gaming_session_results')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $session->id)
+                ->firstOrFail();
+
+            try {
+                DB::table('gaming_session_results')
+                    ->where('id', $result->id)
+                    ->update(['winner_name' => 'نتیجه دست‌کاری‌شده']);
+
+                $this->fail('A recorded gaming result must be immutable.');
+            } catch (QueryException) {
+                $this->assertDatabaseHas('gaming_session_results', [
+                    'id' => $result->id,
+                    'winner_name' => $case['winner'],
+                    'loser_name' => $case['loser'],
+                ]);
+            }
+
+            try {
+                DB::table('gaming_session_results')
+                    ->where('id', $result->id)
+                    ->delete();
+
+                $this->fail('A recorded gaming result must not be deleted.');
+            } catch (QueryException) {
+                $this->assertDatabaseHas('gaming_session_results', [
+                    'id' => $result->id,
+                    'winner_name' => $case['winner'],
+                    'loser_name' => $case['loser'],
+                ]);
+            }
+
         }
 
-        $this->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+        // Earlier setup requests share Laravel's authenticated throttle key in this test process.
+        RateLimiter::clear('throttle:'.$owner->getAuthIdentifier());
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
             ->assertOk()
+            ->assertJsonPath('matchResultsEnabled', true)
+            ->assertJsonPath('canCorrectMatchResults', true)
             ->assertJsonFragment(['winnerName' => 'علی', 'loserName' => 'رضا'])
             ->assertJsonFragment(['winnerName' => 'مینا', 'loserName' => 'سارا']);
+
+        $this->get(route('workspaces.gaming.reports.data', [
+            $workspace->getKey(),
+            $branch->id,
+            'from' => now()->subDay()->toDateString(),
+            'to' => now()->addDay()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('canViewFinance', true)
+            ->assertJsonPath('summary.completedSessions', 2)
+            ->assertJsonPath('summary.matchResults', 2)
+            ->assertJsonPath('financial.currency', $currency);
+    }
+
+    public function test_recorded_match_result_corrections_are_authorized_append_only_and_revisioned(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()]);
+
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+
+        $this->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+            'idempotency_key' => 'gaming-correction-station-0001',
+            'code' => 'PS-CORRECT-01',
+            'name' => 'پلی‌استیشن اصلاح نتیجه',
+            'device_type' => 'playstation',
+            'capacity' => 2,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('code', 'PS-CORRECT-01')
+            ->firstOrFail();
+
+        $this->post(route('workspaces.gaming.tariffs.store', [$workspace->getKey(), $branch->id]), [
+            'code' => 'RATE-PS-CORRECT',
+            'name' => 'تعرفه اصلاح نتیجه',
+            'device_type' => 'playstation',
+            'rate_amount' => '10.0000',
+            'currency' => $currency,
+            'billing_unit_minutes' => 60,
+            'minimum_units' => 1,
+            'idempotency_key' => 'gaming-correction-tariff-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $tariffId = (int) DB::table('gaming_tariffs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('code', 'RATE-PS-CORRECT')
+            ->value('id');
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), [
+            'tariff_id' => $tariffId,
+            'idempotency_key' => 'gaming-correction-start-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $session = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('station_id', $station->id)
+            ->firstOrFail();
+
+        $this->patch(route('workspaces.gaming.sessions.end', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]), [
+            'expected_revision' => 1,
+            'winner_name' => 'مینا',
+            'loser_name' => 'سارا',
+            'idempotency_key' => 'gaming-correction-end-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $correctionRoute = route('workspaces.gaming.sessions.results.correct', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]);
+        $correctionPayload = [
+            'expected_revision' => 1,
+            'winner_name' => 'نرگس',
+            'loser_name' => 'سارا',
+            'reason' => 'بازبینی رسمی نتیجه توسط مدیر شعبه',
+            'idempotency_key' => 'gaming-result-correction-ps-0001',
+        ];
+
+        $this->post($correctionRoute, $correctionPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_session_results', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'winner_name' => 'مینا',
+            'loser_name' => 'سارا',
+            'recorded_by' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('gaming_session_result_corrections', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'revision' => 2,
+            'previous_winner_name' => 'مینا',
+            'previous_loser_name' => 'سارا',
+            'winner_name' => 'نرگس',
+            'loser_name' => 'سارا',
+            'actor_user_id' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.session.result_corrected',
+            'subject_type' => 'gaming_session_result_correction',
+        ]);
+        $auditEvent = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'gaming.session.result_corrected')
+            ->firstOrFail();
+        $this->assertEqualsCanonicalizing([
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'revision' => 2,
+        ], json_decode((string) $auditEvent->metadata, true, 512, JSON_THROW_ON_ERROR));
+
+        $this->post($correctionRoute, $correctionPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, DB::table('gaming_session_result_corrections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('session_id', $session->id)
+            ->count());
+
+        $this->post($correctionRoute, [
+            ...$correctionPayload,
+            'winner_name' => 'امیر',
+        ])->assertRedirect()->assertSessionHasErrors('idempotency_key');
+
+        $this->post($correctionRoute, [
+            ...$correctionPayload,
+            'winner_name' => 'امیر',
+            'expected_revision' => 1,
+            'idempotency_key' => 'gaming-result-correction-stale-0001',
+        ])->assertStatus(409);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $this->actingAs($member)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post($correctionRoute, [
+                ...$correctionPayload,
+                'expected_revision' => 2,
+                'winner_name' => 'امیر',
+                'idempotency_key' => 'gaming-result-correction-forbidden-0001',
+            ])
+            ->assertForbidden();
+
+        $correction = DB::table('gaming_session_result_corrections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('session_id', $session->id)
+            ->firstOrFail();
+
+        try {
+            DB::table('gaming_session_result_corrections')
+                ->where('id', $correction->id)
+                ->update(['reason' => 'دست‌کاری تاریخچه']);
+
+            $this->fail('A recorded gaming result correction must be immutable.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('gaming_session_result_corrections', [
+                'id' => $correction->id,
+                'reason' => 'بازبینی رسمی نتیجه توسط مدیر شعبه',
+            ]);
+        }
+
+        try {
+            DB::table('gaming_session_result_corrections')
+                ->where('id', $correction->id)
+                ->delete();
+
+            $this->fail('A recorded gaming result correction must not be deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('gaming_session_result_corrections', [
+                'id' => $correction->id,
+                'winner_name' => 'نرگس',
+            ]);
+        }
+
+        $this->actingAs($owner)->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
+            ->assertOk()
+            ->assertJsonFragment([
+                'winnerName' => 'نرگس',
+                'loserName' => 'سارا',
+                'revision' => 2,
+            ])
+            ->assertJsonPath('matchResultsEnabled', true)
+            ->assertJsonPath('canCorrectMatchResults', true)
+            ->assertJsonFragment([
+                'previousWinnerName' => 'مینا',
+                'previousLoserName' => 'سارا',
+            ]);
     }
 
     private function activeSessionFixture(): array
