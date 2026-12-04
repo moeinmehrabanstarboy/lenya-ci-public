@@ -201,6 +201,10 @@ class StripeWebhookController extends Controller
                                     ])->save();
                                 }
 
+                                if (! $subscription) {
+                                    throw new \\RuntimeException('A paid checkout references a tenant without a subscription record.');
+                                }
+
                                 $invoiceId = $session['invoice'] ?? null;
                                 $invoiceDetails = [];
 
