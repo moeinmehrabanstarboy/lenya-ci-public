@@ -406,6 +406,13 @@ class SharedOperationsServiceTest extends TestCase
 
         $receive = ['idempotency_key' => 'receipt-1', 'items' => [['order_item_id' => $item, 'quantity' => '2.0000']]];
         app(SharedOperationsService::class)->receivePurchase($workspace->id, $orderId, $owner, $receive);
+        $this->assertDatabaseHas('operations_purchase_receipt_items', [
+            'workspace_id' => $workspace->id,
+            'purchase_order_item_id' => $item,
+            'quantity' => '2.0000',
+            'unit_cost_snapshot' => '2.0000',
+            'currency' => 'USD',
+        ]);
         $this->assertDatabaseHas('operations_purchase_orders', ['id' => $orderId, 'status' => 'partially_received']);
 
         try {
