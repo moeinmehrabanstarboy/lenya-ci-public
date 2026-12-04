@@ -27,7 +27,10 @@ type Section =
     | 'sales'
     | 'cash-register'
     | 'pos';
-type Row = Record<string, unknown> & { id?: number | string };
+type Row = Record<string, unknown> & {
+    id?: number | string;
+    branch_id?: number | string | null;
+};
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     section: Section;
