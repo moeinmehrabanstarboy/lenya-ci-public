@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
+use Throwable;
 
 class ShowPlansController extends Controller
 {
@@ -33,7 +34,7 @@ class ShowPlansController extends Controller
             try {
                 $directDebitBanks = $vandarDirectDebit->activeBanks();
                 $directDebitEnabled = $directDebitBanks !== [];
-            } catch (ValidationException $exception) {
+            } catch (Throwable $exception) {
                 report($exception);
                 $directDebitEnabled = false;
             }
