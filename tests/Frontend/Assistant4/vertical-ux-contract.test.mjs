@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 
-test('Store navigation exposes the real purchase-payment workflow', () => {
+void test('Store navigation exposes the real purchase-payment workflow', () => {
     const overview = read('resources/js/pages/verticals/store/live/index.tsx');
     const operationsRoutes = read('routes/operations.php');
     const financeRoutes = read('routes/business-finance.php');
@@ -25,7 +25,7 @@ test('Store navigation exposes the real purchase-payment workflow', () => {
     assert.match(financeController, /recordPurchasePayment/);
 });
 
-test('Store operations use server pagination, validation feedback and protected mutations', () => {
+void test('Store operations use server pagination, validation feedback and protected mutations', () => {
     const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     const service = read('app/Services/Operations/SharedOperationsService.php');
 
@@ -43,7 +43,7 @@ test('Store operations use server pagination, validation feedback and protected 
     assert.match(page, /\/pos\/sales\//);
 });
 
-test('Restaurant legacy menu, floor and billing URLs render the live branch contract', () => {
+void test('Restaurant legacy menu, floor and billing URLs render the live branch contract', () => {
     const routes = read('routes/restaurant.php');
     const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
 
@@ -57,7 +57,7 @@ test('Restaurant legacy menu, floor and billing URLs render the live branch cont
     assert.match(routes, /post\('\/orders',/);
 });
 
-test('Gaming entry point uses persisted operations and keeps session controls server-backed', () => {
+void test('Gaming entry point uses persisted operations and keeps session controls server-backed', () => {
     const routes = read('routes/gaming.php');
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const service = read('app/Services/Gaming/GamingCenterService.php');
@@ -85,7 +85,7 @@ test('Gaming entry point uses persisted operations and keeps session controls se
     assert.match(page, /stations: GamingStation\[\]/);
 });
 
-test('Hospitality legacy entry points resolve to the live server-backed page and guarded operations', () => {
+void test('Hospitality legacy entry points resolve to the live server-backed page and guarded operations', () => {
     const routes = read('routes/hospitality.php');
     const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
     const service = read('app/Services/Hospitality/HospitalityService.php');
@@ -108,7 +108,7 @@ test('Hospitality legacy entry points resolve to the live server-backed page and
     assert.match(page, /props\.tasks/);
 });
 
-test('All four operational report routes share database-backed reporting and date filters', () => {
+void test('All four operational report routes share database-backed reporting and date filters', () => {
     const routes = read('routes/vertical-reports.php');
     const controller = read('app/Http/Controllers/Workspaces/VerticalOperationalReportController.php');
     const service = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
