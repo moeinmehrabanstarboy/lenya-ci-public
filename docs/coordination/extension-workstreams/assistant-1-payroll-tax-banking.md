@@ -1,123 +1,120 @@
-# دستیار اول — حقوق و دستمزد، سامانه مودیان و عملیات چک
+# Assistant 1 — Payroll, Tax Invoicing, Cheques and Weighted Maturity
 
-## مأموریت و دامنه قطعی
+## Mission scope
 
-پیاده‌سازی یکپارچه و قابل‌آزمون این چهار حوزه:
-1. حقوق و دستمزد، بیمه و مالیات پرسنل؛
-2. سامانه مودیان و صورتحساب الکترونیکی؛
-3. چک‌های دریافتی/پرداختی و دسته‌چک؛
-4. راس‌گیری چک و گزارش نقدینگی آینده.
+The full specialist mission was received on 2026-12-04 and remains in scope:
+1. Payroll, personnel, contracts, attendance inputs, statutory tax/insurance, payslips, period approval/lock, reports and Ledger journals.
+2. Iran Tax Administration electronic invoices, taxpayer/branch profiles, official adapter, delivery status, corrections/cancellations, idempotency, history and Mock/sandbox.
+3. Cheque books, issued/received cheques, controlled lifecycle, transfers, partial/full collection, returns, voids, custody, reminders, printable layouts and Audit.
+4. Weighted cheque maturity, separate incoming/outgoing totals, currency isolation, outstanding balances, details and liquidity forecasting.
 
-شرح کامل مأموریت در تاریخ ۱۴۰۵/۰۹/۱۳ دریافت شد. هیچ‌یک از بندهای مأموریت خارج از دامنه تلقی نمی‌شود.
-
-## مخزن و شاخه
+## Repository, branch and coordination
 
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Work branch: `assistant-1-payroll-tax-banking`
-- Integration target: `development` (فقط هماهنگ‌کننده مجاز به ادغام است)
-- Development HEAD بررسی‌شده: `57bfe9b57cbb80bb07d0dec265ea2e63cff2b265`
-- Workstream HEAD پیش از همگام‌سازی: `b879bb4bbc3c043404179cfc1d8f70a4e6931c44`
-- Merge base: `be3c587b70ed3875435bda4a919913aec6471b51`
-- برای حفظ تاریخچه شاخه اختصاصی، همگام‌سازی به شکل merge commit غیرمخرب انجام می‌شود؛ شاخه‌های دیگر، `development` و `main` تغییر نمی‌کنند.
+- Working branch: `assistant-1-payroll-tax-banking`
+- Integration target: `development` (only the coordinator may merge)
+- Latest development SHA verified: `42ef004bf5506ff8800042a2e076b19af8dfeeb0`
+- Latest branch code SHA before this checkpoint update: `ee3aeee3748bcc3488d05056f3e012912e5f962b`
+- Draft PR for CI/review: [#62](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/62)
+- PR remains Draft and explicitly marked DO NOT MERGE. No PR merge, force push, branch deletion, or changes to main/development were performed.
+- Development sync commits on this branch: `8a4bdc1`, `7ca47d4`, `e0e6218`, `2d340db` (all merge commits preserving branch history).
 
-## پیشرفت واقعی
+## Real progress
 
-| حوزه | پیشرفت | معیار اعلام تکمیل |
+| Workstream | Progress | Current evidence |
 |---|---:|---|
-| حقوق و دستمزد، بیمه و مالیات | 0% | مدل و گردش کار پرسنل/قرارداد/دوره/کارکرد/محاسبه/فیش/سند حقوق، قواعد نسخه‌دار، مجوز و تست کامل |
-| سامانه مودیان | 0% | پروفایل مؤدی، قرارداد نسخه‌دار API، Secret خارج از Git، اعتبارسنجی، ارسال/استعلام/اصلاح/ابطال/تاریخچه، Mock و تست |
-| چک و دسته‌چک | 0% | چرخه معتبر وضعیت، سریال و موجودی دسته‌چک، حساب بانکی، Audit، چاپ قابل تنظیم و تست دسترسی/هم‌زمانی |
-| راس‌گیری و نقدینگی | 0% | میانگین موزون دقیق، تفکیک ارز/جهت/مانده جزئی، جزئیات محاسبه و تست عددی |
+| Payroll, tax and insurance | 10% | Tenant/workspace/branch-scoped schema and models; private employee creation flow, isolated permissions and initial security tests. Contracts management, calculation, official legal rules, period workflow, payslip UI/reporting and Ledger posting remain incomplete. |
+| Tax Administration invoices | 0% | No invoice aggregate or official production adapter committed yet. |
+| Cheques and cheque books | 0% | No cheque/checkbook state machine committed yet. |
+| Weighted maturity and liquidity | 0% | No calculator or report committed yet. |
+| Overall mission | 2% | Only the first payroll foundation slice is implemented; all other workstreams remain outstanding. |
 
-درصد صفر یعنی هنوز پیاده‌سازی این قابلیت‌ها در این شاخه آغاز/تأیید نشده است. طراحی و بررسی معماری به‌تنهایی درصد قابلیت محسوب نمی‌شود.
+Percentages are conservative implementation estimates, not test-completion claims. The work is far from complete.
 
-## قراردادهای فنی موجود که باید استفاده شوند
+## Implemented files / current design
 
-بررسی `development` نشان داد زیرساخت‌های زیر موجودند:
-- `PostFinancialJournalEntry` برای اسناد حسابداری چندردیفه با تراز دقیق بدهکار/بستانکار؛
-- `RecordFinancialTransaction` برای دریافت/پرداخت و تراکنش بانکی ساده؛
-- `FinancialAccount`، `FinancialChartAccount` و `LedgerEntry/LedgerLine` برای حساب و دفترکل؛
-- `RecordAuditEvent` و جدول append-only رویدادهای حسابرسی؛
-- `CurrentTenant`، `CurrentWorkspace`، عضویت شعبه و `WorkspacePermission` برای محدوده‌گذاری و مجوز؛
-- `CurrencyPolicy` و `DecimalAmount` برای ارقام دقیق؛
-- کنترل idempotency و قفل Workspace در سرویس‌های مالی.
+### Permissions
+- `app/Support/Workspaces/WorkspacePermission.php`
+- `app/Support/Workspaces/WorkspacePermissionCatalog.php`
+- `tests/Unit/Workspaces/WorkspacePermissionTest.php`
 
-قرارداد مرجع: `docs/architecture/financial-ledger-contract.md`.
-ثبت مستقیم `LedgerEntry` یا `LedgerLine` در ماژول‌های جدید ممنوع است. ثبت قطعی قابل ویرایش/حذف نیست؛ اصلاح مالی از مسیر reversal و سند جایگزین انجام می‌شود.
+Dedicated permission pairs were added:
+- `payroll.view/manage`
+- `tax_invoices.view/manage`
+- `cheques.view/manage`
 
-## معماری پیشنهادی و مرزبندی داده
+Built-in owner/admin can manage these modules. Manager has tax-invoice and cheque access but no Payroll access by default; regular members have no access. Custom roles can be granted module-specific permissions. Backend checks remain mandatory.
 
-### حقوق و دستمزد
-ماژول مستقل Payroll با موجودیت‌های حداقلی:
-- کارکنان و مشخصات هویتی/تماس محدودشده؛
-- پرونده شغلی، قرارداد و تاریخ اعتبار؛
-- اجزای حقوق، مزایا، کسورات، اضافه‌کاری، مساعده و کارکرد؛
-- قواعد مالیاتی/بیمه‌ای نسخه‌دار با `effective_from/effective_to`، منبع، نسخه و وضعیت تأیید؛
-- دوره، محاسبه/نسخه محاسبه، فیش، لیست و گردش تأیید/قفل؛
-- اصلاح دوره قبل با دلیل و تاریخچه غیرقابل‌حذف؛
-- کدینگ حسابداری حقوق و تنظیم مرکز هزینه/شعبه و ثبت سند از `PostFinancialJournalEntry`.
+### Payroll foundation
+- `database/migrations/2026_12_04_100000_create_payroll_foundation_tables.php`
+- `app/Models/PayrollEmployee.php`
+- `app/Models/PayrollContract.php`
+- `app/Models/PayrollRuleSet.php`
+- `app/Models/PayrollPeriod.php`
+- `app/Models/PayrollRun.php`
+- `app/Models/PayrollSlip.php`
+- `app/Models/PayrollSlipLine.php`
+- `app/Services/Payroll/PayrollAuthorization.php`
+- `app/Services/Payroll/CreatePayrollEmployee.php`
+- `app/Services/Audit/RecordAuditEvent.php`
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`
+- `tests/Feature/Payroll/CreatePayrollEmployeeTest.php`
 
-هر ورودی محاسباتی باید Decimal و قابل‌ردیابی باشد. قواعد قانونی بدون منبع رسمی معتبر و تاریخ اجرا فعال نمی‌شوند. Snapshot نسخه قواعد و داده ورودی باید به محاسبه نهایی متصل باشد تا بازتولید تاریخی ممکن باشد.
+The initial schema consists of seven Tenant/Workspace-scoped tables: employees, contracts, statutory rule sets, periods, payroll runs, payslips and payslip lines. Composite foreign keys scope employee, branch, cost center, period and ledger references. Payroll run revisions are unique per Workspace and period, avoiding nullable-branch uniqueness gaps on MySQL.
 
-### سامانه مودیان
-ماژول Tax Invoicing با پروفایل مؤدی/شعبه، اسناد خروجی متصل به فروش معتبر، اقلام و مالیات، نسخه قرارداد API، وضعیت‌های ارسال/پاسخ، شناسه پیگیری، خطاها، اصلاح/ابطال و سجل تغییرات. ارسال باید outbox/job قابل retry با idempotency پایدار داشته باشد؛ timeout نامعلوم نباید به ارسال تکراری منجر شود. Secret و private key فقط در Secret Store محیط اجرا نگهداری می‌شوند؛ هیچ مقدار واقعی در DB قابل‌نمایش، لاگ یا Git قرار نمی‌گیرد. تا زمانی که سند فنی رسمی جاری و مسیر دسترسی تأییدشده مستند نشود، Adapter آزمایشی/Mock تنها اتصال فعال است.
+The employee creation service validates Workspace/Branch/Cost Center ownership, verifies active tenant/workspace membership and `payroll.manage`, checks write entitlement, enforces optional branch membership scope, prevents duplicate employee codes and HMAC-fingerprints national identifiers. Full name, national ID, mobile and email are encrypted at rest; sensitive employee, salary, run-total and payslip values are hidden from default model serialization. Employee creation uses the append-only audit service and keeps PII out of Audit metadata.
 
-### چک و راس‌گیری
-ماژول Cheques با دسته‌چک، سریال‌های تخصیص‌یافته، چک دریافتی/پرداختی، ذی‌نفع، ارز، تاریخ، حساب، تخصیص/انتقال، وصول جزئی، تسویه، برگشت، ابطال و امانی. تغییر وضعیت فقط از ماشین حالت مجاز و در تراکنش قفل‌شده انجام می‌شود؛ هر رویداد Audit و actor دارد. وضعیت چاپ صرفاً تولید قالب/چاپ اطلاعات است و ادعای اتصال مستقیم بانکی نمی‌کند.
+### Existing shared infrastructure to reuse
+- `PostFinancialJournalEntry` for balanced, idempotent Ledger journals and financial Audit.
+- `RecordFinancialTransaction` for shared-bank/cash receipt/payment integration where appropriate.
+- `FinancialAccount`, `LedgerEntry/LedgerLine`, `FinancialChartAccount`, cost centers and bank reconciliation.
+- `RecordAuditEvent` for append-only Audit.
+- `CurrentTenant`, `WorkspacePermission`, memberships and entitlement enforcement.
+- `Decimal` and `CurrencyPolicy` for exact amounts and currency precision.
 
-راس‌گیری:
-- تاریخ مبنا و مجموعه چک‌ها ورودی صریح‌اند؛
-- چک‌های دریافتی و پرداختی جداگانه محاسبه می‌شوند؛
-- مانده قابل‌محاسبه هر چک پس از وصول/تسویه جزئی لحاظ می‌شود؛
-- ارزهای نامتجانس هرگز جمع نمی‌شوند؛
-- تاریخ راس = تاریخ مبنا + (جمع مبلغ مانده × فاصله روز هر سررسید از مبنا) / جمع مبلغ مانده؛
-- گردکردن روز و ورود تعطیلات/تقویم کاری فقط با تصمیم محصول انجام می‌شود و در نسخه نخست هیچ تعطیلی به‌طور ضمنی اعمال نخواهد شد.
+Direct writes to LedgerEntry/LedgerLine remain forbidden. Posted accounting entries are immutable; corrections must use reversal/replacement. Payroll should post through `PostFinancialJournalEntry` after payroll chart-account mapping and finance permission checks are designed.
 
-## امنیت و حریم خصوصی
+## Statutory-source and production-integration gate
 
-- تمام رکوردهای عملیاتی به Tenant و Workspace تعلق دارند؛ Branch برای داده شعبه‌ای الزاماً validate می‌شود.
-- مجوزهای مشاهده اطلاعات هویتی و مبالغ حقوق مجزا و server-enforced هستند.
-- کارکنان فقط فیش خود را می‌بینند؛ نقش‌های مالی بدون مجوز Payroll به اطلاعات حقوقی دسترسی ندارند.
-- عدم افشای کد ملی، شماره حساب، کلیدها و اطلاعات هویتی در لاگ، Audit metadata و خروجی‌های غیرمجاز.
-- تراکنش حساس: DB transaction، row lock، unique constraint، idempotency، Audit append-only و جلوگیری از replay.
-- Migrationها روی MySQL 8.4 با FK/unique/index و ترتیب rollback امن طراحی می‌شوند.
-- فایل‌ها و کلیدها محرمانه‌اند؛ هیچ Secret واقعی به fixture یا تست commit نمی‌شود.
+Current statutory rates and ceilings have NOT been hardcoded. Initial research did not yield sufficient authoritative, current primary-source documentation from the relevant Iranian authorities. Third-party reproductions are not an acceptable basis for activating statutory rules.
 
-## وضعیت بررسی منابع قانونی و اتصال
+Rule sets default to Draft. Before activating any tax/insurance rule, record the issuing authority, official document number, official URL, publication/document date, effective range, version, reviewer and approval timestamp. No tax calculation is production-ready until those rules are backed by official evidence and tested.
 
-در تاریخ ۱۴۰۵/۰۹/۱۳ جست‌وجوی اولیه انجام شد. نتایج قابل‌دسترسی فعلی عمدتاً بازنشرهای غیردولتی‌اند و در این مرحله برای فعال‌کردن نرخ قانونی یا اتصال تولیدی کافی نیستند. بنابراین:
-- نرخ مالیات، سقف معافیت، اجزای مشمول بیمه، سقف دستمزد و سهم‌ها فعلاً hard-code نمی‌شوند؛
-- موتور Rule نسخه‌دار طراحی می‌شود، اما تا درج سند رسمی صادرکننده/شماره/تاریخ/بازه اجرا و تأیید منبع، Rule در حالت draft/غیرفعال می‌ماند؛
-- اتصال سامانه مودیان بر پایه سند فنی رسمی جاری سازمان امور مالیاتی/مسیر تأییدشده طراحی می‌شود؛ Mock قابل‌تکرار برای تست ارائه خواهد شد؛
-- الزامات جاری سامانه تأمین اجتماعی برای خروجی لیست/فایل و روش تحویل باید پیش از فعال‌سازی تولیدی به سند رسمی متصل شود.
+The Tax Administration connector must be implemented behind a versioned adapter interface. Real certificates/private keys/tokens must be obtained only from runtime Secret storage; they must never be written to Git, fixtures, logs or ordinary application records. Keep a deterministic Mock/sandbox adapter for tests until the official current technical contract and approved credentials are confirmed. No claim of live production connectivity is made.
 
-## مسیر توسعه مرحله‌ای
+## CI / test checkpoint
 
-1. همگام‌سازی غیرمخرب با آخرین `development` و تثبیت قراردادها.
-2. بازبینی permission catalog، chart of accounts، هزینه/درآمد، ساختار branch و test conventions.
-3. طراحی و Migration + مدل‌های Payroll و قواعد نسخه‌دار؛ سپس محاسبه/فیش/قفل/اصلاح و سند مالی.
-4. طراحی Tax Invoice aggregate، adapter رسمی پشت interface و Mock؛ سپس UI و job/outbox.
-5. طراحی Cheque aggregate، سریال دسته‌چک و state machine؛ سپس account/ledger/audit/UI/print.
-6. راس‌گیری جداگانه با Decimal و آزمون‌های عددی و چندارزی.
-7. تست‌های Unit/Feature/Tenant & Branch isolation/Authorization/Idempotency/Concurrency/MySQL 8.4/Frontend/TypeScript/Pint/Build و GitHub Actions.
-8. مستندسازی نهایی و گزارش یافته‌ها؛ بدون ادغام در `development`.
+CI was triggered through the draft PR. At the first observed PR run for commit `b9b435d`:
+- `payment-gateway`: success
+- `security-audit`: success
+- `tests`: failed at `composer ci:check:static` because Pint reported three formatting issues in `WorkspacePermissionCatalog.php`, `PayrollFoundationSchemaTest.php` and `WorkspacePermissionTest.php`.
+- `operations-mysql`: cancelled during application install, before MySQL migrations or suite execution.
 
-## تست و کیفیت در آخرین checkpoint
+Those reported formatting issues were corrected in later commits. The employee authorization, creation, and Audit files were added afterward. No workflow run for the latest branch SHA `ee3aeee3748bcc3488d05056f3e012912e5f962b` had yet appeared at the last query. Therefore no passing CI or MySQL test result is claimed for the latest code. Local PHP/MySQL execution is not available in this session.
 
-- تست‌های قابلیت اختصاصی هنوز اجرا نشده‌اند.
-- CI برای commit قبلی `b879bb4bbc3c043404179cfc1d8f70a4e6931c44` در رویداد push: هیچ workflow run مشاهده نشد.
-- هیچ نرخ قانونی یا اتصال تولیدی تأییدشده هنوز در شاخه فعال نشده است.
+## Last completed work
 
-## آخرین کار تکمیل‌شده
+- Re-synced the branch with the latest known `development` changes without rewriting history.
+- Added specialist permission pairs and role coverage.
+- Added Payroll foundation schema/models and initial privacy/schema tests.
+- Added employee creation authorization, branch validation, encrypted personal data, duplicate identity fingerprinting, and minimal PII-safe Audit.
+- Opened draft PR #62 to exercise CI; it remains unmerged and must remain unmerged.
+- Corrected the initial Pint formatting failures after inspecting the actual Actions logs.
 
-- شاخه، HEAD و پرونده بازیابی از GitHub دوباره بررسی شدند.
-- قرارداد دفترکل، مدل‌های مالی و Audit و سرویس سند حسابداری بررسی شدند.
-- مشخص شد قرارداد مالی موجود سند چندردیفه و تراز، حساب‌های مرتبط، idempotency و Audit را پشتیبانی می‌کند.
-- `development` پیش از شروع پیاده‌سازی به SHA جدیدتری رسیده بود؛ همگام‌سازی merge-only برای حفظ commitهای شاخه اختصاصی انجام می‌شود.
+## Blockers / outstanding decisions
+
+- No authoritative current official tax/insurance rule sources have yet been verified.
+- Official current Tax Administration API contract, approved transport/provider and sandbox credentials are not yet established.
+- HR privacy policy / permissions for viewing full employee name and compensation need explicit endpoints/DTOs; default serialization is intentionally restrictive.
+- Need a product decision for workday/leave/holiday treatment and payroll proration; no inferred holiday treatment is to be applied.
+- Payroll accounting account mapping must be confirmed against existing chart-of-accounts APIs before posting.
+- Need agreement for cheque lifecycle transitions, endorsement/assignment rights, currency/FX behavior and partial settlement allocations.
 
 ## NEXT ACTION
 
-1. بررسی permission catalog و فرمت تست‌های backend/frontend و مدل حساب‌های معین برای ثبت حقوق و چک.
-2. تعریف permissionهای مجزا برای مشاهده/مدیریت Payroll و tax invoices و cheques.
-3. شروع مرحله اول Payroll: migrationهای tenant/workspace/branch-safe، مدل کارکنان/قرارداد و تست isolation.
-4. پیش از هر محاسبه قانونی، منبع رسمی و نسخه مقررات را ثبت و Rule را فقط در صورت تأیید قابل‌اجرا کن.
+1. Poll PR #62 Actions for the latest commit, fix actual failures and obtain successful MySQL 8.4 migration/test evidence.
+2. Add and test employee/contract lifecycle services, branch-isolation and sensitive-field authorization.
+3. Add a versioned statutory rule engine with draft-only rules until supported by authoritative current documents; then build exact payroll calculation and payslip snapshots.
+4. Add payroll approval/lock, correction history and balanced Ledger journal posting.
+5. Continue with tax invoice adapter/Mock and then cheque/checkbook lifecycle and weighted maturity.
+6. Implement React/Inertia pages, reports, audit timelines, documentation and full regression/security coverage.
