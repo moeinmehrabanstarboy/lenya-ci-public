@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Check, CircleX, Layers3 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,10 @@ type Plan = {
     tagline: string;
     description: string | null;
     level: number;
+    priceAmount: number | null;
+    priceCurrency: string;
+    billingInterval: 'month' | 'year';
+    purchasable: boolean;
     personalFinanceEnabled: boolean;
     businessWorkspaceMode: 'none' | 'limited' | 'multi';
     businessWorkspaceLimit: number | null;
@@ -41,6 +45,12 @@ function businessWorkspaceText(plan: Plan): string {
 }
 
 export default function PlansIndex({ plans, currentPlanCode }: Props) {
+    const checkout = useForm<{ plan: string }>({ plan: '' });
+
+    const startCheckout = (planCode: string) => {
+        checkout.setData('plan', planCode);
+        checkout.post('/plans/checkout');
+    };
     return (
         <>
             <Head title="پلن‌های لنیا" />
@@ -108,6 +118,14 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                     )}
 
                                     <div className="space-y-3 border-t pt-4 text-sm">
+                                        <div className="rounded-lg bg-muted/50 p-3">
+                                            <p className="text-xl font-bold">
+                                                {plan.priceAmount === null
+                                                    ? 'قیمت به‌زودی اعلام می‌شود'
+                                                    : new Intl.NumberFormat('fa-IR', { style: 'currency', currency: plan.priceCurrency }).format(plan.priceAmount / 100)}
+                                            </p>
+                                            {plan.priceAmount !== null && <p className="mt-1 text-xs text-muted-foreground">به‌ازای هر {plan.billingInterval === 'year' ? 'سال' : 'ماه'}</p>}
+                                        </div>
                                         <div className="flex items-start gap-2">
                                             {plan.personalFinanceEnabled ? (
                                                 <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -147,15 +165,16 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                                     <Button
                                         type="button"
                                         variant={isCurrent ? 'outline' : 'default'}
-                                        disabled
+                                        disabled={isCurrent || !plan.purchasable || checkout.processing}
+                                        onClick={() => startCheckout(plan.code)}
                                     >
-                                        {isCurrent
-                                            ? 'پلن فعال'
-                                            : 'تغییر پلن به‌زودی'}
+                                        {isCurrent ? 'پلن فعال' : checkout.processing ? 'در حال انتقال...' : 'خرید / ارتقای پلن'}
                                     </Button>
-                                    <p className="text-center text-xs leading-5 text-muted-foreground">
-                                        قیمت‌گذاری و پرداخت هنوز فعال نشده است.
-                                    </p>
+                                    {!plan.purchasable && (
+                                        <p className="text-center text-xs leading-5 text-muted-foreground">
+                                            خرید این پلن پس از ثبت قیمت و شناسه محصول درگاه فعال می‌شود.
+                                        </p>
+                                    )}
                                 </CardFooter>
                             </Card>
                         );
@@ -183,8 +202,7 @@ export default function PlansIndex({ plans, currentPlanCode }: Props) {
                         اداره می‌کنید، پلن توسعه برای این مرحله طراحی شده است.
                     </p>
                     <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                        فعلاً امکان خرید یا تغییر پلن از این صفحه وجود ندارد؛
-                        پیش از فعال‌شدن پرداخت، قیمت نهایی و دوره پرداخت پیش از فعال‌شدن پرداخت اعلام خواهد شد.
+                        قیمت‌ها و دوره پرداخت از تنظیمات رسمی هر پلن خوانده می‌شوند و پیش از تأیید پرداخت در صفحه امن درگاه نمایش داده خواهند شد.
                     </p>
                 </section>
                 )}
