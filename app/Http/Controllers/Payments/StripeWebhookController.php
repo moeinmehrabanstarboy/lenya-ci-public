@@ -47,6 +47,95 @@ class StripeWebhookController extends Controller
                     'event_type' => $event['type'],
                 ]);
 
+                if ($event['type'] === 'invoice.payment_failed') {
+                    $invoice = $event['data']['object'] ?? [];
+                    $stripeSubscriptionId = $invoice['subscription'] ?? null;
+
+                    if (is_string($stripeSubscriptionId)) {
+                        $payment = Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->latest('id')
+                            ->first();
+
+                        if ($payment) {
+                            Subscription::query()
+                                ->where('tenant_id', $payment->tenant_id)
+                                ->where('status', Subscription::STATUS_ACTIVE)
+                                ->update(['status' => Subscription::STATUS_PAST_DUE]);
+                        }
+                    }
+                }
+
+                if ($event['type'] === 'invoice.paid') {
+                    $invoice = $event['data']['object'] ?? [];
+                    $stripeSubscriptionId = $invoice['subscription'] ?? null;
+                    $paymentIntent = $invoice['payment_intent'] ?? null;
+
+                    if (is_string($stripeSubscriptionId) && is_string($paymentIntent)) {
+                        $originalPayment = Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->latest('id')
+                            ->first();
+
+                        if ($originalPayment && $originalPayment->status === 'paid'
+                            && ! Payment::query()->where('provider_payment_id', $paymentIntent)->exists()) {
+                            $periodEnd = data_get($invoice, 'lines.data.0.period.end');
+                            $subscription = Subscription::query()
+                                ->where('tenant_id', $originalPayment->tenant_id)
+                                ->lockForUpdate()
+                                ->first();
+
+                            Payment::query()->create([
+                                'tenant_id' => $originalPayment->tenant_id,
+                                'subscription_id' => $subscription?->getKey(),
+                                'plan_id' => $originalPayment->plan_id,
+                                'provider' => 'stripe',
+                                'provider_payment_id' => $paymentIntent,
+                                'provider_subscription_id' => $stripeSubscriptionId,
+                                'status' => 'paid',
+                                'amount' => (int) ($invoice['amount_paid'] ?? 0),
+                                'currency' => strtoupper((string) ($invoice['currency'] ?? $originalPayment->currency)),
+                                'billing_interval' => $originalPayment->billing_interval,
+                                'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                                'paid_at' => now(),
+                                'tax_snapshot' => ['stripe_invoice_id' => $invoice['id'] ?? null],
+                            ]);
+
+                            if ($subscription && is_numeric($periodEnd)) {
+                                $subscription->forceFill([
+                                    'status' => Subscription::STATUS_ACTIVE,
+                                    'starts_at' => now(),
+                                    'ends_at' => now()->setTimestamp((int) $periodEnd),
+                                ])->save();
+                            }
+                        }
+                    }
+                }
+
+                if ($event['type'] === 'customer.subscription.deleted') {
+                    $stripeSubscriptionId = data_get($event, 'data.object.id');
+
+                    if (is_string($stripeSubscriptionId)) {
+                        $payment = Payment::query()
+                            ->where('provider', 'stripe')
+                            ->where('provider_subscription_id', $stripeSubscriptionId)
+                            ->latest('id')
+                            ->first();
+
+                        if ($payment) {
+                            Subscription::query()
+                                ->where('tenant_id', $payment->tenant_id)
+                                ->update([
+                                    'status' => Subscription::STATUS_CANCELED,
+                                    'cancel_at_period_end' => false,
+                                    'canceled_at' => now(),
+                                ]);
+                        }
+                    }
+                }
+
                 if ($event['type'] === 'checkout.session.completed') {
                     $session = $event['data']['object'] ?? [];
                     $paymentId = filter_var($session['metadata']['payment_id'] ?? null, FILTER_VALIDATE_INT);
