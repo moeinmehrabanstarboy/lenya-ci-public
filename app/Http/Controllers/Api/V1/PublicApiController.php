@@ -14,21 +14,28 @@ final class PublicApiController extends Controller
 {
     public function parties(Request $request, int $workspace): JsonResponse
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'type' => ['nullable', Rule::in(['customer', 'supplier', 'both'])],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
         $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
         $query = DB::table('operations_parties')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspace)
-            ->when($request->filled('type'), fn ($q) => $q->whereIn('type', [$request->string('type')->toString(), 'both']))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
-            ->when($request->filled('search'), fn ($q) => $q->where(function ($nested) use ($request): void {
-                $search = '%'.$request->string('search')->toString().'%';
+            ->when(is_array($request->attributes->get('api_allowed_branch_ids')), fn ($q) => $q->whereRaw('1 = 0'))
+            ->when(filled($filters['type'] ?? null), fn ($q) => $q->whereIn('type', [$filters['type'], 'both']))
+            ->when(filled($filters['status'] ?? null), fn ($q) => $q->where('status', $filters['status']))
+            ->when(filled($filters['search'] ?? null), fn ($q) => $q->where(function ($nested) use ($filters): void {
+                $search = '%'.$filters['search'].'%';
                 $nested->where('name', 'like', $search)
                     ->orWhere('code', 'like', $search)
                     ->orWhere('phone', 'like', $search);
             }))
             ->orderBy('name');
 
-        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+        $perPage = (int) ($filters['per_page'] ?? 20);
         $rows = $query->paginate($perPage)->withQueryString();
 
         return response()->json([
@@ -150,20 +157,25 @@ final class PublicApiController extends Controller
 
     public function products(Request $request, int $workspace): JsonResponse
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
         $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
         $query = DB::table('operations_products')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspace)
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
-            ->when($request->filled('search'), fn ($q) => $q->where(function ($nested) use ($request): void {
-                $search = '%'.$request->string('search')->toString().'%';
+            ->when(filled($filters['status'] ?? null), fn ($q) => $q->where('status', $filters['status']))
+            ->when(filled($filters['search'] ?? null), fn ($q) => $q->where(function ($nested) use ($filters): void {
+                $search = '%'.$filters['search'].'%';
                 $nested->where('name', 'like', $search)
                     ->orWhere('sku', 'like', $search)
                     ->orWhere('barcode', 'like', $search);
             }))
             ->orderBy('name');
 
-        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+        $perPage = (int) ($filters['per_page'] ?? 20);
         $rows = $query->paginate($perPage)->withQueryString();
 
         return response()->json([
@@ -193,16 +205,29 @@ final class PublicApiController extends Controller
 
     public function sales(Request $request, int $workspace): JsonResponse
     {
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(['draft', 'posted', 'partially_returned', 'returned'])],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
         $tenantId = app(\App\Support\Tenancy\CurrentTenant::class)->require()->getKey();
         $query = DB::table('operations_sales_orders')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspace)
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
-            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date('from')))
-            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date('to')))
-            ->orderByDesc('id');
+            ->where('operations_sales_orders.tenant_id', $tenantId)
+            ->where('operations_sales_orders.workspace_id', $workspace)
+            ->join('operations_warehouses', function ($join): void {
+                $join->on('operations_warehouses.id', '=', 'operations_sales_orders.warehouse_id')
+                    ->on('operations_warehouses.tenant_id', '=', 'operations_sales_orders.tenant_id')
+                    ->on('operations_warehouses.workspace_id', '=', 'operations_sales_orders.workspace_id');
+            })
+            ->when(is_array($request->attributes->get('api_allowed_branch_ids')), fn ($q) => $q->whereIn('operations_warehouses.branch_id', $request->attributes->get('api_allowed_branch_ids')))
+            ->when(filled($filters['status'] ?? null), fn ($q) => $q->where('operations_sales_orders.status', $filters['status']))
+            ->when(filled($filters['from'] ?? null), fn ($q) => $q->whereDate('operations_sales_orders.created_at', '>=', $filters['from']))
+            ->when(filled($filters['to'] ?? null), fn ($q) => $q->whereDate('operations_sales_orders.created_at', '<=', $filters['to']))
+            ->orderByDesc('operations_sales_orders.id')
+            ->select('operations_sales_orders.*');
 
-        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+        $perPage = (int) ($filters['per_page'] ?? 20);
         $rows = $query->paginate($perPage)->withQueryString();
 
         return response()->json([
