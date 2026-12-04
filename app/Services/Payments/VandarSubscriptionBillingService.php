@@ -34,35 +34,39 @@ class VandarSubscriptionBillingService
             ]);
         }
 
-        $hasPendingAuthorization = Payment::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('provider', 'vandar')
-            ->whereIn('status', ['pending', 'gateway_unknown'])
-            ->where('created_at', '>=', now()->subMinutes(20))
-            ->where('tax_snapshot->vandar_flow', 'direct_debit_initial')
-            ->exists();
+        $payment = DB::transaction(function () use ($tenant, $plan): Payment {
+            Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
-        if ($hasPendingAuthorization) {
-            throw ValidationException::withMessages([
-                'payment' => 'یک درخواست مجوز برداشت قبلی هنوز تعیین تکلیف نشده است.',
+            $hasPendingAuthorization = Payment::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('provider', 'vandar')
+                ->whereIn('status', ['pending', 'gateway_unknown'])
+                ->where('created_at', '>=', now()->subMinutes(20))
+                ->where('tax_snapshot->vandar_flow', 'direct_debit_initial')
+                ->exists();
+
+            if ($hasPendingAuthorization) {
+                throw ValidationException::withMessages([
+                    'payment' => 'یک درخواست مجوز برداشت قبلی هنوز تعیین تکلیف نشده است.',
+                ]);
+            }
+
+            return Payment::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'plan_id' => $plan->getKey(),
+                'provider' => 'vandar',
+                'status' => 'pending',
+                'amount' => (int) $plan->price_amount,
+                'currency' => 'IRR',
+                'billing_interval' => $plan->billing_interval,
+                'tax_snapshot' => [
+                    'country' => 'IR',
+                    'currency_unit' => 'rial',
+                    'vandar_flow' => 'direct_debit_initial',
+                    'tax_policy' => 'manual_configuration_required',
+                ],
             ]);
-        }
-
-        $payment = Payment::query()->create([
-            'tenant_id' => $tenant->getKey(),
-            'plan_id' => $plan->getKey(),
-            'provider' => 'vandar',
-            'status' => 'pending',
-            'amount' => (int) $plan->price_amount,
-            'currency' => 'IRR',
-            'billing_interval' => $plan->billing_interval,
-            'tax_snapshot' => [
-                'country' => 'IR',
-                'currency_unit' => 'rial',
-                'vandar_flow' => 'direct_debit_initial',
-                'tax_policy' => 'manual_configuration_required',
-            ],
-        ]);
+        }, attempts: 1);
 
         try {
             $token = $this->directDebit->requestAuthorization(
