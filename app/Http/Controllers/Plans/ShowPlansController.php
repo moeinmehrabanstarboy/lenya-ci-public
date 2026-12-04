@@ -10,7 +10,6 @@ use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Throwable;
 
