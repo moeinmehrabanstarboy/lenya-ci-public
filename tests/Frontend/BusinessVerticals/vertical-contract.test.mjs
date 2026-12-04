@@ -221,8 +221,8 @@ void test('restaurant reservations use server-backed intake, table assignment an
     assert.match(source, /function createReservation/);
     assert.match(source, /function confirmReservation/);
     assert.match(source, /function transitionReservation/);
-    assert.match(source, /post\('\/reservations'/);
-    assert.match(source, /post\('\/reservations\/' \+ reservation\.id \+ '\/confirm'/);
+    assert.match(source, /post\(\s*'\/reservations'/);
+    assert.match(source, /post\(\s*'\/reservations\/' \+ reservation\.id \+ '\/confirm'/);
     assert.match(source, /expected_revision: reservation\.revision/);
     assert.match(source, /table_id: Number\(selectedTableId\)/);
     assert.match(source, /idempotency_key: requestKey\(\)/);
