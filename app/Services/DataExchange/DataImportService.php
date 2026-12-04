@@ -530,25 +530,57 @@ final class DataImportService
                     }
                 });
 
-            $scope = DB::table('data_import_rows')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('import_id', $importId);
-            $imported = (clone $scope)->where('status', 'imported')->count();
-            $rejected = (clone $scope)->whereIn('status', ['invalid', 'rejected'])->count();
-            $skipped = (clone $scope)->where('status', 'skipped')->count();
+            DB::transaction(function () use ($tenant, $workspace, $actor, $importId): void {
+                $lockedImport = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $importId)
+                    ->lockForUpdate()
+                    ->first();
 
-            DB::table('data_imports')->where('id', $importId)->update([
-                'status' => $rejected > 0 || $skipped > 0 ? 'completed_errors' : 'completed',
-                'rows_imported' => $imported,
-                'rows_rejected' => $rejected,
-                'rows_skipped' => $skipped,
-                'completed_at' => now(),
-                'updated_at' => now(),
-            ]);
+                if (! $lockedImport || $lockedImport->status !== 'processing') {
+                    return;
+                }
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.completed', $importId, [
-                'rows_imported' => $imported,
-                'rows_rejected' => $rejected,
-                'rows_skipped' => $skipped,
-            ]);
+                $remainingRows = DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('import_id', $importId)
+                    ->whereIn('status', ['valid', 'duplicate'])
+                    ->exists();
+
+                if ($remainingRows) {
+                    return;
+                }
+
+                $scope = DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('import_id', $importId);
+                $imported = (clone $scope)->where('status', 'imported')->count();
+                $rejected = (clone $scope)->whereIn('status', ['invalid', 'rejected'])->count();
+                $skipped = (clone $scope)->where('status', 'skipped')->count();
+
+                DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $importId)
+                    ->where('status', 'processing')
+                    ->update([
+                        'status' => $rejected > 0 || $skipped > 0 ? 'completed_errors' : 'completed',
+                        'rows_imported' => $imported,
+                        'rows_rejected' => $rejected,
+                        'rows_skipped' => $skipped,
+                        'completed_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.completed', $importId, [
+                    'rows_imported' => $imported,
+                    'rows_rejected' => $rejected,
+                    'rows_skipped' => $skipped,
+                ]);
+            });
         } catch (Throwable $exception) {
             throw $exception;
         } finally {
