@@ -322,22 +322,22 @@ void test('hospitality housekeeping uses audited server tasks and revision-guard
     const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
     const routes = read('routes/hospitality.php');
     const service = read('app/Services/Hospitality/HospitalityService.php');
-    assert.match(page, /function createTask\\(/);
-    assert.match(page, /function assignTask\\(/);
-    assert.match(page, /function transitionTask\\(/);
-    assert.match(page, /expected_revision: task\\.revision/);
+    assert.match(page, /function createTask\(/);
+    assert.match(page, /function assignTask\(/);
+    assert.match(page, /function transitionTask\(/);
+    assert.match(page, /expected_revision: task\.revision/);
     assert.match(page, /assignee_user_id: assigneeUserId/);
     assert.match(page, /next_status: nextStatus/);
     assert.match(page, /نتیجه بازرسی برای تکمیل وظیفه الزامی است/);
-    assert.match(page, /task\\.events/);
-    assert.match(controller, /public function storeHousekeepingTask\\(/);
-    assert.match(controller, /public function assignHousekeepingTask\\(/);
-    assert.match(controller, /public function transitionHousekeepingTask\\(/);
-    assert.match(routes, /Route::post\\('\\/housekeeping\\/tasks'/);
-    assert.match(routes, /Route::patch\\('\\/housekeeping\\/tasks\\/\\{task\\}\\/assignee'/);
-    assert.match(routes, /Route::patch\\('\\/housekeeping\\/tasks\\/\\{task\\}\\/status'/);
-    assert.match(service, /public function createHousekeepingTask\\(/);
-    assert.match(service, /public function transitionHousekeepingTask\\(/);
+    assert.match(page, /task\.events/);
+    assert.match(controller, /public function storeHousekeepingTask\(/);
+    assert.match(controller, /public function assignHousekeepingTask\(/);
+    assert.match(controller, /public function transitionHousekeepingTask\(/);
+    assert.match(routes, /Route::post\('\/housekeeping\/tasks'/);
+    assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/assignee'/);
+    assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/status'/);
+    assert.match(service, /public function createHousekeepingTask\(/);
+    assert.match(service, /public function transitionHousekeepingTask\(/);
 });
 
 void test('store sales supports cart composition, delivery transitions and reasoned line returns', () => {
@@ -393,16 +393,16 @@ void test('hospitality reservation dates use revision-guarded server updates', (
     const service = read('app/Services/Hospitality/HospitalityService.php');
     const routes = read('routes/hospitality.php');
     assert.match(page, /dateChanges/);
-    assert.match(page, /function updateDates\\(/);
-    assert.match(page, /arrival_date: dates\\.arrival/);
-    assert.match(page, /departure_date: dates\\.departure/);
-    assert.match(page, /expected_revision: reservation\\.revision/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
-    assert.match(controller, /public function updateReservationDates\\(/);
-    assert.match(controller, /'expected_revision' => \\['required', 'integer', 'min:1'\\]/);
-    assert.match(service, /public function updateReservationDates\\(/);
-    assert.match(service, /if \\(\\(int\\) \\$reservation->revision !== \\$expectedRevision/);
-    assert.match(routes, /Route::patch\\('\\/reservations\\/\\{reservation\\}\\/dates'/);
+    assert.match(page, /function updateDates\(/);
+    assert.match(page, /arrival_date: dates\.arrival/);
+    assert.match(page, /departure_date: dates\.departure/);
+    assert.match(page, /expected_revision: reservation\.revision/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(controller, /public function updateReservationDates\(/);
+    assert.match(controller, /'expected_revision' => \['required', 'integer', 'min:1'\]/);
+    assert.match(service, /public function updateReservationDates\(/);
+    assert.match(service, /if \(\(int\) \$reservation->revision !== \$expectedRevision/);
+    assert.match(routes, /Route::patch\('\/reservations\/\{reservation\}\/dates'/);
 });
 
 void test('hospitality room details provide a local availability date form and housekeeping request queue', () => {
@@ -566,17 +566,17 @@ void test('gaming tariffs use the workspace currency and server-validated prices
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const routes = read('routes/gaming.php');
-    assert.match(page, /function createTariff\\(/);
-    assert.match(page, /base \\+ '\\/tariffs'/);
+    assert.match(page, /function createTariff\(/);
+    assert.match(page, /base \+ '\/tariffs'/);
     assert.match(page, /rate_amount: tariffRate/);
-    assert.match(page, /currency: workspace\\.currency/);
+    assert.match(page, /currency: workspace\.currency/);
     assert.match(page, /billing_unit_minutes/);
     assert.match(page, /minimum_units/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
-    assert.match(page, /props\\.canManage/);
-    assert.match(controller, /public function storeTariff\\(/);
-    assert.match(routes, /Route::post\\('\\/tariffs'/);
-    assert.match(routes, /Route::patch\\('\\/tariffs\\/\\{tariff\\}\\/status'/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(page, /props\.canManage/);
+    assert.match(controller, /public function storeTariff\(/);
+    assert.match(routes, /Route::post\('\/tariffs'/);
+    assert.match(routes, /Route::patch\('\/tariffs\/\{tariff\}\/status'/);
 });
 
 void test('hospitality room types support reviewed creation and confirmed activation', () => {
@@ -599,18 +599,18 @@ void test('hospitality folio entries and payments post through the financial bac
     const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
     const routes = read('routes/hospitality.php');
-    assert.match(page, /function addFolioItem\\(/);
-    assert.match(page, /function settleFolio\\(/);
-    assert.match(page, /\\/folio-items/);
-    assert.match(page, /\\/folios\\/' \\+ stay\\.folio_id \\+ '\\/settlement/);
-    assert.match(page, /financial_account_id: Number\\(accountId\\)/);
-    assert.match(page, /expected_revision: stay\\.revision/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
-    assert.match(page, /props\\.canSettle/);
-    assert.match(controller, /public function addFolioItem\\(/);
-    assert.match(controller, /public function settleFolio\\(/);
-    assert.match(routes, /Route::post\\('\\/stays\\/\\{stay\\}\\/folio-items'/);
-    assert.match(routes, /Route::post\\('\\/folios\\/\\{folio\\}\\/settlement'/);
+    assert.match(page, /function addFolioItem\(/);
+    assert.match(page, /function settleFolio\(/);
+    assert.match(page, /\/folio-items/);
+    assert.match(page, /\/folios\/' \+ stay\.folio_id \+ '\/settlement/);
+    assert.match(page, /financial_account_id: Number\(accountId\)/);
+    assert.match(page, /expected_revision: stay\.revision/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(page, /props\.canSettle/);
+    assert.match(controller, /public function addFolioItem\(/);
+    assert.match(controller, /public function settleFolio\(/);
+    assert.match(routes, /Route::post\('\/stays\/\{stay\}\/folio-items'/);
+    assert.match(routes, /Route::post\('\/folios\/\{folio\}\/settlement'/);
 });
 
 
@@ -618,18 +618,18 @@ void test('gaming session ancillary services and bill payments use server snapsh
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const routes = read('routes/gaming.php');
-    assert.match(page, /function addSessionService\\(/);
-    assert.match(page, /\\/sessions\\/' \\+ session\\.id \\+ '\\/services/);
-    assert.match(page, /service_id: Number\\(serviceId\\)/);
+    assert.match(page, /function addSessionService\(/);
+    assert.match(page, /\/sessions\/' \+ session\.id \+ '\/services/);
+    assert.match(page, /service_id: Number\(serviceId\)/);
     assert.match(page, /quantity,/);
-    assert.match(page, /function payBill\\(/);
-    assert.match(page, /financial_account_id: Number\\(accountId\\)/);
+    assert.match(page, /function payBill\(/);
+    assert.match(page, /financial_account_id: Number\(accountId\)/);
     assert.match(page, /ledger_entry_id/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
-    assert.match(controller, /public function addSessionService\\(/);
-    assert.match(controller, /public function paySessionBill\\(/);
-    assert.match(routes, /Route::post\\('\\/sessions\\/\\{session\\}\\/services'/);
-    assert.match(routes, /Route::post\\('\\/sessions\\/\\{session\\}\\/bills\\/\\{bill\\}\\/payments'/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(controller, /public function addSessionService\(/);
+    assert.match(controller, /public function paySessionBill\(/);
+    assert.match(routes, /Route::post\('\/sessions\/\{session\}\/services'/);
+    assert.match(routes, /Route::post\('\/sessions\/\{session\}\/bills\/\{bill\}\/payments'/);
 });
 
 void test('industry reports use shared database-backed report data and accessible date filters', () => {
@@ -671,15 +671,15 @@ void test('hospitality reservation edits and guest counts are validated by the l
     const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
     const service = read('app/Services/Hospitality/HospitalityService.php');
-    assert.match(page, /guest_count: Number\\(guestCount\\)/);
+    assert.match(page, /guest_count: Number\(guestCount\)/);
     assert.match(page, /departureDate/);
-    assert.match(page, /function updateDates\\(/);
-    assert.match(page, /expected_revision: reservation\\.revision/);
-    assert.match(controller, /'guest_count' => \\['required', 'integer', 'min:1', 'max:300'\\]/);
-    assert.match(controller, /'departure_date' => \\['required', 'date_format:Y-m-d', 'after:arrival_date'\\]/);
-    assert.match(service, /\\$guestCount > \\$roomCapacity/);
-    assert.match(service, /\\$guestCount > \\(int\\) \\$rate->max_occupancy/);
-    assert.match(service, /if \\(\\$arrivalDate < \\$today \\|\\| \\$guestCount < 1 \\|\\| \\$guestCount > 300\\)/);
+    assert.match(page, /function updateDates\(/);
+    assert.match(page, /expected_revision: reservation\.revision/);
+    assert.match(controller, /'guest_count' => \['required', 'integer', 'min:1', 'max:300'\]/);
+    assert.match(controller, /'departure_date' => \['required', 'date_format:Y-m-d', 'after:arrival_date'\]/);
+    assert.match(service, /\$guestCount > \$roomCapacity/);
+    assert.match(service, /\$guestCount > \(int\) \$rate->max_occupancy/);
+    assert.match(service, /if \(\$arrivalDate < \$today \|\| \$guestCount < 1 \|\| \$guestCount > 300\)/);
 });
 
 
@@ -696,14 +696,14 @@ void test('selected vertical forms expose visible keyboard focus for every nativ
 
     for (const path of paths) {
         const source = read(path);
-        const controls = [...source.matchAll(/<(?:input|select|textarea)\\b/g)].length;
+        const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)].length;
         assert.ok(controls > 0, 'Expected native form controls in ' + path);
     }
 
     const styles = read('resources/css/app.css');
-    assert.match(styles, /:where\\(input, select, textarea\\):focus-visible/);
-    assert.match(styles, /outline:\\s*2px solid var\\(--ring\\)/);
-    assert.match(styles, /outline-offset:\\s*2px/);
+    assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
+    assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
+    assert.match(styles, /outline-offset:\s*2px/);
 });
 
 void test('business dashboard disabled actions expose an accessible backend-dependency reason', () => {
@@ -757,12 +757,12 @@ void test('hospitality reservation creation validates integer guest counts again
     const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
     const service = read('app/Services/Hospitality/HospitalityService.php');
-    assert.match(page, /guest_count: Number\\(guestCount\\)/);
+    assert.match(page, /guest_count: Number\(guestCount\)/);
     assert.match(page, /type="number"/);
-    assert.match(page, /max=\\{300\\}/);
-    assert.match(controller, /'guest_count' => \\['required', 'integer', 'min:1', 'max:300'\\]/);
-    assert.match(service, /\\$guestCount > \\$roomCapacity/);
-    assert.match(service, /\\$guestCount > \\(int\\) \\$rate->max_occupancy/);
+    assert.match(page, /max=\{300\}/);
+    assert.match(controller, /'guest_count' => \['required', 'integer', 'min:1', 'max:300'\]/);
+    assert.match(service, /\$guestCount > \$roomCapacity/);
+    assert.match(service, /\$guestCount > \(int\) \$rate->max_occupancy/);
 });
 
 
@@ -771,27 +771,27 @@ void test('hospitality reservation edits and cancellation use revision and state
     const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
     const service = read('app/Services/Hospitality/HospitalityService.php');
     const routes = read('routes/hospitality.php');
-    assert.match(page, /function updateDates\\(/);
-    assert.match(page, /function cancelReservation\\(/);
-    assert.match(page, /function checkIn\\(/);
-    assert.match(page, /expected_revision: reservation\\.revision/);
+    assert.match(page, /function updateDates\(/);
+    assert.match(page, /function cancelReservation\(/);
+    assert.match(page, /function checkIn\(/);
+    assert.match(page, /expected_revision: reservation\.revision/);
     assert.match(page, /reason,/);
-    assert.match(page, /idempotency_key: requestKey\\(\\)/);
-    assert.match(controller, /'expected_revision' => \\['required', 'integer', 'min:1'\\]/);
-    assert.match(service, /\\(int\\) \\$reservation->revision !== \\$expectedRevision/);
-    assert.match(service, /\\$reservation->status !== 'confirmed'/);
-    assert.match(routes, /Route::patch\\('\\/reservations\\/\\{reservation\\}\\/dates'/);
-    assert.match(routes, /Route::post\\('\\/reservations\\/\\{reservation\\}\\/cancel'/);
+    assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(controller, /'expected_revision' => \['required', 'integer', 'min:1'\]/);
+    assert.match(service, /\(int\) \$reservation->revision !== \$expectedRevision/);
+    assert.match(service, /\$reservation->status !== 'confirmed'/);
+    assert.match(routes, /Route::patch\('\/reservations\/\{reservation\}\/dates'/);
+    assert.match(routes, /Route::post\('\/reservations\/\{reservation\}\/cancel'/);
 });
 
 
 void test('all native reservation form controls expose visible keyboard focus', () => {
     const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
     const styles = read('resources/css/app.css');
-    const controls = [...page.matchAll(/<(?:input|select|textarea)\\b/g)].length;
+    const controls = [...page.matchAll(/<(?:input|select|textarea)\b/g)].length;
     assert.ok(controls >= 20, 'Expected live hospitality form controls.');
-    assert.match(styles, /:where\\(input, select, textarea\\):focus-visible/);
-    assert.match(styles, /outline:\\s*2px solid var\\(--ring\\)/);
+    assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
+    assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
     assert.match(page, /aria-label=/);
 });
 
