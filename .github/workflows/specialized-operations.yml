@@ -72,7 +72,6 @@ jobs:
             app/Http/Controllers/Workspaces/GamingCenterController.php \
             app/Services/Audit/RecordAuditEvent.php \
             app/Services/Gaming/GamingCenterService.php \
-            app/Services/Gaming/GamingCenterService.php \
             database/migrations/2026_12_03_130000_create_gaming_session_results.php \
             tests/Feature/Gaming/GamingSessionWorkflowTest.php
           git diff -- \
