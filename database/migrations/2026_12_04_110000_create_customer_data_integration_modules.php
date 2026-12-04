@@ -72,7 +72,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'party_id'], 'loyalty_memberships_party_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_parties')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'tier_id'], 'loyalty_memberships_tier_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_tiers')->nullOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_tiers')->restrictOnDelete();
             $this->scopedId($table, 'loyalty_memberships_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'party_id'], 'loyalty_memberships_party_unique');
             $table->unique(['tenant_id', 'workspace_id', 'member_number'], 'loyalty_memberships_number_unique');
@@ -166,7 +166,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'sale_order_id'], 'loyalty_redemptions_sale_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_sales_orders')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'reward_id'], 'loyalty_redemptions_reward_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_rewards')->nullOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('loyalty_rewards')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $this->scopedId($table, 'loyalty_redemptions_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'sale_order_id'], 'loyalty_redemptions_sale_unique');
@@ -248,9 +248,9 @@ return new class extends Migration
             $table->timestamps();
             $this->workspaceForeign($table, 'sms_messages_workspace_fk');
             $table->foreign(['tenant_id', 'workspace_id', 'party_id'], 'sms_messages_party_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_parties')->nullOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_parties')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'template_id'], 'sms_messages_template_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('sms_templates')->nullOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('sms_templates')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
             $this->scopedId($table, 'sms_messages_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'sms_messages_idempotency_unique');
