@@ -2370,6 +2370,37 @@ class SharedOperationsService
                 $receiptId,
             );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.received', 'operations_purchase_order', $orderId);
+
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'purchase.received',
+                $receiptId,
+                [
+                    'purchase_order_id' => $orderId,
+                    'receipt_id' => $receiptId,
+                    'order_number' => (string) $order->number,
+                    'supplier_id' => $order->party_id ? (int) $order->party_id : null,
+                    'status' => $complete ? 'received' : 'partially_received',
+                    'received_at' => now()->toIso8601String(),
+                ],
+            );
+
+            if ($order->party_id) {
+                app(SmsService::class)->queueEvent(
+                    $workspaceId,
+                    (int) $order->party_id,
+                    $actor,
+                    'purchase.received',
+                    $receiptId,
+                    [
+                        'order_number' => (string) $order->number,
+                        'receipt_id' => $receiptId,
+                        'status' => $complete ? 'received' : 'partially_received',
+                        'currency' => (string) $order->currency,
+                    ],
+                );
+            }
         });
     }
 
