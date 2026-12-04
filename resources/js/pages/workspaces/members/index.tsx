@@ -456,7 +456,7 @@ export default function WorkspaceMembers({
                         اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}{' '}
                         از{' '}
                         {memberQuota.limit === null
-                            ? 'نامشخص'
+                            ? 'نامحدود'
                             : memberQuota.limit.toLocaleString('fa-IR')}
                         {memberQuota.remaining === 0 &&
                             ' · ظرفیت تکمیل شده است'}
@@ -557,9 +557,7 @@ export default function WorkspaceMembers({
                                 type="submit"
                                 disabled={
                                     form.processing ||
-                                    memberQuota.remaining === 0 ||
-                                    memberQuota.remaining === null ||
-                                    memberQuota.limit === null
+                                    memberQuota.remaining === 0
                                 }
                             >
                                 <UserPlus className="ml-2 size-4" />
