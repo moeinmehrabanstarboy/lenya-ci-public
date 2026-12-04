@@ -21,8 +21,7 @@ class BusinessFinancialIntegrationService
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly RecordFinancialTransaction $financialTransactions,
-    ) {
-    }
+    ) {}
 
     /**
      * Resolve the active business workspace and the user's financial scope.

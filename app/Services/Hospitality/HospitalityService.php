@@ -8,8 +8,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\PostFinancialJournalEntry;
-use App\Support\Financial\CurrencyPolicy;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -43,8 +43,7 @@ class HospitalityService
         private readonly ChartOfAccounts $chartOfAccounts,
         private readonly PostFinancialJournalEntry $journalEntries,
         private readonly CurrencyPolicy $currencyPolicy,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{0: object, 1: Workspace, 2: object, 3: object, 4: string, 5: bool, 6: bool}
