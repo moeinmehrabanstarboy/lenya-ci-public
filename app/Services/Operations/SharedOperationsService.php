@@ -348,7 +348,11 @@ class SharedOperationsService
             && ($canManageWorkspaceOperations || $isOrganizationManager || $inventoryManageBranchIds->isNotEmpty());
         $search = trim((string) ($filters['search'] ?? ''));
         $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
+        $partyKind = in_array($filters['party_kind'] ?? null, ['customer', 'supplier'], true)
+            ? $filters['party_kind']
+            : null;
         $partiesQuery = $scope(DB::table('operations_parties'))
+            ->when($partyKind, fn ($query) => $query->whereIn('type', [$partyKind, 'both']))
             ->when($status, fn ($query) => $query->where('status', $status))
             ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
                 ->where('name', 'like', "%{$search}%")
@@ -578,6 +582,7 @@ class SharedOperationsService
                 'timezone' => (string) ($organization->timezone ?? 'Asia/Tehran'),
             ],
             'section' => $section,
+            'partyKind' => $partyKind,
             'canManage' => $canManageWorkspaceOperations,
             'canManageInventory' => $canManageInventory,
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
@@ -629,14 +634,113 @@ class SharedOperationsService
         });
     }
 
+    public function updateParty(int $workspaceId, int $partyId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $partyId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $party = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($party, 404);
+
+            $name = trim($data['name']);
+            if (DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', '<>', $partyId)
+                ->where('name', $name)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.',
+                ]);
+            }
+
+            $code = array_key_exists('code', $data)
+                ? (filled($data['code']) ? trim($data['code']) : null)
+                : $party->code;
+            if ($code !== null && DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', '<>', $partyId)
+                ->where('code', $code)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'code' => 'این کد قبلاً برای طرف تجاری دیگری استفاده شده است.',
+                ]);
+            }
+
+            $phone = array_key_exists('phone', $data) ? $data['phone'] : $party->phone;
+            $email = array_key_exists('email', $data) ? $data['email'] : $party->email;
+            $changes = [
+                'name' => $name,
+                'code' => $code,
+                'type' => $data['type'],
+                'phone' => $phone,
+                'email' => $email,
+                'updated_at' => now(),
+            ];
+
+            DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->update($changes);
+
+            $changedFields = collect($changes)
+                ->except('updated_at')
+                ->filter(fn (mixed $value, string $key): bool => (string) ($party->{$key} ?? '') !== (string) ($value ?? ''))
+                ->keys()
+                ->values()
+                ->all();
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.party.updated',
+                'operations_party',
+                $partyId,
+                [
+                    'changed_fields' => $changedFields,
+                    'type_before' => $party->type,
+                    'type_after' => $data['type'],
+                ],
+            );
+        });
+    }
+
     public function setPartyStatus(int $workspaceId, int $partyId, User $actor, string $status): void
     {
-        DB::transaction(function () use ($workspaceId, $partyId, $actor, $status) {
+        DB::transaction(function () use ($workspaceId, $partyId, $actor, $status): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
-            $party = DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $partyId)->lockForUpdate()->first();
+            $party = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->lockForUpdate()
+                ->first();
+
             abort_unless($party, 404);
-            DB::table('operations_parties')->where('id', $partyId)->update(['status' => $status, 'updated_at' => now()]);
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.party.status_changed', 'operations_party', $partyId, ['before' => $party->status, 'after' => $status]);
+
+            DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->update(['status' => $status, 'updated_at' => now()]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.party.status_changed',
+                'operations_party',
+                $partyId,
+                ['before' => $party->status, 'after' => $status],
+            );
         });
     }
 
