@@ -39,7 +39,6 @@ type Props = {
     allowedHostsConfigured: boolean;
     createdSecret: string | null;
     flash?: { success?: string };
-    errors?: Record<string, string>;
 };
 
 const eventLabels: Record<string, string> = {
@@ -66,7 +65,7 @@ const statusLabels: Record<string, string> = {
     failed: 'ناموفق',
 };
 
-export default function WebhooksIndex({ workspace, endpoints, deliveries, events, allowedHostsConfigured, createdSecret, flash, errors = {} }: Props) {
+export default function WebhooksIndex({ workspace, endpoints, deliveries, events, allowedHostsConfigured, createdSecret, flash }: Props) {
     const [secretVisible, setSecretVisible] = useState(Boolean(createdSecret));
     const form = useForm({
         name: '',
