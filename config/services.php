@@ -22,6 +22,8 @@ return [
     'vandar' => [
         'api_key' => env('VANDAR_API_KEY'),
         'business' => env('VANDAR_BUSINESS'),
+        'subscription_token' => env('VANDAR_SUBSCRIPTION_TOKEN'),
+        'direct_debit_enabled' => env('VANDAR_DIRECT_DEBIT_ENABLED', false),
     ],
 
     'postmark' => [
