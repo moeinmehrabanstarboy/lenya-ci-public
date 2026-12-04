@@ -174,6 +174,11 @@ final class ManufacturingService
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
+        $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $organizationCurrency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
         $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
         $branchIds = $canViewAllBranches
             ? []
@@ -253,9 +258,28 @@ final class ManufacturingService
         $policy = $scope(DB::table('manufacturing_costing_policies'))
             ->first(['inventory_valuation_method', 'selected_at']);
 
+        $financialAccounts = collect();
+        $expenseCategories = collect();
+        if ($canManageFinance) {
+            $accountQuery = $scope(DB::table('financial_accounts'))
+                ->where('is_active', true)
+                ->where('currency', $organizationCurrency);
+            $applyBranchScope($accountQuery);
+            $financialAccounts = $accountQuery->orderBy('name')->get(['id', 'name', 'currency', 'branch_id']);
+
+            $expenseCategories = $scope(DB::table('financial_categories'))
+                ->where('is_active', true)
+                ->where('type', 'expense')
+                ->orderBy('name')
+                ->get(['id', 'name', 'type']);
+        }
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $canManage,
+            'canManageFinance' => $canManageFinance,
+            'financialAccounts' => $financialAccounts,
+            'expenseCategories' => $expenseCategories,
             'products' => $products,
             'warehouses' => $warehouses,
             'workCenters' => $centers,
