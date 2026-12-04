@@ -1,0 +1,58 @@
+<?php
+
+use App\Http\Controllers\Workspaces\WorkspacePayrollController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware($dashboardMiddleware)
+    ->prefix('/workspaces/{workspace}/payroll')
+    ->group(function (): void {
+        Route::get('/', [WorkspacePayrollController::class, 'index'])
+            ->name('workspaces.payroll.index');
+
+        Route::post('/employees', [WorkspacePayrollController::class, 'storeEmployee'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.payroll.employees.store');
+        Route::post('/contracts', [WorkspacePayrollController::class, 'storeContract'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.payroll.contracts.store');
+        Route::post('/contracts/{contract}/activate', [WorkspacePayrollController::class, 'activateContract'])
+            ->whereNumber('contract')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.payroll.contracts.activate');
+
+        Route::post('/rule-sets', [WorkspacePayrollController::class, 'storeRuleSet'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.payroll.rule-sets.store');
+        Route::post('/rule-sets/{ruleSet}/activate', [WorkspacePayrollController::class, 'activateRuleSet'])
+            ->whereNumber('ruleSet')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.rule-sets.activate');
+
+        Route::post('/periods', [WorkspacePayrollController::class, 'storePeriod'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.payroll.periods.store');
+        Route::post('/periods/{period}/lock', [WorkspacePayrollController::class, 'lockPeriod'])
+            ->whereNumber('period')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.periods.lock');
+
+        Route::post('/runs', [WorkspacePayrollController::class, 'storeRun'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.payroll.runs.store');
+        Route::post('/runs/{run}/calculate', [WorkspacePayrollController::class, 'calculateRun'])
+            ->whereNumber('run')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.runs.calculate');
+        Route::post('/runs/{run}/approve', [WorkspacePayrollController::class, 'approveRun'])
+            ->whereNumber('run')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.runs.approve');
+        Route::post('/runs/{run}/post-ledger', [WorkspacePayrollController::class, 'postRun'])
+            ->whereNumber('run')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.runs.post-ledger');
+
+        Route::get('/slips/{slip}', [WorkspacePayrollController::class, 'showSlip'])
+            ->whereNumber('slip')
+            ->name('workspaces.payroll.slips.show');
+    });
