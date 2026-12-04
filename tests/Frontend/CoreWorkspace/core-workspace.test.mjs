@@ -306,7 +306,7 @@ await test('financial account deactivation requires confirmation and guarded fee
     assert.match(source, /function toggleAccountStatus\(account: Account\)/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
-    assert.match(source, /disabled=\{pendingAccountId !== null\}/);
+    assert.match(source, /disabled=\{\s*pendingAccountId !== null\s*\}/);
     assert.match(source, /role=\{statusFeedback\.type\}/);
     assert.match(
         source,
@@ -319,7 +319,7 @@ await test('budget archive and reactivation require confirmation and guarded fee
     assert.match(source, /function toggleBudgetStatus\(budget: Budget\)/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
-    assert.match(source, /disabled=\{pendingBudgetId !== null\}/);
+    assert.match(source, /disabled=\{\s*pendingBudgetId !== null\s*\}/);
     assert.match(source, /role=\{statusFeedback\.type\}/);
     assert.match(
         source,
