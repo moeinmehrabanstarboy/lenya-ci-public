@@ -64,7 +64,7 @@ class VandarCheckoutTest extends TestCase
             'services.vandar.tax_policy_confirmed' => true,
         ]);
 
-        [$user, $tenant, $plan] = $this->billingContext();
+        [, $tenant, $plan] = $this->billingContext();
 
         Http::fake([
             'ipg.vandar.io/api/v3/send' => Http::response([
