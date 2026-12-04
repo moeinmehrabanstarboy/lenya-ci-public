@@ -38,6 +38,8 @@ const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('restaurant-kds-'
 export default function RestaurantOrders() {
     const props = usePage().props as unknown as Props;
     const base = '/workspaces/' + props.workspace.id + '/branches/' + props.branch.id + '/restaurant';
+    const scopeKey = props.workspace.id + ':' + props.branch.id;
+    const scopeRef = useRef('');
     const [orders, setOrders] = useState(props.orders);
     const [serverTime, setServerTime] = useState(props.serverTime);
     const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export default function RestaurantOrders() {
                 throw new Error('Kitchen queue response scope or shape is invalid.');
             }
 
-            if (mounted.current) {
+            if (mounted.current && scopeRef.current === scopeKey) {
                 setOrders(payload.orders);
                 if (payload.serverTime) setServerTime(payload.serverTime);
                 setLastSyncedAt(new Date().toLocaleTimeString('fa-IR'));
@@ -91,6 +93,10 @@ export default function RestaurantOrders() {
 
     useEffect(() => {
         mounted.current = true;
+        scopeRef.current = scopeKey;
+        setOrders([]);
+        setServerTime(props.serverTime);
+        setLastSyncedAt(null);
         void refreshQueue();
         const interval = window.setInterval(() => {
             if (document.visibilityState === 'visible') void refreshQueue();
@@ -100,7 +106,7 @@ export default function RestaurantOrders() {
             mounted.current = false;
             window.clearInterval(interval);
         };
-    }, [refreshQueue]);
+    }, [refreshQueue, scopeKey, props.serverTime]);
 
     const visibleOrders = orders.filter((order) =>
         filter === 'all' || (filter === 'active' ? !['completed', 'cancelled'].includes(order.status) : order.status === filter),
