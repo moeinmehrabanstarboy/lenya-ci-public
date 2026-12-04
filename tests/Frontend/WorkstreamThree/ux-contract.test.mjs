@@ -260,3 +260,5 @@ void test('live operations render readable record cards on mobile and tables on 
 
 
 // final formatter trigger
+
+// final formatter trigger
