@@ -515,17 +515,36 @@ final class WebhookService
 
     public function markFailed(int $deliveryId): void
     {
-        $delivery = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->first();
-        if (! $delivery || $delivery->status === 'delivered') {
-            return;
-        }
+        DB::transaction(function () use ($deliveryId): void {
+            $delivery = DB::table('api_webhook_deliveries')
+                ->where('id', $deliveryId)
+                ->lockForUpdate()
+                ->first();
 
-        DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
-            'status' => 'failed',
-            'last_error' => 'Webhook پس از تلاش‌های مجاز ناموفق بود.',
-            'next_attempt_at' => null,
-            'sending_at' => null,
-            'updated_at' => now(),
-        ]);
+            if (! $delivery || ! in_array($delivery->status, ['queued', 'sending', 'retrying'], true)) {
+                return;
+            }
+
+            DB::table('api_webhook_deliveries')
+                ->where('id', $deliveryId)
+                ->whereIn('status', ['queued', 'sending', 'retrying'])
+                ->update([
+                    'status' => 'failed',
+                    'last_error' => 'Webhook پس از تلاش‌های مجاز ناموفق بود.',
+                    'next_attempt_at' => null,
+                    'sending_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $delivery->tenant_id,
+                (int) $delivery->workspace_id,
+                null,
+                'webhook.delivery.failed',
+                'api_webhook_delivery',
+                $deliveryId,
+                ['event_key' => $delivery->event_key, 'attempts' => $delivery->attempts],
+            );
+        });
     }
 }
