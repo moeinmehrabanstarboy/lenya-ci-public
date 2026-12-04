@@ -390,6 +390,44 @@ final class DataExportService
         }
     }
 
+    public function apiStatus(int $workspaceId, int $exportId, User $actor): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+        $export = DB::table('data_exports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $exportId)
+            ->first();
+
+        abort_unless($export, 404);
+
+        $permission = $export->resource_key === 'workspace_bundle'
+            ? 'finance.view'
+            : $this->adapters->get((string) $export->resource_key)->permission();
+        $this->context($workspaceId, $actor, $permission);
+
+        return ['data' => [
+            'id' => (int) $export->id,
+            'resource_key' => $export->resource_key,
+            'format' => $export->format,
+            'status' => $export->status,
+            'rows_exported' => (int) $export->rows_exported,
+            'error_message' => $export->error_message,
+            'created_at' => $export->created_at,
+            'completed_at' => $export->completed_at,
+            'download_expires_at' => $export->download_expires_at,
+            'download_url' => $export->status === 'completed'
+                && $export->download_expires_at !== null
+                && now()->lessThan($export->download_expires_at)
+                    ? url('/api/v1/workspaces/'.$workspaceId.'/exports/'.$exportId.'/download')
+                    : null,
+        ]];
+    }
+
     public function download(int $workspaceId, int $exportId, User $actor): string
     {
         $tenant = $this->currentTenant->require();
