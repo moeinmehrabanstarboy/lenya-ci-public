@@ -464,6 +464,14 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-session-service-0001',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.session.service_added',
+            'subject_type' => 'gaming_session',
+            'subject_id' => $session->id,
+        ]);
+
         DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -564,6 +572,13 @@ class GamingSessionWorkflowTest extends TestCase
             'id' => $bill->id,
             'paid_amount' => '36.0000',
             'status' => 'settled',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'gaming.session.bill_paid',
+            'subject_type' => 'gaming_session_bill',
+            'subject_id' => $bill->id,
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);
         $this->assertDatabaseCount('ledger_entries', 2);
