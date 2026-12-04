@@ -34,16 +34,25 @@ class StripeCheckoutTest extends TestCase
         ])->save();
 
         Http::fake([
+            'api.stripe.com/v1/checkout/sessions/cs_test_checkout' => Http::response([
+                'id' => 'cs_test_checkout',
+                'status' => 'open',
+                'url' => 'https://checkout.stripe.com/c/pay/cs_test_checkout',
+            ], 200),
             'api.stripe.com/v1/checkout/sessions' => Http::response([
                 'id' => 'cs_test_checkout',
                 'url' => 'https://checkout.stripe.com/c/pay/cs_test_checkout',
             ], 200),
         ]);
 
-        $url = app(StripeCheckoutService::class)->create($tenant, $plan, $user->email);
+        $service = app(StripeCheckoutService::class);
+        $url = $service->create($tenant, $plan, $user->email);
+        $retryUrl = $service->create($tenant, $plan, $user->email);
         $payment = Payment::query()->sole();
 
         $this->assertSame('https://checkout.stripe.com/c/pay/cs_test_checkout', $url);
+        $this->assertSame($url, $retryUrl);
+        $this->assertSame(1, Payment::query()->count());
         $this->assertSame('cs_test_checkout', $payment->provider_checkout_id);
         $this->assertSame(1299, $payment->amount);
         $this->assertSame('EUR', $payment->currency);
