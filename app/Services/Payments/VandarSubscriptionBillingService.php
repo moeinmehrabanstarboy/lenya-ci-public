@@ -7,7 +7,6 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +31,20 @@ class VandarSubscriptionBillingService
             || in_array($plan->billing_interval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
                 'payment' => 'پلن انتخاب‌شده برای پرداخت خودکار معتبر نیست.',
+            ]);
+        }
+
+        $hasPendingAuthorization = Payment::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('provider', 'vandar')
+            ->whereIn('status', ['pending', 'gateway_unknown'])
+            ->where('created_at', '>=', now()->subMinutes(20))
+            ->where('tax_snapshot->vandar_flow', 'direct_debit_initial')
+            ->exists();
+
+        if ($hasPendingAuthorization) {
+            throw ValidationException::withMessages([
+                'payment' => 'یک درخواست مجوز برداشت قبلی هنوز تعیین تکلیف نشده است.',
             ]);
         }
 
@@ -274,14 +287,17 @@ class VandarSubscriptionBillingService
         return $updated;
     }
 
-    public function scheduleNextRenewal(Subscription $subscription): ?Payment
+    public function scheduleNextRenewal(
+        Subscription $subscription,
+        bool $allowWhenCancellationResumed = false,
+    ): ?Payment
     {
         $subscription->refresh();
 
         if ($subscription->status !== Subscription::STATUS_ACTIVE
             || $subscription->payment_provider !== 'vandar'
             || ! filled($subscription->provider_subscription_id)
-            || $subscription->cancel_at_period_end
+            || ($subscription->cancel_at_period_end && $allowWhenCancellationResumed === false)
             || $subscription->ends_at === null
             || $subscription->ends_at->isPast()) {
             return null;
