@@ -12,3 +12,7 @@ Artisan::command('inspire', function () {
 Schedule::command('subscriptions:expire')
     ->hourly()
     ->withoutOverlapping(90);
+
+Schedule::command('payments:vandar-reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
