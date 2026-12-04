@@ -802,6 +802,41 @@ class GamingSessionWorkflowTest extends TestCase
                 'subject_type' => 'gaming_session_result',
             ]);
 
+            $result = DB::table('gaming_session_results')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $session->id)
+                ->firstOrFail();
+
+            try {
+                DB::table('gaming_session_results')
+                    ->where('id', $result->id)
+                    ->update(['winner_name' => 'نتیجه دست‌کاری‌شده']);
+
+                $this->fail('A recorded gaming result must be immutable.');
+            } catch (\\Illuminate\\Database\\QueryException) {
+                $this->assertDatabaseHas('gaming_session_results', [
+                    'id' => $result->id,
+                    'winner_name' => $case['winner'],
+                    'loser_name' => $case['loser'],
+                ]);
+            }
+
+            try {
+                DB::table('gaming_session_results')
+                    ->where('id', $result->id)
+                    ->delete();
+
+                $this->fail('A recorded gaming result must not be deleted.');
+            } catch (\\Illuminate\\Database\\QueryException) {
+                $this->assertDatabaseHas('gaming_session_results', [
+                    'id' => $result->id,
+                    'winner_name' => $case['winner'],
+                    'loser_name' => $case['loser'],
+                ]);
+            }
+
         }
 
         $this->get(route('workspaces.gaming.data', [$workspace->getKey(), $branch->id]))
