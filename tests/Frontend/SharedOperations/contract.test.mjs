@@ -306,7 +306,7 @@ void test('POS loads active price lists and enforces branch, currency and date c
     );
     assert.match(
         component,
-        /list\.branchId === null \|\| list\.branchId ===\s*Number\(selectedPosWarehouse\?\.branch_id/,
+        /list\.branchId\s*===\s*null\s*\|\|\s*list\.branchId\s*===\s*Number\(\s*selectedPosWarehouse\?\.branch_id/,
     );
     assert.match(component, /list\.validFrom <= today/);
     assert.match(component, /list\.validUntil >= today/);
