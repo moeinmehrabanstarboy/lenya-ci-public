@@ -359,8 +359,7 @@ class VandarSubscriptionBillingService
     public function scheduleNextRenewal(
         Subscription $subscription,
         bool $allowWhenCancellationResumed = false,
-    ): ?Payment
-    {
+    ): ?Payment {
         $subscription->refresh();
 
         if ($subscription->status !== Subscription::STATUS_ACTIVE

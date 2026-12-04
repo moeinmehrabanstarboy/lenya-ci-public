@@ -132,22 +132,24 @@ class VandarSubscriptionBillingTest extends TestCase
             'is_active' => true,
         ])->save();
 
-        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        try {
+            app(VandarSubscriptionBillingService::class)->beginAuthorization(
+                $tenant,
+                $plan,
+                $user,
+                '012',
+                '09120000000',
+                false,
+                null,
+                null,
+            );
 
-        app(VandarSubscriptionBillingService::class)->beginAuthorization(
-            $tenant,
-            $plan,
-            $user,
-            '012',
-            '09120000000',
-            false,
-            null,
-            null,
-        );
-
-        $this->assertDatabaseCount('payments', 0);
-        $this->assertDatabaseCount('vandar_direct_debit_consents', 0);
-        Http::assertNothingSent();
+            $this->fail('A mandate must not be created without explicit consent.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertDatabaseCount('vandar_direct_debit_consents', 0);
+            Http::assertNothingSent();
+        }
     }
 
     public function test_customer_authorizes_bank_debit_and_successful_first_charge_schedules_the_next_period(): void

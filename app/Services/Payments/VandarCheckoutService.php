@@ -4,6 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
@@ -224,14 +225,14 @@ class VandarCheckoutService
                 ]);
             }
 
-            $subscription = \App\Models\Subscription::withoutGlobalScopes()
+            $subscription = Subscription::withoutGlobalScopes()
                 ->where('tenant_id', $payment->tenant_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $subscription->forceFill([
                 'plan_id' => $payment->plan_id,
-                'status' => \App\Models\Subscription::STATUS_ACTIVE,
+                'status' => Subscription::STATUS_ACTIVE,
                 'starts_at' => now(),
                 'ends_at' => now()->add($payment->billing_interval === 'year' ? '1 year' : '1 month'),
                 'cancel_at_period_end' => false,
