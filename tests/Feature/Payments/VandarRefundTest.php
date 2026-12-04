@@ -75,7 +75,7 @@ class VandarRefundTest extends TestCase
             && $request->hasHeader('Authorization', 'Bearer vandar_subscription_test')
             && $request->url() === 'https://api.vandar.io/v3/business/lenya/transaction/vandar-transaction-123/refund'
             && $request['payment_number'] === 'LENYA-REFUND-'.$payment->getKey()
-            && ! isset($request['amount']));
+            && !isset($request['amount']));
 
         try {
             $service->requestFullRefund($payment->fresh());
