@@ -66,3 +66,9 @@ Custom permission lookups in Gaming, Restaurant, Hospitality, Shared Operations 
 ## Frontend integration
 
 The request/response and route contract is documented in `docs/contracts/specialized-operations-api.md`. Inertia pages must submit idempotency keys and current revisions, display only the authorization flags returned by the backend, and treat server amounts/timestamps as authoritative.
+
+## Purchase receipt parent-order integrity
+- Receipt-item foreign keys prove tenant/workspace ownership but do not alone prove that the selected purchase-order line belongs to the purchase order referenced by the receipt.
+- A dedicated MySQL/SQLite trigger now rejects direct inserts that mix a receipt from one purchase order with a line from another order in the same workspace. The migration fails closed if legacy mismatched rows are found, requiring reconciliation before the constraint is installed.
+- The existing immutable update/delete triggers continue to protect accepted receipt history. Application-level receipt validation and idempotent service transactions remain the primary write path.
+

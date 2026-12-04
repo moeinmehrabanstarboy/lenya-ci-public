@@ -313,3 +313,11 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - Security audit passed on `229de7a`. The full MySQL 8.4 run on `913fddc` was still running when last checked; the MySQL run for the next exact tested SHA must be awaited.
 - Next action: remove the temporary workflow and its trigger comment, trigger CI on the clean formatted tree, inspect each failing test by assertion and fix actual behavior/contract mismatches, then require green frontend contracts, Vite build, MySQL suite and security audit before marking the connected-subpages branch `VERIFIED`.
 
+## 16. Specialized backend reconciliation — 2026-12-04
+- PR #54 is the unmerged source PR for `assistant-3-specialized-backend`. All 21 touched paths exist on `development`; 11 are byte-identical and the remaining 10 contain later additions or reconciled changes.
+- A semantic review found one unique missing invariant despite the existing purchase snapshot and immutable-history migrations: the database did not verify that `purchase_order_item_id` belongs to the purchase order referenced by the same receipt. Tenant/workspace foreign keys alone do not enforce this parent-order relationship.
+- The existing `2026_12_04_100000_protect_purchase_receipt_items_immutability.php` already blocks receipt-item UPDATE and DELETE in MySQL and SQLite; do not duplicate or replace it.
+- A new migration `2026_12_04_110000_enforce_purchase_receipt_parent_order.php` and a direct-database Feature test are being added to enforce parent-order matching and fail closed if mismatched legacy rows exist.
+- Therefore `assistant-3-specialized-backend` remains `IN_PROGRESS`, not `SUPERSEDED`, until the new migration and MySQL/SQLite tests pass. The specialized-operations branch remains `SUPERSEDED` only for its reconciled feature set, subject to the same full-suite validation.
+- Next: run the full SQLite Feature suite and MySQL 8.4 suite for the new migration; fix any trigger ordering/driver issue without weakening the constraint, then update this branch decision with exact CI evidence.
+
