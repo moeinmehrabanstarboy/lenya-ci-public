@@ -78,6 +78,18 @@ final class SmsService
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
 
+        $consentParties = $scope(DB::table('operations_parties'))
+            ->whereIn('type', ['customer', 'both'])
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->limit(500)
+            ->get(['id', 'name', 'phone']);
+
+        $consents = $scope(DB::table('sms_consents'))
+            ->whereIn('party_id', $consentParties->pluck('id'))
+            ->orderByDesc('id')
+            ->get(['party_id', 'category', 'status', 'created_at']);
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'settings' => $scope(DB::table('sms_workspace_settings'))->first(),
@@ -103,12 +115,8 @@ final class SmsService
                     'sms_messages.created_at',
                     'operations_parties.name as party_name',
                 ]),
-            'consentParties' => $scope(DB::table('operations_parties'))
-                ->whereIn('type', ['customer', 'both'])
-                ->where('status', 'active')
-                ->orderBy('name')
-                ->limit(500)
-                ->get(['id', 'name', 'phone']),
+            'consentParties' => $consentParties,
+            'consents' => $consents,
             'summary' => [
                 'queued' => $scope(DB::table('sms_messages'))->whereIn('status', ['queued', 'retrying'])->count(),
                 'sent' => $scope(DB::table('sms_messages'))->whereIn('status', ['sent', 'delivered'])->count(),
