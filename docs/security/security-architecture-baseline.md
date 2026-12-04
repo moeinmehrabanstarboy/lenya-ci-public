@@ -282,3 +282,8 @@ Custom role permissions are not resolved from a role key alone. The server-side 
 All permission consumers that evaluate custom roles must pass the Workspace being authorized. This includes Workspace authorization, member and role management, branch staff access, branch transfers, audit visibility, branch/vertical reports, and Inertia capability sharing. A permission shown in Inertia is still only a presentation hint; every protected server action resolves the same scoped capability before reading or mutating data.
 
 Regression coverage in `WorkspaceRolesTest` verifies that a custom role can grant its configured capability in its own Workspace, cannot grant that capability in another Workspace under the same Tenant, and grants nothing when the Workspace context is omitted. The feature suite must be green on both SQLite and MySQL 8.4 before this change is considered verified.
+
+
+### 8.13 Access-control matrix and quota race coverage
+
+The built-in role matrix, custom permission catalog, Branch authority boundaries, and regression-test map are maintained in [Access-Control Matrix](access-control-matrix.md). The MySQL concurrency suite now exercises two independent requests competing for the final Workspace member seat and the final Branch quota slot; each race must commit only one creation.
