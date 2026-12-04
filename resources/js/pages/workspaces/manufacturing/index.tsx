@@ -131,8 +131,10 @@ export default function ManufacturingIndex() {
         event.preventDefault();
         centerForm.post(base + '/work-centers', {
             preserveScroll: true,
-            onSuccess: () => centerForm.reset('code', 'name', 'branch_id'),
-            onFinish: () => centerForm.setData('idempotency_key', key('mfg-center')),
+            onSuccess: () => {
+                centerForm.reset('code', 'name', 'branch_id');
+                centerForm.setData('idempotency_key', key('mfg-center'));
+            },
         });
     }
 
@@ -152,8 +154,8 @@ export default function ManufacturingIndex() {
                 bomForm.setData('yield_percent', '100');
                 bomForm.setData('allowed_scrap_percent', '0');
                 bomForm.setData('items', [{ product_id: '', unit_id: '', quantity: '1', scrap_percent: '0', supply_mode: 'stock', notes: '' }]);
+                bomForm.setData('idempotency_key', key('mfg-bom'));
             },
-            onFinish: () => bomForm.setData('idempotency_key', key('mfg-bom')),
         });
     }
 
@@ -161,8 +163,10 @@ export default function ManufacturingIndex() {
         event.preventDefault();
         orderForm.post(base + '/orders', {
             preserveScroll: true,
-            onSuccess: () => orderForm.reset('product_id', 'bom_id', 'warehouse_id', 'work_center_id', 'planned_start_on', 'planned_finish_on', 'notes'),
-            onFinish: () => orderForm.setData('idempotency_key', key('mfg-order')),
+            onSuccess: () => {
+                orderForm.reset('product_id', 'bom_id', 'warehouse_id', 'work_center_id', 'planned_start_on', 'planned_finish_on', 'notes');
+                orderForm.setData('idempotency_key', key('mfg-order'));
+            },
         });
     }
 
@@ -367,8 +371,10 @@ export default function ManufacturingIndex() {
                                                 event.preventDefault();
                                                 stationForm.post(base + '/work-centers/' + center.id + '/stations', {
                                                     preserveScroll: true,
-                                                    onSuccess: () => stationForm.reset('code', 'name'),
-                                                    onFinish: () => stationForm.setData('idempotency_key', key('mfg-station')),
+                                                    onSuccess: () => {
+                                                        stationForm.reset('code', 'name');
+                                                        stationForm.setData('idempotency_key', key('mfg-station'));
+                                                    },
                                                 });
                                             }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                                                 <Field label="کد ایستگاه جدید" value={selectedCenter === String(center.id) ? stationForm.data.code : ''} onChange={(v) => { setSelectedCenter(String(center.id)); stationForm.setData('code', v); }} required />
