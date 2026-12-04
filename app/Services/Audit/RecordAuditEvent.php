@@ -85,7 +85,6 @@ class RecordAuditEvent
         'gaming.station.updated' => 'gaming_station',
         'gaming.station.status_changed' => 'gaming_station',
         'gaming.service.created' => 'gaming_catalog_service',
-        'gaming.service.created' => 'gaming_catalog_service',
         'gaming.time_package.created' => 'gaming_time_package',
         'gaming.session.started' => 'gaming_session',
         'gaming.session.service_added' => 'gaming_session',
