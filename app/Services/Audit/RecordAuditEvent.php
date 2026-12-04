@@ -55,6 +55,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
         'payroll.employee.created' => 'payroll_employee',
+        'payroll.contract.activated' => 'payroll_contract',
         'payroll.contract.created' => 'payroll_contract',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
@@ -144,6 +145,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
+        'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
@@ -823,6 +825,23 @@ class RecordAuditEvent
                 'branch_id' => $branchId,
                 'cost_center_id' => $costCenterId,
                 'has_national_id' => $this->boolean($metadata['has_national_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.activated') {
+            $contractNumber = $metadata['contract_number'] ?? null;
+
+            if (! is_string($contractNumber)
+                || trim($contractNumber) === ''
+                || mb_strlen($contractNumber) > 64) {
+                throw new InvalidArgumentException('Invalid payroll contract activation audit metadata.');
+            }
+
+            return [
+                'contract_number' => trim($contractNumber),
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'has_end_date' => $this->boolean($metadata['has_end_date'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
             ];
         }
 
