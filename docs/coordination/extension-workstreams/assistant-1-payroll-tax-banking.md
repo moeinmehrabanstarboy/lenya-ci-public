@@ -13,23 +13,24 @@ The full specialist mission was received on 2026-12-04 and remains in scope:
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-1-payroll-tax-banking`
 - Integration target: `development` (only the coordinator may merge)
-- Latest development SHA verified: `42ef004bf5506ff8800042a2e076b19af8dfeeb0`
-- Latest branch code SHA before this checkpoint update: `ee3aeee3748bcc3488d05056f3e012912e5f962b`
+- Latest development SHA verified: `af759f0ccc532f7d31e05bef6b98a4aa0976b537`
+- Latest workstream sync commit before this checkpoint update: `f2620b7135954f722cd383f3bfed497b17716e15`
+- Previous code/tested commit: `4a7f6862cef035da3cff3383b79a90ed18dee8ef`
 - Draft PR for CI/review: [#62](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/62)
 - PR remains Draft and explicitly marked DO NOT MERGE. No PR merge, force push, branch deletion, or changes to main/development were performed.
-- Development sync commits on this branch: `8a4bdc1`, `7ca47d4`, `e0e6218`, `2d340db` (all merge commits preserving branch history).
+- All development syncs were non-destructive merge commits preserving both histories.
 
 ## Real progress
 
 | Workstream | Progress | Current evidence |
 |---|---:|---|
-| Payroll, tax and insurance | 10% | Tenant/workspace/branch-scoped schema and models; private employee creation flow, isolated permissions and initial security tests. Contracts management, calculation, official legal rules, period workflow, payslip UI/reporting and Ledger posting remain incomplete. |
+| Payroll, tax and insurance | 18% | Tenant/workspace/branch-scoped schema, private employee create, contract create and activation, period/rule/run/slip foundation, dedicated permissions, PII-safe Audit and tested contract overlap prevention. Calculation, actual statutory rule activation, leave/attendance, payroll components, payslip UI, approval/lock, retro corrections, reports and Ledger posting remain incomplete. |
 | Tax Administration invoices | 0% | No invoice aggregate or official production adapter committed yet. |
 | Cheques and cheque books | 0% | No cheque/checkbook state machine committed yet. |
 | Weighted maturity and liquidity | 0% | No calculator or report committed yet. |
-| Overall mission | 2% | Only the first payroll foundation slice is implemented; all other workstreams remain outstanding. |
+| Overall mission | 4.5% | Only the first payroll foundation/lifecycle slice is implemented; the other workstreams remain outstanding. |
 
-Percentages are conservative implementation estimates, not test-completion claims. The work is far from complete.
+Percentages are conservative implementation estimates, not test-completion claims. The overall mission is far from complete.
 
 ## Implemented files / current design
 
@@ -38,14 +39,14 @@ Percentages are conservative implementation estimates, not test-completion claim
 - `app/Support/Workspaces/WorkspacePermissionCatalog.php`
 - `tests/Unit/Workspaces/WorkspacePermissionTest.php`
 
-Dedicated permission pairs were added:
+Dedicated permission pairs:
 - `payroll.view/manage`
 - `tax_invoices.view/manage`
 - `cheques.view/manage`
 
-Built-in owner/admin can manage these modules. Manager has tax-invoice and cheque access but no Payroll access by default; regular members have no access. Custom roles can be granted module-specific permissions. Backend checks remain mandatory.
+Built-in owner/admin can manage these modules. Manager has tax-invoice and cheque access but no Payroll access by default; regular members have no access. Custom roles can receive module-specific permissions. Backend checks remain mandatory.
 
-### Payroll foundation
+### Payroll schema and models
 - `database/migrations/2026_12_04_100000_create_payroll_foundation_tables.php`
 - `app/Models/PayrollEmployee.php`
 - `app/Models/PayrollContract.php`
@@ -54,19 +55,33 @@ Built-in owner/admin can manage these modules. Manager has tax-invoice and chequ
 - `app/Models/PayrollRun.php`
 - `app/Models/PayrollSlip.php`
 - `app/Models/PayrollSlipLine.php`
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`
+
+Seven Tenant/Workspace-scoped tables exist: employees, contracts, statutory rule sets, periods, payroll runs, payslips and payslip lines. Composite foreign keys scope employee, branch, cost center, period and ledger references. Payroll run revisions are unique per Workspace and period, avoiding nullable-branch uniqueness gaps on MySQL.
+
+Sensitive fields are encrypted at rest (employee name, national ID, mobile and email). National-ID duplicate matching uses a keyed HMAC fingerprint. Personal/salary values, run totals, hashes/idempotency data and payslip values are hidden from default model serialization. Authorized UI/API endpoints must explicitly return only permitted fields.
+
+### Employee lifecycle foundation
 - `app/Services/Payroll/PayrollAuthorization.php`
 - `app/Services/Payroll/CreatePayrollEmployee.php`
 - `app/Services/Audit/RecordAuditEvent.php`
-- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`
 - `tests/Feature/Payroll/CreatePayrollEmployeeTest.php`
 
-The initial schema consists of seven Tenant/Workspace-scoped tables: employees, contracts, statutory rule sets, periods, payroll runs, payslips and payslip lines. Composite foreign keys scope employee, branch, cost center, period and ledger references. Payroll run revisions are unique per Workspace and period, avoiding nullable-branch uniqueness gaps on MySQL.
+Employee creation validates Workspace/Branch/Cost Center ownership, verifies active tenant/workspace membership, Payroll permission and write entitlement, enforces branch membership, prevents duplicate employee codes and HMAC-fingerprints national identifiers. Audit is append-only and excludes PII. Custom Payroll operators with no active branch membership fail closed. Only owner/admin have workspace-wide branch access by default.
 
-The employee creation service validates Workspace/Branch/Cost Center ownership, verifies active tenant/workspace membership and `payroll.manage`, checks write entitlement, enforces optional branch membership scope, prevents duplicate employee codes and HMAC-fingerprints national identifiers. Full name, national ID, mobile and email are encrypted at rest; sensitive employee, salary, run-total and payslip values are hidden from default model serialization. Employee creation uses the append-only audit service and keeps PII out of Audit metadata.
+### Contract lifecycle foundation
+- `app/Services/Payroll/CreatePayrollContract.php`
+- `app/Services/Payroll/ActivatePayrollContract.php`
+- `tests/Feature/Payroll/CreatePayrollContractTest.php`
+- `tests/Feature/Payroll/ActivatePayrollContractTest.php`
 
-### Existing shared infrastructure to reuse
+Contract creation validates employee/workspace/branch/cost-center scope, dates, currency, precision and positive salary. Contracts are created as Draft. Currency normalization is checked for silent value changes; an amount that would be rounded to a different value is rejected rather than silently altering contractual salary.
+
+Activation locks Workspace, employee and contract rows, verifies the active employee and Payroll permission, prevents overlapping active contract date ranges, updates status and writes an Audit event. Contract created/activated events log only minimal non-sensitive metadata. More contract history/revision/termination functions are still outstanding.
+
+### Shared financial infrastructure to reuse
 - `PostFinancialJournalEntry` for balanced, idempotent Ledger journals and financial Audit.
-- `RecordFinancialTransaction` for shared-bank/cash receipt/payment integration where appropriate.
+- `RecordFinancialTransaction` for bank/cash receipt/payment integration where appropriate.
 - `FinancialAccount`, `LedgerEntry/LedgerLine`, `FinancialChartAccount`, cost centers and bank reconciliation.
 - `RecordAuditEvent` for append-only Audit.
 - `CurrentTenant`, `WorkspacePermission`, memberships and entitlement enforcement.
@@ -76,7 +91,7 @@ Direct writes to LedgerEntry/LedgerLine remain forbidden. Posted accounting entr
 
 ## Statutory-source and production-integration gate
 
-Current statutory rates and ceilings have NOT been hardcoded. Initial research did not yield sufficient authoritative, current primary-source documentation from the relevant Iranian authorities. Third-party reproductions are not an acceptable basis for activating statutory rules.
+Current statutory rates and ceilings have NOT been hardcoded. Current web research has not yet verified authoritative official source documents and their effective dates from the responsible Iranian authorities. Search results found third-party reproductions and news summaries, but these are not an acceptable basis for activating statutory rules.
 
 Rule sets default to Draft. Before activating any tax/insurance rule, record the issuing authority, official document number, official URL, publication/document date, effective range, version, reviewer and approval timestamp. No tax calculation is production-ready until those rules are backed by official evidence and tested.
 
@@ -84,22 +99,29 @@ The Tax Administration connector must be implemented behind a versioned adapter 
 
 ## CI / test checkpoint
 
-CI was triggered through the draft PR. At the first observed PR run for commit `b9b435d`:
-- `payment-gateway`: success
-- `security-audit`: success
-- `tests`: failed at `composer ci:check:static` because Pint reported three formatting issues in `WorkspacePermissionCatalog.php`, `PayrollFoundationSchemaTest.php` and `WorkspacePermissionTest.php`.
-- `operations-mysql`: cancelled during application install, before MySQL migrations or suite execution.
+For commit `8ec62e511a6ef69b626fe201d1f40e70fa60886a`, all four workflows completed successfully:
+- `tests`: success (PHP static quality, frontend contract tests and frontend build included).
+- `operations-mysql`: success (MySQL 8.4 migrations and complete Laravel suite).
+- `security-audit`: success (Composer and npm dependency audits).
+- `payment-gateway`: success (migration, Vandar tests and payment formatting).
 
-Those reported formatting issues were corrected in later commits. The employee authorization, creation, and Audit files were added afterward. No workflow run for the latest branch SHA `ee3aeee3748bcc3488d05056f3e012912e5f962b` had yet appeared at the last query. Therefore no passing CI or MySQL test result is claimed for the latest code. Local PHP/MySQL execution is not available in this session.
+For commit `4a7f6862cef035da3cff3383b79a90ed18dee8ef`, all four workflows also completed successfully:
+- PHP static quality, frontend contract tests and Vite build: success.
+- MySQL 8.4 migrations and complete Laravel suite: success.
+- Composer/npm security audit: success.
+- Vandar payment tests and formatting: success.
+
+The latest branch sync commit `f2620b7135954f722cd383f3bfed497b17716e15` imports the subsequently updated development workflow/documentation files without overlapping Payroll source files. A new CI run is required for this exact merge commit plus this checkpoint update. Local PHP/MySQL execution is not available in this session.
 
 ## Last completed work
 
-- Re-synced the branch with the latest known `development` changes without rewriting history.
-- Added specialist permission pairs and role coverage.
+- Re-synced the branch with `development` through `af759f0...` without rewriting history or changing shared branches.
+- Added dedicated Payroll, tax-invoice and cheque permission pairs.
 - Added Payroll foundation schema/models and initial privacy/schema tests.
-- Added employee creation authorization, branch validation, encrypted personal data, duplicate identity fingerprinting, and minimal PII-safe Audit.
+- Added secure employee creation, branch-scoped authorization, encrypted personal data, duplicate identity fingerprinting and PII-safe Audit.
+- Added contract creation and Draft status, currency precision loss rejection, and contract activation with overlap prevention and Audit.
+- Corrected earlier Pint/Audit-normalizer failures and corrected the IRR precision test failure.
 - Opened draft PR #62 to exercise CI; it remains unmerged and must remain unmerged.
-- Corrected the initial Pint formatting failures after inspecting the actual Actions logs.
 
 ## Blockers / outstanding decisions
 
@@ -112,9 +134,10 @@ Those reported formatting issues were corrected in later commits. The employee a
 
 ## NEXT ACTION
 
-1. Poll PR #62 Actions for the latest commit, fix actual failures and obtain successful MySQL 8.4 migration/test evidence.
-2. Add and test employee/contract lifecycle services, branch-isolation and sensitive-field authorization.
-3. Add a versioned statutory rule engine with draft-only rules until supported by authoritative current documents; then build exact payroll calculation and payslip snapshots.
-4. Add payroll approval/lock, correction history and balanced Ledger journal posting.
-5. Continue with tax invoice adapter/Mock and then cheque/checkbook lifecycle and weighted maturity.
-6. Implement React/Inertia pages, reports, audit timelines, documentation and full regression/security coverage.
+1. Poll CI for the latest branch sync/checkpoint commit and fix any actual failures.
+2. Add employee/contract updates, termination, immutable revision history, branch-scoped listing and explicit authorized DTOs.
+3. Add configurable benefits, deductions, overtime, advances and attendance/leave inputs with auditable snapshots.
+4. Build versioned tax/insurance rules that remain Draft/inactive until backed by authoritative official documents; then build deterministic payroll calculation and payslip snapshots.
+5. Add payroll period calculation, approval/lock, retroactive correction history and balanced Ledger journal posting.
+6. Implement React/Inertia screens and reports.
+7. Continue with tax invoice adapter/Mock and then cheque/checkbook lifecycle and weighted maturity, with full integration/security/regression tests.
