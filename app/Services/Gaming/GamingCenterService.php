@@ -680,15 +680,17 @@ class GamingCenterService
             ->orderBy('name')
             ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active']);
 
-        $timePackages = DB::table('gaming_time_packages')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
-            ->where('is_active', true)
-            ->orderBy('device_type')
-            ->orderBy('included_minutes')
-            ->orderBy('name')
-            ->get(['id', 'tariff_id', 'code', 'name', 'device_type', 'included_minutes', 'package_price', 'currency', 'revision']);
+        $timePackages = Schema::hasTable('gaming_time_packages')
+            ? DB::table('gaming_time_packages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('is_active', true)
+                ->orderBy('device_type')
+                ->orderBy('included_minutes')
+                ->orderBy('name')
+                ->get(['id', 'tariff_id', 'code', 'name', 'device_type', 'included_minutes', 'package_price', 'currency', 'revision'])
+            : collect();
 
         $catalogServices = DB::table('gaming_catalog_services')
             ->where('tenant_id', $tenant->getKey())
@@ -2586,6 +2588,12 @@ class GamingCenterService
 
             if ($chargeAmount !== null) {
                 $chargeAmount = $this->normalizeCurrencyAmount($chargeAmount, $currencySettings);
+            }
+
+            if ($requiresMatchResult && ! Schema::hasTable('gaming_session_results')) {
+                throw ValidationException::withMessages([
+                    'match_result' => 'ثبت نتیجه مسابقه تا زمان آماده‌سازی ساختار ثبت نتایج در دسترس نیست.',
+                ]);
             }
 
             if ($requiresMatchResult) {
