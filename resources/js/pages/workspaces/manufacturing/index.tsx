@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, Boxes, Factory, Plus, Workflow } from 'lucide-react';
+import { ArrowRight, Boxes, Factory, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
 
@@ -133,16 +133,6 @@ export default function ManufacturingIndex() {
             preserveScroll: true,
             onSuccess: () => centerForm.reset('code', 'name', 'branch_id'),
             onFinish: () => centerForm.setData('idempotency_key', key('mfg-center')),
-        });
-    }
-
-    function submitStation(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (!selectedCenter) return;
-        stationForm.post(base + '/work-centers/' + selectedCenter + '/stations', {
-            preserveScroll: true,
-            onSuccess: () => stationForm.reset('code', 'name'),
-            onFinish: () => stationForm.setData('idempotency_key', key('mfg-station')),
         });
     }
 
