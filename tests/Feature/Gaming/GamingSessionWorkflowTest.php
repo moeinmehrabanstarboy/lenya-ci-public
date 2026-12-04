@@ -591,11 +591,14 @@ class GamingSessionWorkflowTest extends TestCase
             'idempotency_key' => 'gaming-status-needs-review-01',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
+        $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+
         $this->post(route('workspaces.gaming.sessions.start', [
             $workspace->getKey(),
             $branch->id,
             $station->id,
         ]), [
+            'tariff_id' => $tariffId,
             'idempotency_key' => 'gaming-start-review-blocked-01',
         ])->assertSessionHasErrors('station_id');
 
