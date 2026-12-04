@@ -560,6 +560,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-status-create-0002',
                 'code' => 'PC-STATUS-02',
                 'name' => 'ایستگاه نشست',
                 'device_type' => 'pc',
@@ -633,6 +634,7 @@ class GamingSessionWorkflowTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-station-status-create-0003',
                 'code' => 'PC-STATUS-03',
                 'name' => 'ایستگاه دسترسی',
                 'device_type' => 'pc',
