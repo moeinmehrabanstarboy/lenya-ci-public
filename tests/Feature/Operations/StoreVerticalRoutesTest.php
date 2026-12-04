@@ -450,4 +450,120 @@ class StoreVerticalRoutesTest extends TestCase
                 ->where('section', 'catalog')
             );
     }
+
+    public function test_store_customer_and_supplier_pages_filter_shared_parties_and_include_both_type(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فهرست تفکیک‌شده طرف‌های تجاری');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $operations->storeParty($workspace->id, $owner, ['name' => 'A customer', 'type' => 'customer']);
+        $operations->storeParty($workspace->id, $owner, ['name' => 'B shared', 'type' => 'both']);
+        $operations->storeParty($workspace->id, $owner, ['name' => 'C supplier', 'type' => 'supplier']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id, 'page' => 'customers']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/store/live/customers/index')
+                ->where('partyKind', 'customer')
+                ->has('records.parties.data', 2)
+                ->where('records.parties.data.0.type', 'customer')
+                ->where('records.parties.data.1.type', 'both'));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id, 'page' => 'suppliers']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/store/live/suppliers/index')
+                ->where('partyKind', 'supplier')
+                ->has('records.parties.data', 2)
+                ->where('records.parties.data.0.type', 'both')
+                ->where('records.parties.data.1.type', 'supplier'));
+    }
+
+    public function test_store_party_update_is_workspace_scoped_authorized_and_audited(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه ویرایش طرف تجاری');
+        app(CurrentTenant::class)->set($tenant);
+        $partyId = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری اولیه',
+            'code' => 'CUST-001',
+            'type' => 'customer',
+            'phone' => '09120000000',
+            'email' => 'old@example.test',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'مشتری به‌روزشده',
+                'code' => 'CUST-002',
+                'type' => 'both',
+                'phone' => '09121111111',
+                'email' => 'new@example.test',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $partyId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'name' => 'مشتری به‌روزشده',
+            'code' => 'CUST-002',
+            'type' => 'both',
+            'phone' => '09121111111',
+            'email' => 'new@example.test',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'event_key' => 'operations.party.updated',
+            'subject_type' => 'operations_party',
+            'subject_id' => $partyId,
+        ]);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+        $workspace->users()->attach($member->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'تغییر غیرمجاز',
+                'type' => 'supplier',
+            ])
+            ->assertForbidden();
+
+        [$foreignOwner, $foreignTenant, $foreignWorkspace] = $this->business('فروشگاه خارجی');
+        app(CurrentTenant::class)->set($foreignTenant);
+        $foreignPartyId = app(SharedOperationsService::class)->storeParty($foreignWorkspace->id, $foreignOwner, [
+            'name' => 'طرف فضای کاری خارجی',
+            'type' => 'supplier',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $foreignPartyId,
+            ]), [
+                'name' => 'تغییر بین فضای کاری',
+                'type' => 'supplier',
+            ])
+            ->assertNotFound();
+    }
+
 }
