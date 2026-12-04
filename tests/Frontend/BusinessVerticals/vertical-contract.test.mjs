@@ -830,3 +830,5 @@ void test('live restaurant billing uses server-issued split bills, immutable tax
     assert.match(source, /مبالغ و مالیات در هر فاکتور ثابت شده‌اند/);
     assert.match(source, /aria-live="polite"/);
 });
+
+// formatter workflow trigger final
