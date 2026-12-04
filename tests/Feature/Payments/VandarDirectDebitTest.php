@@ -103,9 +103,9 @@ class VandarDirectDebitTest extends TestCase
         $this->assertSame('DONE', $confirmed['status']);
 
         Http::assertSent(fn ($request): bool => $request->url() === 'https://api.vandar.io/v3/business/lenya/subscription/withdrawal/store'
-            && $request['is_instant'] === 0
+            && (int) $request['is_instant'] === 0
             && $request['withdrawal_date'] === now()->addMonth()->toDateString()
-            && $request['max_retry_count'] === 3
+            && (int) $request['max_retry_count'] === 3
             && $request['track_id'] === 'lenya-renewal-42');
     }
 
