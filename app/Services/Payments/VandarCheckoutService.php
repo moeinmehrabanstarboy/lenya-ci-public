@@ -13,21 +13,28 @@ use Illuminate\Validation\ValidationException;
 
 class VandarCheckoutService
 {
-    public function create(Tenant $tenant, Plan $plan, ?string $mobile = null): string
-    {
+    public function create(
+        Tenant $tenant,
+        Plan $plan,
+        ?string $mobile = null,
+        ?string $billingInterval = null,
+    ): string {
         $apiKey = (string) config('services.vandar.api_key');
-        $amount = (int) $plan->price_amount;
+        $billingInterval ??= $plan->billing_interval;
+        $amount = $billingInterval === 'year'
+            ? (int) $plan->yearly_price_amount
+            : (int) $plan->price_amount;
 
         if ($apiKey === '' || config('services.vandar.tax_policy_confirmed') !== true
             || $plan->is_active !== true || $amount < 1000
             || strtoupper((string) $plan->price_currency) !== 'IRR'
-            || in_array($plan->billing_interval, ['month', 'year'], true) === false) {
+            || in_array($billingInterval, ['month', 'year'], true) === false) {
             throw ValidationException::withMessages([
                 'payment' => 'قیمت ریالی یا تنظیمات درگاه این پلن معتبر و کامل نیست.',
             ]);
         }
 
-        return DB::transaction(function () use ($tenant, $plan, $mobile, $apiKey, $amount): string {
+        return DB::transaction(function () use ($tenant, $plan, $mobile, $apiKey, $amount, $billingInterval): string {
             Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
 
             $pending = Payment::query()
@@ -40,7 +47,10 @@ class VandarCheckoutService
 
             if ($pending !== null) {
                 if ($pending->created_at?->greaterThanOrEqualTo(now()->subMinutes(20))
-                    && filled($pending->provider_checkout_id)) {
+                    && filled($pending->provider_checkout_id)
+                    && (int) $pending->plan_id === (int) $plan->getKey()
+                    && $pending->billing_interval === $billingInterval
+                    && (int) $pending->amount === $amount) {
                     return 'https://ipg.vandar.io/v3/'.rawurlencode($pending->provider_checkout_id);
                 }
 
@@ -70,7 +80,7 @@ class VandarCheckoutService
                 'status' => 'pending',
                 'amount' => $amount,
                 'currency' => 'IRR',
-                'billing_interval' => $plan->billing_interval,
+                'billing_interval' => $billingInterval,
                 'tax_snapshot' => [
                     'country' => 'IR',
                     'currency_unit' => 'rial',
