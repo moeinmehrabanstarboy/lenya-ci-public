@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\PostFinancialJournalEntry;
+use App\Services\Integrations\SmsService;
+use App\Services\Integrations\WebhookService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
@@ -352,6 +354,60 @@ class HospitalityService
             'metadata' => $metadata,
             'occurred_at' => now(),
         ]);
+    }
+
+    private function publishReservationIntegrationEvent(
+        Tenant $tenant,
+        Workspace $workspace,
+        int $branchId,
+        User $actor,
+        string $eventKey,
+        int $sourceId,
+        array $payload,
+        ?string $guestPhone = null,
+    ): void {
+        $payload = [
+            ...$payload,
+            'branch_id' => $branchId,
+            'workspace_id' => (int) $workspace->getKey(),
+        ];
+
+        app(WebhookService::class)->queueEvent(
+            (int) $workspace->getKey(),
+            $actor,
+            $eventKey,
+            $sourceId,
+            $payload,
+            true,
+        );
+
+        $phone = trim((string) $guestPhone);
+        if ($phone === '') {
+            return;
+        }
+
+        $matchingParties = DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->whereIn('type', ['customer', 'both'])
+            ->where('phone', $phone)
+            ->limit(2)
+            ->get(['id']);
+
+        if ($matchingParties->count() !== 1) {
+            return;
+        }
+
+        app(SmsService::class)->queueEvent(
+            (int) $workspace->getKey(),
+            (int) $matchingParties->first()->id,
+            $actor,
+            $eventKey,
+            $sourceId,
+            $payload,
+            true,
+        );
     }
 
     private function recordReservationEvent(
@@ -1403,6 +1459,25 @@ class HospitalityService
                 'currency' => $currency,
             ]);
 
+            $this->publishReservationIntegrationEvent(
+                $tenant,
+                $workspace,
+                (int) $branch->id,
+                $actor,
+                'hospitality.reservation.confirmed',
+                $reservationId,
+                [
+                    'reservation_id' => $reservationId,
+                    'room_id' => (int) $room->id,
+                    'guest_count' => $guestCount,
+                    'arrival_date' => $arrival,
+                    'departure_date' => $departure,
+                    'total_amount' => $totalAmount,
+                    'currency' => $currency,
+                ],
+                $guestPhone,
+            );
+
             return $reservationId;
         });
     }
@@ -1658,6 +1733,22 @@ class HospitalityService
                 'departure_date' => $departure,
                 'revision' => $expectedRevision + 1,
             ]);
+
+            $this->publishReservationIntegrationEvent(
+                $tenant,
+                $workspace,
+                (int) $branch->id,
+                $actor,
+                'hospitality.reservation.updated',
+                $reservationId,
+                [
+                    'reservation_id' => $reservationId,
+                    'arrival_date' => $arrival,
+                    'departure_date' => $departure,
+                    'revision' => $expectedRevision + 1,
+                ],
+                (string) ($reservation->guest_phone ?? ''),
+            );
         });
     }
 
@@ -1807,6 +1898,22 @@ class HospitalityService
                 'deposit_refundable_amount' => $refundableAmount,
                 'penalty_ledger_entry_id' => $penaltyLedgerId,
             ]);
+
+            $this->publishReservationIntegrationEvent(
+                $tenant,
+                $workspace,
+                (int) $branch->id,
+                $actor,
+                'hospitality.reservation.cancelled',
+                $reservationId,
+                [
+                    'reservation_id' => $reservationId,
+                    'penalty_amount' => $penaltyAmount,
+                    'refundable_amount' => $refundableAmount,
+                    'currency' => (string) $reservation->currency,
+                ],
+                (string) ($reservation->guest_phone ?? ''),
+            );
         });
     }
 
@@ -2008,6 +2115,23 @@ class HospitalityService
                 'room_id' => (int) $room->id,
                 'folio_id' => $folioId,
             ]);
+
+            $this->publishReservationIntegrationEvent(
+                $tenant,
+                $workspace,
+                (int) $branch->id,
+                $actor,
+                'hospitality.stay.checked_in',
+                $stayId,
+                [
+                    'stay_id' => $stayId,
+                    'reservation_id' => $reservationId,
+                    'room_id' => (int) $room->id,
+                    'folio_id' => $folioId,
+                    'checked_in_at' => now()->toIso8601String(),
+                ],
+                (string) ($reservation->guest_phone ?? ''),
+            );
 
             return $stayId;
         });
@@ -2242,6 +2366,25 @@ class HospitalityService
                 'deposit_applied' => $depositApplied,
                 'receivable_amount' => $receivable,
             ]);
+
+            $this->publishReservationIntegrationEvent(
+                $tenant,
+                $workspace,
+                (int) $branch->id,
+                $actor,
+                'hospitality.stay.checked_out',
+                $stayId,
+                [
+                    'stay_id' => $stayId,
+                    'reservation_id' => (int) $reservation->id,
+                    'folio_id' => (int) $folio->id,
+                    'total_amount' => (string) $folio->total_amount,
+                    'receivable_amount' => $receivable,
+                    'currency' => (string) $folio->currency,
+                    'checked_out_at' => now()->toIso8601String(),
+                ],
+                (string) ($reservation->guest_phone ?? ''),
+            );
         });
     }
 
@@ -2523,6 +2666,37 @@ class HospitalityService
                 'currency' => $folio->currency,
                 'settled' => $settled,
             ]);
+
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $stay->reservation_id)
+                ->first();
+
+            $this->publishReservationIntegrationEvent(
+                $tenant,
+                $workspace,
+                (int) $branch->id,
+                $actor,
+                'hospitality.folio.payment_recorded',
+                (int) DB::table('hospitality_folio_payments')->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('folio_id', $folioId)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->value('id'),
+                [
+                    'folio_id' => $folioId,
+                    'ledger_entry_id' => $ledgerEntryId,
+                    'amount' => $amount,
+                    'paid_amount' => $newPaidAmount,
+                    'remaining_amount' => Decimal::subtract((string) $folio->total_amount, $newPaidAmount),
+                    'currency' => (string) $folio->currency,
+                    'settled' => $settled,
+                ],
+                (string) ($reservation->guest_phone ?? ''),
+            );
 
             return $ledgerEntryId;
         });
