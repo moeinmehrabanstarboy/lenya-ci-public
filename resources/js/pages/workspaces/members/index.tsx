@@ -48,7 +48,7 @@ type AuditActivity = {
 
 type Props = {
     workspace: { id: number; name: string };
-    memberQuota: { limit: number; used: number; remaining: number };
+    memberQuota: { limit: number | null; used: number; remaining: number | null };
     canManageMembers: boolean;
     canInviteMembers: boolean;
     isReadOnly: boolean;
