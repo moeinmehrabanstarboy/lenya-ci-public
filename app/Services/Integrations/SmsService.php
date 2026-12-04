@@ -23,7 +23,7 @@ final class SmsService
         private readonly SmsProvider $provider,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = true): array
+    private function context(int $workspaceId, User $actor, bool $write = true, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
@@ -51,11 +51,13 @@ final class SmsService
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
         }
 
-        $this->permissions->assert(
-            (string) $membership->role,
-            $write ? 'operations.manage' : 'operations.view',
-            (int) $workspace->getKey(),
-        );
+        if (! $trustedOperation) {
+            $this->permissions->assert(
+                (string) $membership->role,
+                $write ? 'operations.manage' : 'operations.view',
+                (int) $workspace->getKey(),
+            );
+        }
 
         return [$tenant, $workspace];
     }
@@ -247,6 +249,7 @@ final class SmsService
         string $idempotencyKey,
         ?int $templateId = null,
         ?string $eventKey = null,
+        bool $trustedOperation = false,
     ): int {
         if (! in_array($category, ['transactional', 'marketing'], true)) {
             throw ValidationException::withMessages(['category' => 'دسته پیامک معتبر نیست.']);
@@ -260,8 +263,8 @@ final class SmsService
             throw ValidationException::withMessages(['idempotency_key' => 'کلید جلوگیری از ارسال تکراری معتبر نیست.']);
         }
 
-        return DB::transaction(function () use ($workspaceId, $partyId, $actor, $category, $body, $idempotencyKey, $templateId, $eventKey): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        return DB::transaction(function () use ($workspaceId, $partyId, $actor, $category, $body, $idempotencyKey, $templateId, $eventKey, $trustedOperation): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, ! $trustedOperation, $trustedOperation);
             $settings = DB::table('sms_workspace_settings')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -356,8 +359,9 @@ final class SmsService
         string $eventKey,
         int $sourceId,
         array $variables = [],
+        bool $trustedOperation = false,
     ): ?int {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, ! $trustedOperation, $trustedOperation);
         $settings = DB::table('sms_workspace_settings')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -406,6 +410,7 @@ final class SmsService
                 'event:'.$eventKey.':'.$sourceId,
                 (int) $template->id,
                 $eventKey,
+                $trustedOperation,
             );
         } catch (ValidationException) {
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
