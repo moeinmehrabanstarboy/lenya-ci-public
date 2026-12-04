@@ -332,7 +332,7 @@ export default function StoreVariants() {
                     'salesOrders',
                     'priceLists',
                 ],
-                onError: () => setNotice('پاک‌کردن فیلترهای کاتالوگ انجام نشد.'),
+                onError: () => setNotice('پاک‌کردن جست‌وجو و فیلترهای کاتالوگ انجام نشد.'),
                 onFinish: () => setFiltering(false),
             },
         );
@@ -1522,11 +1522,14 @@ export default function StoreVariants() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                        <form
-                            onSubmit={applyCatalogFilters}
-                            className="space-y-3 rounded-lg border p-3"
+                        <div
+                            role="group"
                             aria-label="فیلترهای سروری کاتالوگ"
                         >
+                            <form
+                                onSubmit={applyCatalogFilters}
+                                className="space-y-3 rounded-lg border p-3"
+                            >
                             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                 <label className="grid gap-1 text-sm">
                                     جست‌وجوی نام، SKU یا بارکد
@@ -1665,7 +1668,8 @@ export default function StoreVariants() {
                                     </Button>
                                 </div>
                             </div>
-                        </form>
+                            </form>
+                        </div>
                         {variants.length === 0 ? (
                             <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                                 {props.productsPagination.total === 0
