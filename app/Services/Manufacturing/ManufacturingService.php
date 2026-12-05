@@ -885,7 +885,7 @@ final class ManufacturingService
             if ($minutesPerShift === false || $minutesPerShift < 1 || $minutesPerShift > 1440
                 || $shiftsPerDay === false || $shiftsPerDay < 1 || $shiftsPerDay > 4
                 || ($minutesPerShift !== false && $shiftsPerDay !== false && ($minutesPerShift * $shiftsPerDay) > 1440)) {
-                throw ValidationException::withMessages(['capacity' => 'ظرفیت شیفت‌ها باید معتبر باشد و مجموع ظرفیت روزانه از ۱۴۴۰ دقیقه بیشتر نشود.']);
+                throw ValidationException::withMessages(['minutes_per_shift' => 'ظرفیت شیفت‌ها باید معتبر باشد و مجموع ظرفیت روزانه از ۱۴۴۰ دقیقه بیشتر نشود.']);
             }
 
             if ($code === '' || $name === '' || mb_strlen($code) > 64 || mb_strlen($name) > 160) {

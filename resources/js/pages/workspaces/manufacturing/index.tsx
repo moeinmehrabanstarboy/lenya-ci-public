@@ -979,7 +979,7 @@ export default function ManufacturingIndex() {
                                         dir="ltr"
                                     >
                                         {item.value}{' '}
-                                        {props.conversionCostSummary.currency}
+                                        {props.conversionCostSummary?.currency ?? props.currency}
                                     </p>
                                 </div>
                             ))}
@@ -2456,7 +2456,7 @@ export default function ManufacturingIndex() {
                                                     .minutes_per_shift ||
                                                 centerForm.errors
                                                     .shifts_per_day ||
-                                                centerForm.errors.capacity ||
+                                                
                                                 centerForm.errors
                                                     .idempotency_key
                                             }

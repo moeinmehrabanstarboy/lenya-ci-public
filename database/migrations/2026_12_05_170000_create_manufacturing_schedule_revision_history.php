@@ -27,7 +27,7 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])
                 ->on('manufacturing_production_orders')
                 ->restrictOnDelete();
-            $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('created_by', 'mfg_schedule_revisions_created_by_fk')->references('id')->on('users')->restrictOnDelete();
             $table->unique(
                 ['tenant_id', 'workspace_id', 'production_order_id', 'revision_number'],
                 'mfg_schedule_revisions_number_unique',

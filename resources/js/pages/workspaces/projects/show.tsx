@@ -2440,13 +2440,7 @@ export default function ProjectShow() {
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <Badge
                                                         variant={
-                                                            revision.status ===
-                                                            'approved'
-                                                                ? 'default'
-                                                                : revision.status ===
-                                                                    'cancelled'
-                                                                  ? 'destructive'
-                                                                  : 'secondary'
+                                                            revision.status === 'approved' ? 'default' : 'secondary'
                                                         }
                                                     >
                                                         {statusLabels[
@@ -4616,9 +4610,7 @@ export default function ProjectShow() {
                                                             retentionReleaseForm
                                                                 .errors
                                                                 .release_note ||
-                                                            retentionReleaseForm
-                                                                .errors
-                                                                .valuation
+                                                            (retentionReleaseForm.errors as unknown as Record<string, string | undefined>).valuation
                                                         }
                                                     />
                                                 </form>
