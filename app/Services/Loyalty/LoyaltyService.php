@@ -378,7 +378,11 @@ final class LoyaltyService
 
             if ($existing) {
                 if ($existing->status !== 'active') {
-                    DB::table('loyalty_memberships')->where('id', $existing->id)->update(['status' => 'active', 'updated_at' => now()]);
+                    DB::table('loyalty_memberships')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $existing->id)
+                        ->update(['status' => 'active', 'updated_at' => now()]);
                     $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.membership.reactivated', 'loyalty_membership', (int) $existing->id);
                 }
 
@@ -397,13 +401,19 @@ final class LoyaltyService
             ]);
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.membership.enrolled', 'loyalty_membership', $id);
+            $memberNumber = (string) DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $id)
+                ->value('member_number');
+
             app(SmsService::class)->queueEvent(
                 $workspaceId,
                 $partyId,
                 $actor,
                 'loyalty.member.enrolled',
                 $id,
-                ['member_number' => (string) DB::table('loyalty_memberships')->where('id', $id)->value('member_number')],
+                ['member_number' => $memberNumber],
             );
 
             app(WebhookService::class)->queueEvent(
@@ -413,7 +423,7 @@ final class LoyaltyService
                 $id,
                 [
                     'membership_id' => $id,
-                    'member_number' => (string) DB::table('loyalty_memberships')->where('id', $id)->value('member_number'),
+                    'member_number' => $memberNumber,
                     'customer_id' => $partyId,
                     'enrolled_at' => now()->toIso8601String(),
                 ],
