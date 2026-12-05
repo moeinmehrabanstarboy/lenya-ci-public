@@ -133,7 +133,15 @@ final class DataExportService
         $financeAllowed = $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey());
         $exportResources = array_filter(
             $this->adapters->catalog(),
-            static fn (array $resource): bool => $resource['permission'] !== 'finance.view' || $financeAllowed,
+            static function (array $resource, string $key) use ($financeAllowed, $allowedBranchIds): bool {
+                if ($resource['permission'] === 'finance.view' && ! $financeAllowed) {
+                    return false;
+                }
+
+                return $allowedBranchIds === null
+                    || ! in_array($key, ['parties', 'products', 'workspace_bundle'], true);
+            },
+            ARRAY_FILTER_USE_BOTH,
         );
 
         $branches = DB::table('branches')
