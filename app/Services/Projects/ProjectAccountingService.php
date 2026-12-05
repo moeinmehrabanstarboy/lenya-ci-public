@@ -2305,7 +2305,10 @@ final class ProjectAccountingService
 
     public function attachDocument(int $workspaceId, int $projectId, User $actor, UploadedFile $file, string $idempotencyKey, ?int $progressReportId = null): int
     {
-        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId): int {
+        $storedPath = null;
+
+        try {
+            return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId, &$storedPath): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
 
@@ -2396,7 +2399,14 @@ final class ProjectAccountingService
             ]);
 
             return $id;
-        });
+            });
+        } catch (\\Throwable $exception) {
+            if (is_string($storedPath) && $storedPath !== '') {
+                Storage::disk('local')->delete($storedPath);
+            }
+
+            throw $exception;
+        }
     }
 
     public function document(int $workspaceId, int $documentId, User $actor): array
