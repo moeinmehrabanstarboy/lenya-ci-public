@@ -3372,14 +3372,16 @@ final class ProjectAccountingService
             ->where('workspace_id', $workspace->getKey())
             ->where('project_id', $projectId)
             ->where('status', 'approved')
-            ->orderBy('period_end')
-            ->orderBy('id')
+            ->orderByDesc('period_end')
+            ->orderByDesc('id')
             ->limit(24)
             ->get([
                 'id', 'report_number', 'period_start', 'period_end', 'wbs_revision_id',
                 'weighted_physical_progress',
                 DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
-            ]);
+            ])
+            ->reverse()
+            ->values();
 
         foreach ($progressTrend as $point) {
             $scheduledStages = DB::table('project_accounting_stages as stages')
