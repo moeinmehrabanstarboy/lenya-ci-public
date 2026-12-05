@@ -100,6 +100,21 @@ final class ChequeManagementService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope));
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+            $query->where(function ($nested) use ($search): void {
+                $nested->where('cheque_number', 'like', '%'.$search.'%')
+                    ->orWhere('party_name', 'like', '%'.$search.'%')
+                    ->orWhere('bank_name', 'like', '%'.$search.'%')
+                    ->orWhere('reference', 'like', '%'.$search.'%');
+            });
+        }
+
+        $currentPage = max(1, (int) ($filters['page'] ?? 1));
+        $perPage = in_array((int) ($filters['per_page'] ?? 25), [25, 50], true)
+            ? (int) ($filters['per_page'] ?? 25)
+            : 25;
+        $totalCheques = (clone $query)->count();
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -118,25 +133,44 @@ final class ChequeManagementService
             $query->where('branch_id', $filters['branch_id']);
         }
 
-        return [
-            'canManage' => $canManage,
-            'workspace' => [
-                'id' => (int) $workspace->getKey(),
-                'name' => (string) $workspace->name,
-            ],
-            'cheques' => $query->orderByDesc('due_date')->orderByDesc('id')->limit(200)->get([
+        $cheques = $query
+            ->orderByDesc('due_date')
+            ->orderByDesc('id')
+            ->offset(($currentPage - 1) * $perPage)
+            ->limit($perPage)
+            ->get([
                 'id', 'branch_id', 'cheque_book_id', 'financial_account_id', 'payable_id',
                 'receivable_id', 'direction', 'cheque_number', 'bank_name', 'party_name',
-                'amount', 'currency', 'issue_date', 'due_date', 'status', 'reference', 'note', 'current_holder_name', 'current_holder_reference',
+                'amount', 'currency', 'issue_date', 'due_date', 'status', 'reference', 'note',
+                'current_holder_name', 'current_holder_reference',
             ])->map(function (object $cheque) use ($organization): array {
                 $data = (array) $cheque;
                 $currency = strtoupper((string) $cheque->currency);
                 $data['currency_precision'] = $currency === strtoupper((string) $organization->currency)
                     ? (int) $organization->currency_precision
                     : $this->currencyPolicy->precision($currency);
-
                 return $data;
-            })->all(),
+            })->all();
+
+        return [
+            'pagination' => [
+                'currentPage' => $currentPage,
+                'perPage' => $perPage,
+                'total' => $totalCheques,
+                'lastPage' => max(1, (int) ceil($totalCheques / $perPage)),
+            ],
+            'filters' => [
+                'search' => (string) ($filters['search'] ?? ''),
+                'direction' => $filters['direction'] ?? null,
+                'status' => $filters['status'] ?? null,
+                'branch_id' => $filters['branch_id'] ?? null,
+            ],
+            'canManage' => $canManage,
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
+            'cheques' => $cheques,
             'books' => DB::table('financial_cheque_books')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
