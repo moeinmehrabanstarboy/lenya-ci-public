@@ -58,6 +58,7 @@ type ProfileEvent = {
     fromStatus: string | null;
     toStatus: string;
     summary: string | null;
+    reviewNote: string | null;
     actorName: string | null;
     occurredAt: string;
 };
@@ -77,6 +78,7 @@ const statusLabels: Record<string, string> = {
     draft: 'پیش‌نویس',
     pending_review: 'در انتظار بررسی داخلی',
     ready_for_sandbox: 'آماده آزمون Sandbox',
+    rejected: 'ردشده در بررسی داخلی',
     verified: 'تأییدشده',
     rejected: 'ردشده',
     awaiting_provider: 'در انتظار اتصال Provider',
@@ -92,6 +94,8 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
     const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
     const [submittingProfileId, setSubmittingProfileId] = useState<number | null>(null);
     const [snapshotOrderId, setSnapshotOrderId] = useState<number | null>(null);
+    const [rejectingProfileId, setRejectingProfileId] = useState<number | null>(null);
+    const reviewForm = useForm({ reason: '' });
 
     const profileForm = useForm({
         branch_id: props.canManageWorkspaceProfile ? '' : String(props.branches[0]?.id ?? ''),
@@ -232,30 +236,100 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                     ) : null}
 
                                     {props.canManageWorkspaceProfile && profile.status === 'pending_review' ? (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            disabled={submittingProfileId === profile.id}
-                                            onClick={() => {
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                disabled={submittingProfileId === profile.id}
+                                                onClick={() => {
+                                                    setSubmittingProfileId(profile.id);
+                                                    router.post(
+                                                        '/workspaces/' +
+                                                            props.workspace.id +
+                                                            '/tax-invoices/profiles/' +
+                                                            profile.id +
+                                                            '/approve-sandbox',
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                            onSuccess: () => setNotice('پروفایل برای آزمون Sandbox آماده شد؛ این تأیید داخلی است و پذیرش سازمان امور مالیاتی محسوب نمی‌شود.'),
+                                                            onError: () => setNotice('تأیید داخلی پروفایل انجام نشد. وضعیت و تفکیک وظایف را بررسی کنید.'),
+                                                            onFinish: () => setSubmittingProfileId(null),
+                                                        },
+                                                    );
+                                                }}
+                                            >
+                                                {submittingProfileId === profile.id ? 'در حال بررسی…' : 'تأیید داخلی برای Sandbox'}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="destructive"
+                                                disabled={submittingProfileId === profile.id}
+                                                onClick={() => {
+                                                    setRejectingProfileId(
+                                                        rejectingProfileId === profile.id ? null : profile.id,
+                                                    );
+                                                    reviewForm.reset();
+                                                    reviewForm.clearErrors();
+                                                }}
+                                            >
+                                                رد پروفایل
+                                            </Button>
+                                        </div>
+                                    ) : null}
+                                    {props.canManageWorkspaceProfile && rejectingProfileId === profile.id ? (
+                                        <form
+                                            onSubmit={(event) => {
+                                                event.preventDefault();
                                                 setSubmittingProfileId(profile.id);
-                                                router.post(
+                                                reviewForm.post(
                                                     '/workspaces/' +
                                                         props.workspace.id +
                                                         '/tax-invoices/profiles/' +
                                                         profile.id +
-                                                        '/approve-sandbox',
-                                                    {},
+                                                        '/reject',
                                                     {
                                                         preserveScroll: true,
-                                                        onSuccess: () => setNotice('پروفایل برای آزمون Sandbox آماده شد؛ این تأیید داخلی است و پذیرش سازمان امور مالیاتی محسوب نمی‌شود.'),
-                                                        onError: () => setNotice('تأیید داخلی پروفایل انجام نشد. وضعیت و دسترسی مدیر را بررسی کنید.'),
+                                                        onSuccess: () => {
+                                                            reviewForm.reset();
+                                                            setRejectingProfileId(null);
+                                                            setNotice('پروفایل رد شد و دلیل بررسی در تاریخچه محرمانه ثبت شد.');
+                                                        },
+                                                        onError: () => setNotice('رد پروفایل انجام نشد. وضعیت یا تفکیک وظایف بررسی‌کننده را بررسی کنید.'),
                                                         onFinish: () => setSubmittingProfileId(null),
                                                     },
                                                 );
                                             }}
+                                            className="space-y-2 rounded-lg border border-destructive/30 p-3"
                                         >
-                                            {submittingProfileId === profile.id ? 'در حال بررسی…' : 'تأیید داخلی برای Sandbox'}
-                                        </Button>
+                                            <label className="block space-y-1">
+                                                <span className="text-sm font-medium">دلیل رد در بررسی داخلی</span>
+                                                <textarea
+                                                    required
+                                                    minLength={5}
+                                                    maxLength={500}
+                                                    rows={3}
+                                                    value={reviewForm.data.reason}
+                                                    onChange={(event) => reviewForm.setData('reason', event.target.value)}
+                                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                    placeholder="موارد ناقص یا نیازمند اصلاح را بنویسید."
+                                                />
+                                            </label>
+                                            <InputError message={reviewForm.errors.reason} />
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button type="submit" size="sm" variant="destructive" disabled={reviewForm.processing}>
+                                                    {reviewForm.processing ? 'در حال ثبت…' : 'ثبت رد و دلیل'}
+                                                </Button>
+                                                <Button type="button" size="sm" variant="outline" onClick={() => {
+                                                    setRejectingProfileId(null);
+                                                    reviewForm.reset();
+                                                    reviewForm.clearErrors();
+                                                }}>
+                                                    انصراف
+                                                </Button>
+                                            </div>
+                                        </form>
                                     ) : null}
                                 </article>
                             ))}
@@ -372,9 +446,20 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         {event.fromStatus ?? '—'} <span aria-hidden="true">←</span> {statusLabels[event.toStatus] ?? event.toStatus}
                                     </p>
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        {event.eventKey} · {event.actorName ?? 'کاربر حذف‌شده'}
+                                        {{
+                                            saved: 'ذخیره پیش‌نویس',
+                                            submitted: 'ارسال برای بررسی داخلی',
+                                            approved_for_sandbox: 'تأیید داخلی برای Sandbox',
+                                            rejected: 'رد در بررسی داخلی',
+                                        }[event.eventKey] ?? event.eventKey}
+                                        {' · '}{event.actorName ?? 'کاربر حذف‌شده'}
                                         {event.summary ? ' · ' + event.summary : ''}
                                     </p>
+                                    {event.reviewNote ? (
+                                        <p className="mt-2 whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-sm">
+                                            **دلیل بررسی:** {event.reviewNote}
+                                        </p>
+                                    ) : null}
                                 </article>
                             ))}
                         </div>
