@@ -300,7 +300,14 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                 <tbody>
                                     {props.submissions.map((submission) => (
                                         <tr key={submission.id} className="border-t align-top">
-                                            <td className="p-3 tabular-nums">{submission.id}</td>
+                                            <td className="p-3 tabular-nums">
+                                                <Link
+                                                    href={'/workspaces/' + props.workspace.id + '/tax-invoices/submissions/' + submission.id}
+                                                    className="hover:underline"
+                                                >
+                                                    #{submission.id}
+                                                </Link>
+                                            </td>
                                             <td className="p-3 font-mono text-xs">{submission.invoiceUid}</td>
                                             <td className="p-3">{submission.sourceType} #{submission.sourceId}</td>
                                             <td className="p-3">{statusLabels[submission.status] ?? submission.status}</td>
