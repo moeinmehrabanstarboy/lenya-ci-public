@@ -196,7 +196,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                     ->whereColumn('tax_invoice_outbox.tenant_id', 'orders.tenant_id')
                     ->whereColumn('tax_invoice_outbox.workspace_id', 'orders.workspace_id')
                     ->whereColumn('tax_invoice_outbox.source_id', 'orders.id')
-                    ->where('tax_invoice_outbox.source_type', 'sale_order');
+                    ->where('tax_invoice_outbox.source_type', 'sale_order')
+                    ->where('tax_invoice_outbox.status', '!=', 'cancelled');
             })
             ->orderByDesc('orders.posted_at')
             ->orderByDesc('orders.id')
