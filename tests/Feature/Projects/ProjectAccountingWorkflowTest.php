@@ -230,8 +230,22 @@ class ProjectAccountingWorkflowTest extends TestCase
             'advance_percent' => '10.0000',
             'retention_percent' => '5.0000',
             'guarantee_amount' => '5.0000',
+            'milestones' => [
+                [
+                    'sequence' => 1,
+                    'title' => 'تحویل و نصب مرحله اول',
+                    'amount' => '100.0000',
+                    'planned_on' => '2027-01-31',
+                ],
+            ],
             'idempotency_key' => 'project-valuation-revision-01',
         ]);
+        $milestoneId = (int) DB::table('project_accounting_contract_milestones')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('contract_revision_id', $revisionId)
+            ->value('id');
+        $this->assertGreaterThan(0, $milestoneId);
         $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
 
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
@@ -242,18 +256,37 @@ class ProjectAccountingWorkflowTest extends TestCase
         app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'دریافت صورت‌وضعیت');
         app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'هزینه پیمانکار');
 
-        $valuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+        $valuationData = [
             'contract_revision_id' => $revisionId,
             'valuation_type' => 'interim',
             'period_start' => '2026-06-01',
             'period_end' => '2026-06-30',
             'items' => [[
+                'contract_milestone_id' => $milestoneId,
                 'description' => 'اجرای مرحله اول قرارداد',
                 'quantity' => '1.0000',
                 'unit_rate' => '100.0000',
             ]],
             'idempotency_key' => 'project-valuation-draft-0001',
-        ]);
+        ];
+        $valuationId = $projects->createValuation(
+            $workspace->getKey(),
+            $projectId,
+            $contractId,
+            $owner,
+            $valuationData,
+        );
+        $this->assertSame(
+            $valuationId,
+            $projects->createValuation(
+                $workspace->getKey(),
+                $projectId,
+                $contractId,
+                $owner,
+                $valuationData,
+            ),
+            'Retrying a valuation must return its original draft before rechecking milestone capacity.',
+        );
 
         $this->assertDatabaseHas('project_accounting_valuations', [
             'tenant_id' => $tenant->getKey(),
@@ -352,6 +385,34 @@ class ProjectAccountingWorkflowTest extends TestCase
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
         $this->assertSame('100.0000', $dashboard['financial']['income']);
         $this->assertSame('0.0000', $dashboard['financial']['expenses']);
+
+        $milestone = collect($dashboard['contractMilestones'])->firstWhere('id', $milestoneId);
+        $this->assertNotNull($milestone);
+        $this->assertSame('100.0000', $milestone->invoiced_amount);
+        $this->assertSame('90.0000', $milestone->paid_amount);
+        $this->assertSame('0.0000', $milestone->remaining_to_invoice);
+        $this->assertSame('10.0000', $milestone->remaining_to_receive);
+        $this->assertSame('10.0000', $milestone->balance_amount);
+        $this->assertSame('partially_paid', $milestone->status);
+
+        try {
+            $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+                'contract_revision_id' => $revisionId,
+                'valuation_type' => 'interim',
+                'period_start' => '2026-07-01',
+                'period_end' => '2026-07-31',
+                'items' => [[
+                    'contract_milestone_id' => $milestoneId,
+                    'description' => 'صورتحساب بیش از سقف مرحله',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '1.0000',
+                ]],
+                'idempotency_key' => 'project-valuation-over-cap-01',
+            ]);
+            $this->fail('A milestone must not be invoiced beyond its approved contract amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
     }
 
     public function test_private_project_document_upload_is_idempotent_and_scoped(): void
