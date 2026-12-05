@@ -67,15 +67,37 @@ final class ChequeManagementService
             (int) $workspace->getKey(),
         );
 
-        return [$tenant, $workspace];
+        $branchScope = in_array((string) $membership->role, ['owner', 'admin'], true)
+            ? null
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+        return [$tenant, $workspace, $branchScope];
+    }
+
+    /** @param list<int>|null $branchScope */
+    private function assertBranchScope(?int $branchId, ?array $branchScope): void
+    {
+        if ($branchScope !== null && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
+            throw new \\Illuminate\\Auth\\Access\\AuthorizationException('دسترسی به چک‌های این شعبه برای شما مجاز نیست.');
+        }
     }
 
     public function pageData(int $workspaceId, User $actor, array $filters = []): array
     {
-        [$tenant, $workspace] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
         $query = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey());
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope));
 
         if (! empty($filters['direction'])) {
             $query->where('direction', $filters['direction']);
@@ -99,6 +121,7 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope))
                 ->orderBy('bank_name')
                 ->get(['id', 'financial_account_id', 'bank_name', 'account_reference', 'series', 'first_number', 'last_number', 'next_number', 'branch_id'])
                 ->map(static fn (object $book): array => (array) $book)
@@ -107,6 +130,7 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
+                ->when($branchScope !== null, fn ($q) => $q->where(function ($nested) use ($branchScope): void { $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope); }))
                 ->orderBy('name')
                 ->get(['id', 'name', 'currency', 'branch_id'])
                 ->map(static fn (object $account): array => (array) $account)
@@ -115,6 +139,7 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->when($branchScope !== null, fn ($q) => $q->whereIn('id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name'])
                 ->map(static fn (object $branch): array => (array) $branch)
@@ -124,7 +149,7 @@ final class ChequeManagementService
 
     public function createBook(int $workspaceId, User $actor, array $data): int
     {
-        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
             $account = DB::table('financial_accounts')
@@ -143,6 +168,7 @@ final class ChequeManagementService
             }
 
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $this->assertBranchScope($branchId, $branchScope);
             if ($account->branch_id !== null && (int) $account->branch_id !== $branchId) {
                 throw ValidationException::withMessages([
                     'branch_id' => 'شعبه دسته‌چک باید با شعبه حساب بانکی یکسان باشد.',
