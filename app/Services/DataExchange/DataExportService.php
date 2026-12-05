@@ -631,7 +631,11 @@ final class DataExportService
             ->first();
 
         abort_unless($export, 404);
-        if ($export->status !== 'completed' || ! $export->file_path || ! $export->download_expires_at || now()->greaterThanOrEqualTo($export->download_expires_at)) {
+        if ((string) $export->disk !== 'local'
+            || $export->status !== 'completed'
+            || ! $export->file_path
+            || ! $export->download_expires_at
+            || now()->greaterThanOrEqualTo($export->download_expires_at)) {
             throw ValidationException::withMessages(['download' => 'فایل خروجی آماده نیست یا اعتبار دانلود آن پایان یافته است.']);
         }
 
@@ -720,9 +724,8 @@ final class DataExportService
             $expectedPrefix = 'data-exchange/'.$export->tenant_id.'/'.$export->workspace_id.'/exports/';
             $relative = (string) $export->file_path;
 
-            if (! str_starts_with($relative, $expectedPrefix)
-                || str_contains($relative, '..')
-                || str_starts_with($relative, '/')) {
+            $expectedFilePattern = '#^data-exchange/'.(int) $export->tenant_id.'/'.(int) $export->workspace_id.'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+            if ((string) $export->disk !== 'local' || preg_match($expectedFilePattern, $relative) !== 1) {
                 $this->audit(
                     (int) $export->tenant_id,
                     (int) $export->workspace_id,
@@ -735,7 +738,11 @@ final class DataExportService
                 continue;
             }
 
-            Storage::disk((string) $export->disk)->delete($relative);
+            $disk = Storage::disk('local');
+            if ($disk->exists($relative) && ! $disk->delete($relative)) {
+                report(new \\RuntimeException('Unable to delete an expired export file.'));
+                continue;
+            }
 
             DB::table('data_exports')
                 ->where('tenant_id', $export->tenant_id)
