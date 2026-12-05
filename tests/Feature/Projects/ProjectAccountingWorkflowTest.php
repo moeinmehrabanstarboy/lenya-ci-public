@@ -963,6 +963,206 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
     }
 
+    public function test_milestone_correction_reconciles_advance_retention_and_partial_receipts_across_multiple_milestones(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق چندمرحله‌ای صورت‌وضعیت');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای تطبیق چندمرحله‌ای',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRJ-MILESTONE-RECON',
+            'title' => 'تطبیق چند مرحله پرداخت',
+            'client_party_id' => $clientId,
+            'budget_amount' => '100.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-milestone-recon-create',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'MILESTONE-RECON-01',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-milestone-recon-contract',
+        ]);
+        $revisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '100.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '10.0000',
+            'guarantee_amount' => '0.0000',
+            'milestones' => [
+                ['sequence' => 1, 'title' => 'مرحله اول', 'amount' => '60.0000', 'planned_on' => '2027-01-31'],
+                ['sequence' => 2, 'title' => 'مرحله دوم', 'amount' => '40.0000', 'planned_on' => '2027-03-31'],
+            ],
+            'idempotency_key' => 'project-milestone-recon-revision',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+
+        $milestones = DB::table('project_accounting_contract_milestones')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('contract_revision_id', $revisionId)
+            ->orderBy('sequence')
+            ->get();
+        $this->assertCount(2, $milestones);
+        $firstMilestoneId = (int) $milestones[0]->id;
+        $secondMilestoneId = (int) $milestones[1]->id;
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب دریافت صورت‌وضعیت چندمرحله‌ای',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+
+        $originalId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $revisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-06-01',
+            'period_end' => '2026-06-30',
+            'items' => [
+                [
+                    'contract_milestone_id' => $firstMilestoneId,
+                    'description' => 'مبلغ اولیه مرحله اول',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '60.0000',
+                ],
+                [
+                    'contract_milestone_id' => $secondMilestoneId,
+                    'description' => 'مبلغ اولیه مرحله دوم',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '40.0000',
+                ],
+            ],
+            'idempotency_key' => 'project-milestone-recon-original',
+        ]);
+        $projects->approveValuation($workspace->getKey(), $originalId, $owner);
+
+        $correctionData = [
+            'contract_revision_id' => $revisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-06-01',
+            'period_end' => '2026-06-30',
+            'correction_of_id' => $originalId,
+            'items' => [
+                [
+                    'contract_milestone_id' => $firstMilestoneId,
+                    'description' => 'اصلاح مبلغ مرحله اول',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '55.0000',
+                ],
+                [
+                    'contract_milestone_id' => $secondMilestoneId,
+                    'description' => 'اصلاح مبلغ مرحله دوم',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '35.0000',
+                ],
+            ],
+            'idempotency_key' => 'project-milestone-recon-correction',
+        ];
+        $correctionId = $projects->createValuation(
+            $workspace->getKey(),
+            $projectId,
+            $contractId,
+            $owner,
+            $correctionData,
+        );
+        $this->assertSame(
+            $correctionId,
+            $projects->createValuation(
+                $workspace->getKey(),
+                $projectId,
+                $contractId,
+                $owner,
+                $correctionData,
+            ),
+        );
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $correctionId,
+            'correction_of_id' => $originalId,
+            'gross_amount' => '90.0000',
+            'advance_recovery' => '9.0000',
+            'retention_amount' => '9.0000',
+            'net_amount' => '72.0000',
+            'status' => 'draft',
+        ]);
+
+        $correctionEntryId = $projects->approveValuation($workspace->getKey(), $correctionId, $owner);
+        $this->assertDatabaseHas('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $originalId)
+                ->value('journal_entry_id'),
+        ]);
+        $this->assertGreaterThan(0, $correctionEntryId);
+
+        $firstReceipt = [
+            'amount' => '40.5000',
+            'financial_account_id' => $account->getKey(),
+            'received_at' => '2026-07-01 09:00:00',
+            'idempotency_key' => 'project-milestone-recon-payment-1',
+        ];
+        $firstPaymentId = $projects->recordValuationSettlement(
+            $workspace->getKey(),
+            $correctionId,
+            $owner,
+            $firstReceipt,
+        );
+        $this->assertSame(
+            $firstPaymentId,
+            $projects->recordValuationSettlement($workspace->getKey(), $correctionId, $owner, $firstReceipt),
+        );
+        $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $firstMilestone = collect($dashboard['contractMilestones'])->firstWhere('id', $firstMilestoneId);
+        $secondMilestone = collect($dashboard['contractMilestones'])->firstWhere('id', $secondMilestoneId);
+        $this->assertNotNull($firstMilestone);
+        $this->assertNotNull($secondMilestone);
+        $this->assertSame('55.0000', $firstMilestone->invoiced_amount);
+        $this->assertSame('35.0000', $secondMilestone->invoiced_amount);
+        $this->assertSame('30.2500', $firstMilestone->paid_amount);
+        $this->assertSame('19.2500', $secondMilestone->paid_amount);
+        $this->assertSame('24.7500', $firstMilestone->remaining_to_receive);
+        $this->assertSame('15.7500', $secondMilestone->remaining_to_receive);
+
+        $secondPaymentId = $projects->recordValuationSettlement($workspace->getKey(), $correctionId, $owner, [
+            'amount' => '40.5000',
+            'financial_account_id' => $account->getKey(),
+            'received_at' => '2026-07-15 09:00:00',
+            'idempotency_key' => 'project-milestone-recon-payment-2',
+        ]);
+        $this->assertNotSame($firstPaymentId, $secondPaymentId);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $correctionId,
+            'received_amount' => '81.0000',
+            'status' => 'settled',
+        ]);
+
+        $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $firstMilestone = collect($dashboard['contractMilestones'])->firstWhere('id', $firstMilestoneId);
+        $secondMilestone = collect($dashboard['contractMilestones'])->firstWhere('id', $secondMilestoneId);
+        $this->assertSame('55.0000', $firstMilestone->paid_amount);
+        $this->assertSame('35.0000', $secondMilestone->paid_amount);
+        $this->assertSame('5.0000', $firstMilestone->remaining_to_invoice);
+        $this->assertSame('5.0000', $secondMilestone->remaining_to_invoice);
+        $this->assertSame('0.0000', $firstMilestone->remaining_to_receive);
+        $this->assertSame('0.0000', $secondMilestone->remaining_to_receive);
+        $this->assertSame('paid', $firstMilestone->status);
+        $this->assertSame('paid', $secondMilestone->status);
+    }
+
     public function test_contract_guarantee_issue_is_capped_idempotent_and_releasable(): void
     {
         [$owner, $tenant, $workspace] = $this->business('ضمانت قرارداد');
