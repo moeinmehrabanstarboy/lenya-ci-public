@@ -2407,6 +2407,11 @@ class FinancialDocumentService
     public function analytics(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, false, 'reports.view');
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
         $this->chart->ensure($workspace, $actor);
 
@@ -2449,7 +2454,8 @@ class FinancialDocumentService
                     );
             })
             ->where('lines.tenant_id', $tenant->getKey())
-            ->where('lines.workspace_id', $workspace->getKey());
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('entries.branch_id', $branchScope));
 
         $periodQuery = (clone $baseQuery)
             ->when($fromUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '>=', $fromUtc))
@@ -2595,6 +2601,7 @@ class FinancialDocumentService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('status', ['open', 'partially_paid'])
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderBy('due_date')
             ->get(['id', 'document_number', 'currency', 'total_amount', 'paid_amount', 'due_date'])
             ->map(fn ($row): array => [
@@ -2669,6 +2676,7 @@ class FinancialDocumentService
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('accounts.branch_id', $branchScope))
             ->select('accounts.id', 'accounts.name', 'accounts.currency', 'lines.side')
             ->selectRaw("{$accountAmount} AS account_amount")
             ->orderBy('accounts.name')
