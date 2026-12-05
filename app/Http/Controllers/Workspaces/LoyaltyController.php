@@ -88,6 +88,11 @@ final class LoyaltyController extends Controller
             'bonus_points' => ['required', 'integer', 'min:1', 'max:1000000'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'audience' => ['nullable', 'array'],
+            'audience.tier_ids' => ['nullable', 'array', 'max:100'],
+            'audience.tier_ids.*' => ['required', 'integer', 'min:1'],
+            'audience.minimum_lifetime_spend' => ['nullable', 'numeric', 'gte:0', 'max:999999999999'],
+            'audience.minimum_points_balance' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
         ]);
 
         $this->loyalty->storeCampaign($workspace, $request->user(), $data);
