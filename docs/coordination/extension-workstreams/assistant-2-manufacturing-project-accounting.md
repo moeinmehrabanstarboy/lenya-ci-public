@@ -227,13 +227,15 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Settlement notes are persisted, included in retry payload hashes and exposed in the finance-gated payment history with the linked financial account and ledger entry.
 - Valuation corrections can now form a linear revision chain: each approved, unreceived correction can itself be corrected; each new approval reverses its direct predecessor journal, and the dashboard identifies the predecessor valuation.
 - The project dashboard now derives remaining payable balances and retention-release eligibility server-side with exact decimal arithmetic. Payment selectors hide valuations with no currently payable balance instead of approximating money in the browser.
+- Registered and strictly normalized every direct manufacturing/project-accounting service audit event. Fixed missing subject/metadata allowlists for work-center calendars, schedule revisions, contract/WBS cancellation, progress rejection and valuation draft cancellation; also restored omitted approval metadata for contract revision approvals and progress corrections.
+- Capacity planning fails closed on incomplete weekly calendars and rejects past date-override changes so historical schedules are not silently rewritten.
 - PR #64 remains open and Draft. No merge to `development` or change to `main` was performed.
 
 ## 10. Remaining work and explicit dependencies
 
 1. Add exact intraday shift windows, time-of-day operation allocation and conflict-aware allocation inside a shift if required beyond current daily capacity buckets.
 2. Complete cross-revision carry-forward of outstanding advances when contract amendments supersede an earlier revision; the recovery cap is currently cumulative within each individual revision.
-3. Finish remaining UX refinements discovered during feature review, then freeze implementation scope.
+3. Complete the remaining UX review and decide whether intraday shift windows are required beyond the current conflict-aware daily-capacity model, then freeze implementation scope.
 4. Run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply matrix on the exact final SHA.
 5. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
 6. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
