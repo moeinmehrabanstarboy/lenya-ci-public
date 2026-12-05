@@ -19,8 +19,15 @@ final class RecoverStuckDataExports extends Command
         $staleBefore = now()->subHour();
         $ids = DB::table('data_exports')
             ->where('status', 'processing')
-            ->whereNotNull('processing_at')
-            ->where('processing_at', '<=', $staleBefore)
+            ->where(function ($query) use ($staleBefore): void {
+                $query->where(function ($nested) use ($staleBefore): void {
+                    $nested->whereNotNull('processing_at')
+                        ->where('processing_at', '<=', $staleBefore);
+                })->orWhere(function ($nested) use ($staleBefore): void {
+                    $nested->whereNull('processing_at')
+                        ->where('updated_at', '<=', $staleBefore);
+                });
+            })
             ->orderBy('id')
             ->limit(100)
             ->pluck('id');
@@ -33,10 +40,15 @@ final class RecoverStuckDataExports extends Command
                     ->lockForUpdate()
                     ->first();
 
-                if (! $export
-                    || $export->status !== 'processing'
-                    || $export->processing_at === null
-                    || Carbon::parse($export->processing_at)->greaterThan($staleBefore)) {
+                if (! $export || $export->status !== 'processing') {
+                    return false;
+                }
+
+                $lastActivity = $export->processing_at !== null
+                    ? Carbon::parse($export->processing_at)
+                    : Carbon::parse($export->updated_at);
+
+                if ($lastActivity->greaterThan($staleBefore)) {
                     return false;
                 }
 
