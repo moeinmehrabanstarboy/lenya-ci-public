@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, BriefcaseBusiness, ReceiptText, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
