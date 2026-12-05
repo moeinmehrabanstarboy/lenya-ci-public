@@ -611,6 +611,33 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/webhooks/{endpoint}/activate:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: endpoint
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: activateWebhookEndpoint
+      summary: Reactivate a disabled webhook endpoint
+      description: Requires webhooks:manage and workspace-wide access. The destination is revalidated against the HTTPS/443 allowlist and current public DNS resolution before activation.
+      responses:
+        '200':
+          description: Endpoint reactivated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointEnabled'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Endpoint not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /workspaces/{workspace}/webhooks/{endpoint}/rotate-secret:
     parameters:
       - $ref: '#/components/parameters/Workspace'
@@ -1335,6 +1362,19 @@ components:
               type: string
               description: Returned once at creation. Store it securely; it is never returned by list operations.
             secret_displayed_once:
+              type: boolean
+              const: true
+    WebhookEndpointEnabled:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, is_active]
+          properties:
+            id:
+              type: integer
+            is_active:
               type: boolean
               const: true
     WebhookSecretRotated:
