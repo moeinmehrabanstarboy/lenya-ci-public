@@ -16,6 +16,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -2736,7 +2737,7 @@ final class ProjectAccountingService
             $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
             $receivedAt = filled($data['received_at'] ?? null)
-                ? \Illuminate\Support\Carbon::parse((string) $data['received_at'])
+                ? Carbon::parse((string) $data['received_at'])
                 : now();
             $receivedAtPayload = $receivedAt->toISOString();
             $hash = hash('sha256', json_encode([
