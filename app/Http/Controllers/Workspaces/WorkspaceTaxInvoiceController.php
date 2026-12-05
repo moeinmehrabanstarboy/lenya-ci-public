@@ -463,6 +463,17 @@ final class WorkspaceTaxInvoiceController extends Controller
                     'environment' => 'sandbox',
                 ],
             );
+
+            $this->recordProfileEvent(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $profileId,
+                'saved',
+                $existing ? 'draft' : null,
+                'draft',
+                (int) $request->user()->getKey(),
+                'profile_saved',
+            );
         });
 
         return back()->with('success', 'پروفایل مالیاتی در وضعیت پیش‌نویس ذخیره شد؛ ارسال واقعی فعال نشده است.');
@@ -565,6 +576,17 @@ final class WorkspaceTaxInvoiceController extends Controller
                     'environment' => 'sandbox',
                 ],
             );
+
+            $this->recordProfileEvent(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $profile,
+                'submitted',
+                'draft',
+                'pending_review',
+                (int) $request->user()->getKey(),
+                'submitted_for_internal_review',
+            );
         });
 
         return back()->with('success', 'پروفایل برای بررسی داخلی ارسال شد؛ اتصال و ارسال واقعی همچنان غیرفعال است.');
@@ -627,6 +649,23 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ]);
             }
 
+            $latestSubmission = DB::table('tax_invoice_profile_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('profile_id', $profile)
+                ->where('event_key', 'submitted')
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->first(['actor_user_id']);
+
+            if (! $latestSubmission
+                || $latestSubmission->actor_user_id === null
+                || (int) $latestSubmission->actor_user_id === (int) $request->user()->getKey()) {
+                throw ValidationException::withMessages([
+                    'profile' => 'برای تفکیک وظایف، تأییدکننده داخلی باید با ارسال‌کننده پروفایل متفاوت باشد.',
+                ]);
+            }
+
             $branchId = $taxProfile->branch_id === null ? null : (int) $taxProfile->branch_id;
 
             DB::table('tax_invoice_profiles')
@@ -652,6 +691,17 @@ final class WorkspaceTaxInvoiceController extends Controller
                     'environment' => 'sandbox',
                 ],
             );
+
+            $this->recordProfileEvent(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $profile,
+                'approved_for_sandbox',
+                'pending_review',
+                'ready_for_sandbox',
+                (int) $request->user()->getKey(),
+                'reviewed_for_sandbox',
+            );
         });
 
         return back()->with('success', 'پروفایل پس از بررسی داخلی برای آزمون Sandbox آماده شد؛ این وضعیت تأیید سازمان امور مالیاتی نیست.');
@@ -674,6 +724,31 @@ final class WorkspaceTaxInvoiceController extends Controller
             'success',
             'Snapshot رمزنگاری‌شده صورتحساب در Outbox ثبت شد (#'.$submissionId.')؛ ارسال به سازمان امور مالیاتی انجام نشده است.',
         );
+    }
+
+    private function recordProfileEvent(
+        int $tenantId,
+        int $workspaceId,
+        int $profileId,
+        string $eventKey,
+        ?string $fromStatus,
+        string $toStatus,
+        int $actorUserId,
+        ?string $summary,
+    ): void {
+        DB::table('tax_invoice_profile_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'profile_id' => $profileId,
+            'event_key' => $eventKey,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'summary' => $summary,
+            'actor_user_id' => $actorUserId,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
 }
