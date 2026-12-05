@@ -356,17 +356,32 @@ void test('manufacturing order conversion cost variance is finance-gated and exc
     assert.match(service, /plannedConversionCost/);
     assert.match(service, /actualConversionCost/);
     assert.match(service, /conversionCostVariance/);
-    assert.match(service, /Decimal::multiply\(\s*\(string\) \(\$operation->labor_rate/);
-    assert.match(service, /Decimal::multiply\(\s*\(string\) \(\$operation->overhead_rate/);
-    assert.match(service, /'conversionCostVariance'\s*=>\s*\$canViewFinance\s*\?/);
+    assert.match(
+        service,
+        /Decimal::multiply\(\s*\(string\) \(\$operation->labor_rate/,
+    );
+    assert.match(
+        service,
+        /Decimal::multiply\(\s*\(string\) \(\$operation->overhead_rate/,
+    );
+    assert.match(
+        service,
+        /'conversionCostVariance'\s*=>\s*\$canViewFinance\s*\?/,
+    );
     assert.match(page, /plannedConversionCost:\s*string\s*\|\s*null/);
     assert.match(page, /conversionCostVariance:\s*string\s*\|\s*null/);
     assert.match(page, /انحراف هزینه تبدیل/);
     assert.match(page, /WIP/);
     assert.match(feature, /mfg-variance-labor-0001/);
     assert.match(feature, /mfg-variance-overhead-001/);
-    assert.match(feature, /\$this->assertSame\('52\.5000', \$costDetails\['plannedConversionCost'\]\)/);
-    assert.match(feature, /\$this->assertSame\('12\.5000', \$costDetails\['conversionCostVariance'\]\)/);
+    assert.match(
+        feature,
+        /\$this->assertSame\('52\.5000', \$costDetails\['plannedConversionCost'\]\)/,
+    );
+    assert.match(
+        feature,
+        /\$this->assertSame\('12\.5000', \$costDetails\['conversionCostVariance'\]\)/,
+    );
 });
 
 void test('finance values are redacted in backend payloads for roles without finance.view', () => {
