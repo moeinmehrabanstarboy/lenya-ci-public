@@ -138,9 +138,21 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'ضمانت قرارداد آزاد شد.');
     }
 
+    public function createWbsRevision(Request $request, int $workspace, int $project): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:2000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+        $id = $this->projects->createWbsRevision($workspace, $project, $this->actor($request), $data);
+
+        return back()->with('success', 'نسخه جدید ساختار شکست به‌صورت پیش‌نویس ایجاد شد.')->with('createdWbsRevisionId', $id);
+    }
+
     public function createStage(Request $request, int $workspace, int $project): RedirectResponse
     {
         $data = $request->validate([
+            'wbs_revision_id' => ['nullable', 'integer', 'min:1'],
             'parent_stage_id' => ['nullable', 'integer', 'min:1'],
             'code' => ['required', 'string', 'max:64'],
             'title' => ['required', 'string', 'max:180'],
@@ -158,9 +170,17 @@ final class ProjectAccountingController extends Controller
 
     public function approveStageWeights(Request $request, int $workspace, int $project): RedirectResponse
     {
-        $this->projects->approveStageWeights($workspace, $project, $this->actor($request));
+        $data = $request->validate([
+            'wbs_revision_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $this->projects->approveStageWeights(
+            $workspace,
+            $project,
+            $this->actor($request),
+            isset($data['wbs_revision_id']) ? (int) $data['wbs_revision_id'] : null,
+        );
 
-        return back()->with('success', 'وزن مراحل نهایی تأیید و ساختار شکست قفل شد.');
+        return back()->with('success', 'نسخه ساختار شکست و وزن مراحل نهایی تأیید شد.');
     }
 
     public function submitProgress(Request $request, int $workspace, int $project): RedirectResponse
