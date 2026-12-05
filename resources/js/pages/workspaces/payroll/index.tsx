@@ -819,16 +819,32 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             }
                                         >
                                             <option value="monthly">ماهانه</option>
+                                            <option value="weekly">هفتگی</option>
+                                            <option value="daily">روزانه</option>
                                             <option value="hourly">ساعتی</option>
                                         </select>
                                         <InputError message={contractForm.errors.pay_frequency} />
                                         <p className="text-xs leading-5 text-muted-foreground">
-                                            در قرارداد ساعتی، مبلغ پایه نرخ هر ساعت است و محاسبه بر اساس دقایق حضور تأییدشده انجام می‌شود.
-                                            مرخصی و اضافه‌کاری تا تعیین سیاست معتبر، به‌صورت خودکار در مبلغ اعمال نمی‌شوند.
+                                            {contractForm.data.pay_frequency === 'hourly'
+                                                ? 'مبلغ پایه نرخ هر ساعت است و از دقایق حضور تأییدشده محاسبه می‌شود.'
+                                                : contractForm.data.pay_frequency === 'daily'
+                                                  ? 'مبلغ پایه نرخ هر روز است و از تعداد روزهای حضور تأییدشده محاسبه می‌شود.'
+                                                  : contractForm.data.pay_frequency === 'weekly'
+                                                    ? 'مبلغ پایه برای یک دوره کامل هفت‌روزه است و برای دوره ناقص تسهیم نمی‌شود.'
+                                                    : 'مبلغ پایه برای یک دوره ماهانه ثبت می‌شود.'}
+                                            {' '}محاسبه مرخصی و اضافه‌کاری تا تأیید سیاست معتبر قانونی و قراردادی، به‌صورت خودکار اعمال نمی‌شود.
                                         </p>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>{contractForm.data.pay_frequency === 'hourly' ? 'نرخ هر ساعت' : 'حقوق پایه دوره'}</Label>
+                                        <Label>{
+                                            contractForm.data.pay_frequency === 'hourly'
+                                                ? 'نرخ هر ساعت'
+                                                : contractForm.data.pay_frequency === 'daily'
+                                                  ? 'نرخ هر روز'
+                                                  : contractForm.data.pay_frequency === 'weekly'
+                                                    ? 'نرخ یک دوره هفتگی'
+                                                    : 'حقوق پایه ماهانه'
+                                        }</Label>
                                         <Input
                                             required
                                             inputMode="decimal"
