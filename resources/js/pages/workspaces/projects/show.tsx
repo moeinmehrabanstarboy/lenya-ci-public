@@ -169,6 +169,7 @@ type Valuation = {
     retention_release_note?: string | null;
     status: string;
     correction_of_id: number | null;
+    correction_of_valuation_number?: string | null;
     cancelled_correction_of_id?: number | null;
 };
 type ValuationPayment = {
@@ -4475,6 +4476,12 @@ export default function ProjectShow() {
                                                 ؛ سابقه حفظ شده است.
                                             </p>
                                         )}
+                                        {valuation.correction_of_id &&
+                                            valuation.correction_of_valuation_number && (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    اصلاحیه برای {valuation.correction_of_valuation_number}
+                                                </p>
+                                            )}
                                         {Number(valuation.retention_amount) >
                                             0 && (
                                             <p className="mt-1 text-xs text-muted-foreground">
