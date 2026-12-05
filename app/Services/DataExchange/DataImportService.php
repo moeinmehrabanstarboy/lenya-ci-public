@@ -1233,7 +1233,7 @@ final class DataImportService
         $stored = false;
 
         try {
-            $rows = (static function () use ($tenant, $workspace, $importId): \\Generator {
+            $rows = (static function () use ($tenant, $workspace, $importId): \Generator {
                 $cursor = DB::table('data_import_rows')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
