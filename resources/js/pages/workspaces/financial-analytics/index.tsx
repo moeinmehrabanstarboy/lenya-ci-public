@@ -26,6 +26,7 @@ type CashFlowRow = {
     incoming: string;
     outgoing: string;
     net: string;
+    projectedBankBalance: string | null;
     sourceCount: number;
     documentCount: number;
     chequeCount: number;
@@ -39,9 +40,11 @@ type CashFlowForecast = {
     rows: CashFlowRow[];
     currencyTotals: {
         currency: string;
+        openingBankBalance: string | null;
         incoming: string;
         outgoing: string;
         net: string;
+        projectedBankBalance: string | null;
         sourceCount: number;
     }[];
     issues: {
@@ -462,6 +465,8 @@ export default function FinancialAnalyticsPage() {
                                         <th className="p-2">ورودی مورد انتظار</th>
                                         <th className="p-2">خروجی مورد انتظار</th>
                                         <th className="p-2">خالص حرکت</th>
+                                        <th className="p-2">مانده آغاز دوره</th>
+                                        <th className="p-2">مانده پیش‌بینی‌شده پایان</th>
                                         <th className="p-2">تعداد منابع</th>
                                     </tr>
                                 </thead>
@@ -472,6 +477,8 @@ export default function FinancialAnalyticsPage() {
                                             <td className="p-2 tabular-nums">{money(total.incoming, total.currency)}</td>
                                             <td className="p-2 tabular-nums">{money(total.outgoing, total.currency)}</td>
                                             <td className="p-2 tabular-nums font-semibold">{money(total.net, total.currency)}</td>
+                                            <td className="p-2 tabular-nums">{total.openingBankBalance === null ? '—' : money(total.openingBankBalance, total.currency)}</td>
+                                            <td className="p-2 tabular-nums">{total.projectedBankBalance === null ? '—' : money(total.projectedBankBalance, total.currency)}</td>
                                             <td className="p-2 tabular-nums">{total.sourceCount}</td>
                                         </tr>
                                     ))}
@@ -494,6 +501,7 @@ export default function FinancialAnalyticsPage() {
                                         <th className="p-2">ورودی</th>
                                         <th className="p-2">خروجی</th>
                                         <th className="p-2">خالص</th>
+                                        <th className="p-2">مانده پیش‌بینی‌شده</th>
                                         <th className="p-2">اسناد / چک‌ها</th>
                                     </tr>
                                 </thead>
@@ -512,6 +520,7 @@ export default function FinancialAnalyticsPage() {
                                             <td className="p-2 tabular-nums">{row.incoming}</td>
                                             <td className="p-2 tabular-nums">{row.outgoing}</td>
                                             <td className="p-2 tabular-nums font-medium">{row.net}</td>
+                                            <td className="p-2 tabular-nums">{row.projectedBankBalance === null ? '—' : money(row.projectedBankBalance, row.currency)}</td>
                                             <td className="p-2 text-xs">
                                                 {row.documentCount} سند · {row.chequeCount} چک
                                                 {row.sources.length > 0 ? (
