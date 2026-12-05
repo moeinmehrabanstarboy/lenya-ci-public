@@ -3900,9 +3900,10 @@ final class ProjectAccountingService
                 $directory = 'tenants/'.$tenant->getKey().'/workspaces/'.$workspace->getKey().'/projects/'.$projectId;
                 $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
                 $filename = Str::uuid()->toString().'.'.$extension;
-                $storedPath = Storage::disk('local')->putFileAs($directory, $file, $filename);
+                $storedPath = $directory.'/'.$filename;
+                $writtenPath = Storage::disk('local')->putFileAs($directory, $file, $filename);
 
-                if (! is_string($storedPath) || $storedPath === '') {
+                if (! is_string($writtenPath) || $writtenPath !== $storedPath) {
                     throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
                 }
 
@@ -3933,7 +3934,11 @@ final class ProjectAccountingService
             });
         } catch (\Throwable $exception) {
             if (is_string($storedPath) && $storedPath !== '') {
-                Storage::disk('local')->delete($storedPath);
+                try {
+                    Storage::disk('local')->delete($storedPath);
+                } catch (\Throwable $cleanupException) {
+                    report($cleanupException);
+                }
             }
 
             throw $exception;
