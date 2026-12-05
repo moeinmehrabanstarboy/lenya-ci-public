@@ -316,6 +316,7 @@ final class ChequeManagementService
                 'party_name' => trim((string) $data['party_name']),
                 'amount' => $amount,
                 'currency' => $currency,
+                'exchange_rate' => $data['exchange_rate'] ?? null,
                 'issue_date' => $data['issue_date'] ?? null,
                 'due_date' => $data['due_date'],
                 'status' => 'registered',
