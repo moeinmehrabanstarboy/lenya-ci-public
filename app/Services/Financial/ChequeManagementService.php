@@ -561,7 +561,8 @@ final class ChequeManagementService
 
     public function agingData(int $workspaceId, User $actor): array
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
+        $workingCalendar = $this->workingCalendarPayload($tenant, $workspace, $branchScope, $canManage);
         $today = now()->toDateString();
         $sevenDays = now()->addDays(7)->toDateString();
         $thirtyDays = now()->addDays(30)->toDateString();
@@ -649,7 +650,261 @@ final class ChequeManagementService
             'excludedStatuses' => ['cleared', 'returned', 'voided'],
             'buckets' => $buckets,
             'weightedMaturities' => $weightedMaturities,
+            'workingCalendar' => $workingCalendar,
+            'adjustedMaturities' => $this->adjustedMaturitySchedule(
+                $tenant,
+                $workspace,
+                $branchScope,
+                $today,
+                $workingCalendar,
+            ),
         ];
+    }
+
+    private function workingCalendarPayload(
+        object $tenant,
+        Workspace $workspace,
+        ?array $branchScope,
+        bool $canManage,
+    ): array {
+        $calendar = DB::table('financial_working_calendars')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['id', 'working_days', 'updated_at']);
+
+        $workingDays = $calendar === null
+            ? [1, 2, 3, 4, 5, 6, 7]
+            : $this->decodeWorkingDays($calendar->working_days);
+
+        $overrides = $calendar === null
+            ? []
+            : DB::table('financial_working_calendar_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('calendar_id', $calendar->id)
+                ->where('is_active', true)
+                ->orderBy('calendar_date')
+                ->orderBy('id')
+                ->get(['id', 'calendar_date', 'is_working_day', 'label'])
+                ->map(static fn (object $override): array => [
+                    'id' => (int) $override->id,
+                    'calendarDate' => (string) $override->calendar_date,
+                    'isWorkingDay' => (bool) $override->is_working_day,
+                    'label' => (string) $override->label,
+                ])
+                ->all();
+
+        return [
+            'configured' => $calendar !== null,
+            'workingDays' => $workingDays,
+            'overrides' => $overrides,
+            'updatedAt' => $calendar?->updated_at,
+            'canManage' => $canManage && $branchScope === null,
+            'scope' => 'workspace',
+            'defaultPolicy' => 'all_calendar_days_until_configured',
+            'adjustmentPolicy' => 'following_working_day',
+        ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function decodeWorkingDays(mixed $value): array
+    {
+        if (is_string($value)) {
+            try {
+                $value = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                return [1, 2, 3, 4, 5, 6, 7];
+            }
+        }
+
+        if (! is_array($value)) {
+            return [1, 2, 3, 4, 5, 6, 7];
+        }
+
+        $days = array_values(array_unique(array_filter(
+            array_map(static fn ($day): int => (int) $day, $value),
+            static fn (int $day): bool => $day >= 1 && $day <= 7,
+        )));
+        sort($days);
+
+        return $days === [] ? [1, 2, 3, 4, 5, 6, 7] : $days;
+    }
+
+    private function recordWorkingCalendarEvent(
+        int $tenantId,
+        int $workspaceId,
+        int $calendarId,
+        ?int $overrideId,
+        string $eventKey,
+        ?array $before,
+        ?array $after,
+        User $actor,
+        array $metadata,
+    ): void {
+        DB::table('financial_working_calendar_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'calendar_id' => $calendarId,
+            'override_id' => $overrideId,
+            'event_key' => $eventKey,
+            'before_snapshot' => $before === null
+                ? null
+                : json_encode($before, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'after_snapshot' => $after === null
+                ? null
+                : json_encode($after, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'actor_user_id' => $actor->getKey(),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * Generate an expected maturity schedule from open cheques only. Amounts
+     * remain separated by direction and currency; no FX conversion is applied.
+     *
+     * @param list<int>|null $branchScope
+     * @param array{configured:bool,workingDays:list<int>,overrides:list<array{id:int,calendarDate:string,isWorkingDay:bool,label:string}>} $calendar
+     */
+    private function adjustedMaturitySchedule(
+        object $tenant,
+        Workspace $workspace,
+        ?array $branchScope,
+        string $asOf,
+        array $calendar,
+    ): array {
+        $baseQuery = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->whereIn('status', ['registered', 'deposited', 'issued']);
+
+        $totalCount = (clone $baseQuery)->count();
+        $cheques = (clone $baseQuery)
+            ->orderBy('due_date')
+            ->orderBy('id')
+            ->limit(5000)
+            ->get(['direction', 'currency', 'status', 'amount', 'due_date']);
+
+        $workingDays = $calendar['workingDays'];
+        $overrides = [];
+        foreach ($calendar['overrides'] as $override) {
+            $overrides[$override['calendarDate']] = $override['isWorkingDay'];
+        }
+
+        $isWorkingDay = static function (Carbon $date) use ($workingDays, $overrides): bool {
+            $key = $date->toDateString();
+            if (array_key_exists($key, $overrides)) {
+                return $overrides[$key];
+            }
+
+            return in_array((int) $date->dayOfWeekIso, $workingDays, true);
+        };
+
+        $origin = Carbon::createFromFormat('!Y-m-d', $asOf);
+        if ($origin === false) {
+            throw ValidationException::withMessages([
+                'as_of' => 'تاریخ مبنای گزارش معتبر نیست.',
+            ]);
+        }
+
+        $groups = [];
+        foreach ($cheques as $cheque) {
+            $originalDueDate = Carbon::createFromFormat('!Y-m-d', (string) $cheque->due_date);
+            if ($originalDueDate === false) {
+                continue;
+            }
+
+            $adjustedDueDate = $originalDueDate->copy();
+            $shiftDays = 0;
+            while (! $isWorkingDay($adjustedDueDate) && $shiftDays < 366) {
+                $adjustedDueDate->addDay();
+                $shiftDays++;
+            }
+
+            if (! $isWorkingDay($adjustedDueDate)) {
+                throw ValidationException::withMessages([
+                    'working_calendar' => 'در تقویم کاری برای یکی از سررسیدها تا یک سال روز کاری پیدا نشد؛ تعطیلات ثبت‌شده را بازبینی کنید.',
+                ]);
+            }
+
+            $businessDayOffset = $this->businessDayOffset(
+                $origin,
+                $adjustedDueDate,
+                $isWorkingDay,
+            );
+
+            $dateKey = $adjustedDueDate->toDateString();
+            $key = (string) $cheque->direction.'|'.strtoupper((string) $cheque->currency).'|'.$dateKey;
+            $groups[$key] ??= [
+                'direction' => (string) $cheque->direction,
+                'currency' => strtoupper((string) $cheque->currency),
+                'adjustedDueDate' => $dateKey,
+                'businessDayOffset' => $businessDayOffset,
+                'count' => 0,
+                'amount' => '0.0000',
+                'shiftedCount' => 0,
+                'maxCalendarShiftDays' => 0,
+            ];
+
+            $groups[$key]['count']++;
+            $groups[$key]['amount'] = \App\Support\Operations\Decimal::add(
+                $groups[$key]['amount'],
+                (string) $cheque->amount,
+            );
+            if ($shiftDays > 0) {
+                $groups[$key]['shiftedCount']++;
+                $groups[$key]['maxCalendarShiftDays'] = max(
+                    $groups[$key]['maxCalendarShiftDays'],
+                    $shiftDays,
+                );
+            }
+        }
+
+        $rows = array_values($groups);
+        usort($rows, static function (array $left, array $right): int {
+            return [$left['adjustedDueDate'], $left['direction'], $left['currency']]
+                <=> [$right['adjustedDueDate'], $right['direction'], $right['currency']];
+        });
+
+        return [
+            'rows' => $rows,
+            'totalOpenCheques' => (int) $totalCount,
+            'includedCheques' => $cheques->count(),
+            'truncated' => $totalCount > $cheques->count(),
+            'basis' => $calendar['configured'] ? 'configured_business_days' : 'calendar_days_until_configured',
+            'shiftPolicy' => 'following_working_day',
+        ];
+    }
+
+    private function businessDayOffset(Carbon $origin, Carbon $target, callable $isWorkingDay): int
+    {
+        if ($origin->toDateString() === $target->toDateString()) {
+            return 0;
+        }
+
+        $direction = $target->greaterThan($origin) ? 1 : -1;
+        $cursor = $origin->copy();
+        $offset = 0;
+
+        for ($step = 0; $step < 3660; $step++) {
+            $direction > 0 ? $cursor->addDay() : $cursor->subDay();
+            if ($isWorkingDay($cursor)) {
+                $offset += $direction;
+            }
+
+            if ($cursor->toDateString() === $target->toDateString()) {
+                return $offset;
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'working_calendar' => 'فاصله سررسید از تاریخ مبنا برای محاسبه قابل پشتیبانی نیست.',
+        ]);
     }
 
     public function createBook(int $workspaceId, User $actor, array $data): int
