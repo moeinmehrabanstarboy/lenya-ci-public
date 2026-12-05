@@ -849,19 +849,23 @@ final class DataImportService
     private function jobContext(object $import): array
     {
         $tenant = Tenant::query()->find((int) $import->tenant_id);
-        $workspace = Workspace::query()
-            ->where('tenant_id', (int) $import->tenant_id)
-            ->whereKey((int) $import->workspace_id)
-            ->first();
-        $actor = User::query()->find((int) $import->created_by);
-
-        if (! $tenant || ! $workspace || ! $actor || ! $workspace->isBusiness() || $workspace->isArchived()) {
+        if (! $tenant) {
             throw new AuthorizationException('فضای کاری یا مالک Import دیگر معتبر نیست.');
         }
 
         $this->currentTenant->set($tenant);
 
         try {
+            $workspace = Workspace::query()
+                ->where('tenant_id', (int) $import->tenant_id)
+                ->whereKey((int) $import->workspace_id)
+                ->first();
+            $actor = User::query()->find((int) $import->created_by);
+
+            if (! $workspace || ! $actor || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                throw new AuthorizationException('فضای کاری یا مالک Import دیگر معتبر نیست.');
+            }
+
             $hasTenant = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
@@ -890,5 +894,4 @@ final class DataImportService
         } finally {
             $this->currentTenant->set(null);
         }
-    }
-}
+    }}
