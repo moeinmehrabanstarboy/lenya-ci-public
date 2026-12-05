@@ -2134,6 +2134,24 @@ export default function ProjectShow() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
+                            {props.wbsRevisions.length > 0 && (
+                                <section className="space-y-2 rounded-lg border p-3" aria-label="تاریخچه نسخه‌های ساختار شکست">
+                                    <p className="text-sm font-medium">تاریخچه نسخه‌های WBS</p>
+                                    <div className="space-y-2">
+                                        {props.wbsRevisions.map((revision) => (
+                                            <div key={revision.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                                <div className="min-w-0">
+                                                    <p className="font-medium">نسخه {revision.revision_number.toLocaleString('fa-IR')}</p>
+                                                    <p className="text-xs text-muted-foreground">{revision.change_reason ?? 'بدون توضیح'}</p>
+                                                </div>
+                                                <Badge variant={revision.status === 'approved' ? 'default' : 'secondary'}>
+                                                    {statusLabels[revision.status] ?? revision.status}
+                                                </Badge>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
                             {props.canManage &&
                                 (!approvedWbsRevision || draftWbsRevision) && (
                                     <form
