@@ -514,12 +514,84 @@ final class SmsService
         try {
             $recipient = Crypt::decryptString((string) $message->recipient_phone_encrypted);
             $body = Crypt::decryptString((string) $message->body_encrypted);
-            $response = $this->provider->send(
-                $recipient,
-                (string) ($settings->sender_id ?: config('services.sms.sender_id', '')),
-                $body,
-                (string) $message->idempotency_key,
-            );
+
+            // Serialize final consent validation with consent changes. The provider
+            // call runs while the party row is locked so a concurrent revocation
+            // cannot commit between the final check and dispatch.
+            $response = DB::transaction(function () use ($message, $messageId, $recipient, $body): ?array {
+                $settings = DB::table('sms_workspace_settings')
+                    ->where('tenant_id', $message->tenant_id)
+                    ->where('workspace_id', $message->workspace_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $party = $message->party_id === null
+                    ? null
+                    : DB::table('operations_parties')
+                        ->where('tenant_id', $message->tenant_id)
+                        ->where('workspace_id', $message->workspace_id)
+                        ->where('id', $message->party_id)
+                        ->lockForUpdate()
+                        ->first(['id', 'status', 'phone']);
+
+                $consent = $party
+                    ? DB::table('sms_consents')
+                        ->where('tenant_id', $message->tenant_id)
+                        ->where('workspace_id', $message->workspace_id)
+                        ->where('party_id', $party->id)
+                        ->where('category', $message->category)
+                        ->orderByDesc('id')
+                        ->first()
+                    : null;
+
+                $suppressionReason = match (true) {
+                    ! $settings || ! $settings->enabled => 'workspace_disabled',
+                    $message->category === 'marketing' && ! $settings->marketing_enabled => 'marketing_disabled',
+                    $message->category === 'transactional' && ! $settings->transactional_enabled => 'transactional_disabled',
+                    ! $party || $party->status !== 'active' => 'party_inactive_or_missing',
+                    ! $consent || $consent->status !== 'granted' => 'consent_not_granted',
+                    ! is_string($party->phone) || trim($party->phone) === '' || ! hash_equals(trim($party->phone), trim($recipient)) => 'recipient_phone_changed',
+                    default => null,
+                };
+
+                if ($suppressionReason !== null) {
+                    $messageText = 'ارسال پیامک به‌دلیل نبود رضایت معتبر یا غیرفعال‌شدن مجوز مخاطب متوقف شد.';
+
+                    DB::table('sms_messages')->where('id', $messageId)->update([
+                        'status' => 'failed',
+                        'sending_at' => null,
+                        'last_error' => $messageText,
+                        'updated_at' => now(),
+                    ]);
+
+                    $this->audit(
+                        (int) $message->tenant_id,
+                        (int) $message->workspace_id,
+                        $message->created_by === null ? null : (int) $message->created_by,
+                        'sms.message.suppressed',
+                        'sms_message',
+                        $messageId,
+                        [
+                            'reason' => $suppressionReason,
+                            'category' => (string) $message->category,
+                            'party_id' => $message->party_id === null ? null : (int) $message->party_id,
+                        ],
+                    );
+
+                    return null;
+                }
+
+                return $this->provider->send(
+                    $recipient,
+                    (string) ($settings->sender_id ?: config('services.sms.sender_id', '')),
+                    $body,
+                    (string) $message->idempotency_key,
+                );
+            });
+
+            if ($response === null) {
+                return;
+            }
 
             DB::table('sms_messages')->where('id', $messageId)->update([
                 'status' => 'sent',
