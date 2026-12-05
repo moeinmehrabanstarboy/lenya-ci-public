@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-05
-> Status: `IN_PROGRESS` — core manufacturing and contract-accounting flows are implemented and exact-SHA GitHub CI is green; inventory-costing policy, WBS baselines and some advanced workflows remain.
+> Status: `IN_PROGRESS` — core manufacturing and contract-accounting flows are implemented; feature review and audit hardening continue. Comprehensive tests/CI are deferred until feature freeze, and the current branch tip has not been declared test-green.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch HEAD at this refresh: `63c75285febdd7f0394d5145f3b1e2cc99f95c5e`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`.
-- GitHub compare reports the assistant branch ahead by 501 commits and behind by 0; PR #64 reports 106 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Branch HEAD at this refresh: `13643b21e48ef2ed6d942daa49993483a2e132d7`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`.
+- GitHub compare reports the assistant branch ahead by 555 commits and behind by 0; PR #64 reports 109 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -66,6 +66,17 @@ Migrations:
 - `database/migrations/2026_12_04_160000_link_project_valuation_items_to_contract_milestones.php`
 - `database/migrations/2026_12_04_170000_create_project_accounting_contract_guarantees.php`
 - `database/migrations/2026_12_04_180000_link_guarantees_project_documents.php`
+- `database/migrations/2026_12_04_190000_create_project_accounting_wbs_revisions.php`
+- `database/migrations/2026_12_04_200000_create_project_accounting_wbs_stage_changes.php`
+- `database/migrations/2026_12_04_210000_enforce_wbs_revision_consistency.php`
+- `database/migrations/2026_12_05_130000_enforce_contract_guarantee_revision_milestone_scope.php`
+- `database/migrations/2026_12_05_140000_enforce_wbs_stage_change_revision_scope.php`
+- `database/migrations/2026_12_05_150000_add_work_center_capacity_planning.php`
+- `database/migrations/2026_12_05_160000_add_manufacturing_work_center_calendars_and_operation_allocations.php`
+- `database/migrations/2026_12_05_170000_create_manufacturing_schedule_revision_history.php`
+- `database/migrations/2026_12_05_180000_link_progress_report_corrections.php`
+- `database/migrations/2026_12_05_190000_add_project_valuation_retention_release_control.php`
+- `database/migrations/2026_12_05_200000_add_project_valuation_payment_notes.php`
 
 The schema uses tenant/workspace composite keys, branch ownership, decimal quantities/amounts, audit metadata and idempotency keys. The milestone and guarantee-document FK migrations use driver-aware rollback handling: SQLite drops foreign keys by column list; MySQL drops the explicit FK name. The WBS self-referencing composite FK was reordered to create the referenced scoped unique key before the self-FK (MySQL requirement).
 
@@ -112,7 +123,7 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 - No inventory valuation method was chosen. Material value, finished-goods unit cost, WIP and product profitability must remain unavailable/unposted until the product owner approves the valuation method and accounts.
 - Contract guarantees are capped against the approved contract revision's guarantee amount, are idempotent, retain expired/released history, and are released with audit metadata. Guarantee financial amounts are not posted as a parallel Ledger balance.
-- Semi-finished goods are supported using separate production orders. Automatic parent/child order orchestration remains open.
+- Semi-finished goods use separate child production orders with recursive BOM orchestration, parent reservation/start guards and guarded cascade cancellation.
 - Quantities and money use exact decimal/string arithmetic; no float arithmetic for persistent values.
 - Material reservation, issue, release and receipt use SharedOperations inventory movements. There is no direct stock balance adjustment in manufacturing services.
 - Project valuation posting uses the shared Ledger. Corrections reverse original journals instead of mutating posted entries.
