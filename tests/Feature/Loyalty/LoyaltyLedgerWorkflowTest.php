@@ -481,5 +481,4 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
             'balance_after' => 0,
         ]);
     }
-
 }
