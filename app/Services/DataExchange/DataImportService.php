@@ -97,6 +97,186 @@ final class DataImportService
         return $this->adapters->catalog();
     }
 
+    public function pruneExpired(int $retentionDays = 90, int $batchSize = 100): int
+    {
+        $retentionDays = min(3650, max(30, $retentionDays));
+        $batchSize = min(500, max(1, $batchSize));
+        $cutoff = now()->subDays($retentionDays);
+
+        $candidates = DB::table('data_imports')
+            ->whereNotNull('file_path')
+            ->where(function ($query) use ($cutoff): void {
+                $query->where('status', 'pruning')
+                    ->orWhere(function ($eligible) use ($cutoff): void {
+                        $eligible->whereIn('status', ['uploaded', 'validating', 'validated', 'failed', 'completed'])
+                            ->where(function ($age) use ($cutoff): void {
+                                $age->where(function ($completed) use ($cutoff): void {
+                                    $completed->whereNotNull('completed_at')
+                                        ->where('completed_at', '<=', $cutoff);
+                                })->orWhere(function ($updated) use ($cutoff): void {
+                                    $updated->whereNull('completed_at')
+                                        ->where('updated_at', '<=', $cutoff);
+                                });
+                            });
+                    });
+            })
+            ->orderBy('id')
+            ->limit($batchSize)
+            ->get(['id', 'tenant_id', 'workspace_id', 'disk', 'file_path']);
+
+        $pruned = 0;
+
+        foreach ($candidates as $candidate) {
+            $claimed = DB::transaction(function () use ($candidate, $cutoff): ?object {
+                $import = DB::table('data_imports')
+                    ->where('tenant_id', $candidate->tenant_id)
+                    ->where('workspace_id', $candidate->workspace_id)
+                    ->where('id', $candidate->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $import || $import->file_path === null) {
+                    return null;
+                }
+
+                if ($import->status !== 'pruning') {
+                    if (! in_array($import->status, ['uploaded', 'validating', 'validated', 'failed', 'completed'], true)) {
+                        return null;
+                    }
+
+                    $age = $import->completed_at !== null
+                        ? Carbon::parse($import->completed_at)
+                        : Carbon::parse($import->updated_at);
+
+                    if ($age->greaterThan($cutoff)) {
+                        return null;
+                    }
+
+                    $updated = DB::table('data_imports')
+                        ->where('tenant_id', $import->tenant_id)
+                        ->where('workspace_id', $import->workspace_id)
+                        ->where('id', $import->id)
+                        ->where('status', $import->status)
+                        ->whereNotNull('file_path')
+                        ->update([
+                            'status' => 'pruning',
+                            'processing_at' => null,
+                            'processing_token' => null,
+                            'updated_at' => now(),
+                        ]);
+
+                    if ($updated !== 1) {
+                        return null;
+                    }
+                }
+
+                return DB::table('data_imports')
+                    ->where('tenant_id', $candidate->tenant_id)
+                    ->where('workspace_id', $candidate->workspace_id)
+                    ->where('id', $candidate->id)
+                    ->where('status', 'pruning')
+                    ->first();
+            });
+
+            if (! $claimed) {
+                continue;
+            }
+
+            $relative = (string) $claimed->file_path;
+            $expectedPrefix = 'data-exchange/'.$claimed->tenant_id.'/'.$claimed->workspace_id.'/imports/';
+
+            if ((string) $claimed->disk !== 'local'
+                || ! str_starts_with($relative, $expectedPrefix)
+                || str_contains($relative, '..')
+                || str_starts_with($relative, '/')
+                || str_contains($relative, '\\')) {
+                DB::table('data_imports')
+                    ->where('tenant_id', $claimed->tenant_id)
+                    ->where('workspace_id', $claimed->workspace_id)
+                    ->where('id', $claimed->id)
+                    ->where('status', 'pruning')
+                    ->update([
+                        'status' => 'failed',
+                        'error_message' => 'پاک‌سازی خودکار فایل به‌دلیل ناسازگاری مسیر ذخیره متوقف شد؛ بررسی دستی لازم است.',
+                        'updated_at' => now(),
+                    ]);
+
+                $this->audit(
+                    (int) $claimed->tenant_id,
+                    (int) $claimed->workspace_id,
+                    null,
+                    'data.import.cleanup_skipped',
+                    (int) $claimed->id,
+                    ['reason' => 'stored_path_outside_workspace_import_directory'],
+                );
+
+                continue;
+            }
+
+            try {
+                Storage::disk('local')->delete($relative);
+
+                do {
+                    $rowIds = DB::table('data_import_rows')
+                        ->where('tenant_id', $claimed->tenant_id)
+                        ->where('workspace_id', $claimed->workspace_id)
+                        ->where('import_id', $claimed->id)
+                        ->orderBy('id')
+                        ->limit(1000)
+                        ->pluck('id');
+
+                    if ($rowIds->isEmpty()) {
+                        break;
+                    }
+
+                    DB::table('data_import_rows')
+                        ->where('tenant_id', $claimed->tenant_id)
+                        ->where('workspace_id', $claimed->workspace_id)
+                        ->where('import_id', $claimed->id)
+                        ->whereIn('id', $rowIds)
+                        ->delete();
+                } while ($rowIds->count() === 1000);
+
+                $updated = DB::table('data_imports')
+                    ->where('tenant_id', $claimed->tenant_id)
+                    ->where('workspace_id', $claimed->workspace_id)
+                    ->where('id', $claimed->id)
+                    ->where('status', 'pruning')
+                    ->where('file_path', $relative)
+                    ->update([
+                        'status' => 'expired',
+                        'file_path' => null,
+                        'column_mapping' => null,
+                        'options' => null,
+                        'processing_at' => null,
+                        'processing_token' => null,
+                        'updated_at' => now(),
+                    ]);
+
+                if ($updated !== 1) {
+                    continue;
+                }
+
+                $this->audit(
+                    (int) $claimed->tenant_id,
+                    (int) $claimed->workspace_id,
+                    null,
+                    'data.import.expired',
+                    (int) $claimed->id,
+                    ['retention_days' => $retentionDays, 'resource_key' => $claimed->resource_key],
+                );
+
+                $pruned++;
+            } catch (Throwable $exception) {
+                report($exception);
+                // Keep the row in "pruning" with its original path so the next
+                // scheduled run can safely resume file and row cleanup.
+            }
+        }
+
+        return $pruned;
+    }
+
     public function dashboard(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
