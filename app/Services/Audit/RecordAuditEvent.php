@@ -1364,6 +1364,58 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'projects.contract.revision.superseded') {
+            return [
+                'superseded_by_revision_id' => $this->positiveIdentifier($metadata['superseded_by_revision_id'] ?? null),
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.wbs.revision.created') {
+            $basedOnRevisionId = $metadata['based_on_revision_id'] ?? null;
+
+            return [
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'based_on_revision_id' => $basedOnRevisionId === null
+                    ? null
+                    : $this->positiveIdentifier($basedOnRevisionId),
+                'cloned_stage_count' => $this->boundedCount($metadata['cloned_stage_count'] ?? null, 0, 1000),
+                'has_reason' => $this->boolean($metadata['has_reason'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.wbs.revision.approved') {
+            $totalWeight = $metadata['total_weight_percent'] ?? null;
+            if (! is_string($totalWeight)
+                || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $totalWeight) !== 1
+                || Decimal::compare($totalWeight, '0') < 0
+                || Decimal::compare($totalWeight, '100.0000') > 0) {
+                throw new InvalidArgumentException('Invalid WBS total weight audit metadata.');
+            }
+            $basedOnRevisionId = $metadata['based_on_revision_id'] ?? null;
+
+            return [
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'based_on_revision_id' => $basedOnRevisionId === null
+                    ? null
+                    : $this->positiveIdentifier($basedOnRevisionId),
+                'leaf_count' => $this->boundedCount($metadata['leaf_count'] ?? null, 1, 1000),
+                'total_weight_percent' => $totalWeight,
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.stage.updated') {
+            return [
+                'revision_id' => $this->positiveIdentifier($metadata['revision_id'] ?? null),
+                'before' => $this->wbsStageState($metadata['before'] ?? null),
+                'after' => $this->wbsStageState($metadata['after'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
         if ($eventKey === 'projects.contract.guarantee.issued') {
             $amount = $metadata['amount'] ?? null;
             $guaranteeType = $metadata['guarantee_type'] ?? null;
@@ -1471,6 +1523,57 @@ class RecordAuditEvent
                 'The branch membership audit reference does not belong to this workspace.'
             );
         }
+    }
+
+    /**
+     * @return array<string, int|string|null>
+     */
+    private function wbsStageState(mixed $value): array
+    {
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('Invalid WBS stage audit snapshot.');
+        }
+
+        $parentId = $value['parent_stage_id'] ?? null;
+        $code = $value['code'] ?? null;
+        $title = $value['title'] ?? null;
+        $weight = $value['weight_percent'] ?? null;
+        $sortOrder = $value['sort_order'] ?? null;
+
+        if (($parentId !== null && (! is_int($parentId) || $parentId < 1))
+            || ! is_string($code) || trim($code) === '' || strlen($code) > 64
+            || ! is_string($title) || trim($title) === '' || mb_strlen($title) > 180
+            || ! is_string($weight)
+            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $weight) !== 1
+            || Decimal::compare($weight, '0') < 0
+            || Decimal::compare($weight, '100.0000') > 0
+            || ! is_int($sortOrder) || $sortOrder < 0) {
+            throw new InvalidArgumentException('Invalid WBS stage audit snapshot.');
+        }
+
+        $normalized = [
+            'parent_stage_id' => $parentId,
+            'code' => trim($code),
+            'title' => trim($title),
+            'weight_percent' => $weight,
+            'sort_order' => $sortOrder,
+        ];
+
+        foreach (['planned_start_on', 'planned_finish_on'] as $dateField) {
+            $date = $value[$dateField] ?? null;
+            $normalized[$dateField] = $date === null ? null : $this->date($date);
+        }
+
+        if (array_key_exists('budget_amount', $value)) {
+            $budget = $value['budget_amount'];
+            if (! is_string($budget)
+                || preg_match('/^(?:0|[1-9][0-9]{0,15})\\.[0-9]{4}$/', $budget) !== 1) {
+                throw new InvalidArgumentException('Invalid WBS stage budget audit metadata.');
+            }
+            $normalized['budget_amount'] = $budget;
+        }
+
+        return $normalized;
     }
 
     private function boundedCount(mixed $value, int $minimum, int $maximum): int
