@@ -26,7 +26,7 @@ final class FinalizePayrollContractTerminations extends Command
                     ->on('employees.tenant_id', '=', 'terminations.tenant_id')
                     ->on('employees.workspace_id', '=', 'terminations.workspace_id');
             })
-            ->where('employees.employment_status', 'active')
+            ->whereIn('employees.employment_status', ['active', 'termination_scheduled'])
             ->whereDate('terminations.last_working_day', '<', $today)
             ->orderBy('terminations.id')
             ->limit($limit)
@@ -68,22 +68,46 @@ final class FinalizePayrollContractTerminations extends Command
                         ->lockForUpdate()
                         ->first();
 
-                    if (! $employee || $employee->employment_status !== 'active') {
+                    if (! $employee || ! in_array((string) $employee->employment_status, ['active', 'termination_scheduled'], true)) {
                         return;
                     }
 
-                    $hasContinuingContract = DB::table('payroll_contracts')
+                    $hasCurrentContract = DB::table('payroll_contracts')
                         ->where('tenant_id', $candidate->tenant_id)
                         ->where('workspace_id', $candidate->workspace_id)
                         ->where('employee_id', $candidate->employee_id)
                         ->where('status', 'active')
+                        ->whereDate('starts_on', '<=', $today)
                         ->where(function ($query) use ($today): void {
                             $query->whereNull('ends_on')
                                 ->orWhereDate('ends_on', '>=', $today);
                         })
                         ->exists();
 
-                    if ($hasContinuingContract) {
+                    if ($hasCurrentContract) {
+                        DB::table('payroll_employees')
+                            ->where('tenant_id', $candidate->tenant_id)
+                            ->where('workspace_id', $candidate->workspace_id)
+                            ->where('id', $candidate->employee_id)
+                            ->where('employment_status', 'termination_scheduled')
+                            ->update([
+                                'employment_status' => 'active',
+                                'terminated_at' => null,
+                                'updated_at' => now(),
+                            ]);
+
+                        return;
+                    }
+
+                    $hasFutureContract = DB::table('payroll_contracts')
+                        ->where('tenant_id', $candidate->tenant_id)
+                        ->where('workspace_id', $candidate->workspace_id)
+                        ->where('employee_id', $candidate->employee_id)
+                        ->where('status', 'active')
+                        ->whereDate('starts_on', '>', $today)
+                        ->exists();
+
+                    if ($hasFutureContract) {
                         return;
                     }
 
@@ -91,7 +115,7 @@ final class FinalizePayrollContractTerminations extends Command
                         ->where('tenant_id', $candidate->tenant_id)
                         ->where('workspace_id', $candidate->workspace_id)
                         ->where('id', $candidate->employee_id)
-                        ->where('employment_status', 'active')
+                        ->whereIn('employment_status', ['active', 'termination_scheduled'])
                         ->update([
                             'employment_status' => 'terminated',
                             'terminated_at' => $termination->last_working_day,
