@@ -1,0 +1,297 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Services\Subscriptions\EntitlementService;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class WorkspaceTaxInvoiceController extends Controller
+{
+    public function index(
+        Workspace $workspace,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+    ): Response {
+        $tenant = $currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->firstOrFail();
+
+        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        abort_unless($membership, 403);
+        $role = (string) $membership->role;
+        $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
+
+        $branchScope = in_array($role, ['owner', 'admin'], true)
+            ? null
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+        $profiles = DB::table('tax_invoice_profiles as profiles')
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'profiles.branch_id')
+                    ->on('branches.tenant_id', '=', 'profiles.tenant_id')
+                    ->on('branches.workspace_id', '=', 'profiles.workspace_id');
+            })
+            ->where('profiles.tenant_id', $tenant->getKey())
+            ->where('profiles.workspace_id', $lockedWorkspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('profiles.branch_id', $branchScope))
+            ->orderBy('profiles.scope_key')
+            ->get([
+                'profiles.id',
+                'profiles.branch_id',
+                'profiles.seller_legal_name',
+                'profiles.taxpayer_identifier',
+                'profiles.terminal_id',
+                'profiles.economic_code',
+                'profiles.environment',
+                'profiles.provider_key',
+                'profiles.status',
+                'branches.name as branch_name',
+                'profiles.created_at',
+                'profiles.updated_at',
+            ])
+            ->map(static fn (object $profile): array => [
+                'id' => (int) $profile->id,
+                'branchId' => $profile->branch_id === null ? null : (int) $profile->branch_id,
+                'branchName' => $profile->branch_name,
+                'sellerLegalName' => (string) $profile->seller_legal_name,
+                'taxpayerIdentifier' => (string) $profile->taxpayer_identifier,
+                'terminalId' => (string) $profile->terminal_id,
+                'economicCode' => $profile->economic_code,
+                'environment' => (string) $profile->environment,
+                'providerKey' => (string) $profile->provider_key,
+                'status' => (string) $profile->status,
+                'updatedAt' => $profile->updated_at,
+            ]);
+
+        $submissions = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get([
+                'id',
+                'branch_id',
+                'source_type',
+                'source_id',
+                'invoice_uid',
+                'status',
+                'provider_key',
+                'provider_tracking_id',
+                'attempts',
+                'last_error_code',
+                'created_at',
+                'submitted_at',
+                'confirmed_at',
+            ])
+            ->map(static fn (object $submission): array => [
+                'id' => (int) $submission->id,
+                'branchId' => $submission->branch_id === null ? null : (int) $submission->branch_id,
+                'sourceType' => (string) $submission->source_type,
+                'sourceId' => (int) $submission->source_id,
+                'invoiceUid' => (string) $submission->invoice_uid,
+                'status' => (string) $submission->status,
+                'providerKey' => (string) $submission->provider_key,
+                'providerTrackingId' => $submission->provider_tracking_id,
+                'attempts' => (int) $submission->attempts,
+                'lastErrorCode' => $submission->last_error_code,
+                'createdAt' => $submission->created_at,
+                'submittedAt' => $submission->submitted_at,
+                'confirmedAt' => $submission->confirmed_at,
+            ]);
+
+        $canManage = $permissions->allows(
+            $role,
+            'tax_invoices.manage',
+            (int) $lockedWorkspace->getKey(),
+        );
+
+        return Inertia::render('workspaces/tax-invoices/index', [
+            'workspace' => [
+                'id' => (int) $lockedWorkspace->getKey(),
+                'name' => (string) $lockedWorkspace->name,
+            ],
+            'canManage' => $canManage,
+            'profiles' => $profiles,
+            'submissions' => $submissions,
+            'branches' => DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+                ->orderBy('name')
+                ->get(['id', 'name']),
+        ]);
+    }
+
+    public function saveProfile(
+        Workspace $workspace,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+        EntitlementService $entitlements,
+        RecordAuditEvent $audit,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'seller_legal_name' => ['required', 'string', 'min:2', 'max:180'],
+            'taxpayer_identifier' => ['required', 'string', 'min:3', 'max:64'],
+            'terminal_id' => ['required', 'string', 'min:2', 'max:64'],
+            'economic_code' => ['nullable', 'string', 'max:64'],
+            'credential_reference' => ['nullable', 'string', 'max:160', 'regex:/^[A-Za-z0-9._:\/-]+$/'],
+        ]);
+
+        $tenant = $currentTenant->require();
+
+        DB::transaction(function () use (
+            $workspace,
+            $request,
+            $permissions,
+            $entitlements,
+            $audit,
+            $tenant,
+            $data,
+        ): void {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
+
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->first(['role']);
+
+            abort_unless($membership, 403);
+            $role = (string) $membership->role;
+            $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+
+            $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $branchScope = in_array($role, ['owner', 'admin'], true)
+                ? null
+                : DB::table('branch_memberships')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('user_id', $request->user()->getKey())
+                    ->where('status', 'active')
+                    ->pluck('branch_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+
+            if ($branchScope !== null && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
+                abort(403, 'برای مدیریت پروفایل مالیاتی باید شعبه مجاز انتخاب شود.');
+            }
+
+            if ($branchId !== null && ! DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه فعال و متعلق به همین فضای کاری انتخاب کنید.',
+                ]);
+            }
+
+            $scopeKey = $branchId === null ? 'workspace' : 'branch:'.$branchId;
+            $existing = DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('scope_key', $scopeKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing && $existing->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'profile' => 'پروفایل ارسال‌شده برای بررسی قابل ویرایش نیست؛ اصلاحات باید با تأیید مسئول مالیاتی انجام شود.',
+                ]);
+            }
+
+            $values = [
+                'branch_id' => $branchId,
+                'seller_legal_name' => trim($data['seller_legal_name']),
+                'taxpayer_identifier' => trim($data['taxpayer_identifier']),
+                'terminal_id' => trim($data['terminal_id']),
+                'economic_code' => filled($data['economic_code'] ?? null) ? trim((string) $data['economic_code']) : null,
+                'credential_reference' => filled($data['credential_reference'] ?? null)
+                    ? trim((string) $data['credential_reference'])
+                    : null,
+                'environment' => 'sandbox',
+                'provider_key' => 'unconfigured',
+                'status' => 'draft',
+                'updated_by' => $request->user()->getKey(),
+                'updated_at' => now(),
+            ];
+
+            if ($existing) {
+                DB::table('tax_invoice_profiles')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('id', $existing->id)
+                    ->update($values);
+                $profileId = (int) $existing->id;
+            } else {
+                $profileId = (int) DB::table('tax_invoice_profiles')->insertGetId(array_merge($values, [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'scope_key' => $scopeKey,
+                    'created_by' => $request->user()->getKey(),
+                    'created_at' => now(),
+                ]));
+            }
+
+            $audit->execute(
+                $tenant,
+                $lockedWorkspace,
+                $request->user(),
+                'tax_invoice.profile.saved',
+                $profileId,
+                [
+                    'branch_id' => $branchId,
+                    'environment' => 'sandbox',
+                ],
+            );
+        });
+
+        return back()->with('success', 'پروفایل مالیاتی در وضعیت پیش‌نویس ذخیره شد؛ ارسال واقعی فعال نشده است.');
+    }
+}
