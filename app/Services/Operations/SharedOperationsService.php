@@ -2384,6 +2384,7 @@ class SharedOperationsService
                     'status' => $complete ? 'received' : 'partially_received',
                     'received_at' => now()->toIso8601String(),
                 ],
+                true,
             );
 
             if ($order->party_id) {
@@ -2399,6 +2400,7 @@ class SharedOperationsService
                         'status' => $complete ? 'received' : 'partially_received',
                         'currency' => (string) $order->currency,
                     ],
+                    true,
                 );
             }
         });
@@ -2595,7 +2597,7 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
-            app(LoyaltyService::class)->awardForPostedSale($workspaceId, $orderId, $actor);
+            app(LoyaltyService::class)->awardForPostedSale($workspaceId, $orderId, $actor, true);
             app(WebhookService::class)->queueEvent(
                 $workspaceId,
                 $actor,
@@ -2609,6 +2611,7 @@ class SharedOperationsService
                     'currency' => (string) $order->currency,
                     'posted_at' => now()->toIso8601String(),
                 ],
+                true,
             );
             if ($order->party_id) {
                 app(SmsService::class)->queueEvent(
@@ -2622,6 +2625,7 @@ class SharedOperationsService
                         'total_amount' => (string) $order->total_amount,
                         'currency' => (string) $order->currency,
                     ],
+                    true,
                 );
             }
 
@@ -2743,6 +2747,7 @@ class SharedOperationsService
                 $returnId,
                 $returnTotal,
                 $actor,
+                true,
             );
             if ($order->party_id) {
                 app(SmsService::class)->queueEvent(
@@ -2757,6 +2762,7 @@ class SharedOperationsService
                         'return_amount' => (string) $returnTotal,
                         'currency' => (string) $order->currency,
                     ],
+                    true,
                 );
             }
 
