@@ -32,7 +32,17 @@ type Cheque = {
     due_date: string;
     status: string;
     branch_id: number | null;
+    payable_id: number | null;
+    receivable_id: number | null;
     note: string | null;
+};
+
+type AllocationDocument = {
+    id: number;
+    branch_id: number | null;
+    document_number: string;
+    currency: string;
+    remaining_amount: string;
 };
 type Props = {
     canManage: boolean;
@@ -41,6 +51,8 @@ type Props = {
     books: Book[];
     accounts: Account[];
     branches: Branch[];
+    allocatablePayables: AllocationDocument[];
+    allocatableReceivables: AllocationDocument[];
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -785,6 +797,25 @@ export default function WorkspaceChequesPage() {
                                             ثبت تسویه در دفترکل
                                         </button>
                                     )}
+                                {props.canManage &&
+                                ((item.direction === 'incoming' && item.status === 'deposited') ||
+                                    (item.direction === 'outgoing' && item.status === 'issued')) ? (
+                                    <ChequeSettlementAllocationForm
+                                        workspaceId={props.workspace.id}
+                                        chequeId={item.id}
+                                        chequeNumber={item.cheque_number}
+                                        direction={item.direction}
+                                        chequeAmount={item.amount}
+                                        currency={item.currency}
+                                        branchId={item.branch_id}
+                                        initialDocumentId={item.direction === 'incoming' ? item.receivable_id : item.payable_id}
+                                        documents={(item.direction === 'incoming' ? props.allocatableReceivables : props.allocatablePayables)
+                                            .filter((document) =>
+                                                document.currency.toUpperCase() === item.currency.toUpperCase() &&
+                                                document.branch_id === item.branch_id
+                                            )}
+                                    />
+                                ) : null}
                                 {props.canManage && item.status === 'cleared' ? (
                                     <ReverseChequeSettlementForm
                                         workspaceId={props.workspace.id}
@@ -855,6 +886,140 @@ function ReverseChequeSettlementForm({
                 <span className="w-full text-xs text-destructive">{form.errors.payment}</span>
             ) : null}
         </form>
+    );
+}
+
+function ChequeSettlementAllocationForm({
+    workspaceId,
+    chequeId,
+    chequeNumber,
+    direction,
+    chequeAmount,
+    currency,
+    branchId,
+    initialDocumentId,
+    documents,
+}: {
+    workspaceId: number;
+    chequeId: number;
+    chequeNumber: string;
+    direction: 'incoming' | 'outgoing';
+    chequeAmount: string;
+    currency: string;
+    branchId: number | null;
+    initialDocumentId: number | null;
+    documents: AllocationDocument[];
+}) {
+    const form = useForm({
+        allocations: [{ document_id: initialDocumentId?.toString() ?? '', amount: '' }],
+    });
+
+    const selectedIds = form.data.allocations
+        .map((allocation) => allocation.document_id)
+        .filter(Boolean);
+
+    function updateAllocation(index: number, field: 'document_id' | 'amount', value: string) {
+        form.setData('allocations', form.data.allocations.map((allocation, rowIndex) =>
+            rowIndex === index ? { ...allocation, [field]: value } : allocation,
+        ));
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(
+            '/workspaces/' + workspaceId + '/cheques/' + chequeId + '/settle-allocations',
+            {
+                preserveScroll: true,
+                onSuccess: () => form.reset(),
+            },
+        );
+    }
+
+    return (
+        <details className="w-full rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+                تسویه چندسندی · {chequeAmount} {currency}
+            </summary>
+            <form onSubmit={submit} className="mt-3 space-y-3">
+                <p className="text-xs leading-5 text-muted-foreground">
+                    چک {chequeNumber} · {direction === 'incoming' ? 'دریافتی' : 'صادره'} ·
+                    جمع تمام تخصیص‌ها باید دقیقاً {chequeAmount} {currency} باشد.
+                    هر سند یک پرداخت و ثبت دفترکل جداگانه دریافت می‌کند.
+                </p>
+                {form.data.allocations.map((allocation, index) => {
+                    const options = documents.filter((document) =>
+                        document.id.toString() === allocation.document_id ||
+                        !selectedIds.includes(document.id.toString()),
+                    );
+
+                    return (
+                        <div key={index} className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-[minmax(12rem,1fr)_10rem_auto]">
+                            <label className="space-y-1">
+                                <span className="block text-xs text-muted-foreground">
+                                    {direction === 'incoming' ? 'سند دریافتنی' : 'سند پرداختنی'}
+                                </span>
+                                <select
+                                    required
+                                    value={allocation.document_id}
+                                    onChange={(event) => updateAllocation(index, 'document_id', event.target.value)}
+                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                >
+                                    <option value="">انتخاب سند</option>
+                                    {options.map((document) => (
+                                        <option key={document.id} value={document.id}>
+                                            {document.document_number} · مانده {document.remaining_amount} {document.currency}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1">
+                                <span className="block text-xs text-muted-foreground">مبلغ تخصیص ({currency})</span>
+                                <input
+                                    required
+                                    inputMode="decimal"
+                                    type="number"
+                                    min="0.0001"
+                                    max="9999999999999999"
+                                    step="0.0001"
+                                    value={allocation.amount}
+                                    onChange={(event) => updateAllocation(index, 'amount', event.target.value)}
+                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                />
+                            </label>
+                            {form.data.allocations.length > 1 ? (
+                                <button
+                                    type="button"
+                                    onClick={() => form.setData('allocations', form.data.allocations.filter((_, rowIndex) => rowIndex !== index))}
+                                    className="self-end rounded-md border px-3 py-2 text-xs"
+                                >
+                                    حذف ردیف
+                                </button>
+                            ) : null}
+                        </div>
+                    );
+                })}
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        disabled={form.data.allocations.length >= 20 || documents.length <= form.data.allocations.length}
+                        onClick={() => form.setData('allocations', [...form.data.allocations, { document_id: '', amount: '' }])}
+                        className="rounded-md border px-3 py-2 text-xs disabled:opacity-50"
+                    >
+                        افزودن سند دیگر
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={form.processing || form.data.allocations.length < 2}
+                        className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
+                    >
+                        {form.processing ? 'در حال تسویه…' : 'تسویه چک با تخصیص‌ها'}
+                    </button>
+                </div>
+                {form.errors.allocations ? (
+                    <p className="text-xs text-destructive">{form.errors.allocations}</p>
+                ) : null}
+            </form>
+        </details>
     );
 }
 
