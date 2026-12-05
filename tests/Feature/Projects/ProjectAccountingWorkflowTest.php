@@ -4,6 +4,7 @@ namespace Tests\Feature\Projects;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Operations\SharedOperationsService;
@@ -605,6 +606,51 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertNotNull($expiredGuarantee);
         $this->assertSame('active', $expiredGuarantee->status);
         $this->assertSame('expired', $expiredGuarantee->display_status);
+    }
+
+    public function test_private_project_document_file_is_removed_when_audit_fails(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('پاک‌سازی مدارک پروژه');
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'DOC-ROLLBACK-01',
+            'title' => 'پروژه آزمون پاک‌سازی فایل',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-doc-rollback-create-01',
+        ]);
+
+        Storage::fake('local');
+        $audit = $this->mock(RecordAuditEvent::class);
+        $audit->shouldReceive('execute')
+            ->once()
+            ->andThrow(new \RuntimeException('Simulated audit failure.'));
+
+        $projects = app(ProjectAccountingService::class);
+
+        try {
+            $projects->attachDocument(
+                $workspace->getKey(),
+                $projectId,
+                $owner,
+                UploadedFile::fake()->create('rollback.pdf', 8, 'application/pdf'),
+                'project-document-rollback-01',
+            );
+            $this->fail('Document upload must fail when its audit event cannot be recorded.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Simulated audit failure.', $exception->getMessage());
+        }
+
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertDatabaseMissing('project_accounting_documents', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'idempotency_key' => 'project-document-rollback-01',
+        ]);
     }
 
     public function test_private_project_document_upload_is_idempotent_and_scoped(): void
