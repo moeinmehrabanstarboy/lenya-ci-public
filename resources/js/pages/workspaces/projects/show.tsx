@@ -3240,9 +3240,15 @@ export default function ProjectShow() {
                                                 <p className="font-medium">
                                                     {report.report_number}
                                                 </p>
-                                                {report.correction_of_id !== null && (
+                                                {report.correction_of_id !==
+                                                    null && (
                                                     <p className="text-xs text-primary">
-                                                        اصلاحیه گزارش {report.correction_of_report_number ?? ('#' + report.correction_of_id.toLocaleString('fa-IR'))}
+                                                        اصلاحیه گزارش{' '}
+                                                        {report.correction_of_report_number ??
+                                                            '#' +
+                                                                report.correction_of_id.toLocaleString(
+                                                                    'fa-IR',
+                                                                )}
                                                     </p>
                                                 )}
                                                 <p className="text-xs text-muted-foreground">
