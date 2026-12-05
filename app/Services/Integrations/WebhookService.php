@@ -530,6 +530,7 @@ final class WebhookService
 
             $response = Http::withOptions([
                 'allow_redirects' => false,
+                'proxy' => '',
                 'curl' => [
                     CURLOPT_RESOLVE => [$resolved['host'].':443:'.$resolved['ip']],
                 ],
