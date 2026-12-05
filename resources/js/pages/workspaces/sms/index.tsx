@@ -34,6 +34,13 @@ type Message = {
     created_at: string;
     party_name: string | null;
 };
+type DeliveryCategoryAnalytics = {
+    category: string;
+    total: number;
+    delivered: number;
+    failed: number;
+    pending: number;
+};
 type Props = {
     workspace: { id: number; name: string };
     settings: {
@@ -48,6 +55,7 @@ type Props = {
     consentParties: Party[];
     consents: Consent[];
     summary: { queued: number; sent: number; failed: number };
+    analytics: { deliveryByCategory: DeliveryCategoryAnalytics[] };
     environmentProviderConfigured: boolean;
     flash?: { success?: string };
 };
@@ -68,6 +76,7 @@ export default function SmsIndex({
     consentParties,
     consents,
     summary,
+    analytics,
     environmentProviderConfigured,
     flash,
 }: Props) {
@@ -213,6 +222,44 @@ export default function SmsIndex({
                             {summary.failed}
                         </p>
                     </article>
+                </section>
+                <section className="space-y-3 rounded-xl border p-5">
+                    <div>
+                        <h2 className="font-semibold">گزارش تحویل پیامک</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            تفکیک پیام‌های ثبت‌شده بر اساس نوع و آخرین وضعیت تحویل Provider
+                        </p>
+                    </div>
+                    {analytics.deliveryByCategory.length > 0 ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[560px] text-right text-sm">
+                                <thead className="bg-muted/50">
+                                    <tr>
+                                        <th className="px-3 py-2 font-medium">نوع پیام</th>
+                                        <th className="px-3 py-2 font-medium">کل</th>
+                                        <th className="px-3 py-2 font-medium">تحویل‌شده</th>
+                                        <th className="px-3 py-2 font-medium">ناموفق</th>
+                                        <th className="px-3 py-2 font-medium">در انتظار</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {analytics.deliveryByCategory.map((row) => (
+                                        <tr key={row.category}>
+                                            <td className="px-3 py-2">
+                                                {row.category === 'marketing' ? 'بازاریابی' : 'تراکنشی'}
+                                            </td>
+                                            <td className="px-3 py-2 tabular-nums">{Number(row.total).toLocaleString('fa-IR')}</td>
+                                            <td className="px-3 py-2 tabular-nums">{Number(row.delivered).toLocaleString('fa-IR')}</td>
+                                            <td className="px-3 py-2 tabular-nums">{Number(row.failed).toLocaleString('fa-IR')}</td>
+                                            <td className="px-3 py-2 tabular-nums">{Number(row.pending).toLocaleString('fa-IR')}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">هنوز پیامی برای گزارش ثبت نشده است.</p>
+                    )}
                 </section>
                 <div className="grid gap-5 xl:grid-cols-2">
                     <section className="rounded-xl border p-5">
