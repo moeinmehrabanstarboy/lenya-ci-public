@@ -165,6 +165,165 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
     }
 
+    public function test_contract_revision_and_valuation_caps_preserve_advance_retention_and_full_contract_totals(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('کنترل سقف‌های مالی قرارداد');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+        $currency = strtoupper((string) $organization->value('currency'));
+        $organization->update(['currency_precision' => 2, 'rounding_mode' => 'half_up']);
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای سقف‌های مالی',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRJ-CONTRACT-CAPS',
+            'title' => 'کنترل سقف تجمعی قرارداد',
+            'client_party_id' => $clientId,
+            'budget_amount' => '2000.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-contract-caps-project',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'CONTRACT-CAPS-001',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-contract-caps-contract',
+        ]);
+        $revisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '10.0000',
+            'guarantee_amount' => '0.0000',
+            'idempotency_key' => 'project-contract-caps-revision-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+
+        $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $revisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-10-01',
+            'period_end' => '2026-10-31',
+            'items' => [[
+                'description' => 'صورت‌وضعیت پایه برای رزرو سقف‌ها',
+                'quantity' => '1.0000',
+                'unit_rate' => '100.0000',
+            ]],
+            'advance_recovery' => '30.0000',
+            'retention_amount' => '10.0000',
+            'idempotency_key' => 'project-contract-caps-valuation-01',
+        ]);
+
+        $lowerAdvanceRevision = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '900.0000',
+            'currency' => $currency,
+            'advance_percent' => '3.0000',
+            'retention_percent' => '5.0000',
+            'guarantee_amount' => '0.0000',
+            'change_summary' => 'کاهش سقف پیش‌پرداخت کمتر از استهلاک قبلی',
+            'idempotency_key' => 'project-contract-caps-revision-advance',
+        ]);
+        try {
+            $projects->approveContractRevision($workspace->getKey(), $lowerAdvanceRevision, $owner);
+            $this->fail('A revision must not reduce the advance cap below prior recoveries.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('advance_percent', $exception->errors());
+        }
+        $projects->cancelContractRevision($workspace->getKey(), $lowerAdvanceRevision, $owner);
+
+        $lowerRetentionRevision = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '900.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '0.5000',
+            'guarantee_amount' => '0.0000',
+            'change_summary' => 'کاهش سقف سپرده کمتر از سپرده نگهداری‌شده',
+            'idempotency_key' => 'project-contract-caps-revision-retention',
+        ]);
+        try {
+            $projects->approveContractRevision($workspace->getKey(), $lowerRetentionRevision, $owner);
+            $this->fail('A revision must not reduce the retention cap below held retention.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('retention_percent', $exception->errors());
+        }
+        $projects->cancelContractRevision($workspace->getKey(), $lowerRetentionRevision, $owner);
+
+        $lowerTotalRevision = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '80.0000',
+            'currency' => $currency,
+            'advance_percent' => '50.0000',
+            'retention_percent' => '20.0000',
+            'guarantee_amount' => '0.0000',
+            'change_summary' => 'کاهش مبلغ کل کمتر از صورت‌وضعیت‌های ثبت‌شده',
+            'idempotency_key' => 'project-contract-caps-revision-total',
+        ]);
+        try {
+            $projects->approveContractRevision($workspace->getKey(), $lowerTotalRevision, $owner);
+            $this->fail('A revision must not reduce the full contract amount below committed valuations.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contract_amount', $exception->errors());
+        }
+        $projects->cancelContractRevision($workspace->getKey(), $lowerTotalRevision, $owner);
+
+        $valuationAttempt = static function (array $items, string $key, string $advance, string $retention) use (
+            $projects,
+            $workspace,
+            $projectId,
+            $contractId,
+            $owner,
+            $revisionId,
+        ): void {
+            $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+                'contract_revision_id' => $revisionId,
+                'valuation_type' => 'interim',
+                'period_start' => '2026-11-01',
+                'period_end' => '2026-11-30',
+                'items' => $items,
+                'advance_recovery' => $advance,
+                'retention_amount' => $retention,
+                'idempotency_key' => $key,
+            ]);
+        };
+
+        try {
+            $valuationAttempt([[
+                'description' => 'تجاوز مبلغ کامل قرارداد',
+                'quantity' => '1.0000',
+                'unit_rate' => '901.0000',
+            ]], 'project-contract-caps-total-overrun', '0.0000', '0.0000');
+            $this->fail('Valuations must not exceed the current full contract amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        try {
+            $valuationAttempt([[
+                'description' => 'تجاوز سقف پیش‌پرداخت',
+                'quantity' => '1.0000',
+                'unit_rate' => '800.0000',
+            ]], 'project-contract-caps-advance-overrun', '71.0000', '0.0000');
+            $this->fail('Valuations must not exceed the remaining cumulative advance cap.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('advance_recovery', $exception->errors());
+        }
+
+        try {
+            $valuationAttempt([[
+                'description' => 'تجاوز سقف سپرده',
+                'quantity' => '1.0000',
+                'unit_rate' => '800.0000',
+            ]], 'project-contract-caps-retention-overrun', '0.0000', '91.0000');
+            $this->fail('Valuations must not exceed the remaining cumulative retention cap.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('retention_amount', $exception->errors());
+        }
+    }
+
     public function test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights(): void
     {
         [$owner, $tenant, $workspace] = $this->business('پروژه آزمون');
