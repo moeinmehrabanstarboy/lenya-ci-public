@@ -3767,6 +3767,55 @@ final class ProjectAccountingService
                 : Decimal::add((string) $point->weighted_physical_progress, '-'.$planned);
         }
 
+        $progressReports = DB::table('project_accounting_progress_reports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->orderByDesc('period_end')
+            ->get([
+                'id', 'project_id', 'wbs_revision_id', 'report_number', 'period_start',
+                'period_end', 'summary', 'status', 'weighted_physical_progress',
+                DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
+                'submitted_by', 'approved_by', 'rejected_by',
+                'submitted_at', 'approved_at', 'rejected_at', 'rejection_reason',
+            ]);
+        $progressReportIds = $progressReports->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $progressReportItems = $progressReportIds === [] ? collect() : DB::table('project_accounting_progress_items as items')
+            ->join('project_accounting_progress_reports as reports', function ($join): void {
+                $join->on('reports.id', '=', 'items.progress_report_id')
+                    ->on('reports.tenant_id', '=', 'items.tenant_id')
+                    ->on('reports.workspace_id', '=', 'items.workspace_id')
+                    ->on('reports.project_id', '=', 'items.project_id')
+                    ->on('reports.wbs_revision_id', '=', 'items.wbs_revision_id');
+            })
+            ->join('project_accounting_stages as stages', function ($join): void {
+                $join->on('stages.id', '=', 'items.stage_id')
+                    ->on('stages.tenant_id', '=', 'items.tenant_id')
+                    ->on('stages.workspace_id', '=', 'items.workspace_id')
+                    ->on('stages.project_id', '=', 'items.project_id')
+                    ->on('stages.wbs_revision_id', '=', 'items.wbs_revision_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
+            ->whereIn('items.progress_report_id', $progressReportIds)
+            ->orderBy('stages.sort_order')
+            ->orderBy('stages.id')
+            ->get([
+                'items.progress_report_id',
+                'items.stage_id',
+                'stages.code as stage_code',
+                'stages.title as stage_title',
+                'items.physical_progress_percent',
+                DB::raw($canViewFinance ? 'items.financial_progress_percent' : 'NULL as financial_progress_percent'),
+                'items.notes',
+            ])
+            ->groupBy('progress_report_id');
+        $progressReports = $progressReports->map(function (object $report) use ($progressReportItems): object {
+            $report->items = ($progressReportItems[(int) $report->id] ?? collect())->values();
+
+            return $report;
+        });
+
         return [
             'project' => $visibleProject,
             'progressTrend' => $progressTrend,
@@ -3822,18 +3871,7 @@ final class ProjectAccountingService
                         'planned_start_on', 'planned_finish_on', 'sort_order', 'status', 'approved_by', 'approved_at',
                     ])
                 : collect(),
-            'progressReports' => DB::table('project_accounting_progress_reports')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('project_id', $projectId)
-                ->orderByDesc('period_end')
-                ->get([
-                    'id', 'project_id', 'report_number', 'period_start', 'period_end', 'summary', 'status',
-                    'weighted_physical_progress',
-                    DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
-                    'submitted_by', 'approved_by', 'rejected_by',
-                    'submitted_at', 'approved_at', 'rejected_at', 'rejection_reason',
-                ]),
+            'progressReports' => $progressReports,
         ];
     }
 
