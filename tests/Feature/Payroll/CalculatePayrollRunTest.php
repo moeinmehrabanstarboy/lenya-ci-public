@@ -187,6 +187,51 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertSame('tax-run-v1', $event->metadata['tax_rule_version']);
     }
 
+    public function test_run_rejects_unregistered_variable_pay_components_without_persisting_slips(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll unregistered component');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-UNREGISTERED');
+        $this->createActiveRules($workspace, $owner);
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-UNREGISTERED-COMPONENT',
+            'title' => 'Payroll unregistered component',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-unregistered-component',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), [
+                'employee_inputs' => [[
+                    'employee_id' => $employee->getKey(),
+                    'earnings' => [[
+                        'code' => 'UNREGISTERED_COMPONENT',
+                        'amount' => '500',
+                        'is_taxable' => false,
+                        'is_insurable' => false,
+                    ]],
+                    'deductions' => [],
+                ]],
+            ]);
+            $this->fail('A variable pay line must reference an active trusted component.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('employee_inputs', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'draft',
+        ]);
+    }
+
     public function test_replaying_the_same_calculation_is_idempotent_and_different_inputs_are_rejected(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll calculation idempotency');
