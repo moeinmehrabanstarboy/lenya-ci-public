@@ -22,12 +22,6 @@ final class DataExchangeWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function mark(string $stage): void
-    {
-        fwrite(STDERR, '[data-exchange-test] '.$stage.PHP_EOL);
-        fflush(STDERR);
-    }
-
     private function business(string $name): array
     {
         $owner = User::factory()->create();
@@ -64,16 +58,13 @@ final class DataExchangeWorkflowTest extends TestCase
 
     public function test_party_import_dry_run_requires_explicit_confirmation_and_reports_invalid_rows(): void
     {
-        $this->mark('test-start');
         Storage::fake('local');
         Bus::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Import workflow');
-        $this->mark('workspace-ready');
         $workspaceId = (int) $workspace->getKey();
         $imports = app(DataImportService::class);
         $importId = $this->uploadPartyImport($owner, $workspaceId, 'party-import-workflow-0001');
-        $this->mark('upload-complete');
 
         $imports->updateMapping(
             $workspaceId,
@@ -82,7 +73,6 @@ final class DataExchangeWorkflowTest extends TestCase
             ['name' => 'name', 'type' => 'type', 'email' => 'email'],
             'reject',
         );
-        $this->mark('mapping-saved');
         Bus::assertDispatched(\App\Jobs\PrepareDataImportJob::class);
 
         $this->assertDatabaseHas('data_imports', [
@@ -92,9 +82,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'status' => 'validating',
         ]);
 
-        $this->mark('before-prepare');
         $imports->prepare($importId);
-        $this->mark('prepare-complete');
 
         $this->assertDatabaseHas('data_imports', [
             'id' => $importId,
@@ -126,12 +114,9 @@ final class DataExchangeWorkflowTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
         $imports->confirm($workspaceId, $importId, $owner);
-        $this->mark('confirm-complete');
         $this->assertDatabaseHas('data_imports', ['id' => $importId, 'status' => 'processing']);
 
-        $this->mark('before-process');
         $imports->process($importId);
-        $this->mark('process-complete');
 
         $this->assertDatabaseHas('operations_parties', [
             'tenant_id' => $tenant->getKey(),
@@ -178,7 +163,7 @@ final class DataExchangeWorkflowTest extends TestCase
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {
         Storage::fake('local');
-        Queue::fake();
+        Bus::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Export expiry workflow');
         $workspaceId = (int) $workspace->getKey();
@@ -199,6 +184,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'party-export-expiry-0001',
         );
 
+        Bus::assertDispatched(\App\Jobs\CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
         $exports->build($exportId);
 
         $export = DB::table('data_exports')->where('id', $exportId)->first();
@@ -243,7 +229,7 @@ final class DataExchangeWorkflowTest extends TestCase
     public function test_stale_export_processing_claim_is_recovered_to_the_queue(): void
     {
         Storage::fake('local');
-        Queue::fake();
+        Bus::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Export recovery workflow');
         $workspaceId = (int) $workspace->getKey();
@@ -263,6 +249,7 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        Bus::assertDispatched(\App\Jobs\CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
 
         $this->assertDatabaseHas('data_exports', [
             'id' => $exportId,
@@ -277,3 +264,4 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 }
+
