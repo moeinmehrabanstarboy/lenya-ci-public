@@ -253,11 +253,10 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 10. Remaining work and explicit dependencies
 
-1. Add exact intraday shift windows, time-of-day operation allocation and conflict-aware allocation inside a shift if required beyond current daily capacity buckets.
-2. Complete cross-revision carry-forward of outstanding advances when contract amendments supersede an earlier revision; the recovery cap is currently cumulative within each individual revision.
-3. Complete the remaining UX review and decide whether intraday shift windows are required beyond the current conflict-aware daily-capacity model, then freeze implementation scope.
-4. Run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply matrix on the exact final SHA.
-5. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
-6. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
+1. Final mixed contract amendment/correction/retention/advance reconciliation review. Advance recovery now carries unused approved allowance across prior and current approved/superseded revisions; the full matrix still needs validation.
+2. Finish targeted UX review for nested BOM alternatives, project-document failure handling and branch-scoped workflow edge cases where a concrete gap is confirmed.
+3. At feature freeze, run the complete exact-SHA validation matrix: SQLite migrations and rollback/reapply, MySQL 8.4 full Laravel suite and rollback/reapply, PHP formatting/static checks, ESLint, TypeScript, Oxfmt, frontend contract tests/build, dependency/security audit, payment gateway checks, concurrency and authorization regression tests.
+4. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
+5. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
 
 Keep PR #64 Draft and unmerged until feature completion and the final validation phase are complete; no merge into `development` or `main` is requested by this assistant.
