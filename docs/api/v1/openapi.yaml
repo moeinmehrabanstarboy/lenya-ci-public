@@ -149,6 +149,35 @@ paths:
   /workspaces/{workspace}/loyalty/members:
     parameters:
       - $ref: '#/components/parameters/Workspace'
+    post:
+      operationId: enrollLoyaltyMember
+      summary: Enroll an active customer in the workspace loyalty program
+      description: Requires loyalty:write, workspace-wide access, and an Idempotency-Key. Branch-scoped tokens are rejected with 403 because loyalty memberships do not yet have branch ownership. Reusing the same key and payload returns the original response; reusing the key with a different payload returns 409. Enrollment and membership reactivation use the same domain service as the workspace UI.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoyaltyMemberEnrollInput'
+      responses:
+        '201':
+          description: The customer was enrolled, reactivated, or an idempotent replay of the original response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyMemberEnrolled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
     get:
       operationId: listLoyaltyMembers
       summary: List workspace loyalty memberships
@@ -996,6 +1025,33 @@ components:
             download_url:
               type: [string, 'null']
               format: uri
+    LoyaltyMemberEnrollInput:
+      type: object
+      required: [party_id]
+      properties:
+        party_id:
+          type: integer
+          minimum: 1
+    LoyaltyMemberEnrolled:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, party_id, member_number, status, joined_at]
+          properties:
+            id:
+              type: integer
+            party_id:
+              type: integer
+            member_number:
+              type: string
+            status:
+              type: string
+              enum: [active, inactive]
+            joined_at:
+              type: string
+              format: date-time
     LoyaltyMember:
       type: object
       required: [id, party_id, party_name, member_number, status, points_balance, lifetime_points_earned, lifetime_points_redeemed, lifetime_spend, tier, joined_at, created_at]
