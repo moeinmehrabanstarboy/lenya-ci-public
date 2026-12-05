@@ -1067,14 +1067,25 @@ final class LoyaltyService
                 }
             });
 
+        $finishedStatus = $campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)
+            ? 'expired'
+            : 'completed';
+
         DB::table('loyalty_campaigns')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $campaignId)
             ->where('status', 'active')
-            ->update(['status' => 'completed', 'updated_at' => now()]);
+            ->update(['status' => $finishedStatus, 'updated_at' => now()]);
 
-        $this->audit($tenant->getKey(), $workspace->getKey(), null, 'loyalty.campaign.completed', 'loyalty_campaign', $campaignId);
+        $this->audit(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            null,
+            $finishedStatus === 'expired' ? 'loyalty.campaign.expired' : 'loyalty.campaign.completed',
+            'loyalty_campaign',
+            $campaignId,
+        );
         } finally {
             $this->currentTenant->set(null);
         }
