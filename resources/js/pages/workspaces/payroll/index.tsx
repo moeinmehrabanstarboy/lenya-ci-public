@@ -329,9 +329,17 @@ export default function WorkspacePayrollIndex(props: Props) {
                             {workspace.name} · پرسنل، قرارداد، قواعد و فیش حقوقی
                         </p>
                     </div>
-                    <div className="rounded-lg border px-4 py-2 text-sm">
-                        واحد پول سازمان:{' '}
-                        <strong>{workspace.currency ?? 'تنظیم‌نشده'}</strong>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/payroll/components'}
+                            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                        >
+                            کاتالوگ مولفه‌های حقوق
+                        </Link>
+                        <div className="rounded-lg border px-4 py-2 text-sm">
+                            واحد پول سازمان:{' '}
+                            <strong>{workspace.currency ?? 'تنظیم‌نشده'}</strong>
+                        </div>
                     </div>
                 </header>
 
