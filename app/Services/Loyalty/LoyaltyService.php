@@ -454,6 +454,18 @@ final class LoyaltyService
             'analytics' => [
                 'pointsOutstanding' => (int) $scope(DB::table('loyalty_memberships'))->sum('points_balance'),
                 'membersInDebt' => $scope(DB::table('loyalty_memberships'))->where('points_balance', '<', 0)->count(),
+                'tierDistribution' => $scope(DB::table('loyalty_memberships'))
+                    ->leftJoin('loyalty_tiers', function ($join): void {
+                        $join->on('loyalty_tiers.id', '=', 'loyalty_memberships.tier_id')
+                            ->on('loyalty_tiers.tenant_id', '=', 'loyalty_memberships.tenant_id')
+                            ->on('loyalty_tiers.workspace_id', '=', 'loyalty_memberships.workspace_id');
+                    })
+                    ->where('loyalty_memberships.status', 'active')
+                    ->selectRaw("COALESCE(loyalty_tiers.name, 'بدون سطح') as tier_name")
+                    ->selectRaw('COUNT(*) as members_count')
+                    ->groupBy('loyalty_tiers.name')
+                    ->orderByDesc('members_count')
+                    ->get(),
                 'topMembers' => $scope(DB::table('loyalty_memberships'))
                     ->join('operations_parties', function ($join): void {
                         $join->on('operations_parties.id', '=', 'loyalty_memberships.party_id')
