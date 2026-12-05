@@ -14,6 +14,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceWideAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -370,14 +371,67 @@ final class DataImportService
         ]);
     }
 
+    private function claimImport(int $importId, string $expectedStatus): ?object
+    {
+        return DB::transaction(function () use ($importId, $expectedStatus): ?object {
+            $import = DB::table('data_imports')
+                ->where('id', $importId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $import || $import->status !== $expectedStatus) {
+                return null;
+            }
+
+            if ($import->processing_at !== null
+                && now()->lessThan(Carbon::parse($import->processing_at)->addHour())) {
+                return null;
+            }
+
+            DB::table('data_imports')
+                ->where('tenant_id', $import->tenant_id)
+                ->where('workspace_id', $import->workspace_id)
+                ->where('id', $importId)
+                ->where('status', $expectedStatus)
+                ->update([
+                    'processing_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            return DB::table('data_imports')
+                ->where('tenant_id', $import->tenant_id)
+                ->where('workspace_id', $import->workspace_id)
+                ->where('id', $importId)
+                ->first();
+        });
+    }
+
+    private function touchImportLease(object $tenant, Workspace $workspace, int $importId, string $expectedStatus): void
+    {
+        DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->where('status', $expectedStatus)
+            ->update([
+                'processing_at' => now(),
+                'updated_at' => now(),
+            ]);
+    }
+
     public function prepare(int $importId): void
     {
-        $import = DB::table('data_imports')->where('id', $importId)->first();
-        if (! $import || $import->status !== 'validating') {
+        $snapshot = DB::table('data_imports')->where('id', $importId)->first();
+        if (! $snapshot || $snapshot->status !== 'validating') {
             return;
         }
 
-        [$tenant, $workspace, $actor] = $this->jobContext($import);
+        [$tenant, $workspace, $actor] = $this->jobContext($snapshot);
+        $import = $this->claimImport($importId, 'validating');
+        if (! $import) {
+            return;
+        }
+
         $this->currentTenant->set($tenant);
 
         try {
@@ -445,6 +499,7 @@ final class DataImportService
                         ['source_data', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
                     );
                     $batch = [];
+                    $this->touchImportLease($tenant, $workspace, $importId, 'validating');
                 }
             }
 
@@ -462,6 +517,7 @@ final class DataImportService
                 'rows_valid' => $valid,
                 'rows_rejected' => $rejected,
                 'validated_at' => now(),
+                'processing_at' => null,
                 'updated_at' => now(),
             ]);
 
@@ -471,6 +527,13 @@ final class DataImportService
                 'rows_rejected' => $rejected,
             ]);
         } catch (Throwable $exception) {
+            DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->where('status', 'validating')
+                ->update(['processing_at' => null, 'updated_at' => now()]);
+
             throw $exception;
         } finally {
             $this->currentTenant->set(null);
@@ -516,12 +579,17 @@ final class DataImportService
 
     public function process(int $importId): void
     {
-        $import = DB::table('data_imports')->where('id', $importId)->first();
-        if (! $import || $import->status !== 'processing') {
+        $snapshot = DB::table('data_imports')->where('id', $importId)->first();
+        if (! $snapshot || $snapshot->status !== 'processing') {
             return;
         }
 
-        [$tenant, $workspace, $actor] = $this->jobContext($import);
+        [$tenant, $workspace, $actor] = $this->jobContext($snapshot);
+        $import = $this->claimImport($importId, 'processing');
+        if (! $import) {
+            return;
+        }
+
         $this->currentTenant->set($tenant);
 
         try {
@@ -583,6 +651,8 @@ final class DataImportService
                             ]);
                         });
                     }
+
+                    $this->touchImportLease($tenant, $workspace, $importId, 'processing');
                 });
 
             DB::transaction(function () use ($tenant, $workspace, $actor, $importId): void {
@@ -627,6 +697,7 @@ final class DataImportService
                         'rows_rejected' => $rejected,
                         'rows_skipped' => $skipped,
                         'completed_at' => now(),
+                        'processing_at' => null,
                         'updated_at' => now(),
                     ]);
 
@@ -637,6 +708,13 @@ final class DataImportService
                 ]);
             });
         } catch (Throwable $exception) {
+            DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->where('status', 'processing')
+                ->update(['processing_at' => null, 'updated_at' => now()]);
+
             throw $exception;
         } finally {
             $this->currentTenant->set(null);
@@ -725,6 +803,7 @@ final class DataImportService
                 ->whereIn('status', ['validating', 'processing'])
                 ->update([
                     'status' => 'failed',
+                    'processing_at' => null,
                     'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
                     'updated_at' => now(),
                 ]);
