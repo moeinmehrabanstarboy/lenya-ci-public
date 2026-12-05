@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\DataImportService;
+use App\Services\Loyalty\LoyaltyService;
 use App\Services\Operations\SharedOperationsService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\JsonResponse;
@@ -229,6 +230,147 @@ final class PublicApiController extends Controller
                 'next' => $rows->nextPageUrl(),
             ],
         ]);
+    }
+
+    public function enrollLoyaltyMember(
+        Request $request,
+        int $workspace,
+        LoyaltyService $loyalty,
+    ): JsonResponse {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'party_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $idempotencyKey = trim((string) $request->header('Idempotency-Key'));
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 120 || ! preg_match('/^[A-Za-z0-9._:-]+$/', $idempotencyKey)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'idempotency_key_required',
+                    'message' => 'هدر Idempotency-Key معتبر برای ثبت عضویت الزامی است.',
+                ],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $token = $request->attributes->get('api_token');
+        $payloadHash = hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        $result = DB::transaction(function () use (
+            $request,
+            $loyalty,
+            $workspace,
+            $data,
+            $idempotencyKey,
+            $tenantId,
+            $token,
+            $payloadHash,
+        ): array {
+            $lockedToken = DB::table('api_tokens')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('id', (int) $token->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedToken || $lockedToken->revoked_at !== null
+                || ($lockedToken->expires_at !== null && now()->greaterThanOrEqualTo($lockedToken->expires_at))) {
+                return [
+                    'status' => Response::HTTP_UNAUTHORIZED,
+                    'body' => ['error' => ['code' => 'unauthenticated', 'message' => 'توکن API دیگر معتبر نیست.']],
+                ];
+            }
+
+            $existing = DB::table('api_idempotency_keys')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('api_token_id', (int) $token->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    return [
+                        'status' => Response::HTTP_CONFLICT,
+                        'body' => ['error' => ['code' => 'idempotency_conflict', 'message' => 'این کلید قبلاً با اطلاعات متفاوت استفاده شده است.']],
+                    ];
+                }
+
+                if ($existing->status === 'completed' && $existing->response_body !== null) {
+                    $body = is_array($existing->response_body)
+                        ? $existing->response_body
+                        : (json_decode((string) $existing->response_body, true) ?: []);
+
+                    return [
+                        'status' => (int) ($existing->response_status ?? Response::HTTP_CREATED),
+                        'body' => $body,
+                    ];
+                }
+
+                return [
+                    'status' => Response::HTTP_CONFLICT,
+                    'body' => ['error' => ['code' => 'request_in_progress', 'message' => 'درخواست مشابه هنوز در حال پردازش است.']],
+                ];
+            }
+
+            $idempotencyId = (int) DB::table('api_idempotency_keys')->insertGetId([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspace,
+                'api_token_id' => (int) $token->id,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'status' => 'processing',
+                'expires_at' => now()->addDays(7),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $membershipId = $loyalty->enroll(
+                $workspace,
+                (int) $data['party_id'],
+                $request->user(),
+            );
+
+            $member = DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('id', $membershipId)
+                ->first(['id', 'party_id', 'member_number', 'status', 'joined_at']);
+
+            if (! $member) {
+                throw new \RuntimeException('Loyalty membership was not persisted after enrollment.');
+            }
+
+            $body = [
+                'data' => [
+                    'id' => (int) $member->id,
+                    'party_id' => (int) $member->party_id,
+                    'member_number' => (string) $member->member_number,
+                    'status' => (string) $member->status,
+                    'joined_at' => $member->joined_at,
+                ],
+            ];
+
+            DB::table('api_idempotency_keys')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('api_token_id', (int) $token->id)
+                ->where('id', $idempotencyId)
+                ->update([
+                    'status' => 'completed',
+                    'response_status' => Response::HTTP_CREATED,
+                    'response_body' => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'updated_at' => now(),
+                ]);
+
+            return ['status' => Response::HTTP_CREATED, 'body' => $body];
+        });
+
+        return response()->json($result['body'], $result['status']);
     }
 
     public function loyaltyMembers(Request $request, int $workspace): JsonResponse
