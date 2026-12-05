@@ -230,6 +230,9 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     const wbsScopeMigration = compact(
         'database/migrations/2026_12_04_210000_enforce_wbs_revision_consistency.php',
     );
+    const wbsStageChangeScopeMigration = compact(
+        'database/migrations/2026_12_05_140000_enforce_wbs_stage_change_revision_scope.php',
+    );
     const controller = compact(
         'app/Http/Controllers/Projects/ProjectAccountingController.php',
     );
@@ -262,6 +265,8 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(wbsScopeMigration, /proj_stages_revision_parent_fk/);
     assert.match(wbsScopeMigration, /proj_progress_items_report_revision_fk/);
     assert.match(wbsScopeMigration, /proj_progress_items_stage_revision_fk/);
+    assert.match(wbsStageChangeScopeMigration, /proj_wbs_changes_stage_revision_fk/);
+    assert.match(wbsStageChangeScopeMigration, /wbs_revision_id.*stage_id/s);
     assert.match(service, /'project_id' => \$projectId/);
     assert.match(service, /'wbs_revision_id' => \$wbsRevision->id/);
     assert.match(
@@ -270,6 +275,7 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     );
     assert.match(featureTests, /project-wbs-revision-test-01/);
     assert.match(featureTests, /project-wbs-stage-edit-001/);
+    assert.match(featureTests, /project-wbs-cross-revision-change/);
     assert.match(featureTests, /project-progress-historical-01/);
 });
 
