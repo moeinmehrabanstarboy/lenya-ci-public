@@ -40,7 +40,38 @@ final class HttpSmsProvider implements SmsProvider
             throw new RuntimeException('نشانی سرویس‌دهنده پیامک باید HTTPS و روی میزبان دقیقاً مجازشده در SMS_ALLOWED_HOSTS باشد.');
         }
 
-        $response = Http::withOptions(['allow_redirects' => false])
+        $records = dns_get_record($host, DNS_A);
+        $addresses = [];
+        foreach (is_array($records) ? $records : [] as $record) {
+            if (isset($record['ip']) && is_string($record['ip'])) {
+                $addresses[] = $record['ip'];
+            }
+        }
+
+        if ($addresses === []) {
+            $fallback = gethostbynamel($host);
+            $addresses = is_array($fallback) ? $fallback : [];
+        }
+
+        $publicAddresses = array_values(array_unique(array_filter(
+            $addresses,
+            static fn (string $ip): bool => filter_var(
+                $ip,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+            ) !== false,
+        )));
+
+        if ($publicAddresses === [] || ! extension_loaded('curl') || ! defined('CURLOPT_RESOLVE')) {
+            throw new RuntimeException('میزبان Provider پیامک باید به IPv4 عمومی resolve شود و cURL DNS pinning در سرور فعال باشد.');
+        }
+
+        $response = Http::withOptions([
+            'allow_redirects' => false,
+            'curl' => [
+                CURLOPT_RESOLVE => [$host.':443:'.$publicAddresses[0]],
+            ],
+        ])
             ->acceptJson()
             ->asJson()
             ->withToken($apiKey)
