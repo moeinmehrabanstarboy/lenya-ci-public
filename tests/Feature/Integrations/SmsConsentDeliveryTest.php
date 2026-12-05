@@ -253,5 +253,4 @@ final class SmsConsentDeliveryTest extends TestCase
             ->where('subject_id', $messageId)
             ->count());
     }
-
 }
