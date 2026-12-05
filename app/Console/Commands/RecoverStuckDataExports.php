@@ -50,7 +50,7 @@ final class RecoverStuckDataExports extends Command
                         'updated_at' => now(),
                     ]);
 
-                CreateDataExportJob::dispatch((int) $export->id)->afterCommit();
+                CreateDataExportJob::dispatch((int) $export->id);
 
                 return true;
             });
