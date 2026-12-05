@@ -44,6 +44,126 @@ class ProjectAccountingWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    public function test_unused_advance_allowance_carries_forward_to_the_next_approved_contract_revision(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('انتقال مانده پیش‌پرداخت');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای اصلاحیه',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRJ-ADVANCE-CARRY',
+            'title' => 'آزمون انتقال مانده پیش‌پرداخت',
+            'client_party_id' => $clientId,
+            'budget_amount' => '5000.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-advance-carry-project-01',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'ADVANCE-CARRY-001',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-advance-carry-contract-01',
+        ]);
+
+        $firstRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '0.0000',
+            'guarantee_amount' => '0.0000',
+            'idempotency_key' => 'project-advance-carry-revision-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $firstRevisionId, $owner);
+
+        $firstValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $firstRevisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-10-01',
+            'period_end' => '2026-10-31',
+            'items' => [[
+                'description' => 'استفاده بخشی از پیش‌پرداخت نسخه اول',
+                'quantity' => '1.0000',
+                'unit_rate' => '100.0000',
+            ]],
+            'advance_recovery' => '30.0000',
+            'idempotency_key' => 'project-advance-carry-valuation-01',
+        ]);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $firstValuationId,
+            'advance_recovery' => '30.0000',
+            'status' => 'draft',
+        ]);
+
+        $secondRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1500.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '0.0000',
+            'guarantee_amount' => '0.0000',
+            'change_summary' => 'افزایش مبلغ قرارداد و انتقال مانده پیش‌پرداخت نسخه قبل',
+            'idempotency_key' => 'project-advance-carry-revision-02',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $secondRevisionId, $owner);
+
+        $secondValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $secondRevisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-11-01',
+            'period_end' => '2026-11-30',
+            'items' => [[
+                'description' => 'استهلاک مانده منتقل‌شده و سقف نسخه جدید',
+                'quantity' => '1.0000',
+                'unit_rate' => '300.0000',
+            ]],
+            // Previous cap 100 + new cap 150 - prior draft recovery 30 = 220.
+            'advance_recovery' => '220.0000',
+            'idempotency_key' => 'project-advance-carry-valuation-02',
+        ]);
+
+        $this->assertDatabaseHas('project_accounting_contract_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $firstRevisionId,
+            'status' => 'superseded',
+        ]);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $secondValuationId,
+            'advance_recovery' => '220.0000',
+            'status' => 'draft',
+        ]);
+
+        try {
+            $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+                'contract_revision_id' => $secondRevisionId,
+                'valuation_type' => 'interim',
+                'period_start' => '2026-12-01',
+                'period_end' => '2026-12-31',
+                'items' => [[
+                    'description' => 'نباید از مانده پیش‌پرداخت فراتر رود',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '1.0000',
+                ]],
+                'advance_recovery' => '0.0001',
+                'idempotency_key' => 'project-advance-carry-overrun-01',
+            ]);
+            $this->fail('The cumulative carried-forward advance cap must reject recovery beyond its remaining balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('advance_recovery', $exception->errors());
+        }
+    }
+
     public function test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights(): void
     {
         [$owner, $tenant, $workspace] = $this->business('پروژه آزمون');
