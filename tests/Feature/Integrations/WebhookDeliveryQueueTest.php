@@ -268,30 +268,41 @@ final class WebhookDeliveryQueueTest extends TestCase
 
         app(WebhookService::class)->deliver($deliveryId);
 
-        Http::assertSent(function (ClientRequest $request) use ($idempotencyKey): bool {
-            $timestampHeader = $request->header('X-Lenya-Timestamp');
-            $signatureHeader = $request->header('X-Lenya-Signature');
-            $timestamp = is_array($timestampHeader) ? (string) ($timestampHeader[0] ?? '') : (string) $timestampHeader;
-            $signature = is_array($signatureHeader) ? (string) ($signatureHeader[0] ?? '') : (string) $signatureHeader;
-            $deliveries = (array) $request->header('X-Lenya-Delivery');
-            $body = $request->body();
-            $expected = 'sha256='.hash_hmac(
-                'sha256',
-                $timestamp.'.'.$body,
-                'test-webhook-signing-secret',
-            );
+        $recorded = Http::recorded();
+        $delivery = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->first();
 
-            return $request->url() === 'https://trusted.example.test/events'
-                && in_array($idempotencyKey, $deliveries, true)
-                && $request->hasHeader('X-Lenya-Event')
-                && $timestamp !== ''
-                && hash_equals($expected, $signature)
-                && json_decode($body, true) === [
-                    'id' => 'test-event-9005',
-                    'event' => 'sale.posted',
-                    'data' => ['sale_id' => 9005, 'amount' => '12.5000'],
-                ];
-        });
+        $this->assertCount(
+            1,
+            $recorded,
+            'Expected one outbound request; delivery status: '.($delivery->status ?? 'missing')
+                .'; last error: '.($delivery->last_error ?? 'none'),
+        );
+
+        /** @var ClientRequest $request */
+        $request = $recorded->first()[0];
+        $this->assertSame('https://trusted.example.test/events', $request->url());
+
+        $timestampHeader = $request->header('X-Lenya-Timestamp');
+        $signatureHeader = $request->header('X-Lenya-Signature');
+        $timestamp = is_array($timestampHeader) ? (string) ($timestampHeader[0] ?? '') : (string) $timestampHeader;
+        $signature = is_array($signatureHeader) ? (string) ($signatureHeader[0] ?? '') : (string) $signatureHeader;
+        $deliveries = (array) $request->header('X-Lenya-Delivery');
+        $body = $request->body();
+        $expected = 'sha256='.hash_hmac(
+            'sha256',
+            $timestamp.'.'.$body,
+            'test-webhook-signing-secret',
+        );
+
+        $this->assertContains($idempotencyKey, $deliveries);
+        $this->assertTrue($request->hasHeader('X-Lenya-Event'));
+        $this->assertNotSame('', $timestamp);
+        $this->assertSame($expected, $signature);
+        $this->assertSame([
+            'id' => 'test-event-9005',
+            'event' => 'sale.posted',
+            'data' => ['sale_id' => 9005, 'amount' => '12.5000'],
+        ], json_decode($body, true));
 
         $this->assertDatabaseHas('api_webhook_deliveries', [
             'id' => $deliveryId,
