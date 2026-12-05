@@ -1529,6 +1529,12 @@ class FinancialDocumentService
                             ? (string) $organization->rounding_mode
                             : 'half_up',
                     );
+                    if (Decimal::compare($rawAmount, $amount) !== 0) {
+                        throw ValidationException::withMessages([
+                            'file' => 'مبلغ یکی از ردیف‌های فایل با دقت مجاز ارز حساب تطبیق ندارد؛ مقدار را پیش از ورود اصلاح کنید.',
+                        ]);
+                    }
+
                     if (Decimal::compare($amount, '0') === 0) {
                         throw ValidationException::withMessages(['file' => 'مبلغ تراکنش بانکی نمی‌تواند صفر باشد.']);
                     }
@@ -1617,8 +1623,14 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $bank->financial_account_id)
                 ->where('type', 'bank')
-                ->first(['branch_id']);
+                ->where('is_active', true)
+                ->first(['branch_id', 'currency']);
             abort_unless($bankAccount, 404);
+            if (strtoupper((string) $bankAccount->currency) !== strtoupper((string) $bank->currency)) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'ارز تراکنش با ارز حساب بانکی فعال یکسان نیست.',
+                ]);
+            }
             $branchScope = $this->financialBranchScope(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -1830,6 +1842,7 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $bank->financial_account_id)
                 ->where('type', 'bank')
+                ->where('is_active', true)
                 ->first(['branch_id', 'currency']);
 
             abort_unless($bankAccount, 404);
@@ -2117,6 +2130,8 @@ class FinancialDocumentService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $bank->financial_account_id)
+                ->where('type', 'bank')
+                ->where('is_active', true)
                 ->first(['branch_id']);
             abort_unless($account, 404);
 
