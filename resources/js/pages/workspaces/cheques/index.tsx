@@ -187,6 +187,12 @@ export default function WorkspaceChequesPage() {
                     >
                         گزارش سررسید و چک‌های معوق
                     </Link>
+                    <Link
+                        href={'/workspaces/' + props.workspace.id + '/cheque-reminders'}
+                        className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                    >
+                        یادآوری سررسیدها
+                    </Link>
                     <p className="text-sm text-muted-foreground">
                         ثبت چک‌های دریافتی و صادره، کنترل شماره دسته‌چک و نگهداری
                         تاریخچه وضعیت.
