@@ -64,12 +64,11 @@ final class RecoverStuckDataExports extends Command
                         'updated_at' => now(),
                     ]);
 
-                Bus::dispatch(new CreateDataExportJob((int) $export->id));
-
                 return true;
             });
 
             if ($didRecover) {
+                Bus::dispatch(new CreateDataExportJob((int) $id));
                 $recovered++;
             }
         }
