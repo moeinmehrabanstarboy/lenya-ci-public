@@ -58,9 +58,16 @@ final class RecoverStuckCustomerIntegrations extends Command
     private function recoverSms(Carbon $staleBefore, int $limit): int
     {
         $ids = DB::table('sms_messages')
-            ->where('status', 'sending')
-            ->whereNotNull('sending_at')
-            ->where('sending_at', '<=', $staleBefore)
+            ->where(function ($query) use ($staleBefore): void {
+                $query->where(function ($nested) use ($staleBefore): void {
+                    $nested->where('status', 'sending')
+                        ->whereNotNull('sending_at')
+                        ->where('sending_at', '<=', $staleBefore);
+                })->orWhere(function ($nested) use ($staleBefore): void {
+                    $nested->where('status', 'retrying')
+                        ->where('updated_at', '<=', $staleBefore);
+                });
+            })
             ->orderBy('id')
             ->limit($limit)
             ->pluck('id');
@@ -73,10 +80,17 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->lockForUpdate()
                     ->first();
 
-                if (! $message
-                    || $message->status !== 'sending'
-                    || $message->sending_at === null
-                    || Carbon::parse($message->sending_at)->greaterThan($staleBefore)) {
+                if (! $message) {
+                    return false;
+                }
+
+                $staleSending = $message->status === 'sending'
+                    && $message->sending_at !== null
+                    && Carbon::parse($message->sending_at)->lessThanOrEqualTo($staleBefore);
+                $staleRetrying = $message->status === 'retrying'
+                    && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
+
+                if (! $staleSending && ! $staleRetrying) {
                     return false;
                 }
 
@@ -84,7 +98,7 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->where('tenant_id', $message->tenant_id)
                     ->where('workspace_id', $message->workspace_id)
                     ->where('id', $message->id)
-                    ->where('status', 'sending')
+                    ->where('status', $message->status)
                     ->update([
                         'status' => 'retrying',
                         'sending_at' => null,
@@ -108,9 +122,22 @@ final class RecoverStuckCustomerIntegrations extends Command
     private function recoverWebhooks(Carbon $staleBefore, int $limit): int
     {
         $ids = DB::table('api_webhook_deliveries')
-            ->where('status', 'sending')
-            ->whereNotNull('sending_at')
-            ->where('sending_at', '<=', $staleBefore)
+            ->where(function ($query) use ($staleBefore): void {
+                $query->where(function ($nested) use ($staleBefore): void {
+                    $nested->where('status', 'sending')
+                        ->whereNotNull('sending_at')
+                        ->where('sending_at', '<=', $staleBefore);
+                })->orWhere(function ($nested): void {
+                    $nested->where('status', 'retrying')
+                        ->where(function ($due): void {
+                            $due->whereNull('next_attempt_at')
+                                ->orWhere('next_attempt_at', '<=', now());
+                        });
+                })->orWhere(function ($nested) use ($staleBefore): void {
+                    $nested->where('status', 'queued')
+                        ->where('updated_at', '<=', $staleBefore);
+                });
+            })
             ->orderBy('id')
             ->limit($limit)
             ->pluck('id');
@@ -123,10 +150,19 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->lockForUpdate()
                     ->first();
 
-                if (! $delivery
-                    || $delivery->status !== 'sending'
-                    || $delivery->sending_at === null
-                    || Carbon::parse($delivery->sending_at)->greaterThan($staleBefore)) {
+                if (! $delivery) {
+                    return false;
+                }
+
+                $staleSending = $delivery->status === 'sending'
+                    && $delivery->sending_at !== null
+                    && Carbon::parse($delivery->sending_at)->lessThanOrEqualTo($staleBefore);
+                $retryDue = $delivery->status === 'retrying'
+                    && ($delivery->next_attempt_at === null || Carbon::parse($delivery->next_attempt_at)->lessThanOrEqualTo(now()));
+                $staleQueued = $delivery->status === 'queued'
+                    && Carbon::parse($delivery->updated_at)->lessThanOrEqualTo($staleBefore);
+
+                if (! $staleSending && ! $retryDue && ! $staleQueued) {
                     return false;
                 }
 
@@ -134,7 +170,8 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->where('tenant_id', $delivery->tenant_id)
                     ->where('workspace_id', $delivery->workspace_id)
                     ->where('id', $delivery->id)
-                    ->where('status', 'sending')
+                    ->where('status', $delivery->status)
+                    ->where('attempts', (int) $delivery->attempts)
                     ->update([
                         'status' => 'retrying',
                         'sending_at' => null,
