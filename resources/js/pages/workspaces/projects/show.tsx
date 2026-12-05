@@ -2389,7 +2389,8 @@ export default function ProjectShow() {
                                         <InputError
                                             message={
                                                 wbsRevisionForm.errors.reason ||
-                                                wbsRevisionForm.errors.idempotency_key
+                                                wbsRevisionForm.errors
+                                                    .idempotency_key
                                             }
                                         />
                                         <Button
