@@ -171,6 +171,22 @@ final class ManufacturingController extends Controller
         return back()->with('success', 'سفارش تولید ایجاد شد.')->with('createdOrderId', $id);
     }
 
+    public function clearWorkCenterDateOverride(Request $request, int $workspace, int $center): RedirectResponse
+    {
+        $data = $request->validate([
+            'calendar_date' => ['required', 'date'],
+        ]);
+
+        $this->manufacturing->clearWorkCenterDateOverride(
+            $workspace,
+            $center,
+            $this->actor($request),
+            $data['calendar_date'],
+        );
+
+        return back()->with('success', 'استثنای تاریخ حذف شد و الگوی هفتگی دوباره اعمال می‌شود.');
+    }
+
     public function planOrderSchedule(Request $request, int $workspace, int $order): RedirectResponse
     {
         $data = $request->validate([
