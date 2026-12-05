@@ -338,6 +338,7 @@ paths:
                   type: string
                 branch_id:
                   type: integer
+                  description: Supported only for resources with branch ownership. Requests for parties, products, loyalty_members, loyalty_points_ledger, or workspace_bundle are rejected because those resources are workspace-wide.
                 search:
                   type: string
                   maxLength: 120
