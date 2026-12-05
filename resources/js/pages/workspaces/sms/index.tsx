@@ -68,6 +68,123 @@ const statusLabel: Record<string, string> = {
     failed: 'ناموفق',
 };
 
+function SmsTemplateCard({
+    template,
+    workspaceId,
+}: {
+    template: Template;
+    workspaceId: number;
+}) {
+    const form = useForm({
+        name: template.name,
+        category: template.category,
+        event_key: template.event_key ?? '',
+        body: template.body,
+        is_active: template.is_active,
+    });
+    const prefix = 'sms-template-' + template.id;
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.patch('/workspaces/' + workspaceId + '/sms/templates/' + template.id, {
+            preserveScroll: true,
+        });
+    }
+
+    return (
+        <article className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p className="font-medium">{template.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                        {template.code}
+                    </p>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                    {template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
+                </span>
+            </div>
+            <form onSubmit={submit} className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-1">
+                    <Label htmlFor={prefix + '-name'}>نام قالب</Label>
+                    <Input
+                        id={prefix + '-name'}
+                        value={form.data.name}
+                        maxLength={120}
+                        onChange={(event) => form.setData('name', event.target.value)}
+                    />
+                </div>
+                <div className="space-y-1">
+                    <Label htmlFor={prefix + '-category'}>دسته پیام</Label>
+                    <select
+                        id={prefix + '-category'}
+                        value={form.data.category}
+                        onChange={(event) => form.setData('category', event.target.value)}
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                        <option value="transactional">تراکنشی</option>
+                        <option value="marketing">بازاریابی</option>
+                    </select>
+                </div>
+                <div className="space-y-1 md:col-span-2">
+                    <Label htmlFor={prefix + '-event'}>کلید رویداد (اختیاری)</Label>
+                    <Input
+                        id={prefix + '-event'}
+                        value={form.data.event_key}
+                        maxLength={80}
+                        onChange={(event) => form.setData('event_key', event.target.value)}
+                        placeholder="مثلاً loyalty.member.enrolled"
+                    />
+                </div>
+                <div className="space-y-1 md:col-span-2">
+                    <Label htmlFor={prefix + '-body'}>متن قالب</Label>
+                    <textarea
+                        id={prefix + '-body'}
+                        value={form.data.body}
+                        maxLength={4000}
+                        rows={3}
+                        onChange={(event) => form.setData('body', event.target.value)}
+                        className="w-full rounded-md border border-input bg-background p-3 text-sm"
+                    />
+                </div>
+                <label className="flex items-center gap-2 text-sm md:col-span-2">
+                    <input
+                        type="checkbox"
+                        checked={form.data.is_active}
+                        onChange={(event) => form.setData('is_active', event.target.checked)}
+                    />
+                    قالب برای رویدادهای جدید فعال باشد
+                </label>
+                {Object.values(form.errors).length ? (
+                    <div className="text-sm text-destructive md:col-span-2" role="alert">
+                        {Object.values(form.errors).join(' · ')}
+                    </div>
+                ) : null}
+                <div className="flex flex-wrap gap-2 md:col-span-2">
+                    <Button type="submit" size="sm" disabled={form.processing}>
+                        ذخیره تغییرات
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={form.processing}
+                        onClick={() =>
+                            router.patch(
+                                '/workspaces/' + workspaceId + '/sms/templates/' + template.id + '/status',
+                                { is_active: !template.is_active },
+                                { preserveScroll: true },
+                            )
+                        }
+                    >
+                        {template.is_active ? 'غیرفعال‌سازی فوری' : 'فعال‌سازی'}
+                    </Button>
+                </div>
+            </form>
+        </article>
+    );
+}
+
 export default function SmsIndex({
     workspace,
     settings,
@@ -726,39 +843,11 @@ export default function SmsIndex({
                     </div>
                     <div className="divide-y">
                         {templates.map((template) => (
-                            <article key={template.id} className="p-3">
-                                <p className="font-medium">{template.name}</p>
-                                <p className="text-xs text-muted-foreground">
-                                    {template.code} · {template.category} ·{' '}
-                                    {template.event_key ?? 'ارسال دستی'}
-                                </p>
-                                <p className="mt-1 text-sm whitespace-pre-wrap">
-                                    {template.body}
-                                </p>
-                                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                                    <span className="text-xs text-muted-foreground">
-                                        {template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                            router.patch(
-                                                '/workspaces/' +
-                                                    workspace.id +
-                                                    '/sms/templates/' +
-                                                    template.id +
-                                                    '/status',
-                                                { is_active: !template.is_active },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        {template.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
-                                    </Button>
-                                </div>
-                            </article>
+                            <SmsTemplateCard
+                                key={template.id}
+                                template={template}
+                                workspaceId={workspace.id}
+                            />
                         ))}
                     </div>
                     <div className="overflow-x-auto border-t">
