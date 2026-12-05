@@ -764,7 +764,7 @@ final class SmsService
         $dispatch = false;
 
         DB::transaction(function () use ($providerMessageId, $status, $statusCode, &$dispatch): void {
-            $inserted = DB::table('sms_delivery_reports')->insertOrIgnore([
+            DB::table('sms_delivery_reports')->insertOrIgnore([
                 'provider_message_id' => $providerMessageId,
                 'status' => $status,
                 'provider_status_code' => $statusCode,
