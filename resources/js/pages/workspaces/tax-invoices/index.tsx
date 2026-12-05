@@ -83,7 +83,6 @@ const statusLabels: Record<string, string> = {
     ready_for_sandbox: 'آماده آزمون Sandbox',
     rejected: 'ردشده در بررسی داخلی',
     verified: 'تأییدشده',
-    rejected: 'ردشده',
     awaiting_provider: 'در انتظار اتصال Provider',
     queued: 'در صف ارسال',
     submitted: 'ارسال‌شده',
@@ -165,7 +164,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     <h2 className="font-semibold">وضعیت اتصال</h2>
                     <p className="text-muted-foreground">
                         Provider هنوز پیکربندی و قرارداد فنی جاری آن تأیید نشده است. محیط فقط Sandbox و
-                        وضعیت پروفایل‌ها پیش‌نویس است. ثبت اطلاعات در این صفحه به معنی ارسال، ثبت یا پذیرش
+                        پروفایل‌ها ابتدا پیش‌نویس هستند و ممکن است پس از بررسی داخلی برای آزمون Sandbox آماده شوند. ثبت اطلاعات در این صفحه به معنی ارسال، ثبت یا پذیرش
                         صورتحساب در سامانه مودیان نیست.
                     </p>
                 </section>
@@ -206,7 +205,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         <div><dt className="text-muted-foreground">محیط</dt><dd>Sandbox</dd></div>
                                         <div><dt className="text-muted-foreground">Provider</dt><dd>{profile.providerKey}</dd></div>
                                     </dl>
-                                    {props.canManage && profile.status === 'draft' && (profile.branchId !== null || props.canManageWorkspaceProfile) ? (
+                                    {props.canManage && ['draft', 'rejected'].includes(profile.status) && (profile.branchId !== null || props.canManageWorkspaceProfile) ? (
                                         <div className="flex flex-wrap gap-2">
                                             <Button type="button" size="sm" variant="outline" onClick={() => selectProfile(profile)}>
                                                 ویرایش پیش‌نویس
@@ -350,7 +349,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     {props.canManage ? (
                         <form onSubmit={saveProfile} className="space-y-4 rounded-xl border p-5">
                             <h3 className="font-semibold">
-                                {selectedProfileId === null ? 'ثبت پروفایل جدید' : 'ویرایش پروفایل پیش‌نویس'}
+                                {selectedProfileId === null ? 'ثبت پروفایل جدید' : 'ویرایش پیش‌نویس / اصلاح پروفایل ردشده'}
                             </h3>
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
