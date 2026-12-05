@@ -309,7 +309,7 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     );
     assert.match(migration, /proj_guarantees_contract_revision_fk/);
     assert.match(migration, /proj_guarantees_milestone_fk/);
-    assert.match(guaranteeAudit, /projects\\.contract\\.guarantee\\.issued/);
+    assert.match(guaranteeAudit, /projects[.]contract[.]guarantee[.]issued/);
     assert.match(guaranteeAudit, /contract_milestone_id/);
     assert.match(page, /previousRevision/);
     assert.match(page, /مقایسه با نسخه قبلی/);
