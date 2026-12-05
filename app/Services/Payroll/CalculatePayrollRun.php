@@ -235,6 +235,7 @@ final class CalculatePayrollRun
                 $employeeId = (int) $entry->employee_id;
                 $timeSummaries[$employeeId] ??= [
                     'attendance_minutes' => 0,
+                    'attendance_days' => 0,
                     'paid_leave_minutes' => 0,
                     'unpaid_leave_minutes' => 0,
                     'overtime_minutes' => 0,
@@ -245,6 +246,7 @@ final class CalculatePayrollRun
                 $minutes = (int) $entry->minutes;
                 if ($entry->entry_type === 'attendance') {
                     $timeSummaries[$employeeId]['attendance_minutes'] += $minutes;
+                    $timeSummaries[$employeeId]['attendance_days']++;
                 } elseif ($entry->entry_type === 'overtime') {
                     $timeSummaries[$employeeId]['overtime_minutes'] += $minutes;
                 } elseif ($entry->entry_type === 'leave' && (bool) $entry->is_paid) {
@@ -307,9 +309,9 @@ final class CalculatePayrollRun
                 /** @var PayrollContract $contract */
                 $contract = $employeeContracts->first();
                 if ($contract->pay_frequency !== $period->pay_frequency
-                    || ! in_array($period->pay_frequency, ['monthly', 'hourly'], true)) {
+                    || ! in_array($period->pay_frequency, ['monthly', 'hourly', 'daily', 'weekly'], true)) {
                     throw ValidationException::withMessages([
-                        'pay_frequency' => 'این اجرا باید با دوره پرداخت قرارداد یکسان باشد. محاسبه ماهانه و ساعتی فعال است؛ دوره روزانه و هفتگی تا تعریف سیاست اختصاصی تسهیم غیرفعال می‌ماند.',
+                        'pay_frequency' => 'دوره پرداخت اجرای حقوق باید با قرارداد یکسان باشد و فقط یکی از حالت‌های ماهانه، ساعتی، روزانه یا هفتگی انتخاب شود.',
                     ]);
                 }
 
@@ -344,6 +346,7 @@ final class CalculatePayrollRun
                 $baseSalaryAmount = (string) $contract->base_salary;
                 $timeSummary = $timeSummaries[$employee->getKey()] ?? [
                     'attendance_minutes' => 0,
+                    'attendance_days' => 0,
                     'paid_leave_minutes' => 0,
                     'unpaid_leave_minutes' => 0,
                     'overtime_minutes' => 0,
@@ -377,6 +380,52 @@ final class CalculatePayrollRun
                         $precision,
                         $roundingMode,
                     );
+                } elseif ($contract->pay_frequency === 'daily') {
+                    if ($timeSummary['attendance_days'] < 1) {
+                        throw ValidationException::withMessages([
+                            'time_entries' => 'برای قرارداد روزانه، حداقل یک روز حضور تأییدشده در بازه دوره لازم است.',
+                        ]);
+                    }
+
+                    if ($timeSummary['paid_leave_minutes'] > 0
+                        || $timeSummary['unpaid_leave_minutes'] > 0
+                        || $timeSummary['overtime_minutes'] > 0) {
+                        throw ValidationException::withMessages([
+                            'time_entries' => 'این دوره دارای مرخصی یا اضافه‌کاری است. تا تأیید سیاست قانونی و قراردادی، محاسبه روزانه از این موارد عبور نمی‌کند.',
+                        ]);
+                    }
+
+                    $baseSalaryAmount = $this->currencyPolicy->normalize(
+                        Decimal::multiply(
+                            (string) $contract->base_salary,
+                            (string) $timeSummary['attendance_days'],
+                        ),
+                        $precision,
+                        $roundingMode,
+                    );
+                } elseif ($contract->pay_frequency === 'weekly') {
+                    $periodDays = $period->starts_on->diffInDays($period->ends_on) + 1;
+                    if ($periodDays !== 7) {
+                        throw ValidationException::withMessages([
+                            'period' => 'دوره هفتگی باید دقیقاً هفت روز تقویمی باشد؛ تسهیم دوره ناقص تا تعریف سیاست معتبر غیرفعال است.',
+                        ]);
+                    }
+
+                    if ($timeSummary['paid_leave_minutes'] > 0
+                        || $timeSummary['unpaid_leave_minutes'] > 0
+                        || $timeSummary['overtime_minutes'] > 0) {
+                        throw ValidationException::withMessages([
+                            'time_entries' => 'این دوره دارای مرخصی یا اضافه‌کاری است. تا تأیید سیاست قانونی و قراردادی، محاسبه هفتگی از این موارد عبور نمی‌کند.',
+                        ]);
+                    }
+
+                    // Weekly base_salary is a fixed rate for one complete
+                    // seven-calendar-day period; no partial-week proration.
+                    $baseSalaryAmount = $this->currencyPolicy->normalize(
+                        (string) $contract->base_salary,
+                        $precision,
+                        $roundingMode,
+                    );
                 }
 
                 $calculationInput = [
@@ -398,9 +447,12 @@ final class CalculatePayrollRun
                 }
 
                 $calculation = $this->calculator->execute($calculationInput);
-                if ($contract->pay_frequency === 'hourly') {
-                    $calculation['lines'][0]['description'] = 'حقوق پایه ساعتی';
-                }
+                $calculation['lines'][0]['description'] = match ($contract->pay_frequency) {
+                    'hourly' => 'حقوق پایه ساعتی',
+                    'daily' => 'حقوق پایه روزانه',
+                    'weekly' => 'حقوق پایه هفتگی',
+                    default => $calculation['lines'][0]['description'],
+                };
 
                 $slip = $run->slips()->create([
                     'tenant_id' => $tenant->getKey(),
@@ -437,6 +489,7 @@ final class CalculatePayrollRun
                     'branch_id' => $employee->branch_id,
                     'period_id' => $period->getKey(),
                     'attendance_minutes' => $timeSummary['attendance_minutes'],
+                    'attendance_days' => $timeSummary['attendance_days'],
                     'paid_leave_minutes' => $timeSummary['paid_leave_minutes'],
                     'unpaid_leave_minutes' => $timeSummary['unpaid_leave_minutes'],
                     'overtime_minutes' => $timeSummary['overtime_minutes'],
@@ -453,8 +506,16 @@ final class CalculatePayrollRun
 
                 $displayOrder = 0;
                 foreach ($calculation['lines'] as $line) {
-                    $isHourlyBaseSalary = $contract->pay_frequency === 'hourly'
-                        && (string) $line['component_code'] === 'BASE_SALARY';
+                    $isBaseSalaryLine = (string) $line['component_code'] === 'BASE_SALARY';
+                    $baseSalaryQuantity = match ($contract->pay_frequency) {
+                        'hourly' => Decimal::divideByInteger((string) $timeSummary['attendance_minutes'], 60),
+                        'daily' => (string) $timeSummary['attendance_days'],
+                        default => '1.0000',
+                    };
+                    $baseSalaryUnitRate = in_array($contract->pay_frequency, ['hourly', 'daily', 'weekly'], true)
+                        ? (string) $contract->base_salary
+                        : (string) $line['amount'];
+
                     $this->createSlipLine(
                         $slip->getKey(),
                         $tenant->getKey(),
@@ -467,12 +528,8 @@ final class CalculatePayrollRun
                         (bool) $line['is_insurable'],
                         false,
                         ++$displayOrder,
-                        $isHourlyBaseSalary
-                            ? Decimal::divideByInteger((string) $timeSummary['attendance_minutes'], 60)
-                            : '1.0000',
-                        $isHourlyBaseSalary
-                            ? (string) $contract->base_salary
-                            : (string) $line['amount'],
+                        $isBaseSalaryLine ? $baseSalaryQuantity : '1.0000',
+                        $isBaseSalaryLine ? $baseSalaryUnitRate : (string) $line['amount'],
                     );
                 }
 
