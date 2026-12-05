@@ -818,7 +818,9 @@ final class SmsService
                 return;
             }
 
-            if ($message->status === 'delivered') {
+            $status = $report->status === 'delivered' ? 'delivered' : 'failed';
+
+            if ($message->status === 'delivered' || $message->status === $status) {
                 DB::table('sms_delivery_reports')
                     ->where('id', $report->id)
                     ->whereNull('applied_at')
@@ -827,7 +829,7 @@ final class SmsService
                 return;
             }
 
-            $status = $report->status === 'delivered' ? 'delivered' : 'failed';
+
             $updated = DB::table('sms_messages')
                 ->where('tenant_id', $message->tenant_id)
                 ->where('workspace_id', $message->workspace_id)
