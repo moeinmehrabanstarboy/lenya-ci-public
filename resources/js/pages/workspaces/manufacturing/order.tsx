@@ -665,22 +665,48 @@ export default function ManufacturingOrderPage() {
                         {props.scheduleHistory.length > 1 && (
                             <details className="rounded-lg border p-3">
                                 <summary className="cursor-pointer text-sm font-medium">
-                                    مشاهده تاریخچه بازبرنامه‌ریزی‌ها ({(props.scheduleHistory.length - 1).toLocaleString('fa-IR')} نسخه پیشین)
+                                    مشاهده تاریخچه بازبرنامه‌ریزی‌ها (
+                                    {(
+                                        props.scheduleHistory.length - 1
+                                    ).toLocaleString('fa-IR')}{' '}
+                                    نسخه پیشین)
                                 </summary>
                                 <div className="mt-3 space-y-2">
                                     {props.scheduleHistory
-                                        .filter((revision) => revision.schedule_revision !== order.schedule_revision)
+                                        .filter(
+                                            (revision) =>
+                                                revision.schedule_revision !==
+                                                order.schedule_revision,
+                                        )
                                         .map((revision) => (
-                                            <div key={revision.schedule_revision} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 p-3 text-xs">
+                                            <div
+                                                key={revision.schedule_revision}
+                                                className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 p-3 text-xs"
+                                            >
                                                 <span className="font-medium">
-                                                    نسخه {revision.schedule_revision.toLocaleString('fa-IR')}
+                                                    نسخه{' '}
+                                                    {revision.schedule_revision.toLocaleString(
+                                                        'fa-IR',
+                                                    )}
                                                     {' · '}
-                                                    {revision.planned_start_on} تا {revision.planned_finish_on}
+                                                    {
+                                                        revision.planned_start_on
+                                                    }{' '}
+                                                    تا{' '}
+                                                    {revision.planned_finish_on}
                                                 </span>
-                                                <span className="tabular-nums text-muted-foreground">
-                                                    {Number(revision.total_planned_minutes).toLocaleString('fa-IR')} دقیقه
+                                                <span className="text-muted-foreground tabular-nums">
+                                                    {Number(
+                                                        revision.total_planned_minutes,
+                                                    ).toLocaleString(
+                                                        'fa-IR',
+                                                    )}{' '}
+                                                    دقیقه
                                                     {' · '}
-                                                    {revision.allocation_count.toLocaleString('fa-IR')} تخصیص
+                                                    {revision.allocation_count.toLocaleString(
+                                                        'fa-IR',
+                                                    )}{' '}
+                                                    تخصیص
                                                 </span>
                                             </div>
                                         ))}
