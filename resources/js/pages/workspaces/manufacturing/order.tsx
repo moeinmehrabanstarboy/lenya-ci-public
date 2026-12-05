@@ -35,6 +35,8 @@ type Order = {
     started_at: string | null;
     completed_at: string | null;
     branch_id: number | null;
+    schedule_status: 'not_scheduled' | 'late' | 'early' | 'on_time' | 'overdue' | 'on_track';
+    schedule_variance_days: number | null;
 };
 type Material = {
     id: number;
@@ -409,7 +411,7 @@ export default function ManufacturingOrderPage() {
                     </p>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">
@@ -428,6 +430,43 @@ export default function ManufacturingOrderPage() {
                             <p className="mt-1 text-2xl font-bold tabular-nums">
                                 {order.produced_quantity}
                             </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent className="p-4">
+                            <p className="text-sm text-muted-foreground">
+                                وضعیت زمان‌بندی
+                            </p>
+                            <Badge
+                                className="mt-2"
+                                variant={
+                                    order.schedule_status === 'late' ||
+                                    order.schedule_status === 'overdue'
+                                        ? 'destructive'
+                                        : order.schedule_status === 'early' ||
+                                            order.schedule_status === 'on_time'
+                                          ? 'default'
+                                          : 'secondary'
+                                }
+                            >
+                                {{
+                                    not_scheduled: 'بدون موعد',
+                                    late: 'اتمام با تأخیر',
+                                    early: 'اتمام زودتر',
+                                    on_time: 'اتمام به‌موقع',
+                                    overdue: 'عقب‌افتاده',
+                                    on_track: 'طبق برنامه',
+                                }[order.schedule_status]}
+                            </Badge>
+                            {order.schedule_variance_days !== null && (
+                                <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                                    {order.schedule_variance_days === 0
+                                        ? 'بدون انحراف'
+                                        : order.schedule_variance_days > 0
+                                          ? order.schedule_variance_days.toLocaleString('fa-IR') + ' روز تأخیر'
+                                          : Math.abs(order.schedule_variance_days).toLocaleString('fa-IR') + ' روز زودتر'}
+                                </p>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>
