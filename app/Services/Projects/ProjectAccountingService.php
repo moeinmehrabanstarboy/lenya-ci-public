@@ -798,6 +798,26 @@ final class ProjectAccountingService
             $expiresOn = (string) ($data['expires_on'] ?? '');
             $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
             $notes = trim((string) ($data['notes'] ?? ''));
+            $documentId = isset($data['document_id']) && $data['document_id'] !== ''
+                ? (int) $data['document_id']
+                : null;
+
+            if ($documentId !== null) {
+                $document = DB::table('project_accounting_documents')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $contract->project_id)
+                    ->where('id', $documentId)
+                    ->first(['disk', 'path']);
+
+                if (! $document
+                    || $document->disk !== 'local'
+                    || ! Storage::disk('local')->exists((string) $document->path)) {
+                    throw ValidationException::withMessages([
+                        'document_id' => 'مدرک باید در پرونده همین پروژه موجود و در فضای خصوصی ذخیره شده باشد.',
+                    ]);
+                }
+            }
 
             if ($referenceNumber === '' || mb_strlen($referenceNumber) > 100
                 || $issuerName === '' || mb_strlen($issuerName) > 180) {
@@ -810,6 +830,7 @@ final class ProjectAccountingService
             $hash = hash('sha256', json_encode([
                 'contract_id' => $contractId,
                 'revision_id' => $revisionId,
+                'document_id' => $documentId,
                 'guarantee_type' => $guaranteeType,
                 'instrument_type' => $instrumentType,
                 'reference_number' => $referenceNumber,
@@ -877,6 +898,7 @@ final class ProjectAccountingService
                 'workspace_id' => $workspace->getKey(),
                 'contract_id' => $contractId,
                 'contract_revision_id' => $revisionId,
+                'document_id' => $documentId,
                 'guarantee_type' => $guaranteeType,
                 'instrument_type' => $instrumentType,
                 'reference_number' => $referenceNumber,
@@ -2470,13 +2492,18 @@ final class ProjectAccountingService
             : collect();
 
         $contractRevisionIds = $contractRevisions->pluck('id')->map(static fn ($id): int => (int) $id)->all();
-        $contractGuarantees = $contractRevisionIds === [] ? collect() : DB::table('project_accounting_contract_guarantees')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('contract_revision_id', $contractRevisionIds)
-            ->orderByDesc('issued_on')
-            ->orderByDesc('id')
-            ->get()
+        $contractGuarantees = $contractRevisionIds === [] ? collect() : DB::table('project_accounting_contract_guarantees as guarantees')
+            ->leftJoin('project_accounting_documents as documents', function ($join): void {
+                $join->on('documents.id', '=', 'guarantees.document_id')
+                    ->on('documents.tenant_id', '=', 'guarantees.tenant_id')
+                    ->on('documents.workspace_id', '=', 'guarantees.workspace_id');
+            })
+            ->where('guarantees.tenant_id', $tenant->getKey())
+            ->where('guarantees.workspace_id', $workspace->getKey())
+            ->whereIn('guarantees.contract_revision_id', $contractRevisionIds)
+            ->orderByDesc('guarantees.issued_on')
+            ->orderByDesc('guarantees.id')
+            ->get(['guarantees.*', 'documents.original_name as document_name'])
             ->map(static function (object $guarantee): object {
                 $guarantee->display_status = $guarantee->status === 'active'
                     && $guarantee->expires_on < today()->toDateString()
