@@ -1198,6 +1198,37 @@ final class ManufacturingService
                 ]);
             }
 
+            $weeklyForDate = DB::table('manufacturing_work_center_weekly_calendars')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $centerId)
+                ->where('weekday', (int) (new \DateTimeImmutable($normalizedDate))->format('N'))
+                ->first(['is_working_day', 'capacity_minutes', 'shift_windows']);
+            if ($weeklyForDate === null) {
+                throw ValidationException::withMessages([
+                    'calendar_date' => 'تقویم هفتگی این مرکز ناقص است؛ ابتدا الگوی هفت روز را ذخیره کنید.',
+                ]);
+            }
+            $shiftWindows = array_key_exists('shift_windows', $data) && $data['shift_windows'] !== null
+                ? $this->normalizeShiftWindows(
+                    $data['shift_windows'],
+                    $isWorking,
+                    (int) $capacity,
+                    'shift_windows',
+                )
+                : null;
+            $effectiveShiftWindows = $shiftWindows ?? $this->decodeShiftWindows(
+                $weeklyForDate->shift_windows,
+                (bool) $weeklyForDate->is_working_day,
+            );
+            $this->assertShiftWindowsPreserveAllocations(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $centerId,
+                $normalizedDate,
+                $effectiveShiftWindows,
+            );
+
             $overrideQuery = DB::table('manufacturing_work_center_date_overrides')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1207,6 +1238,9 @@ final class ManufacturingService
             $overrideValues = [
                 'is_working_day' => $isWorking,
                 'capacity_minutes' => $capacity,
+                'shift_windows' => $shiftWindows === null
+                    ? null
+                    : json_encode($shiftWindows, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
                 'created_by' => $actor->getKey(),
                 'updated_at' => now(),
@@ -1230,11 +1264,16 @@ final class ManufacturingService
                 'previous' => $existingOverride ? [
                     'is_working_day' => (bool) $existingOverride->is_working_day,
                     'capacity_minutes' => (int) $existingOverride->capacity_minutes,
+                    'shift_windows' => $existingOverride->shift_windows !== null
+                        ? json_decode((string) $existingOverride->shift_windows, true)
+                        : null,
                     'note' => $existingOverride->note,
                 ] : null,
                 'current' => [
                     'is_working_day' => $isWorking,
                     'capacity_minutes' => $capacity,
+                    'shift_windows' => $shiftWindows,
+                    'effective_shift_windows' => $effectiveShiftWindows,
                     'note' => $overrideValues['note'],
                 ],
             ]);
@@ -1297,7 +1336,7 @@ final class ManufacturingService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('work_center_id', $centerId)
                     ->where('weekday', (int) (new \DateTimeImmutable($normalizedDate))->format('N'))
-                    ->first(['is_working_day', 'capacity_minutes']);
+                    ->first(['is_working_day', 'capacity_minutes', 'shift_windows']);
                 if ($weekly === null) {
                     throw ValidationException::withMessages([
                         'calendar_date' => 'تقویم هفتگی این مرکز ناقص است؛ ابتدا الگوی هفت روز را بازبینی و ذخیره کنید.',
@@ -1311,6 +1350,13 @@ final class ManufacturingService
                         'calendar_date' => 'با حذف استثنا، ظرفیت الگوی هفتگی از دقیقه‌های رزروشده کمتر می‌شود؛ ابتدا سفارش‌های فعال را بازبرنامه‌ریزی کنید.',
                     ]);
                 }
+                $this->assertShiftWindowsPreserveAllocations(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $centerId,
+                    $normalizedDate,
+                    $this->decodeShiftWindows($weekly->shift_windows, $fallbackWorking),
+                );
             }
 
             $deleted = DB::table('manufacturing_work_center_date_overrides')
@@ -1326,6 +1372,9 @@ final class ManufacturingService
                     'previous' => [
                         'is_working_day' => (bool) $override->is_working_day,
                         'capacity_minutes' => (int) $override->capacity_minutes,
+                        'shift_windows' => $override->shift_windows !== null
+                            ? json_decode((string) $override->shift_windows, true)
+                            : null,
                         'note' => $override->note,
                     ],
                 ]);
