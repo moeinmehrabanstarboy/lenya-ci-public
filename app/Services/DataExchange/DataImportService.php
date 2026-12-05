@@ -759,10 +759,12 @@ final class DataImportService
 
         [$tenant, $workspace, $actor] = $this->jobContext($snapshot);
         $import = $this->claimImport($importId, 'processing');
-        if (! $import) {
+        if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
         }
 
+        $processingToken = $import->processing_token;
+        $leaseLost = false;
         $this->currentTenant->set($tenant);
 
         try {
@@ -776,9 +778,22 @@ final class DataImportService
                 ->where('import_id', $importId)
                 ->whereIn('status', ['valid', 'duplicate'])
                 ->orderBy('id')
-                ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy): void {
+                ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
-                        DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item): void {
+                        $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
+                            $lockedImport = DB::table('data_imports')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $importId)
+                                ->lockForUpdate()
+                                ->first();
+
+                            if (! $lockedImport
+                                || $lockedImport->status !== 'processing'
+                                || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
+                                return false;
+                            }
+
                             $row = DB::table('data_import_rows')
                                 ->where('tenant_id', $tenant->getKey())
                                 ->where('workspace_id', $workspace->getKey())
@@ -788,7 +803,7 @@ final class DataImportService
                                 ->first();
 
                             if (! $row || ! in_array($row->status, ['valid', 'duplicate'], true)) {
-                                return;
+                                return true;
                             }
 
                             $mapped = json_decode((string) $row->source_data, true) ?: [];
@@ -815,20 +830,43 @@ final class DataImportService
                                 $idempotency,
                             );
 
-                            DB::table('data_import_rows')->where('id', $row->id)->update([
-                                'status' => $result['status'],
-                                'resource_type' => $adapter->key(),
-                                'resource_id' => $result['resource_id'],
-                                'errors' => $result['errors'] === [] ? null : json_encode($result['errors'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                                'updated_at' => now(),
-                            ]);
+                            DB::table('data_import_rows')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('import_id', $importId)
+                                ->where('id', $row->id)
+                                ->update([
+                                    'status' => $result['status'],
+                                    'resource_type' => $adapter->key(),
+                                    'resource_id' => $result['resource_id'],
+                                    'errors' => $result['errors'] === [] ? null : json_encode($result['errors'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                    'updated_at' => now(),
+                                ]);
+
+                            return true;
                         });
+
+                        if (! $owned) {
+                            $leaseLost = true;
+
+                            return false;
+                        }
                     }
 
-                    $this->touchImportLease($tenant, $workspace, $importId, 'processing');
+                    if (! $this->touchImportLease($tenant, $workspace, $importId, 'processing', $processingToken)) {
+                        $leaseLost = true;
+
+                        return false;
+                    }
+
+                    return true;
                 });
 
-            DB::transaction(function () use ($tenant, $workspace, $actor, $importId): void {
+            if ($leaseLost || ! $this->hasImportLease($tenant, $workspace, $importId, 'processing', $processingToken)) {
+                return;
+            }
+
+            DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $processingToken): void {
                 $lockedImport = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -836,7 +874,9 @@ final class DataImportService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $lockedImport || $lockedImport->status !== 'processing') {
+                if (! $lockedImport
+                    || $lockedImport->status !== 'processing'
+                    || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
                     return;
                 }
 
@@ -864,6 +904,7 @@ final class DataImportService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $importId)
                     ->where('status', 'processing')
+                    ->where('processing_token', $processingToken)
                     ->update([
                         'status' => $rejected > 0 || $skipped > 0 ? 'completed_errors' : 'completed',
                         'rows_imported' => $imported,
@@ -871,6 +912,7 @@ final class DataImportService
                         'rows_skipped' => $skipped,
                         'completed_at' => now(),
                         'processing_at' => null,
+                        'processing_token' => null,
                         'updated_at' => now(),
                     ]);
 
@@ -881,12 +923,21 @@ final class DataImportService
                 ]);
             });
         } catch (Throwable $exception) {
-            DB::table('data_imports')
+            $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $importId)
                 ->where('status', 'processing')
-                ->update(['processing_at' => null, 'updated_at' => now()]);
+                ->where('processing_token', $processingToken)
+                ->update([
+                    'processing_at' => null,
+                    'processing_token' => null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($released !== 1) {
+                return;
+            }
 
             throw $exception;
         } finally {
