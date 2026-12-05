@@ -771,6 +771,346 @@ final class ChequeManagementService
         });
     }
 
+    public function remindersPageData(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
+
+        $reminders = DB::table('financial_cheque_reminders as reminders')
+            ->join('financial_cheques as cheques', function ($join): void {
+                $join->on('cheques.id', '=', 'reminders.cheque_id')
+                    ->on('cheques.tenant_id', '=', 'reminders.tenant_id')
+                    ->on('cheques.workspace_id', '=', 'reminders.workspace_id');
+            })
+            ->where('reminders.tenant_id', $tenant->getKey())
+            ->where('reminders.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope))
+            ->orderBy('reminders.remind_on')
+            ->orderBy('reminders.id')
+            ->limit(200)
+            ->get([
+                'reminders.id',
+                'reminders.branch_id',
+                'reminders.cheque_id',
+                'reminders.remind_on',
+                'reminders.note',
+                'reminders.status',
+                'reminders.notified_at',
+                'reminders.completed_at',
+                'cheques.cheque_number',
+                'cheques.direction',
+                'cheques.party_name',
+                'cheques.amount',
+                'cheques.currency',
+                'cheques.due_date',
+                'cheques.status as cheque_status',
+            ])
+            ->map(static fn (object $row): array => [
+                'id' => (int) $row->id,
+                'branchId' => $row->branch_id === null ? null : (int) $row->branch_id,
+                'chequeId' => (int) $row->cheque_id,
+                'chequeNumber' => (string) $row->cheque_number,
+                'direction' => (string) $row->direction,
+                'partyName' => (string) $row->party_name,
+                'amount' => (string) $row->amount,
+                'currency' => (string) $row->currency,
+                'dueDate' => (string) $row->due_date,
+                'chequeStatus' => (string) $row->cheque_status,
+                'remindOn' => (string) $row->remind_on,
+                'note' => $row->note,
+                'status' => (string) $row->status,
+                'notifiedAt' => $row->notified_at,
+                'completedAt' => $row->completed_at,
+            ])
+            ->all();
+
+        $inbox = DB::table('financial_cheque_reminder_inbox as inbox')
+            ->join('financial_cheque_reminders as reminders', function ($join): void {
+                $join->on('reminders.id', '=', 'inbox.reminder_id')
+                    ->on('reminders.tenant_id', '=', 'inbox.tenant_id')
+                    ->on('reminders.workspace_id', '=', 'inbox.workspace_id');
+            })
+            ->where('inbox.tenant_id', $tenant->getKey())
+            ->where('inbox.workspace_id', $workspace->getKey())
+            ->where('inbox.recipient_user_id', $actor->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope))
+            ->orderByDesc('inbox.created_at')
+            ->limit(100)
+            ->get([
+                'inbox.id',
+                'inbox.reminder_id',
+                'inbox.title',
+                'inbox.body',
+                'inbox.read_at',
+                'inbox.created_at',
+                'reminders.remind_on',
+            ])
+            ->map(static fn (object $row): array => [
+                'id' => (int) $row->id,
+                'reminderId' => (int) $row->reminder_id,
+                'title' => (string) $row->title,
+                'body' => (string) $row->body,
+                'readAt' => $row->read_at,
+                'createdAt' => $row->created_at,
+                'remindOn' => (string) $row->remind_on,
+            ])
+            ->all();
+
+        $openCheques = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('status', ['registered', 'deposited', 'issued', 'returned'])
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->orderBy('due_date')
+            ->orderBy('cheque_number')
+            ->limit(200)
+            ->get(['id', 'cheque_number', 'direction', 'party_name', 'amount', 'currency', 'due_date', 'branch_id', 'status'])
+            ->map(static fn (object $row): array => [
+                'id' => (int) $row->id,
+                'number' => (string) $row->cheque_number,
+                'direction' => (string) $row->direction,
+                'partyName' => (string) $row->party_name,
+                'amount' => (string) $row->amount,
+                'currency' => (string) $row->currency,
+                'dueDate' => (string) $row->due_date,
+                'branchId' => $row->branch_id === null ? null : (int) $row->branch_id,
+                'status' => (string) $row->status,
+            ])
+            ->all();
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
+            'canManage' => $canManage,
+            'today' => now()->toDateString(),
+            'reminders' => $reminders,
+            'inbox' => $inbox,
+            'openCheques' => $openCheques,
+        ];
+    }
+
+    public function createReminder(
+        int $workspaceId,
+        int $chequeId,
+        User $actor,
+        string $remindOn,
+        ?string $note = null,
+    ): int {
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+
+        try {
+            $remindDate = CarbonImmutable::createFromFormat('!Y-m-d', $remindOn);
+            if (! $remindDate || $remindDate->format('Y-m-d') !== $remindOn) {
+                throw new \InvalidArgumentException('Invalid date.');
+            }
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([
+                'remind_on' => 'تاریخ یادآوری باید یک تاریخ معتبر با قالب YYYY-MM-DD باشد.',
+            ]);
+        }
+
+        if ($remindDate->toDateString() < now()->toDateString()) {
+            throw ValidationException::withMessages([
+                'remind_on' => 'تاریخ یادآوری نمی‌تواند در گذشته باشد.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($tenant, $workspace, $branchScope, $chequeId, $actor, $remindOn, $note): int {
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($cheque, 404);
+            $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
+
+            if (! in_array((string) $cheque->status, ['registered', 'deposited', 'issued', 'returned'], true)) {
+                throw ValidationException::withMessages([
+                    'cheque_id' => 'برای چک تسویه‌شده یا باطل‌شده یادآوری سررسید ثبت نمی‌شود.',
+                ]);
+            }
+
+            $alreadyExists = DB::table('financial_cheque_reminders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('cheque_id', $chequeId)
+                ->where('remind_on', $remindOn)
+                ->exists();
+
+            if ($alreadyExists) {
+                throw ValidationException::withMessages([
+                    'remind_on' => 'برای این چک در تاریخ انتخاب‌شده یادآوری وجود دارد.',
+                ]);
+            }
+
+            $timestamp = now();
+            $reminderId = (int) DB::table('financial_cheque_reminders')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $cheque->branch_id,
+                'cheque_id' => $chequeId,
+                'remind_on' => $remindOn,
+                'note' => filled($note) ? trim((string) $note) : null,
+                'status' => 'pending',
+                'created_by' => $actor->getKey(),
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+
+            $this->reminderEvent(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $reminderId,
+                'created',
+                null,
+                'pending',
+                (int) $actor->getKey(),
+                'remind_on:'.$remindOn,
+            );
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.cheque.reminder.created',
+                'financial_cheque_reminder',
+                $reminderId,
+                ['cheque_id' => $chequeId, 'remind_on' => $remindOn],
+            );
+
+            return $reminderId;
+        });
+    }
+
+    public function changeReminderStatus(
+        int $workspaceId,
+        int $reminderId,
+        User $actor,
+        string $nextStatus,
+    ): void {
+        if (! in_array($nextStatus, ['completed', 'cancelled'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'وضعیت نهایی یادآوری معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+
+        DB::transaction(function () use ($tenant, $workspace, $branchScope, $reminderId, $actor, $nextStatus): void {
+            $reminder = DB::table('financial_cheque_reminders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reminderId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reminder, 404);
+            $this->assertBranchScope(
+                $reminder->branch_id === null ? null : (int) $reminder->branch_id,
+                $branchScope,
+            );
+
+            if ($reminder->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'status' => 'فقط یادآوری در انتظار قابل تکمیل یا لغو است.',
+                ]);
+            }
+
+            $timestamp = now();
+            DB::table('financial_cheque_reminders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reminderId)
+                ->update([
+                    'status' => $nextStatus,
+                    'completed_at' => $nextStatus === 'completed' ? $timestamp : null,
+                    'completed_by' => $nextStatus === 'completed' ? $actor->getKey() : null,
+                    'updated_at' => $timestamp,
+                ]);
+
+            $this->reminderEvent(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $reminderId,
+                $nextStatus,
+                (string) $reminder->status,
+                $nextStatus,
+                (int) $actor->getKey(),
+                null,
+            );
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.cheque.reminder.'.$nextStatus,
+                'financial_cheque_reminder',
+                $reminderId,
+                ['cheque_id' => (int) $reminder->cheque_id],
+            );
+        });
+    }
+
+    public function markReminderInboxRead(int $workspaceId, int $inboxId, User $actor): void
+    {
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
+
+        DB::transaction(function () use ($tenant, $workspace, $branchScope, $inboxId, $actor): void {
+            $inbox = DB::table('financial_cheque_reminder_inbox as inbox')
+                ->join('financial_cheque_reminders as reminders', function ($join): void {
+                    $join->on('reminders.id', '=', 'inbox.reminder_id')
+                        ->on('reminders.tenant_id', '=', 'inbox.tenant_id')
+                        ->on('reminders.workspace_id', '=', 'inbox.workspace_id');
+                })
+                ->where('inbox.tenant_id', $tenant->getKey())
+                ->where('inbox.workspace_id', $workspace->getKey())
+                ->where('inbox.recipient_user_id', $actor->getKey())
+                ->where('inbox.id', $inboxId)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope))
+                ->lockForUpdate()
+                ->first(['inbox.id', 'inbox.read_at']);
+
+            abort_unless($inbox, 404);
+
+            if ($inbox->read_at === null) {
+                DB::table('financial_cheque_reminder_inbox')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $inboxId)
+                    ->where('recipient_user_id', $actor->getKey())
+                    ->update(['read_at' => now()]);
+            }
+        });
+    }
+
+    private function reminderEvent(
+        int $tenantId,
+        int $workspaceId,
+        int $reminderId,
+        string $eventKey,
+        ?string $fromStatus,
+        string $toStatus,
+        ?int $actorId,
+        ?string $summary,
+    ): void {
+        DB::table('financial_cheque_reminder_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'reminder_id' => $reminderId,
+            'event_key' => $eventKey,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'summary' => $summary,
+            'actor_user_id' => $actorId,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
     public function printData(int $workspaceId, int $chequeId, User $actor): array
     {
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
