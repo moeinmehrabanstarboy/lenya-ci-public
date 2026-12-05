@@ -212,14 +212,14 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $didRecover = DB::transaction(function () use ($id, $staleBefore): bool {
+            $didRecover = DB::transaction(function () use ($id, $staleBefore): ?string {
                 $import = DB::table('data_imports')
                     ->where('id', $id)
                     ->lockForUpdate()
                     ->first();
 
                 if (! $import || ! in_array($import->status, ['validating', 'processing'], true)) {
-                    return false;
+                    return null;
                 }
 
                 $lastActivity = $import->processing_at !== null
@@ -227,7 +227,7 @@ final class RecoverStuckCustomerIntegrations extends Command
                     : Carbon::parse($import->updated_at);
 
                 if ($lastActivity->greaterThan($staleBefore)) {
-                    return false;
+                    return null;
                 }
 
                 DB::table('data_imports')
