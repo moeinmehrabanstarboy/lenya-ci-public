@@ -728,7 +728,6 @@ final class DataExportService
 
         $removed = 0;
         foreach ($expired as $export) {
-            $expectedPrefix = 'data-exchange/'.$export->tenant_id.'/'.$export->workspace_id.'/exports/';
             $relative = (string) $export->file_path;
 
             $expectedFilePattern = '#^data-exchange/'.(int) $export->tenant_id.'/'.(int) $export->workspace_id.'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
