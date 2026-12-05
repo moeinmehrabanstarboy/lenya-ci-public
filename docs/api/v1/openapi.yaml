@@ -206,6 +206,45 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspace}/loyalty/members/{membership}/status:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: membership
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: setLoyaltyMemberStatus
+      summary: Activate or deactivate a loyalty membership
+      description: Requires loyalty:write and workspace-wide access. Branch-scoped tokens are rejected with 403 because loyalty memberships do not yet have branch ownership. The operation is idempotent for a repeated target status; activation may queue consent-gated transactional SMS and emits the corresponding webhook event.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+      responses:
+        '200':
+          description: The membership status after the requested transition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyMemberStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The loyalty membership does not exist in this workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /workspaces/{workspace}/loyalty/members/{membership}/ledger:
     parameters:
       - $ref: '#/components/parameters/Workspace'
@@ -1025,6 +1064,23 @@ components:
             download_url:
               type: [string, 'null']
               format: uri
+    LoyaltyMemberStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, party_id, member_number, status]
+          properties:
+            id:
+              type: integer
+            party_id:
+              type: integer
+            member_number:
+              type: string
+            status:
+              type: string
+              enum: [active, inactive]
     LoyaltyMemberEnrollInput:
       type: object
       required: [party_id]
