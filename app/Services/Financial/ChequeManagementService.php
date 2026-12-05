@@ -336,6 +336,7 @@ final class ChequeManagementService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای چک دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
