@@ -392,7 +392,7 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertNull($redactedDetails['actualConversionCost']);
         $this->assertNull($redactedDetails['conversionCostVariance']);
         $this->assertNull($redactedDetails['directCostTotal']);
-        $this->assertSame([], $redactedDetails['costs']);
+        $this->assertCount(0, $redactedDetails['costs']);
     }
 
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void
