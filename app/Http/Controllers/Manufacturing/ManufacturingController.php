@@ -57,6 +57,9 @@ final class ManufacturingController extends Controller
             'days.*.weekday' => ['required', 'integer', 'between:1,7'],
             'days.*.is_working_day' => ['required', 'boolean'],
             'days.*.capacity_minutes' => ['required', 'integer', 'between:0,5760'],
+            'days.*.shift_windows' => ['nullable', 'array', 'max:4'],
+            'days.*.shift_windows.*.start_time' => ['required', 'string', 'regex:/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/'],
+            'days.*.shift_windows.*.end_time' => ['required', 'string', 'regex:/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/'],
         ]);
 
         $this->manufacturing->updateWorkCenterWeeklyCalendar($workspace, $center, $this->actor($request), $data);
@@ -70,6 +73,9 @@ final class ManufacturingController extends Controller
             'calendar_date' => ['required', 'date'],
             'is_working_day' => ['required', 'boolean'],
             'capacity_minutes' => ['required', 'integer', 'between:0,5760'],
+            'shift_windows' => ['nullable', 'array', 'max:4'],
+            'shift_windows.*.start_time' => ['required', 'string', 'regex:/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/'],
+            'shift_windows.*.end_time' => ['required', 'string', 'regex:/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -191,6 +197,7 @@ final class ManufacturingController extends Controller
     {
         $data = $request->validate([
             'start_on' => ['nullable', 'date'],
+            'start_time' => ['nullable', 'string', 'regex:/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
         ]);
 
