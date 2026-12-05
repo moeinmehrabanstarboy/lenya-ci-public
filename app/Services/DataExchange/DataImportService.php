@@ -502,7 +502,12 @@ final class DataImportService
             abort(410, 'فایل منبع این Import پس از پایان دوره نگهداری پاک شده است.');
         }
 
-        $filePath = Storage::disk($import->disk)->path($import->file_path);
+        $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+        if ((string) $import->disk !== 'local' || preg_match($expectedFilePattern, (string) $import->file_path) !== 1) {
+            throw ValidationException::withMessages(['file' => 'مسیر فایل منبع معتبر نیست.']);
+        }
+
+        $filePath = Storage::disk('local')->path($import->file_path);
         if (! is_file($filePath)) {
             $latest = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
@@ -556,7 +561,12 @@ final class DataImportService
         $preview = null;
 
         if (! $sourceExpired) {
-            $filePath = Storage::disk($import->disk)->path($import->file_path);
+            $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+            if ((string) $import->disk !== 'local' || preg_match($expectedFilePattern, (string) $import->file_path) !== 1) {
+                throw ValidationException::withMessages(['file' => 'مسیر فایل منبع معتبر نیست.']);
+            }
+
+            $filePath = Storage::disk('local')->path($import->file_path);
             if (! is_file($filePath)) {
                 $latest = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
