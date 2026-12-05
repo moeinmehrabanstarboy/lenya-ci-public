@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch HEAD at this refresh: `13643b21e48ef2ed6d942daa49993483a2e132d7`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`.
-- GitHub compare reports the assistant branch ahead by 555 commits and behind by 0; PR #64 reports 109 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Branch HEAD at this refresh: `deab655a791ee316f486e182ebe78ded4fcb8267`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`.
+- GitHub compare reports the assistant branch ahead by 568 commits and behind by 0; PR #64 reports 109 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -240,6 +240,10 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - The project dashboard now derives remaining payable balances and retention-release eligibility server-side with exact decimal arithmetic. Payment selectors hide valuations with no currently payable balance instead of approximating money in the browser.
 - Registered and strictly normalized every direct manufacturing/project-accounting service audit event. Fixed missing subject/metadata allowlists for work-center calendars, schedule revisions, contract/WBS cancellation, progress rejection and valuation draft cancellation; also restored omitted approval metadata for contract revision approvals and progress corrections.
 - Capacity planning fails closed on incomplete weekly calendars and rejects past date-override changes so historical schedules are not silently rewritten.
+- Project branch access now matches active branch-membership roles: `operator` is read-only for its branch, `branch_manager` manages only its active branch, and `organization_manager` manages active branches in its own organization.
+- Project index and dashboard no longer expose the Workspace-wide party directory to branch-scoped users. Their contract selector only exposes active parties already linked to the authorized project; server validation rejects arbitrary party IDs. New branch-scoped projects require an active branch and cannot be created as Workspace-wide projects.
+- Project write controls are permission-gated by both the Workspace permission and an active branch-manager / organization-manager grant; legacy branchless projects remain visible but are writable only by Workspace-wide managers.
+- Project index branch options and cost centers are limited to branches the actor can actually manage, while project visibility still includes the actor's read-authorized branches.
 - PR #64 remains open and Draft. No merge to `development` or change to `main` was performed.
 
 ## 10. Remaining work and explicit dependencies
