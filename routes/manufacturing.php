@@ -15,6 +15,8 @@ Route::middleware(['auth', 'tenant.current'])
             ->whereNumber('center')->name('work-centers.weekly-calendar.update');
         Route::post('/work-centers/{center}/date-overrides', [ManufacturingController::class, 'setWorkCenterDateOverride'])
             ->whereNumber('center')->name('work-centers.date-overrides.store');
+        Route::post('/work-centers/{center}/date-overrides/clear', [ManufacturingController::class, 'clearWorkCenterDateOverride'])
+            ->whereNumber('center')->name('work-centers.date-overrides.clear');
         Route::post('/work-centers/{center}/stations', [ManufacturingController::class, 'storeWorkStation'])->whereNumber('center')->name('work-stations.store');
 
         Route::post('/boms', [ManufacturingController::class, 'storeBom'])->name('boms.store');
