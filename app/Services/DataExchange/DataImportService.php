@@ -140,7 +140,7 @@ final class DataImportService
                 }
 
                 if ($import->status !== 'pruning') {
-                    if (! in_array($import->status, ['uploaded', 'validating', 'validated', 'failed', 'completed'], true)) {
+                    if (! in_array($import->status, ['uploaded', 'validated', 'failed', 'completed', 'completed_errors'], true)) {
                         return null;
                     }
 
