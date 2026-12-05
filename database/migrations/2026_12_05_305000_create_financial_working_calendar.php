@@ -50,6 +50,7 @@ return new class extends Migration
                 ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
 
+            $table->unique(['tenant_id', 'workspace_id', 'id'], 'fin_work_calendar_override_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'calendar_date'], 'fin_work_calendar_date_unique');
             $table->index(['tenant_id', 'workspace_id', 'calendar_date'], 'fin_work_calendar_date_index');
         });
