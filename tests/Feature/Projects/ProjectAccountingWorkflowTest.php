@@ -193,6 +193,9 @@ class ProjectAccountingWorkflowTest extends TestCase
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
         $this->assertSame('70.0000', $dashboard['progress']['physical']);
         $this->assertSame('44.0000', $dashboard['progress']['financial']);
+        $this->assertCount(1, $dashboard['progressTrend']);
+        $this->assertSame('70.0000', (string) $dashboard['progressTrend'][0]->weighted_physical_progress);
+        $this->assertSame('44.0000', (string) $dashboard['progressTrend'][0]->weighted_financial_progress);
     }
 
     public function test_project_valuation_posts_to_shared_ledger_and_supports_retry_safe_partial_settlement(): void
