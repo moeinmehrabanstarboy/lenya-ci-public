@@ -12,8 +12,8 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -66,7 +66,7 @@ final class DataExchangeWorkflowTest extends TestCase
     {
         $this->mark('test-start');
         Storage::fake('local');
-        Queue::fake();
+        Bus::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Import workflow');
         $this->mark('workspace-ready');
@@ -83,6 +83,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'reject',
         );
         $this->mark('mapping-saved');
+        Bus::assertDispatched(\App\Jobs\PrepareDataImportJob::class);
 
         $this->assertDatabaseHas('data_imports', [
             'id' => $importId,
