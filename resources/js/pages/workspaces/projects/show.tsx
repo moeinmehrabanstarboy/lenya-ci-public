@@ -109,6 +109,7 @@ type Stage = {
     status: string;
     planned_start_on: string | null;
     planned_finish_on: string | null;
+    sort_order: number;
 };
 type ProgressReport = {
     id: number;
@@ -245,6 +246,17 @@ type GuaranteeForm = {
     notes: string;
     idempotency_key: string;
 };
+type StageEditForm = {
+    parent_stage_id: string;
+    code: string;
+    title: string;
+    weight_percent: string;
+    budget_amount: string;
+    planned_start_on: string;
+    planned_finish_on: string;
+    sort_order: string;
+    idempotency_key: string;
+};
 type StageForm = {
     parent_stage_id: string;
     code: string;
@@ -325,8 +337,6 @@ const key = (prefix: string) =>
     globalThis.crypto?.randomUUID?.() ??
     prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const statusLabels: Record<string, string> = {
-    draft: 'پیش‌نویس',
-    approved: 'مصوب',
     superseded: 'نسخه پیشین',
     active: 'فعال',
     draft: 'پیش‌نویس',
@@ -503,6 +513,18 @@ export default function ProjectShow() {
     const wbsRevisionForm = useForm<WbsRevisionForm>({
         reason: '',
         idempotency_key: key('project-wbs-revision'),
+    });
+    const [editingStageId, setEditingStageId] = useState<number | null>(null);
+    const stageEditForm = useForm<StageEditForm>({
+        parent_stage_id: '',
+        code: '',
+        title: '',
+        weight_percent: '0',
+        budget_amount: '0',
+        planned_start_on: '',
+        planned_finish_on: '',
+        sort_order: '0',
+        idempotency_key: key('project-stage-update'),
     });
     const stageForm = useForm<StageForm>({
         parent_stage_id: '',
@@ -692,6 +714,31 @@ export default function ProjectShow() {
                     'idempotency_key',
                     key('project-wbs-revision'),
                 );
+            },
+        });
+    }
+    function beginStageEdit(stage: Stage) {
+        setEditingStageId(stage.id);
+        stageEditForm.setData({
+            parent_stage_id: stage.parent_stage_id === null ? '' : String(stage.parent_stage_id),
+            code: stage.code,
+            title: stage.title,
+            weight_percent: stage.weight_percent,
+            budget_amount: stage.budget_amount ?? '0',
+            planned_start_on: stage.planned_start_on ?? '',
+            planned_finish_on: stage.planned_finish_on ?? '',
+            sort_order: String(stage.sort_order),
+            idempotency_key: key('project-stage-update'),
+        });
+    }
+    function submitStageEdit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (editingStageId === null) return;
+        stageEditForm.patch(projectBase + '/stages/' + editingStageId, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setEditingStageId(null);
+                stageEditForm.setData('idempotency_key', key('project-stage-update'));
             },
         });
     }
@@ -2290,16 +2337,53 @@ export default function ProjectShow() {
                                                         '—'}
                                                 </p>
                                             </div>
-                                            <Badge
-                                                variant={
-                                                    stage.status === 'approved'
-                                                        ? 'default'
-                                                        : 'secondary'
-                                                }
-                                            >
-                                                {statusLabels[stage.status] ??
-                                                    stage.status}
-                                            </Badge>
+                                            <div className="flex items-center gap-2">
+                                                <Badge
+                                                    variant={
+                                                        stage.status === 'approved'
+                                                            ? 'default'
+                                                            : 'secondary'
+                                                    }
+                                                >
+                                                    {statusLabels[stage.status] ??
+                                                        stage.status}
+                                                </Badge>
+                                                {props.canManage && draftWbsRevision && stage.status === 'draft' && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => beginStageEdit(stage)}
+                                                    >
+                                                        ویرایش
+                                                    </Button>
+                                                )}
+                                            </div>
+                                            {editingStageId === stage.id && (
+                                                <form onSubmit={submitStageEdit} className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2">
+                                                    <Field label="کد مرحله" value={stageEditForm.data.code} onChange={(v) => stageEditForm.setData('code', v)} required />
+                                                    <Field label="عنوان مرحله" value={stageEditForm.data.title} onChange={(v) => stageEditForm.setData('title', v)} required />
+                                                    <SelectField
+                                                        label="مرحله والد (اختیاری)"
+                                                        value={stageEditForm.data.parent_stage_id}
+                                                        onChange={(v) => stageEditForm.setData('parent_stage_id', v)}
+                                                        options={props.wbsStages.filter((candidate) => candidate.id !== stage.id).map((candidate) => ({
+                                                            value: String(candidate.id),
+                                                            label: candidate.code + ' · ' + candidate.title,
+                                                        }))}
+                                                    />
+                                                    <Field label="وزن (%)" type="number" min="0" max="100" step="0.0001" value={stageEditForm.data.weight_percent} onChange={(v) => stageEditForm.setData('weight_percent', v)} required />
+                                                    {props.canManageFinance && (
+                                                        <Field label={'بودجه (' + project.currency + ')'} type="number" min="0" step="0.0001" value={stageEditForm.data.budget_amount} onChange={(v) => stageEditForm.setData('budget_amount', v)} />
+                                                    )}
+                                                    <Field label="شروع برنامه‌ای" type="date" value={stageEditForm.data.planned_start_on} onChange={(v) => stageEditForm.setData('planned_start_on', v)} />
+                                                    <Field label="پایان برنامه‌ای" type="date" value={stageEditForm.data.planned_finish_on} onChange={(v) => stageEditForm.setData('planned_finish_on', v)} />
+                                                    <div className="flex flex-wrap gap-2 sm:col-span-2">
+                                                        <Button type="submit" disabled={stageEditForm.processing}>ثبت تغییرات</Button>
+                                                        <Button type="button" variant="ghost" onClick={() => setEditingStageId(null)}>انصراف</Button>
+                                                        <InputError message={stageEditForm.errors.code || stageEditForm.errors.title || stageEditForm.errors.parent_stage_id || stageEditForm.errors.weight_percent || stageEditForm.errors.budget_amount || stageEditForm.errors.planned_finish_on} />
+                                                    </div>
+                                                </form>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
