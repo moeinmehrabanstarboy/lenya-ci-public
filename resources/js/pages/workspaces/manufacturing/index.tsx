@@ -261,6 +261,7 @@ function Field({
     min,
     max,
     step,
+    disabled = false,
 }: {
     label: string;
     value: string;
@@ -270,6 +271,7 @@ function Field({
     min?: string;
     max?: string;
     step?: string;
+    disabled?: boolean;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
@@ -277,6 +279,7 @@ function Field({
             <Input
                 type={type}
                 required={required}
+                disabled={disabled}
                 min={min}
                 max={max}
                 step={step}
@@ -2811,6 +2814,12 @@ export default function ManufacturingIndex() {
                                                             label="ظرفیت روز (دقیقه)"
                                                             type="number"
                                                             min="0"
+                                                            max="5760"
+                                                            disabled={
+                                                                !overrideFor(
+                                                                    center.id,
+                                                                ).is_working_day
+                                                            }
                                                             value={String(
                                                                 overrideFor(
                                                                     center.id,
