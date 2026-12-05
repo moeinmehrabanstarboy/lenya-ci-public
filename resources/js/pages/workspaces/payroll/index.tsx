@@ -256,8 +256,7 @@ export default function WorkspacePayrollIndex(props: Props) {
         let employeeInputs: JsonValue[];
         try {
             const parsedInputs: unknown = JSON.parse(calcJson);
-            if (!Array.isArray(parsedInputs))
-                throw new Error('Expected array');
+            if (!Array.isArray(parsedInputs)) throw new Error('Expected array');
             employeeInputs = parsedInputs as JsonValue[];
         } catch {
             setMessage('ورودی متغیر باید آرایه JSON معتبر باشد.');
