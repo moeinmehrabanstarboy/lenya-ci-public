@@ -29,6 +29,7 @@ const scopeLabels: Record<string, string> = {
     'products:read': 'مشاهده کالاها',
     'sales:read': 'مشاهده فروش‌ها',
     'loyalty:read': 'مشاهده اعضا و گردش امتیاز باشگاه مشتریان',
+    'loyalty:write': 'ثبت عضویت مشتری در باشگاه وفاداری',
     'imports:read': 'مشاهده وضعیت ورود داده',
     'imports:write': 'بارگذاری و اجرای ورود داده',
     'exports:request': 'درخواست ساخت خروجی',
