@@ -126,6 +126,13 @@ final class LoyaltyController extends Controller
         return back()->with('success', 'کمپین فعال شد و اعطای امتیاز در صف قرار گرفت.');
     }
 
+    public function cancelCampaign(Request $request, int $workspace, int $campaign): RedirectResponse
+    {
+        $this->loyalty->cancelCampaign($workspace, $campaign, $request->user());
+
+        return back()->with('success', 'کمپین لغو شد؛ Worker صدور امتیاز ادامه نمی‌دهد.');
+    }
+
     public function member(Request $request, int $workspace, int $membership): Response
     {
         return Inertia::render('workspaces/loyalty/member', $this->loyalty->memberDetails($workspace, $membership, $request->user()));
