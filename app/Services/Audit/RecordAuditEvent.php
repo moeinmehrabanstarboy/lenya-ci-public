@@ -121,16 +121,20 @@ class RecordAuditEvent
         'projects.contract.revision.created' => 'project_accounting_contract_revision',
         'projects.contract.revision.approved' => 'project_accounting_contract_revision',
         'projects.contract.revision.superseded' => 'project_accounting_contract_revision',
+        'projects.contract.revision.cancelled' => 'project_accounting_contract_revision',
         'projects.stage.created' => 'project_accounting_stage',
         'projects.stage.updated' => 'project_accounting_stage',
         'projects.stage.approved' => 'project_accounting_stage',
         'projects.wbs.revision.created' => 'project_accounting_wbs_revision',
         'projects.wbs.revision.approved' => 'project_accounting_wbs_revision',
+        'projects.wbs.revision.cancelled' => 'project_accounting_wbs_revision',
         'projects.progress.submitted' => 'project_accounting_progress_report',
+        'projects.progress.rejected' => 'project_accounting_progress_report',
         'projects.progress.approved' => 'project_accounting_progress_report',
         'projects.daily_log.created' => 'project_accounting_daily_log',
         'projects.document.uploaded' => 'project_accounting_document',
         'projects.valuation.created' => 'project_accounting_valuation',
+        'projects.valuation.draft_cancelled' => 'project_accounting_valuation',
         'projects.valuation.approved' => 'project_accounting_valuation',
         'projects.valuation.payment_recorded' => 'project_accounting_valuation_payment',
         'projects.valuation.retention_released' => 'project_accounting_valuation',
@@ -248,16 +252,20 @@ class RecordAuditEvent
         'projects.contract.revision.created' => ['revision_number', 'change_summary', 'role'],
         'projects.contract.revision.approved' => ['revision_number', 'role'],
         'projects.contract.revision.superseded' => ['superseded_by_revision_id', 'revision_number', 'role'],
+        'projects.contract.revision.cancelled' => ['contract_id', 'revision_number', 'change_summary', 'role'],
         'projects.stage.created' => ['wbs_revision_id', 'parent_stage_id', 'weight_percent', 'role'],
         'projects.stage.updated' => ['revision_id', 'before', 'after', 'role'],
         'projects.stage.approved' => ['revision_id', 'weight_percent', 'role'],
         'projects.wbs.revision.created' => ['revision_number', 'based_on_revision_id', 'cloned_stage_count', 'has_reason', 'role'],
         'projects.wbs.revision.approved' => ['revision_number', 'based_on_revision_id', 'leaf_count', 'total_weight_percent', 'role'],
+        'projects.wbs.revision.cancelled' => ['project_id', 'revision_number', 'change_reason', 'role'],
         'projects.progress.submitted' => ['report_number', 'item_count', 'role'],
+        'projects.progress.rejected' => ['report_number', 'rejection_reason', 'role'],
         'projects.progress.approved' => ['report_number', 'weighted_progress', 'role'],
         'projects.daily_log.created' => ['stage_scoped', 'workforce_count', 'role'],
         'projects.document.uploaded' => ['mime_type', 'size_bytes', 'role'],
         'projects.valuation.created' => ['valuation_number', 'valuation_type', 'net_amount', 'role'],
+        'projects.valuation.draft_cancelled' => ['correction_of_id', 'valuation_number', 'role'],
         'projects.valuation.approved' => ['valuation_number', 'net_amount', 'role'],
         'projects.valuation.payment_recorded' => ['valuation_id', 'amount', 'currency', 'role'],
         'projects.valuation.retention_released' => ['valuation_number', 'retention_amount', 'currency', 'release_note', 'role'],
@@ -1443,6 +1451,75 @@ class RecordAuditEvent
                 'revision_id' => $this->positiveIdentifier($metadata['revision_id'] ?? null),
                 'before' => $this->wbsStageState($metadata['before'] ?? null),
                 'after' => $this->wbsStageState($metadata['after'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.contract.revision.cancelled') {
+            $changeSummary = $metadata['change_summary'] ?? null;
+            if ($changeSummary !== null
+                && (! is_string($changeSummary) || mb_strlen(trim($changeSummary)) > 500)) {
+                throw new InvalidArgumentException('Invalid cancelled contract revision summary metadata.');
+            }
+
+            return [
+                'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'change_summary' => $changeSummary === null || trim($changeSummary) === ''
+                    ? null
+                    : trim($changeSummary),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.wbs.revision.cancelled') {
+            $changeReason = $metadata['change_reason'] ?? null;
+            if (! is_string($changeReason)
+                || mb_strlen(trim($changeReason)) < 5
+                || mb_strlen(trim($changeReason)) > 2000) {
+                throw new InvalidArgumentException('Invalid cancelled WBS revision reason metadata.');
+            }
+
+            return [
+                'project_id' => $this->positiveIdentifier($metadata['project_id'] ?? null),
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'change_reason' => trim($changeReason),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.progress.rejected') {
+            $reportNumber = $metadata['report_number'] ?? null;
+            $rejectionReason = $metadata['rejection_reason'] ?? null;
+            if (! is_string($reportNumber)
+                || trim($reportNumber) === ''
+                || strlen($reportNumber) > 80
+                || ! is_string($rejectionReason)
+                || mb_strlen(trim($rejectionReason)) < 5
+                || mb_strlen(trim($rejectionReason)) > 1000) {
+                throw new InvalidArgumentException('Invalid rejected progress report audit metadata.');
+            }
+
+            return [
+                'report_number' => trim($reportNumber),
+                'rejection_reason' => trim($rejectionReason),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.valuation.draft_cancelled') {
+            $correctionOfId = $metadata['correction_of_id'] ?? null;
+            $valuationNumber = $metadata['valuation_number'] ?? null;
+            if (($correctionOfId !== null && (! is_int($correctionOfId) || $correctionOfId < 1))
+                || ! is_string($valuationNumber)
+                || trim($valuationNumber) === ''
+                || strlen($valuationNumber) > 80) {
+                throw new InvalidArgumentException('Invalid cancelled valuation audit metadata.');
+            }
+
+            return [
+                'correction_of_id' => $correctionOfId,
+                'valuation_number' => trim($valuationNumber),
                 'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
             ];
         }
