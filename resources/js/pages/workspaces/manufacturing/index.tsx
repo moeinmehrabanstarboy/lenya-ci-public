@@ -2486,6 +2486,14 @@ export default function ManufacturingIndex() {
                                                             الگوی روزهای کاری و
                                                             ظرفیت هفتگی
                                                         </h4>
+                                                        {!center.calendar_configured_at && (
+                                                            <p
+                                                                role="status"
+                                                                className="text-xs text-amber-700 dark:text-amber-300"
+                                                            >
+                                                                مقادیر اولیه فقط پیش‌فرض هستند؛ با ذخیره صریح این تقویم، مرکز برای زمان‌بندی سفارش‌ها فعال می‌شود.
+                                                            </p>
+                                                        )}
                                                         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                                                             {calendarFor(
                                                                 center.id,
