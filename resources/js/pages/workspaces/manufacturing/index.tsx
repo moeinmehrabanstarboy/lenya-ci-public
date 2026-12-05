@@ -2765,23 +2765,41 @@ export default function ManufacturingIndex() {
                                                                 )
                                                                 .map((item) => (
                                                                     <div
-                                                                        key={item.id}
+                                                                        key={
+                                                                            item.id
+                                                                        }
                                                                         className="flex flex-wrap items-center justify-between gap-2"
                                                                     >
                                                                         <p className="text-muted-foreground">
-                                                                            {item.calendar_date} ·{' '}
+                                                                            {
+                                                                                item.calendar_date
+                                                                            }{' '}
+                                                                            ·{' '}
                                                                             {item.is_working_day
-                                                                                ? item.capacity_minutes.toLocaleString('fa-IR') + ' دقیقه ظرفیت'
+                                                                                ? item.capacity_minutes.toLocaleString(
+                                                                                      'fa-IR',
+                                                                                  ) +
+                                                                                  ' دقیقه ظرفیت'
                                                                                 : 'تعطیل'}
-                                                                            {item.note ? ' · ' + item.note : ''}
+                                                                            {item.note
+                                                                                ? ' · ' +
+                                                                                  item.note
+                                                                                : ''}
                                                                         </p>
                                                                         <Button
                                                                             type="button"
                                                                             size="sm"
                                                                             variant="ghost"
-                                                                            onClick={() => clearDateOverride(center.id, item.calendar_date)}
+                                                                            onClick={() =>
+                                                                                clearDateOverride(
+                                                                                    center.id,
+                                                                                    item.calendar_date,
+                                                                                )
+                                                                            }
                                                                         >
-                                                                            بازگشت به الگو
+                                                                            بازگشت
+                                                                            به
+                                                                            الگو
                                                                         </Button>
                                                                     </div>
                                                                 ))}
