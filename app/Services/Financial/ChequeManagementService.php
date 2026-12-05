@@ -278,6 +278,12 @@ final class ChequeManagementService
             if (($data['payable_id'] ?? null) && ($data['receivable_id'] ?? null)) {
                 throw ValidationException::withMessages(['payable_id' => 'چک نمی‌تواند هم‌زمان به سند پرداختنی و دریافتنی متصل باشد.']);
             }
+            if (($direction === 'outgoing' && empty($data['payable_id']))
+                || ($direction === 'incoming' && empty($data['receivable_id']))) {
+                throw ValidationException::withMessages([
+                    'payable_id' => 'چک صادره باید به سند پرداختنی و چک دریافتی باید به سند دریافتنی متصل باشد.',
+                ]);
+            }
 
             $payableId = isset($data['payable_id']) ? (int) $data['payable_id'] : null;
             $receivableId = isset($data['receivable_id']) ? (int) $data['receivable_id'] : null;
@@ -364,6 +370,93 @@ final class ChequeManagementService
                 'direction' => $direction,
                 'has_note' => filled($note),
             ]);
+        });
+    }
+
+    public function settle(int $workspaceId, int $chequeId, User $actor, FinancialDocumentService $documents): int
+    {
+        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+
+        return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents): int {
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($cheque, 404);
+            $expectedStatus = $cheque->direction === 'incoming' ? 'deposited' : 'issued';
+            if ($cheque->status === 'cleared') {
+                throw ValidationException::withMessages(['cheque' => 'این چک قبلاً تسویه و در دفترکل ثبت شده است.']);
+            }
+            if ($cheque->status !== $expectedStatus) {
+                throw ValidationException::withMessages(['status' => 'چک باید ابتدا به بانک واگذار یا صادر شده باشد.']);
+            }
+
+            $key = 'cheque.settlement:'.$chequeId.':v1';
+            $paymentData = [
+                'amount' => (string) $cheque->amount,
+                'financial_account_id' => (int) $cheque->financial_account_id,
+                'exchange_rate' => null,
+                'note' => 'تسویه چک '.$cheque->cheque_number,
+                'idempotency_key' => $key,
+            ];
+
+            if ($cheque->direction === 'outgoing') {
+                if (! $cheque->payable_id) {
+                    throw ValidationException::withMessages(['cheque' => 'سند پرداختنی این چک مشخص نشده است.']);
+                }
+                $paymentId = $documents->payPayable(
+                    (int) $workspace->getKey(),
+                    (int) $cheque->payable_id,
+                    $actor,
+                    $paymentData,
+                );
+            } else {
+                if (! $cheque->receivable_id) {
+                    throw ValidationException::withMessages(['cheque' => 'سند دریافتنی این چک مشخص نشده است.']);
+                }
+                $paymentId = $documents->receiveReceivable(
+                    (int) $workspace->getKey(),
+                    (int) $cheque->receivable_id,
+                    $actor,
+                    $paymentData,
+                );
+            }
+
+            DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->update(['status' => 'cleared', 'updated_at' => now()]);
+
+            $this->event(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $chequeId,
+                (string) $cheque->status,
+                'cleared',
+                'settled',
+                (int) $actor->getKey(),
+                'payment_id:'.$paymentId,
+            );
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.cheque.settled',
+                'financial_cheque',
+                $chequeId,
+                [
+                    'direction' => (string) $cheque->direction,
+                    'payment_id' => $paymentId,
+                    'amount' => (string) $cheque->amount,
+                    'currency' => (string) $cheque->currency,
+                ],
+            );
+
+            return $paymentId;
         });
     }
 
