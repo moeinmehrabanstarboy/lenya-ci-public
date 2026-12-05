@@ -690,6 +690,8 @@ return new class extends Migration
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();
             $this->workspaceForeign($table, 'proj_valuations_workspace_fk');
+            // MySQL needs the scoped composite key before the self-referencing correction FK.
+            $this->scopedId($table, 'proj_valuations_scope_id_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'project_id'], 'proj_valuations_project_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_projects')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'contract_id'], 'proj_valuations_contract_fk')
@@ -704,7 +706,6 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'correction_of_id'], 'proj_valuations_correction_unique');
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
             $table->foreign('approved_by')->references('id')->on('users')->restrictOnDelete();
-            $this->scopedId($table, 'proj_valuations_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'valuation_number'], 'proj_valuations_number_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'proj_valuations_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'project_id', 'status', 'period_end'], 'proj_valuations_project_status_index');
