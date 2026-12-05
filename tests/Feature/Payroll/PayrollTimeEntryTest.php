@@ -154,6 +154,17 @@ class PayrollTimeEntryTest extends TestCase
             'branch_id' => $branchB->getKey(),
         ]);
 
+        $payrollRole = 'payroll_branch_manager_'.$workspace->getKey();
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $payrollRole,
+            'name' => 'مدیر حقوق شعبه',
+            'permissions' => json_encode(['payroll.view', 'payroll.manage'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $manager = User::factory()->create();
         DB::table('tenant_user')->insert([
             'tenant_id' => $tenant->getKey(),
@@ -166,7 +177,7 @@ class PayrollTimeEntryTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $manager->getKey(),
-            'role' => 'manager',
+            'role' => $payrollRole,
             'status' => 'active',
             'created_at' => now(),
             'updated_at' => now(),
@@ -218,7 +229,7 @@ class PayrollTimeEntryTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'user_id' => $unassigned->getKey(),
-            'role' => 'manager',
+            'role' => $payrollRole,
             'status' => 'active',
             'created_at' => now(),
             'updated_at' => now(),
