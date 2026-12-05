@@ -37,11 +37,25 @@ type Revision = {
     createdBy: string | null;
 };
 
+type Termination = {
+    id: number;
+    employeeCode: string | null;
+    employeeName: string | null;
+    contractNumber: string | null;
+    jobTitle: string | null;
+    lastWorkingDay: string;
+    reason: string;
+    createdBy: string | null;
+};
+
 type Props = {
     workspace: { id: number; name: string; currency: string | null };
     contracts: Contract[];
     revisions: Revision[];
+    terminations: Termination[];
 };
+
+const today = new Date().toISOString().slice(0, 10);
 
 const tomorrow = (() => {
     const date = new Date();
@@ -82,6 +96,11 @@ export default function PayrollContractRevisionsPage(props: Props) {
         base_salary: '',
         currency: props.workspace.currency ?? 'IRR',
         weekly_working_hours: '',
+    });
+
+    const terminationForm = useForm({
+        last_working_day: today,
+        reason: '',
     });
 
     const selectedContract = props.contracts.find(
@@ -131,6 +150,29 @@ export default function PayrollContractRevisionsPage(props: Props) {
                 preserveScroll: true,
                 onSuccess: () => {
                     form.reset('reason', 'contract_number');
+                    setSelectedContractId('');
+                },
+            },
+        );
+    };
+
+    const submitTermination = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (!selectedContract) {
+            return;
+        }
+
+        terminationForm.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/payroll/contracts/' +
+                selectedContract.id +
+                '/terminate',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    terminationForm.reset('reason');
                     setSelectedContractId('');
                 },
             },
@@ -344,6 +386,76 @@ export default function PayrollContractRevisionsPage(props: Props) {
                     </form>
                 )}
 
+                <section className="space-y-4 rounded-xl border p-5">
+                    <div className="space-y-1">
+                        <h2 className="text-lg font-semibold">خاتمه همکاری و قرارداد</h2>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            آخرین روز همکاری را ثبت کنید. قرارداد تا پایان همان روز معتبر می‌ماند و سابقه قبل و بعد به‌صورت تغییرناپذیر نگهداری می‌شود.
+                            دوره حقوقی که قبلاً محاسبه یا نهایی شده باشد از این عملیات تغییر نمی‌کند.
+                        </p>
+                    </div>
+                    {props.contracts.length === 0 ? (
+                        <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
+                            قرارداد فعال و خاتمه‌نیافته‌ای برای انتخاب وجود ندارد.
+                        </p>
+                    ) : (
+                        <form onSubmit={submitTermination} className="grid gap-4 md:grid-cols-2">
+                            <div className="space-y-2 md:col-span-2">
+                                <Label htmlFor="termination-contract">قرارداد موردنظر</Label>
+                                <select
+                                    id="termination-contract"
+                                    value={selectedContractId}
+                                    onChange={(event) => {
+                                        setSelectedContractId(event.target.value);
+                                        terminationForm.clearErrors();
+                                    }}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
+                                    {props.contracts.map((contract) => (
+                                        <option key={contract.id} value={contract.id}>
+                                            {contract.employeeName} · {contract.employeeCode} · {contract.number}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="last_working_day">آخرین روز همکاری</Label>
+                                <Input
+                                    id="last_working_day"
+                                    type="date"
+                                    min={today}
+                                    max={selectedContract?.endsOn ?? undefined}
+                                    required
+                                    value={terminationForm.data.last_working_day}
+                                    onChange={(event) => terminationForm.setData('last_working_day', event.target.value)}
+                                />
+                                <InputError message={terminationForm.errors.last_working_day} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="termination-reason">دلیل خاتمه</Label>
+                                <textarea
+                                    id="termination-reason"
+                                    required
+                                    minLength={5}
+                                    maxLength={500}
+                                    rows={2}
+                                    value={terminationForm.data.reason}
+                                    onChange={(event) => terminationForm.setData('reason', event.target.value)}
+                                    placeholder="دلیل خاتمه قرارداد را ثبت کنید."
+                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                />
+                                <InputError message={terminationForm.errors.reason} />
+                            </div>
+                            <InputError message={terminationForm.errors.contract} />
+                            <div className="md:col-span-2">
+                                <Button type="submit" variant="destructive" disabled={terminationForm.processing || !selectedContract}>
+                                    {terminationForm.processing ? 'در حال ثبت خاتمه…' : 'ثبت خاتمه قرارداد'}
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                </section>
+
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">تاریخچه اصلاحات قرارداد</h2>
                     {props.revisions.length === 0 ? (
@@ -372,6 +484,46 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                             <td className="p-3 tabular-nums">{revision.effectiveOn}</td>
                                             <td className="max-w-xs whitespace-normal p-3">{revision.reason}</td>
                                             <td className="p-3">{revision.createdBy ?? '—'}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">تاریخچه خاتمه قراردادها</h2>
+                    {props.terminations.length === 0 ? (
+                        <p className="rounded-xl border p-6 text-sm text-muted-foreground">
+                            هنوز خاتمه قراردادی ثبت نشده است.
+                        </p>
+                    ) : (
+                        <div className="overflow-x-auto rounded-xl border">
+                            <table className="w-full min-w-[42rem] text-sm">
+                                <thead className="bg-muted/50 text-right">
+                                    <tr>
+                                        <th className="p-3">پرسنل</th>
+                                        <th className="p-3">قرارداد</th>
+                                        <th className="p-3">آخرین روز همکاری</th>
+                                        <th className="p-3">دلیل</th>
+                                        <th className="p-3">ثبت‌کننده</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.terminations.map((termination) => (
+                                        <tr key={termination.id} className="border-t align-top">
+                                            <td className="p-3">
+                                                {termination.employeeName}
+                                                <span className="block text-xs text-muted-foreground">{termination.employeeCode}</span>
+                                            </td>
+                                            <td className="p-3">
+                                                {termination.contractNumber}
+                                                <span className="block text-xs text-muted-foreground">{termination.jobTitle}</span>
+                                            </td>
+                                            <td className="p-3 tabular-nums">{termination.lastWorkingDay}</td>
+                                            <td className="max-w-xs whitespace-normal p-3">{termination.reason}</td>
+                                            <td className="p-3">{termination.createdBy ?? '—'}</td>
                                         </tr>
                                     ))}
                                 </tbody>
