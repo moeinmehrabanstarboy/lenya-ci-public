@@ -3997,6 +3997,41 @@ final class ProjectAccountingService
             return $report;
         });
 
+        $valuations = $canViewFinance
+            ? DB::table('project_accounting_valuations as valuations')
+                ->leftJoin('project_accounting_valuations as source_valuations', function ($join): void {
+                    $join->on('source_valuations.id', '=', 'valuations.correction_of_id')
+                        ->on('source_valuations.tenant_id', '=', 'valuations.tenant_id')
+                        ->on('source_valuations.workspace_id', '=', 'valuations.workspace_id');
+                })
+                ->where('valuations.tenant_id', $tenant->getKey())
+                ->where('valuations.workspace_id', $workspace->getKey())
+                ->where('valuations.project_id', $projectId)
+                ->orderByDesc('valuations.id')
+                ->get([
+                    'valuations.*',
+                    'source_valuations.valuation_number as correction_of_valuation_number',
+                ])
+            : collect();
+        $valuations = $valuations->map(static function (object $valuation): object {
+            $payableTotal = Decimal::add(
+                (string) $valuation->net_amount,
+                $valuation->retention_released_at !== null
+                    ? (string) $valuation->retention_amount
+                    : '0.0000',
+            );
+            $remaining = Decimal::subtract($payableTotal, (string) $valuation->received_amount);
+            $valuation->remaining_payable_amount = Decimal::compare($remaining, '0') > 0
+                ? $remaining
+                : '0.0000';
+            $valuation->can_release_retention = $valuation->retention_released_at === null
+                && Decimal::compare((string) $valuation->retention_amount, '0') > 0
+                && Decimal::compare((string) $valuation->received_amount, (string) $valuation->net_amount) >= 0
+                && in_array($valuation->status, ['approved', 'partially_paid'], true);
+
+            return $valuation;
+        });
+
         $valuationPayments = $canViewFinance
             ? DB::table('project_accounting_valuation_payments as payments')
                 ->join('project_accounting_valuations as valuations', function ($join): void {
@@ -4059,20 +4094,7 @@ final class ProjectAccountingService
             'contractGuarantees' => $contractGuarantees,
             'documents' => $documents,
             'dailyLogs' => $dailyLogs,
-            'valuations' => $canViewFinance ? DB::table('project_accounting_valuations as valuations')
-                ->leftJoin('project_accounting_valuations as source_valuations', function ($join): void {
-                    $join->on('source_valuations.id', '=', 'valuations.correction_of_id')
-                        ->on('source_valuations.tenant_id', '=', 'valuations.tenant_id')
-                        ->on('source_valuations.workspace_id', '=', 'valuations.workspace_id');
-                })
-                ->where('valuations.tenant_id', $tenant->getKey())
-                ->where('valuations.workspace_id', $workspace->getKey())
-                ->where('valuations.project_id', $projectId)
-                ->orderByDesc('valuations.id')
-                ->get([
-                    'valuations.*',
-                    'source_valuations.valuation_number as correction_of_valuation_number',
-                ]) : [],
+            'valuations' => $valuations,
             'valuationPayments' => $valuationPayments,
             'wbsRevisions' => $wbsRevisions,
             'wbsStages' => $wbsStages,
