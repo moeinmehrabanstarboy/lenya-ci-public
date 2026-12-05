@@ -255,7 +255,7 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 10. Remaining work and explicit dependencies
 
-1. Final mixed contract amendment/correction/retention/advance reconciliation review. The current revised contract defines the cumulative advance cap; recoveries across prior approved/superseded revisions remain reserved against it, and correction chains replace their source valuation. The full mixed matrix still needs validation.
+1. Final mixed contract amendment/correction/retention/advance reconciliation review. The current revised contract defines the cumulative advance cap; recoveries across prior approved/superseded revisions remain reserved against it, and correction chains replace their source valuation. Approval now rejects a revision whose new cap would fall below already recovered advances; the full mixed matrix still needs validation.
 2. Finish targeted UX review for nested BOM alternatives, project-document failure handling and branch-scoped workflow edge cases where a concrete gap is confirmed.
 3. At feature freeze, run the complete exact-SHA validation matrix: SQLite migrations and rollback/reapply, MySQL 8.4 full Laravel suite and rollback/reapply, PHP formatting/static checks, ESLint, TypeScript, Oxfmt, frontend contract tests/build, dependency/security audit, payment gateway checks, concurrency and authorization regression tests.
 4. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
