@@ -1157,18 +1157,19 @@ final class ManufacturingService
                 'order_id' => $orderId,
                 'start_on' => $requestedStartOn,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            $priorSchedule = DB::table('manufacturing_operation_capacity_allocations')
+            $priorSchedule = DB::table('manufacturing_production_order_schedule_revisions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)
-                ->where('request_idempotency_key', $key)
-                ->first(['schedule_revision', 'request_payload_hash']);
+                ->where('idempotency_key', $key)
+                ->first(['revision_number', 'payload_hash']);
             if ($priorSchedule) {
-                if (! hash_equals((string) $priorSchedule->request_payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای زمان‌بندی متفاوتی استفاده شده است.']);
+                if (! hash_equals((string) $priorSchedule->payload_hash, $payloadHash)
+                    || $priorSchedule->action !== 'planned') {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای عملیات زمان‌بندی متفاوتی استفاده شده است.']);
                 }
 
-                return (int) $priorSchedule->schedule_revision;
+                return (int) $priorSchedule->revision_number;
             }
 
             if ($order->schedule_idempotency_key !== null
@@ -1386,6 +1387,21 @@ final class ManufacturingService
                     'schedule_payload_hash' => $payloadHash,
                     'updated_at' => now(),
                 ]);
+
+            DB::table('manufacturing_production_order_schedule_revisions')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId,
+                'revision_number' => $newRevision,
+                'action' => 'planned',
+                'planned_start_on' => $startOn,
+                'planned_finish_on' => $lastFinishOn,
+                'idempotency_key' => $key,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
 
             $this->recordOrderEvent(
                 $tenant,
@@ -3331,18 +3347,36 @@ final class ManufacturingService
             'financialAccounts' => $financialAccounts,
             'expenseCategories' => $expenseCategories,
             'order' => $order,
-            'scheduleHistory' => DB::table('manufacturing_operation_capacity_allocations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('production_order_id', $orderId)
-                ->groupBy('schedule_revision')
-                ->orderByDesc('schedule_revision')
+            'scheduleHistory' => DB::table('manufacturing_production_order_schedule_revisions as revisions')
+                ->leftJoinSub(
+                    DB::table('manufacturing_operation_capacity_allocations')
+                        ->select('tenant_id', 'workspace_id', 'production_order_id', 'schedule_revision')
+                        ->selectRaw('SUM(planned_minutes) as total_planned_minutes')
+                        ->selectRaw('COUNT(*) as allocation_count')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('production_order_id', $orderId)
+                        ->groupBy('tenant_id', 'workspace_id', 'production_order_id', 'schedule_revision'),
+                    'allocations',
+                    function ($join): void {
+                        $join->on('allocations.tenant_id', '=', 'revisions.tenant_id')
+                            ->on('allocations.workspace_id', '=', 'revisions.workspace_id')
+                            ->on('allocations.production_order_id', '=', 'revisions.production_order_id')
+                            ->on('allocations.schedule_revision', '=', 'revisions.revision_number');
+                    },
+                )
+                ->where('revisions.tenant_id', $tenant->getKey())
+                ->where('revisions.workspace_id', $workspace->getKey())
+                ->where('revisions.production_order_id', $orderId)
+                ->orderByDesc('revisions.revision_number')
                 ->get([
-                    'schedule_revision',
-                    DB::raw('MIN(allocation_date) as planned_start_on'),
-                    DB::raw('MAX(allocation_date) as planned_finish_on'),
-                    DB::raw('SUM(planned_minutes) as total_planned_minutes'),
-                    DB::raw('COUNT(*) as allocation_count'),
+                    'revisions.revision_number as schedule_revision',
+                    'revisions.action',
+                    'revisions.planned_start_on',
+                    'revisions.planned_finish_on',
+                    'revisions.created_at',
+                    DB::raw('COALESCE(allocations.total_planned_minutes, 0) as total_planned_minutes'),
+                    DB::raw('COALESCE(allocations.allocation_count, 0) as allocation_count'),
                 ]),
             'scheduleAllocations' => DB::table('manufacturing_operation_capacity_allocations as allocations')
                 ->join('manufacturing_production_order_operations as operations', function ($join): void {
