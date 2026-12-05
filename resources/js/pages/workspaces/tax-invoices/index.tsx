@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -64,6 +64,7 @@ const statusLabels: Record<string, string> = {
 export default function WorkspaceTaxInvoicesPage(props: Props) {
     const [notice, setNotice] = useState('');
     const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
+    const [submittingProfileId, setSubmittingProfileId] = useState<number | null>(null);
 
     const profileForm = useForm({
         branch_id: props.canManageWorkspaceProfile ? '' : String(props.branches[0]?.id ?? ''),
@@ -172,9 +173,35 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         <div><dt className="text-muted-foreground">Provider</dt><dd>{profile.providerKey}</dd></div>
                                     </dl>
                                     {props.canManage && profile.status === 'draft' && (profile.branchId !== null || props.canManageWorkspaceProfile) ? (
-                                        <Button type="button" size="sm" variant="outline" onClick={() => selectProfile(profile)}>
-                                            ویرایش پیش‌نویس
-                                        </Button>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button type="button" size="sm" variant="outline" onClick={() => selectProfile(profile)}>
+                                                ویرایش پیش‌نویس
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                disabled={submittingProfileId === profile.id}
+                                                onClick={() => {
+                                                    setSubmittingProfileId(profile.id);
+                                                    router.post(
+                                                        '/workspaces/' +
+                                                            props.workspace.id +
+                                                            '/tax-invoices/profiles/' +
+                                                            profile.id +
+                                                            '/submit',
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                            onSuccess: () => setNotice('پروفایل برای بررسی داخلی ارسال شد؛ ارسال واقعی فعال نشده است.'),
+                                                            onError: () => setNotice('ارسال برای بررسی انجام نشد. سطح دسترسی یا وضعیت پروفایل را بررسی کنید.'),
+                                                            onFinish: () => setSubmittingProfileId(null),
+                                                        },
+                                                    );
+                                                }}
+                                            >
+                                                {submittingProfileId === profile.id ? 'در حال ارسال…' : 'ارسال برای بررسی'}
+                                            </Button>
+                                        </div>
                                     ) : null}
                                 </article>
                             ))}
