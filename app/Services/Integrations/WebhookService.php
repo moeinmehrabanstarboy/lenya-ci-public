@@ -460,15 +460,27 @@ final class WebhookService
             $status = $response->status();
             if ($response->successful()) {
                 DB::transaction(function () use ($delivery, $endpoint, $deliveryId, $attempt, $status): void {
-                    DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
-                        'status' => 'delivered',
-                        'response_status' => $status,
-                        'last_error' => null,
-                        'next_attempt_at' => null,
-                        'sending_at' => null,
-                        'delivered_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+                    $updated = DB::table('api_webhook_deliveries')
+                        ->where('tenant_id', $delivery->tenant_id)
+                        ->where('workspace_id', $delivery->workspace_id)
+                        ->where('id', $deliveryId)
+                        ->where('status', 'sending')
+                        ->where('attempts', $attempt)
+                        ->update([
+                            'status' => 'delivered',
+                            'response_status' => $status,
+                            'last_error' => null,
+                            'next_attempt_at' => null,
+                            'sending_at' => null,
+                            'delivered_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+
+                    // A newer worker may own this delivery after its lease expired.
+                    // An older response must never overwrite that newer attempt.
+                    if ($updated !== 1) {
+                        return;
+                    }
 
                     DB::table('api_webhook_endpoints')
                         ->where('tenant_id', $endpoint->tenant_id)
@@ -531,14 +543,24 @@ final class WebhookService
         $retryDelays = [60, 120, 240, 480, 900];
         $delay = $retryDelays[min(count($retryDelays) - 1, max(0, $attempt - 1))];
 
-        DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
-            'status' => $canRetry ? 'retrying' : 'failed',
-            'response_status' => $status,
-            'sending_at' => null,
-            'last_error' => mb_substr($reason, 0, 500),
-            'next_attempt_at' => $canRetry ? now()->addSeconds($delay) : null,
-            'updated_at' => now(),
-        ]);
+        $updated = DB::table('api_webhook_deliveries')
+            ->where('tenant_id', $delivery->tenant_id)
+            ->where('workspace_id', $delivery->workspace_id)
+            ->where('id', $deliveryId)
+            ->where('status', 'sending')
+            ->where('attempts', $attempt)
+            ->update([
+                'status' => $canRetry ? 'retrying' : 'failed',
+                'response_status' => $status,
+                'sending_at' => null,
+                'last_error' => mb_substr($reason, 0, 500),
+                'next_attempt_at' => $canRetry ? now()->addSeconds($delay) : null,
+                'updated_at' => now(),
+            ]);
+
+        if ($updated !== 1) {
+            return;
+        }
 
         if (! $canRetry) {
             $this->audit((int) $delivery->tenant_id, (int) $delivery->workspace_id, null, 'webhook.delivery.failed', 'api_webhook_delivery', $deliveryId, [
