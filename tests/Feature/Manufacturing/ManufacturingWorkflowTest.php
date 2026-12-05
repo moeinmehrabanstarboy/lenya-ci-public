@@ -781,6 +781,8 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'nested-bom-alt-000001',
         ]);
 
+        $manufacturing->approveBom($workspace->getKey(), $owner, $semiBomId);
+
         $finishedBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
             'product_id' => $finishedProductId,
             'output_quantity' => '1.0000',
