@@ -58,6 +58,9 @@ const eventLabels: Record<string, string> = {
     'loyalty.member.enrolled': 'عضویت در باشگاه مشتریان',
     'loyalty.member.reactivated': 'فعال‌سازی مجدد عضویت باشگاه',
     'loyalty.member.deactivated': 'غیرفعال‌سازی عضویت باشگاه',
+    'loyalty.points.earned': 'کسب امتیاز وفاداری',
+    'loyalty.points.redeemed': 'مصرف امتیاز وفاداری',
+    'loyalty.return.adjusted': 'اصلاح امتیاز به‌علت مرجوعی',
 };
 const statusLabels: Record<string, string> = {
     queued: 'در صف',
