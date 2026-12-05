@@ -66,6 +66,12 @@ export default function ChequeAgingPage() {
                     >
                         بازگشت به دفتر چک‌ها
                     </Link>
+                    <Link
+                        href={'/workspaces/' + props.workspace.id + '/cheques/aging/export'}
+                        className="inline-flex rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
+                    >
+                        دریافت گزارش CSV
+                    </Link>
                     <h1 className="text-2xl font-bold">
                         گزارش سررسید و مطالبات چک
                     </h1>
