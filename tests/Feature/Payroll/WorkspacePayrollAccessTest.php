@@ -134,7 +134,7 @@ class WorkspacePayrollAccessTest extends TestCase
     }
 
     /**
-     * @return array{User, Tenant, Workspace, \App\Models\Branch, \App\Models\Branch, int, int, string, string}
+     * @return array{User, Tenant, Workspace, Branch, Branch, int, int, string, string}
      */
     private function createPayrollScenario(string $name): array
     {
@@ -223,7 +223,7 @@ class WorkspacePayrollAccessTest extends TestCase
         ];
     }
 
-    private function createActiveEmployee(Workspace $workspace, User $owner, int $branchId, string $code): \App\Models\PayrollEmployee
+    private function createActiveEmployee(Workspace $workspace, User $owner, int $branchId, string $code): PayrollEmployee
     {
         $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
             'employee_code' => $code,
