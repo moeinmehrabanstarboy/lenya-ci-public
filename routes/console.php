@@ -31,3 +31,7 @@ Schedule::command('data-exchange:recover-stuck-exports')
 Schedule::command('data-exchange:prune-expired-exports')
     ->dailyAt('03:30')
     ->withoutOverlapping(60);
+
+Schedule::command('integrations:recover-stuck-deliveries')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(20);
