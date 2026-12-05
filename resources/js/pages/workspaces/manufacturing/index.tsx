@@ -354,6 +354,7 @@ export default function ManufacturingIndex() {
                 calendar_date: string;
                 is_working_day: boolean;
                 capacity_minutes: number;
+                shift_windows: ShiftWindow[] | null;
                 note: string;
             }
         >
@@ -617,6 +618,7 @@ export default function ManufacturingIndex() {
                 calendar_date: '',
                 is_working_day: false,
                 capacity_minutes: 0,
+                shift_windows: null,
                 note: '',
             }
         );
@@ -664,6 +666,7 @@ export default function ManufacturingIndex() {
                             calendar_date: '',
                             is_working_day: false,
                             capacity_minutes: 0,
+                            shift_windows: null,
                             note: '',
                         },
                     })),
@@ -3086,6 +3089,130 @@ export default function ManufacturingIndex() {
                                                                 )
                                                             }
                                                         />
+                                                        <div className="sm:col-span-2 lg:col-span-4 space-y-2 rounded-md border p-3">
+                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                <label className="flex items-center gap-2 text-sm font-medium">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={overrideFor(center.id).shift_windows !== null}
+                                                                        disabled={!overrideFor(center.id).is_working_day}
+                                                                        onChange={(event) =>
+                                                                            setOverrideDrafts((current) => ({
+                                                                                ...current,
+                                                                                [center.id]: {
+                                                                                    ...overrideFor(center.id),
+                                                                                    shift_windows: event.target.checked
+                                                                                        ? (overrideFor(center.id).shift_windows?.length
+                                                                                              ? overrideFor(center.id).shift_windows
+                                                                                              : [{ start_time: '00:00', end_time: '24:00' }])
+                                                                                        : null,
+                                                                                },
+                                                                            }))
+                                                                        }
+                                                                    />
+                                                                    ساعات اختصاصی برای این تاریخ
+                                                                </label>
+                                                                <button
+                                                                    type="button"
+                                                                    className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+                                                                    onClick={() =>
+                                                                        setOverrideDrafts((current) => ({
+                                                                            ...current,
+                                                                            [center.id]: {
+                                                                                ...overrideFor(center.id),
+                                                                                shift_windows: null,
+                                                                            },
+                                                                        }))
+                                                                    }
+                                                                >
+                                                                    استفاده از الگوی هفتگی
+                                                                </button>
+                                                            </div>
+                                                            {overrideFor(center.id).shift_windows !== null && (
+                                                                <div className="space-y-2">
+                                                                    {overrideFor(center.id).shift_windows?.map((window, windowIndex) => (
+                                                                        <div key={windowIndex} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                                                                            <label className="grid gap-1 text-[11px] text-muted-foreground">
+                                                                                شروع شیفت
+                                                                                <Input
+                                                                                    type="time"
+                                                                                    disabled={!overrideFor(center.id).is_working_day}
+                                                                                    value={window.start_time}
+                                                                                    onChange={(event) =>
+                                                                                        setOverrideDrafts((current) => ({
+                                                                                            ...current,
+                                                                                            [center.id]: {
+                                                                                                ...overrideFor(center.id),
+                                                                                                shift_windows: overrideFor(center.id).shift_windows?.map((item, index) =>
+                                                                                                    index === windowIndex ? { ...item, start_time: event.target.value } : item,
+                                                                                                ) ?? null,
+                                                                                            },
+                                                                                        }))
+                                                                                    }
+                                                                                />
+                                                                            </label>
+                                                                            <label className="grid gap-1 text-[11px] text-muted-foreground">
+                                                                                پایان شیفت
+                                                                                <Input
+                                                                                    type="time"
+                                                                                    disabled={!overrideFor(center.id).is_working_day}
+                                                                                    value={window.end_time === '24:00' ? '23:59' : window.end_time}
+                                                                                    onChange={(event) =>
+                                                                                        setOverrideDrafts((current) => ({
+                                                                                            ...current,
+                                                                                            [center.id]: {
+                                                                                                ...overrideFor(center.id),
+                                                                                                shift_windows: overrideFor(center.id).shift_windows?.map((item, index) =>
+                                                                                                    index === windowIndex ? { ...item, end_time: event.target.value } : item,
+                                                                                                ) ?? null,
+                                                                                            },
+                                                                                        }))
+                                                                                    }
+                                                                                />
+                                                                            </label>
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={(overrideFor(center.id).shift_windows?.length ?? 0) < 2}
+                                                                                className="rounded-md px-2 py-2 text-xs text-destructive disabled:opacity-40"
+                                                                                onClick={() =>
+                                                                                    setOverrideDrafts((current) => ({
+                                                                                        ...current,
+                                                                                        [center.id]: {
+                                                                                            ...overrideFor(center.id),
+                                                                                            shift_windows: overrideFor(center.id).shift_windows?.filter((_, index) => index !== windowIndex) ?? null,
+                                                                                        },
+                                                                                    }))
+                                                                                }
+                                                                            >
+                                                                                حذف
+                                                                            </button>
+                                                                        </div>
+                                                                    ))}
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={
+                                                                            (overrideFor(center.id).shift_windows?.length ?? 0) >= 4 ||
+                                                                            ['24:00', '23:59'].includes(overrideFor(center.id).shift_windows?.[overrideFor(center.id).shift_windows!.length - 1]?.end_time ?? '')
+                                                                        }
+                                                                        className="text-xs font-medium text-primary underline-offset-4 hover:underline disabled:opacity-40"
+                                                                        onClick={() => {
+                                                                            const windows = overrideFor(center.id).shift_windows ?? [];
+                                                                            const last = windows[windows.length - 1];
+                                                                            if (!last) return;
+                                                                            setOverrideDrafts((current) => ({
+                                                                                ...current,
+                                                                                [center.id]: {
+                                                                                    ...overrideFor(center.id),
+                                                                                    shift_windows: [...windows, { start_time: last.end_time, end_time: '23:59' }],
+                                                                                },
+                                                                            }));
+                                                                        }}
+                                                                    >
+                                                                        افزودن بازه شیفت
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                         <Field
                                                             label="دلیل استثنا"
                                                             value={
