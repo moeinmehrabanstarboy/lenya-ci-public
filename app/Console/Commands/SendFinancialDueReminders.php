@@ -55,36 +55,36 @@ final class SendFinancialDueReminders extends Command
                     continue;
                 }
 
-            $organization = DB::table('organizations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->first(['timezone']);
+                $organization = DB::table('organizations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->first(['timezone']);
 
-            $timezone = (string) ($organization?->timezone ?: config('app.timezone', 'UTC'));
-            if (now($timezone)->format('H') !== '08') {
-                continue;
-            }
+                $timezone = (string) ($organization?->timezone ?: config('app.timezone', 'UTC'));
+                if (now($timezone)->format('H') !== '08') {
+                    continue;
+                }
 
-            $membership = DB::table('workspace_user')
-                ->join('tenant_user', function ($join): void {
-                    $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
-                        ->on('tenant_user.tenant_id', '=', 'workspace_user.tenant_id');
-                })
-                ->where('workspace_user.tenant_id', $tenant->getKey())
-                ->where('workspace_user.workspace_id', $workspace->getKey())
-                ->where('workspace_user.status', 'active')
-                ->orderByRaw("CASE workspace_user.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END")
-                ->orderBy('workspace_user.user_id')
-                ->first(['workspace_user.user_id']);
+                $membership = DB::table('workspace_user')
+                    ->join('tenant_user', function ($join): void {
+                        $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
+                            ->on('tenant_user.tenant_id', '=', 'workspace_user.tenant_id');
+                    })
+                    ->where('workspace_user.tenant_id', $tenant->getKey())
+                    ->where('workspace_user.workspace_id', $workspace->getKey())
+                    ->where('workspace_user.status', 'active')
+                    ->orderByRaw("CASE workspace_user.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END")
+                    ->orderBy('workspace_user.user_id')
+                    ->first(['workspace_user.user_id']);
 
-            if (! $membership) {
-                continue;
-            }
+                if (! $membership) {
+                    continue;
+                }
 
-            $actor = User::query()->find((int) $membership->user_id);
-            if (! $actor) {
-                continue;
-            }
+                $actor = User::query()->find((int) $membership->user_id);
+                if (! $actor) {
+                    continue;
+                }
 
                 $today = now($timezone)->toDateString();
 
