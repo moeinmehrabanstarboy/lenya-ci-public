@@ -115,9 +115,11 @@ final class ChequeManagementService
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
             ],
-            'cheques' => $query->orderByDesc('due_date')->orderByDesc('id')->limit(200)->get()->map(
-                static fn (object $cheque): array => (array) $cheque,
-            )->all(),
+            'cheques' => $query->orderByDesc('due_date')->orderByDesc('id')->limit(200)->get([
+                'id', 'branch_id', 'cheque_book_id', 'financial_account_id', 'payable_id',
+                'receivable_id', 'direction', 'cheque_number', 'bank_name', 'party_name',
+                'amount', 'currency', 'issue_date', 'due_date', 'status', 'reference', 'note',
+            ])->map(static fn (object $cheque): array => (array) $cheque)->all(),
             'books' => DB::table('financial_cheque_books')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -263,6 +265,11 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
+            if ($currency !== $baseCurrency && empty($data['exchange_rate'])) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'برای چک با ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل الزامی است.',
+                ]);
+            }
             if (! $account || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
                 throw ValidationException::withMessages([
                     'financial_account_id' => 'ارز حساب باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
