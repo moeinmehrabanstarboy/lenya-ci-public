@@ -752,30 +752,36 @@ final class DataImportService
             throw new AuthorizationException('فضای کاری یا مالک Import دیگر معتبر نیست.');
         }
 
-        $hasTenant = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
-        $membership = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+        $this->currentTenant->set($tenant);
 
-        if (! $hasTenant || ! $membership) {
-            throw new AuthorizationException('عضویت مالک Import دیگر فعال نیست.');
+        try {
+            $hasTenant = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->exists();
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first();
+
+            if (! $hasTenant || ! $membership) {
+                throw new AuthorizationException('عضویت مالک Import دیگر فعال نیست.');
+            }
+
+            $role = (string) $membership->role;
+            $this->permissions->assert($role, 'operations.manage', (int) $workspace->getKey());
+            $this->workspaceWideAccess->assert(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                $role,
+            );
+
+            return [$tenant, $workspace, $actor];
+        } finally {
+            $this->currentTenant->set(null);
         }
-
-        $role = (string) $membership->role;
-        $this->permissions->assert($role, 'operations.manage', (int) $workspace->getKey());
-        $this->workspaceWideAccess->assert(
-            (int) $tenant->getKey(),
-            (int) $workspace->getKey(),
-            (int) $actor->getKey(),
-            $role,
-        );
-
-        return [$tenant, $workspace, $actor];
     }
 }
