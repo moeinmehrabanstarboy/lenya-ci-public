@@ -160,14 +160,26 @@ final class DataExportService
             $exportsQuery->whereNotIn('resource_key', ['sales', 'purchases', 'ledger', 'workspace_bundle']);
         }
 
+        if ($allowedBranchIds !== null) {
+            $exportsQuery->whereNotIn('resource_key', ['parties', 'products', 'workspace_bundle']);
+        }
+
+        $importsQuery = DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        if ($allowedBranchIds !== null) {
+            $importsQuery->whereRaw('1 = 0');
+        }
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'resources' => app(ImportAdapterRegistry::class)->catalog(),
+            'resources' => $allowedBranchIds === null
+                ? app(ImportAdapterRegistry::class)->catalog()
+                : [],
             'exportResources' => $exportResources,
             'branches' => $branches,
-            'imports' => DB::table('data_imports')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
+            'imports' => $importsQuery
                 ->orderByDesc('id')
                 ->paginate(15, ['*'], 'imports_page')
                 ->withQueryString(),
