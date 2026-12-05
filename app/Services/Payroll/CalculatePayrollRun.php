@@ -210,6 +210,61 @@ final class CalculatePayrollRun
                 ->get()
                 ->groupBy('employee_id');
 
+            $approvedTimeEntries = DB::table('payroll_time_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('period_id', $period->getKey())
+                ->whereIn('employee_id', $employeeIds)
+                ->where('status', 'approved')
+                ->whereBetween('entry_date', [
+                    $period->starts_on->toDateString(),
+                    $period->ends_on->toDateString(),
+                ])
+                ->when($branchId !== null, fn ($query) => $query->where('branch_id', $branchId))
+                ->orderBy('employee_id')
+                ->orderBy('entry_date')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get([
+                    'id', 'employee_id', 'branch_id', 'entry_type',
+                    'entry_date', 'minutes', 'leave_type', 'is_paid',
+                ]);
+
+            $timeSummaries = [];
+            foreach ($approvedTimeEntries as $entry) {
+                $employeeId = (int) $entry->employee_id;
+                $timeSummaries[$employeeId] ??= [
+                    'attendance_minutes' => 0,
+                    'paid_leave_minutes' => 0,
+                    'unpaid_leave_minutes' => 0,
+                    'overtime_minutes' => 0,
+                    'approved_entry_count' => 0,
+                    'entries' => [],
+                ];
+
+                $minutes = (int) $entry->minutes;
+                if ($entry->entry_type === 'attendance') {
+                    $timeSummaries[$employeeId]['attendance_minutes'] += $minutes;
+                } elseif ($entry->entry_type === 'overtime') {
+                    $timeSummaries[$employeeId]['overtime_minutes'] += $minutes;
+                } elseif ($entry->entry_type === 'leave' && (bool) $entry->is_paid) {
+                    $timeSummaries[$employeeId]['paid_leave_minutes'] += $minutes;
+                } elseif ($entry->entry_type === 'leave') {
+                    $timeSummaries[$employeeId]['unpaid_leave_minutes'] += $minutes;
+                }
+
+                $timeSummaries[$employeeId]['approved_entry_count']++;
+                $timeSummaries[$employeeId]['entries'][] = [
+                    'id' => (int) $entry->id,
+                    'branch_id' => $entry->branch_id === null ? null : (int) $entry->branch_id,
+                    'type' => (string) $entry->entry_type,
+                    'date' => (string) $entry->entry_date,
+                    'minutes' => $minutes,
+                    'leave_type' => $entry->leave_type,
+                    'is_paid' => $entry->is_paid === null ? null : (bool) $entry->is_paid,
+                ];
+            }
+
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -320,6 +375,38 @@ final class CalculatePayrollRun
                     'employer_insurance_amount' => $calculation['employer_insurance_total'],
                     'net_amount' => $calculation['net_total'],
                     'status' => 'draft',
+                ]);
+
+                $timeSummary = $timeSummaries[$employee->getKey()] ?? [
+                    'attendance_minutes' => 0,
+                    'paid_leave_minutes' => 0,
+                    'unpaid_leave_minutes' => 0,
+                    'overtime_minutes' => 0,
+                    'approved_entry_count' => 0,
+                    'entries' => [],
+                ];
+
+                DB::table('payroll_slip_time_summaries')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'slip_id' => $slip->getKey(),
+                    'run_id' => $run->getKey(),
+                    'employee_id' => $employee->getKey(),
+                    'branch_id' => $employee->branch_id,
+                    'period_id' => $period->getKey(),
+                    'attendance_minutes' => $timeSummary['attendance_minutes'],
+                    'paid_leave_minutes' => $timeSummary['paid_leave_minutes'],
+                    'unpaid_leave_minutes' => $timeSummary['unpaid_leave_minutes'],
+                    'overtime_minutes' => $timeSummary['overtime_minutes'],
+                    'approved_entry_count' => $timeSummary['approved_entry_count'],
+                    'snapshot_hash' => hash(
+                        'sha256',
+                        json_encode($timeSummary['entries'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    ),
+                    'period_starts_on' => $period->starts_on->toDateString(),
+                    'period_ends_on' => $period->ends_on->toDateString(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
 
                 $displayOrder = 0;
