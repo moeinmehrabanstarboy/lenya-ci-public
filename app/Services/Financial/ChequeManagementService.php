@@ -597,13 +597,20 @@ final class ChequeManagementService
             abort_unless($cheque, 404);
             $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
 
-            if ($cheque->direction !== 'incoming' || ! in_array($cheque->status, ['registered', 'deposited'], true)) {
+            $incomingTransferAllowed = $cheque->direction === 'incoming'
+                && in_array($cheque->status, ['registered', 'deposited'], true);
+            $outgoingEndorsementAllowed = $cheque->direction === 'outgoing'
+                && $cheque->status === 'issued';
+
+            if (! $incomingTransferAllowed && ! $outgoingEndorsementAllowed) {
                 throw ValidationException::withMessages([
-                    'cheque' => 'ظهرنویسی و انتقال دارنده فقط برای چک دریافتیِ تسویه‌نشده مجاز است.',
+                    'cheque' => 'انتقال دارنده برای چک دریافتیِ ثبت‌شده/واگذار‌شده یا چک صادره و صادرشده مجاز است.',
                 ]);
             }
-            if (! in_array($transferType, ['endorsement', 'custody'], true)) {
-                throw ValidationException::withMessages(['transfer_type' => 'نوع انتقال معتبر نیست.']);
+            if (! in_array($transferType, $outgoingEndorsementAllowed ? ['endorsement'] : ['endorsement', 'custody'], true)) {
+                throw ValidationException::withMessages([
+                    'transfer_type' => 'برای چک صادره فقط ظهرنویسی مجاز است؛ انتقال امانی مختص چک دریافتی است.',
+                ]);
             }
 
             $fromHolder = trim((string) ($cheque->current_holder_name ?: $workspace->name));
