@@ -11,6 +11,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -366,6 +367,63 @@ class OperationsConcurrencyTest extends TestCase
             'product_id' => $rawMaterialId,
             'quantity' => '10.0000',
             'reserved_quantity' => '10.0000',
+        ]);
+    }
+
+    public function test_concurrent_retries_create_only_one_wbs_revision(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent WBS client',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'WBS-RACE-01',
+            'title' => 'Concurrent WBS revision',
+            'client_party_id' => $clientId,
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'wbs-race-project-0001',
+        ]);
+        $revisionData = [
+            'reason' => 'تغییر هم‌زمان ساختار شکست پروژه',
+            'idempotency_key' => 'wbs-race-revision-same-key',
+        ];
+        $logs = $this->runWorkers(
+            'wbs-revision',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['project_id' => $projectId, 'data' => $revisionData],
+                ['project_id' => $projectId, 'data' => $revisionData],
+            ],
+        );
+
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Both concurrent WBS revision retries should resolve successfully: '.implode(' | ', $logs),
+        );
+        $this->assertSame(1, DB::table('project_accounting_wbs_revisions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('idempotency_key', $revisionData['idempotency_key'])
+            ->count());
+        $this->assertDatabaseHas('project_accounting_wbs_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'revision_number' => 1,
+            'status' => 'draft',
+            'idempotency_key' => $revisionData['idempotency_key'],
         ]);
     }
 
