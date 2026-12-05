@@ -111,6 +111,68 @@ final class WorkspaceChequeController extends Controller
         ]);
     }
 
+    public function reminders(Workspace $workspace, Request $request, ChequeManagementService $cheques): Response
+    {
+        return Inertia::render(
+            'workspaces/cheques/reminders',
+            $cheques->remindersPageData((int) $workspace->getKey(), $request->user()),
+        );
+    }
+
+    public function storeReminder(Workspace $workspace, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $data = $request->validate([
+            'cheque_id' => ['required', 'integer', 'min:1'],
+            'remind_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $cheques->createReminder(
+            (int) $workspace->getKey(),
+            (int) $data['cheque_id'],
+            $request->user(),
+            $data['remind_on'],
+            $data['note'] ?? null,
+        );
+
+        return back()->with('success', 'یادآوری سررسید در صندوق داخلی برنامه ثبت شد.');
+    }
+
+    public function completeReminder(Workspace $workspace, int $reminder, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $cheques->changeReminderStatus(
+            (int) $workspace->getKey(),
+            $reminder,
+            $request->user(),
+            'completed',
+        );
+
+        return back()->with('success', 'یادآوری انجام‌شده ثبت شد.');
+    }
+
+    public function cancelReminder(Workspace $workspace, int $reminder, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $cheques->changeReminderStatus(
+            (int) $workspace->getKey(),
+            $reminder,
+            $request->user(),
+            'cancelled',
+        );
+
+        return back()->with('success', 'یادآوری لغو شد؛ سابقه آن حفظ شده است.');
+    }
+
+    public function markReminderRead(Workspace $workspace, int $inbox, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $cheques->markReminderInboxRead(
+            (int) $workspace->getKey(),
+            $inbox,
+            $request->user(),
+        );
+
+        return back()->with('success', 'اعلان به‌عنوان خوانده‌شده علامت خورد.');
+    }
+
     public function storeBook(Workspace $workspace, Request $request, ChequeManagementService $cheques): RedirectResponse
     {
         $data = $request->validate([
