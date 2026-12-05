@@ -130,6 +130,7 @@ final class WebhookDeliveryQueueTest extends TestCase
             true,
         );
     }
+
     public function test_manual_webhook_retry_is_capped_at_three_attempts(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Webhook manual retry limit');
@@ -187,5 +188,4 @@ final class WebhookDeliveryQueueTest extends TestCase
             ->value('manual_retry_count'));
         Queue::assertPushed(SendWebhookDeliveryJob::class, 3);
     }
-
 }
