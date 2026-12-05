@@ -720,7 +720,10 @@ export default function ProjectShow() {
     function beginStageEdit(stage: Stage) {
         setEditingStageId(stage.id);
         stageEditForm.setData({
-            parent_stage_id: stage.parent_stage_id === null ? '' : String(stage.parent_stage_id),
+            parent_stage_id:
+                stage.parent_stage_id === null
+                    ? ''
+                    : String(stage.parent_stage_id),
             code: stage.code,
             title: stage.title,
             weight_percent: stage.weight_percent,
@@ -738,7 +741,10 @@ export default function ProjectShow() {
             preserveScroll: true,
             onSuccess: () => {
                 setEditingStageId(null);
-                stageEditForm.setData('idempotency_key', key('project-stage-update'));
+                stageEditForm.setData(
+                    'idempotency_key',
+                    key('project-stage-update'),
+                );
             },
         });
     }
@@ -2340,47 +2346,209 @@ export default function ProjectShow() {
                                             <div className="flex items-center gap-2">
                                                 <Badge
                                                     variant={
-                                                        stage.status === 'approved'
+                                                        stage.status ===
+                                                        'approved'
                                                             ? 'default'
                                                             : 'secondary'
                                                     }
                                                 >
-                                                    {statusLabels[stage.status] ??
-                                                        stage.status}
+                                                    {statusLabels[
+                                                        stage.status
+                                                    ] ?? stage.status}
                                                 </Badge>
-                                                {props.canManage && draftWbsRevision && stage.status === 'draft' && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => beginStageEdit(stage)}
-                                                    >
-                                                        ویرایش
-                                                    </Button>
-                                                )}
+                                                {props.canManage &&
+                                                    draftWbsRevision &&
+                                                    stage.status ===
+                                                        'draft' && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                beginStageEdit(
+                                                                    stage,
+                                                                )
+                                                            }
+                                                        >
+                                                            ویرایش
+                                                        </Button>
+                                                    )}
                                             </div>
                                             {editingStageId === stage.id && (
-                                                <form onSubmit={submitStageEdit} className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2">
-                                                    <Field label="کد مرحله" value={stageEditForm.data.code} onChange={(v) => stageEditForm.setData('code', v)} required />
-                                                    <Field label="عنوان مرحله" value={stageEditForm.data.title} onChange={(v) => stageEditForm.setData('title', v)} required />
+                                                <form
+                                                    onSubmit={submitStageEdit}
+                                                    className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2"
+                                                >
+                                                    <Field
+                                                        label="کد مرحله"
+                                                        value={
+                                                            stageEditForm.data
+                                                                .code
+                                                        }
+                                                        onChange={(v) =>
+                                                            stageEditForm.setData(
+                                                                'code',
+                                                                v,
+                                                            )
+                                                        }
+                                                        required
+                                                    />
+                                                    <Field
+                                                        label="عنوان مرحله"
+                                                        value={
+                                                            stageEditForm.data
+                                                                .title
+                                                        }
+                                                        onChange={(v) =>
+                                                            stageEditForm.setData(
+                                                                'title',
+                                                                v,
+                                                            )
+                                                        }
+                                                        required
+                                                    />
                                                     <SelectField
                                                         label="مرحله والد (اختیاری)"
-                                                        value={stageEditForm.data.parent_stage_id}
-                                                        onChange={(v) => stageEditForm.setData('parent_stage_id', v)}
-                                                        options={props.wbsStages.filter((candidate) => candidate.id !== stage.id).map((candidate) => ({
-                                                            value: String(candidate.id),
-                                                            label: candidate.code + ' · ' + candidate.title,
-                                                        }))}
+                                                        value={
+                                                            stageEditForm.data
+                                                                .parent_stage_id
+                                                        }
+                                                        onChange={(v) =>
+                                                            stageEditForm.setData(
+                                                                'parent_stage_id',
+                                                                v,
+                                                            )
+                                                        }
+                                                        options={props.wbsStages
+                                                            .filter(
+                                                                (candidate) =>
+                                                                    candidate.id !==
+                                                                    stage.id,
+                                                            )
+                                                            .map(
+                                                                (
+                                                                    candidate,
+                                                                ) => ({
+                                                                    value: String(
+                                                                        candidate.id,
+                                                                    ),
+                                                                    label:
+                                                                        candidate.code +
+                                                                        ' · ' +
+                                                                        candidate.title,
+                                                                }),
+                                                            )}
                                                     />
-                                                    <Field label="وزن (%)" type="number" min="0" max="100" step="0.0001" value={stageEditForm.data.weight_percent} onChange={(v) => stageEditForm.setData('weight_percent', v)} required />
+                                                    <Field
+                                                        label="وزن (%)"
+                                                        type="number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="0.0001"
+                                                        value={
+                                                            stageEditForm.data
+                                                                .weight_percent
+                                                        }
+                                                        onChange={(v) =>
+                                                            stageEditForm.setData(
+                                                                'weight_percent',
+                                                                v,
+                                                            )
+                                                        }
+                                                        required
+                                                    />
                                                     {props.canManageFinance && (
-                                                        <Field label={'بودجه (' + project.currency + ')'} type="number" min="0" step="0.0001" value={stageEditForm.data.budget_amount} onChange={(v) => stageEditForm.setData('budget_amount', v)} />
+                                                        <Field
+                                                            label={
+                                                                'بودجه (' +
+                                                                project.currency +
+                                                                ')'
+                                                            }
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.0001"
+                                                            value={
+                                                                stageEditForm
+                                                                    .data
+                                                                    .budget_amount
+                                                            }
+                                                            onChange={(v) =>
+                                                                stageEditForm.setData(
+                                                                    'budget_amount',
+                                                                    v,
+                                                                )
+                                                            }
+                                                        />
                                                     )}
-                                                    <Field label="شروع برنامه‌ای" type="date" value={stageEditForm.data.planned_start_on} onChange={(v) => stageEditForm.setData('planned_start_on', v)} />
-                                                    <Field label="پایان برنامه‌ای" type="date" value={stageEditForm.data.planned_finish_on} onChange={(v) => stageEditForm.setData('planned_finish_on', v)} />
+                                                    <Field
+                                                        label="شروع برنامه‌ای"
+                                                        type="date"
+                                                        value={
+                                                            stageEditForm.data
+                                                                .planned_start_on
+                                                        }
+                                                        onChange={(v) =>
+                                                            stageEditForm.setData(
+                                                                'planned_start_on',
+                                                                v,
+                                                            )
+                                                        }
+                                                    />
+                                                    <Field
+                                                        label="پایان برنامه‌ای"
+                                                        type="date"
+                                                        value={
+                                                            stageEditForm.data
+                                                                .planned_finish_on
+                                                        }
+                                                        onChange={(v) =>
+                                                            stageEditForm.setData(
+                                                                'planned_finish_on',
+                                                                v,
+                                                            )
+                                                        }
+                                                    />
                                                     <div className="flex flex-wrap gap-2 sm:col-span-2">
-                                                        <Button type="submit" disabled={stageEditForm.processing}>ثبت تغییرات</Button>
-                                                        <Button type="button" variant="ghost" onClick={() => setEditingStageId(null)}>انصراف</Button>
-                                                        <InputError message={stageEditForm.errors.code || stageEditForm.errors.title || stageEditForm.errors.parent_stage_id || stageEditForm.errors.weight_percent || stageEditForm.errors.budget_amount || stageEditForm.errors.planned_finish_on} />
+                                                        <Button
+                                                            type="submit"
+                                                            disabled={
+                                                                stageEditForm.processing
+                                                            }
+                                                        >
+                                                            ثبت تغییرات
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            onClick={() =>
+                                                                setEditingStageId(
+                                                                    null,
+                                                                )
+                                                            }
+                                                        >
+                                                            انصراف
+                                                        </Button>
+                                                        <InputError
+                                                            message={
+                                                                stageEditForm
+                                                                    .errors
+                                                                    .code ||
+                                                                stageEditForm
+                                                                    .errors
+                                                                    .title ||
+                                                                stageEditForm
+                                                                    .errors
+                                                                    .parent_stage_id ||
+                                                                stageEditForm
+                                                                    .errors
+                                                                    .weight_percent ||
+                                                                stageEditForm
+                                                                    .errors
+                                                                    .budget_amount ||
+                                                                stageEditForm
+                                                                    .errors
+                                                                    .planned_finish_on
+                                                            }
+                                                        />
                                                     </div>
                                                 </form>
                                             )}
