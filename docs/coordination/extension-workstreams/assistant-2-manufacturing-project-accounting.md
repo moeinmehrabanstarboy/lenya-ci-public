@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-05
-> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling and contract-revision advance carry-forward are implemented. Final UX review, mixed contract reconciliation review and comprehensive tests/CI remain; the current branch tip has not been declared test-green.
+> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection/validation feedback, project document upload progress/error feedback and contract-revision advance carry-forward are implemented. Mixed contract reconciliation, final authorization/storage review and comprehensive exact-SHA validation remain.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -36,7 +36,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Capability | Estimated implementation | Remaining work |
 |---|---:|---|
 | BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 90% | Nested BOM availability and usability refinements; validation deferred until feature freeze |
-| BOM alternatives and per-order selection | 90% | Nested alternative selection is implemented; remaining work is usability refinement after feature completion |
+| BOM alternatives and per-order selection | 95% | Nested alternative selection is implemented; draft BOM editor now displays server validation errors per component and preserves idempotency keys on retry |
 | Work centers, stations and routing operations | 99% | Weekly/date-specific calendars support up to four non-overlapping shift windows; conflict-aware allocations use exact start/end timestamps and can split an operation across windows/days; schedule release, idempotency, history and active-reservation protection remain in place |
 | Production order lifecycle, reservations, issues, outputs and history | 99% | Recursive parent/child orders, capacity-aware scheduling, immutable plan/release revisions, retry safety and a guard preventing start after capacity release are implemented |
 | Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
@@ -48,8 +48,8 @@ Percentages are implementation estimates only and are not test-pass claims.
 | WBS hierarchy and approved weights | 97% | Draft cloning, versioned stage changes, approval/supersession, draft cancellation and historical report pinning are implemented |
 | Weighted physical and financial progress and daily reporting | 99% | Weighted trend, planned-vs-actual progress, immutable rejection evidence, historical item snapshots and explicitly linked/idempotent correction chains are implemented |
 | Valuations, journal posting, corrections and partial settlements | 97% | Shared-ledger posting, reversals, partial settlements, draft-correction cancellation and cumulative advance recovery against the current revised contract cap, with prior approved/superseded recoveries carried forward, is implemented; mixed reconciliation review remains |
-| Private project documents and downloads | 95% | Branch-role visibility and download isolation are covered for employee members; remaining work is final adversarial permission and storage-failure review |
-| RTL React/Inertia screens | 97% | Capacity forecasts, weekly/date-specific shift editing, schedule start-time input, exact allocation windows/history, contract/WBS draft cancellation, valuation correction release and progress-report review/return are visible; final interaction polish remains |
+| Private project documents and downloads | 97% | Branch-role visibility and download isolation are covered for employee members; upload now displays field errors and transfer progress; final adversarial permission and storage-failure review remains |
+| RTL React/Inertia screens | 98% | Capacity forecasts, weekly/date-specific shift editing, schedule start-time input, exact allocation windows/history, contract/WBS draft cancellation, valuation correction release, progress-report review/return, BOM alternative validation and project upload progress/errors are visible; final interaction polish remains |
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 92% | Project branch reads now follow supported branch roles; project writes remain branch-manager-only; concurrency and broader adversarial authorization review remain |
 | CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
 
