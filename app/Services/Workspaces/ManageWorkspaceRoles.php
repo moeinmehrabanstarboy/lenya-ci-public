@@ -19,8 +19,7 @@ class ManageWorkspaceRoles
         private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermissionCatalog $catalog,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function create(
         Workspace $workspace,

@@ -3,13 +3,12 @@
 namespace App\Services\Financial;
 
 use App\Models\LedgerEntry;
-use App\Models\LedgerLine;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
-use App\Support\Tenancy\CurrentTenant;
 use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,8 +18,7 @@ class ReverseFinancialTransaction
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -96,11 +94,11 @@ class ReverseFinancialTransaction
                 ]);
             }
 
-            $description = 'برگشت ثبت #' . $original->getKey();
+            $description = 'برگشت ثبت #'.$original->getKey();
             $reason = trim((string) $reason);
 
             if ($reason !== '') {
-                $description .= ' — ' . $reason;
+                $description .= ' — '.$reason;
             }
 
             $timestamp = now();

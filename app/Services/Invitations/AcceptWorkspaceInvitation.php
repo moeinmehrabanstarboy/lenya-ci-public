@@ -21,8 +21,7 @@ class AcceptWorkspaceInvitation
         private readonly EntitlementService $entitlements,
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $workspacePermissions,
-    ) {
-    }
+    ) {}
 
     public function execute(string $token, User $user): WorkspaceInvitation
     {

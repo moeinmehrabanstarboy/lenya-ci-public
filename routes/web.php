@@ -222,3 +222,5 @@ require __DIR__.'/gaming.php';
 require __DIR__.'/settings.php';
 
 require __DIR__.'/payments.php';
+require __DIR__.'/manufacturing.php';
+require __DIR__.'/projects.php';

@@ -14,8 +14,7 @@ class BuildFinancialReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $filters = []): array
     {

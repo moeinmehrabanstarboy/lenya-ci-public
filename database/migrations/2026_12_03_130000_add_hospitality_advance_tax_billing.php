@@ -126,7 +126,7 @@ return new class extends Migration
             || $reservationFinancialHistory
             || $folioFinancialHistory
             || $folioItemTaxHistory) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Hospitality deposit, tax, penalty or payment history exists; export and reconcile it before rollback.'
             );
         }

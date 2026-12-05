@@ -574,6 +574,7 @@ class RestaurantController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $restaurant->createReservation($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'restaurant-reservation-created')->with('created_reservation_id', $id);
     }
 
@@ -589,6 +590,7 @@ class RestaurantController extends Controller
             $workspace, $branch, $reservation, $request->user(),
             (int) $data['expected_revision'], (int) $data['table_id'], $data['idempotency_key'],
         );
+
         return back()->with('status', 'restaurant-reservation-confirmed');
     }
 
@@ -606,6 +608,7 @@ class RestaurantController extends Controller
             (int) $data['expected_revision'], $data['next_status'],
             (string) ($data['reason'] ?? ''), $data['idempotency_key'],
         );
+
         return back()->with('status', 'restaurant-reservation-status-updated');
     }
 
@@ -626,6 +629,7 @@ class RestaurantController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $restaurant->createWaitlistEntry($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'restaurant-waitlist-entry-created')->with('created_waitlist_entry_id', $id);
     }
 
@@ -643,7 +647,7 @@ class RestaurantController extends Controller
             (int) $data['expected_revision'], $data['next_status'],
             (string) ($data['reason'] ?? ''), $data['idempotency_key'],
         );
+
         return back()->with('status', 'restaurant-waitlist-entry-updated');
     }
-
 }

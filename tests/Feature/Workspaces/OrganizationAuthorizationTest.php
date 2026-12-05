@@ -4,18 +4,19 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\AuditEvent;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
-use App\Services\Financial\RecordFinancialTransaction;
-use App\Services\Financial\CreateFinancialCategory;
+use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\UpdateOrganization;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class OrganizationAuthorizationTest extends TestCase
@@ -311,7 +312,7 @@ class OrganizationAuthorizationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Workspace}
+     * @return array{0: User, 1: Workspace}
      */
     private function createBusinessWorkspace(string $name = 'فضای آزمایشی', string $businessType = 'retail'): array
     {
@@ -321,7 +322,7 @@ class OrganizationAuthorizationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Workspace, 2: \App\Models\Tenant}
+     * @return array{0: User, 1: Workspace, 2: Tenant}
      */
     private function createBusinessWorkspaceWithTenant(string $name = 'فضای آزمایشی', string $businessType = 'retail'): array
     {

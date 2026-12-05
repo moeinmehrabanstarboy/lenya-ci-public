@@ -3,8 +3,8 @@
 namespace App\Services\Financial;
 
 use App\Models\FinancialBudget;
-use App\Models\Workspace;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
@@ -16,8 +16,7 @@ class ListWorkspaceBudgets
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor): array
     {

@@ -6,7 +6,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Projects\ProjectAccountingService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Validation\ValidationException;
@@ -75,6 +77,20 @@ try {
             $workspace,
             $actor,
             $payload,
+        ),
+        'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
+            app(ManufacturingService::class)->reserveMaterials(
+                (int) $workspaceId,
+                (int) $payload['order_id'],
+                $actor,
+                ['idempotency_key' => $payload['idempotency_key']],
+            );
+        })(),
+        'wbs-revision' => app(ProjectAccountingService::class)->createWbsRevision(
+            (int) $workspaceId,
+            (int) $payload['project_id'],
+            $actor,
+            $payload['data'],
         ),
         default => throw new InvalidArgumentException('Unknown operations concurrency scenario.'),
     };

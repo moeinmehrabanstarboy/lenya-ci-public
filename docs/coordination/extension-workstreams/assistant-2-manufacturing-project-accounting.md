@@ -1,0 +1,264 @@
+# Assistant 2 — Manufacturing, Factory & Project Accounting
+
+> Last updated: 2026-12-05
+> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection/validation feedback, project document upload progress/error feedback and cumulative contract/advance/retention caps are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
+> Source of truth: live GitHub branch refs, commit history, files and workflow results.
+
+## 1. Mission and boundaries
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Working branch: `assistant-2-manufacturing-project-accounting`
+- Base branch: `development`
+- Protected branch: `main` — unchanged.
+- Integration owner: project coordinator. No self-merge into `development`.
+- Never modify other assistant branches, delete branches, force-push, or rewrite history.
+
+Assigned scope:
+- Manufacturing BOM and formula management, versions, multi-level components, alternatives, yield, scrap and effective dates.
+- Work centers and stations, production orders, production stages, reservations, material issues/receipts, operator/time tracking and order history.
+- Manufacturing direct costs, variance, unit cost, WIP and profitability (subject to approved inventory valuation policy).
+- Projects, contracts and revisions, milestones, subcontractors, finance allocations, documents, valuations and settlements.
+- WBS stages, approved weights, weighted physical/financial progress, daily logs and project dashboards.
+
+## 2. Branch and recovery state
+
+- Branch HEAD at this refresh: `85c6876bc72a227e25487c7191ad5ab89e451d86`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- GitHub compare reports the assistant branch ahead by 607 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
+- The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
+- PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
+- `main` and other assistants' branches remain untouched.
+
+## 3. Capability completion matrix
+
+Percentages are implementation estimates only and are not test-pass claims.
+
+| Capability | Estimated implementation | Remaining work |
+|---|---:|---|
+| BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 90% | Nested BOM availability and usability refinements; validation deferred until feature freeze |
+| BOM alternatives and per-order selection | 95% | Nested alternative selection is implemented; draft BOM editor now displays server validation errors per component and preserves idempotency keys on retry |
+| Work centers, stations and routing operations | 99% | Weekly/date-specific calendars support up to four non-overlapping shift windows; conflict-aware allocations use exact start/end timestamps and can split an operation across windows/days; schedule release, idempotency, history and active-reservation protection remain in place |
+| Production order lifecycle, reservations, issues, outputs and history | 99% | Recursive parent/child orders, capacity-aware scheduling, immutable plan/release revisions, retry safety and a guard preventing start after capacity release are implemented |
+| Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
+| Direct labor/overhead costs through shared Ledger | 90% | Per-order and workspace-wide planned-vs-actual conversion-cost summaries are implemented; costing policy still excludes materials/WIP |
+| Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
+| Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 97% | Revision rationale/terms, comparison and auditable draft cancellation are implemented; complex contract balance reconciliation needs additional workflow polish |
+| Contract milestone schedule, invoicing and receipts | 95% | Milestone caps, invoicing/receipt balances and guarantee-to-milestone linkage are implemented; mixed correction edge cases remain |
+| Contract guarantees: issue, cap, expiry, release, private documents and audit | 98% | Core lifecycle and milestone traceability are implemented; final lifecycle review follows feature freeze |
+| WBS hierarchy and approved weights | 97% | Draft cloning, versioned stage changes, approval/supersession, draft cancellation and historical report pinning are implemented |
+| Weighted physical and financial progress and daily reporting | 99% | Weighted trend, planned-vs-actual progress, immutable rejection evidence, historical item snapshots and explicitly linked/idempotent correction chains are implemented |
+| Valuations, journal posting, corrections and partial settlements | 99% | Shared-ledger posting, reversals, partial settlements, draft-correction cancellation, full contract amount caps, cumulative advance recovery and unreleased retention caps across revisions, correction-chain replacement and retry-safe reservations are implemented; final mixed scenario evidence remains |
+| Private project documents and downloads | 98% | Branch-role visibility and download isolation are covered for employee members; upload displays field errors and transfer progress, and storage failures clean up orphaned files; final adversarial permission/storage regression review remains |
+| RTL React/Inertia screens | 99% | Capacity forecasts, weekly/date-specific shift editing, schedule start-time input, exact allocation windows/history, contract/WBS draft cancellation, valuation correction release, progress-report review/return, contract cap feedback, BOM alternative validation and project upload progress/errors are visible; final interaction polish remains |
+| Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 92% | Project branch reads now follow supported branch roles; project writes remain branch-manager-only; concurrency and broader adversarial authorization review remain |
+| CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
+
+Overall implementation estimate: **approximately 96%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
+
+## 4. Implemented files and architecture
+
+### Database and domain
+
+Migrations:
+- `database/migrations/2026_12_04_130000_create_manufacturing_and_project_accounting_tables.php`
+- `database/migrations/2026_12_04_140000_add_manufacturing_setup_idempotency.php`
+- `database/migrations/2026_12_04_150000_add_project_document_idempotency.php`
+- `database/migrations/2026_12_04_160000_link_project_valuation_items_to_contract_milestones.php`
+- `database/migrations/2026_12_04_170000_create_project_accounting_contract_guarantees.php`
+- `database/migrations/2026_12_04_180000_link_guarantees_project_documents.php`
+- `database/migrations/2026_12_04_190000_create_project_accounting_wbs_revisions.php`
+- `database/migrations/2026_12_04_200000_create_project_accounting_wbs_stage_changes.php`
+- `database/migrations/2026_12_04_210000_enforce_wbs_revision_consistency.php`
+- `database/migrations/2026_12_05_130000_enforce_contract_guarantee_revision_milestone_scope.php`
+- `database/migrations/2026_12_05_140000_enforce_wbs_stage_change_revision_scope.php`
+- `database/migrations/2026_12_05_150000_add_work_center_capacity_planning.php`
+- `database/migrations/2026_12_05_160000_add_manufacturing_work_center_calendars_and_operation_allocations.php`
+- `database/migrations/2026_12_05_170000_create_manufacturing_schedule_revision_history.php`
+- `database/migrations/2026_12_05_180000_link_progress_report_corrections.php`
+- `database/migrations/2026_12_05_190000_add_project_valuation_retention_release_control.php`
+- `database/migrations/2026_12_05_200000_add_project_valuation_payment_notes.php`
+- `database/migrations/2026_12_05_210000_add_manufacturing_shift_windows_and_timed_allocations.php`
+- `database/migrations/2026_12_05_220000_allow_multiple_daily_operation_shift_allocations.php`
+
+The schema uses tenant/workspace composite keys, branch ownership, decimal quantities/amounts, audit metadata and idempotency keys. The milestone and guarantee-document FK migrations use driver-aware rollback handling: SQLite drops foreign keys by column list; MySQL drops the explicit FK name. The WBS self-referencing composite FK was reordered to create the referenced scoped unique key before the self-FK (MySQL requirement).
+
+### Services, controllers and routes
+
+- `app/Services/Manufacturing/ManufacturingService.php`
+- `app/Services/Projects/ProjectAccountingService.php`
+- `app/Http/Controllers/Manufacturing/ManufacturingController.php`
+- `app/Http/Controllers/Projects/ProjectAccountingController.php`
+- `routes/manufacturing.php`
+- `routes/projects.php`
+- Contract guarantee issue/release endpoints are routed through the same project/finance authorization context.
+- `RecordAuditEvent` registers guarantee issue/release events, validates normalized audit metadata, and checks the guarantee subject against the current Tenant/Workspace.
+- Module permissions are registered in `WorkspacePermissionCatalog`.
+
+Manufacturing stock goes through the existing `SharedOperationsService`. Financial transactions and valuation journals go through Lenya's shared Ledger services. No parallel ledger or direct stock-balance mutation was added.
+
+### Frontend
+
+- `resources/js/pages/workspaces/manufacturing/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/pages/workspaces/projects/index.tsx`
+- `resources/js/pages/workspaces/projects/show.tsx`
+- `resources/js/pages/workspaces/projects/report.tsx`
+- Workspace module entry points are guarded by module permissions.
+- The manufacturing BOM page now exposes standard routing-operation creation, centre/station selection, standard minutes and finance-gated rates.
+- Routing operation payloads use typed FormData reads; service queries are restricted to the user's visible branch work centres.
+- Pages are Persian, RTL and responsive.
+
+### Tests
+
+- `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`
+- `tests/Feature/Projects/ProjectAccountingWorkflowTest.php`
+- `tests/Frontend/Assistant2/extension-contract.test.mjs`
+- Frontend contract test is added to `npm run test:frontend:contracts`.
+- Manufacturing tests cover routing-step creation/idempotency, planned operation minutes, branch-specific visibility, and finance-rate redaction for a branch-limited member.
+- Guarantee Feature coverage checks amount caps, idempotent issuance, expiry display, idempotent release, private project-document links and both audit events.
+- Manufacturing tests deny production-order writes from a non-member branch and enforce same-branch operator time logging.
+- Project document tests simulate an audit failure and verify the private file and database row are cleaned up; branch-scoped listing/download tests verify valid employee access and deny another branch's member.
+- Added feature coverage for exact multi-shift allocations, same-day reservation conflict avoidance, invalid overlapping windows, safe date-override changes and cumulative advance carry-forward. These new tests have been authored but are not yet claimed as passing.
+
+Feature scenarios include shared inventory movements, stock reservations/issues/receipts, BOM alternatives, separate semi-finished orders, tenant isolation, permission denial, WBS weighted progress, contract milestones, shared-ledger valuations, partial settlements and private document idempotency.
+
+## 5. Technical decisions and safeguards
+
+- No inventory valuation method was chosen. Material value, finished-goods unit cost, WIP and product profitability must remain unavailable/unposted until the product owner approves the valuation method and accounts.
+- Contract guarantees are capped against the approved contract revision's guarantee amount, are idempotent, retain expired/released history, and are released with audit metadata. Guarantee financial amounts are not posted as a parallel Ledger balance.
+- Semi-finished goods use separate child production orders with recursive BOM orchestration, parent reservation/start guards and guarded cascade cancellation.
+- Quantities and money use exact decimal/string arithmetic; no float arithmetic for persistent values.
+- Material reservation, issue, release and receipt use SharedOperations inventory movements. There is no direct stock balance adjustment in manufacturing services.
+- Project valuation posting uses the shared Ledger. Corrections reverse original journals instead of mutating posted entries.
+- Project budgets, stage budgets and financial progress writes require finance.manage. Financial outputs are masked server-side without finance.view.
+- Production and project actions use scoped queries, authorization, audit and idempotency where implemented.
+- Production-order writes enforce active branch membership before side effects; operation time logs require the selected operator to belong to the same order branch.
+- Project read access now recognizes supported branch staff roles (`branch_manager`, `supervisor`, `employee`, `viewer`) while project write operations remain restricted to `branch_manager` for branch-scoped projects.
+- Guarantee supporting documents must belong to the same tenant, workspace and project and are downloaded through the existing private document authorization route.
+- Uploaded private project files are deleted if the metadata/audit transaction fails.
+
+## 6. CI and test evidence
+
+- The previous CI baseline recorded earlier in this workstream is historical evidence only and does not certify the current feature branch tip.
+- Per coordinator instruction, the complete test and CI validation phase is postponed until feature implementation is frozen. No test-pass claim is made for the latest calendar, scheduling, draft-cancellation or schedule-history commits.
+- GitHub Actions may automatically start workflows after branch pushes. Any automatically produced result before feature freeze is preliminary, not the final release validation.
+- At feature freeze, run the complete exact-SHA matrix: SQLite migrations and rollback/reapply, MySQL 8.4 full Laravel suite and rollback/reapply, PHP formatting/static checks, ESLint, TypeScript, Oxfmt, frontend contract tests/build, dependency/security audit, payment gateway checks, concurrency and authorization regression tests.
+- Local PHP/Composer/Node/Vite/WAMP MySQL 8.4 and browser interaction validation on the user's environment remain outstanding.
+- Tests must not be weakened or deleted to obtain green status.
+## 7. Remaining risks and dependencies
+
+1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs; no valuation policy has been invented or silently assumed.
+2. Complex contract amendment and mixed correction/retention/advance reconciliation need further workflow refinement.
+3. Schedule release is permitted only while all operations remain unstarted; the order stays planned/reserved, previous allocations remain historical, and starting is blocked until a new schedule revision is planned.
+4. Calendar changes are blocked when they would reduce capacity below active reservations; affected orders must be rescheduled first. Schedule revisions, including releases, are kept in an immutable history table; legacy allocation revisions are backfilled during migration.
+5. Production conversion-cost summaries aggregate planned labor/overhead and actual labor/overhead/operation ledger costs across the visible workspace/branch scope; materials and WIP remain excluded.
+6. Browser interaction, concurrency, authorization edge-case and complete CI execution are intentionally deferred until feature implementation is frozen.
+7. Full local WAMP/MySQL 8.4 validation remains outstanding.
+
+## 8. Latest completed work
+
+- Added explicit source linkage for each corrected progress report. A correction can only target a rejected report from the same project; a unique composite key prevents parallel duplicate corrections, while retries with the same idempotency key return the original correction.
+- Correction chains can proceed from the latest rejected correction report. The original source reports and their item snapshots remain immutable and are shown in the project history.
+- Added historical progress-report item snapshots scoped to the report's exact project and WBS revision, with finance values redacted for users without finance-view permission.
+- Added a correction workflow for rejected reports: the original rejection reason, rejector and timestamp remain visible, and the original stage percentages/notes can be mapped by stage code into a new report against the currently approved WBS.
+- Added an independent production schedule revision ledger with immutable `planned` and `cleared` actions; the migration backfills all legacy schedule revisions from existing allocation rows.
+- Added idempotent schedule release for unstarted orders. It advances the order revision to release active capacity, preserves allocation/history rows and does not cancel the production order or stock reservations.
+- Added a start guard: after a schedule is cleared, production cannot start until a fresh capacity plan is created.
+- Added audited cancellation of draft WBS revisions while preserving copied stages and stage-change history.
+- Added audited rejection/return of submitted progress reports with mandatory reason, actor and timestamp; source reports remain immutable for correction history.
+- Added a dedicated immutable production schedule revision history table and migration backfill for all legacy allocation revisions.
+- Added idempotent schedule release for unstarted orders: active allocations are released by advancing the order schedule revision, previous allocation rows remain historical, and the order/stock reservations are not cancelled.
+- Starting an order after schedule release is blocked until a fresh capacity plan is created. Schedule release and schedule planning both use the same order/center lock sequence.
+- Added audited cancellation of draft WBS revisions while preserving copied stages and stage-change history.
+- Added audited rejection/return of submitted progress reports with required reason, actor and timestamp; rejected source reports remain immutable for audit.
+- Added precise work-center shift windows (up to four non-overlapping windows per weekday) and date-specific shift overrides, with validation that daily capacity cannot exceed available working minutes.
+- Added exact allocation start/end timestamps, multiple same-day segments per operation, conflict-aware gap selection, sequential operation handoff and a guarded unique-index migration; old day-only allocations conservatively block their entire date until rescheduled.
+- Added shift-window editors to the manufacturing calendar, start-time input for production scheduling, exact allocation time display and intraday schedule-history summaries.
+- Carried advance recovery across contract revisions without double-counting full revised contract totals: the current approved revision defines the cumulative cap, while draft/approved/settled recoveries against all earlier approved/superseded revisions continue consuming it; correction chains replace their source valuation in the same calculation.
+- Added capacity-aware production scheduling with weekly work-center calendars, date-specific exceptions, day-level operation-minute allocations, active reservation conflict checks, schedule revisions, retry-safe idempotency and history display.
+- Added explicit weekly calendar confirmation before a work center can be scheduled; newly created centers use visible defaults but are not treated as an approved work calendar.
+- Prevented calendar edits from reducing day capacity below active allocations; operators must reschedule affected orders first. Date overrides can be reset to the weekly pattern.
+- Added audited cancellation of draft contract revisions while preserving their rationale and immutable history.
+- Added audited cancellation of draft valuations; canceled correction drafts retain the original valuation reference in a separate field and release the unique correction slot.
+- Added BOM item idempotency keys and payload hashes required by the database schema.
+- Added per-order BOM alternative selection with unit and ownership checks, quantity factor and cycle validation.
+- Added semi-finished production workflow tests using separate production orders.
+- Enforced minimum material consumption before order completion and sequential completion of production operations.
+- Added overlap protection for operator time logs.
+- Added project contract milestone editor and revision milestone display.
+- Added branch-scoped BOM routing operations, branch/centre/station selection in the manufacturing UI, standard-minute schedule display and finance permission-gating for labor/overhead rates.
+- Added tests for routing operation idempotency, calculated planned operation minutes, cross-branch read isolation and redaction of financial rates for members without finance.view.
+- Enforced active branch checks for all production order write actions, plus same-branch operator time logging; filtered branch-specific routes when production orders are created.
+- Fixed MySQL-only workstation audit and BOM cycle-query errors discovered by the full suite.
+- Added a test proving a failed document audit removes the uploaded private file and leaves no document row.
+- Enforced finance.manage for positive project/stage budgets and nonzero financial progress.
+- Added project budget remaining calculation against allocated actual expenses.
+- Added private document upload idempotency and file existence assertion.
+- Linked valuation items to approved contract milestones, enforced milestone caps and added invoicing/receipt/remaining-balance progress to the project dashboard.
+- Added contract guarantee records, issue and release services/routes/UI, revision guarantee-cap enforcement, expiry display and audit registry events.
+- Added Feature and frontend contract tests for guarantee caps, retry safety, expiry and release audit history.
+- Linked guarantees to private project documents from the same project only, with protected downloads and rollback cleanup.
+- Added a Feature test proving document upload cleanup after audit failure.
+- Made milestone and guarantee-document FK migrations rollback-safe on both SQLite and MySQL.
+- Integrated the latest `development` store catalog fix into this work branch through a merge commit; `development` itself was not changed.
+- Fixed a duplicate weekly-calendar insert in work-center creation that conflicted with the unique center/weekday key and rolled back new center registration.
+- Added explicit audited retention release: the regular net amount must be fully received first, a mandatory reason is stored, and settlement cannot consume retained amounts until release is recorded. Historical valuations that had already received amounts above net are backfilled as previously released.
+- Draft PR #64 remains unmerged.
+
+## 9. Latest work and validation status
+
+- Corrected progress reports now persist `correction_of_id` and expose the source report number in project history. The backend locks the rejected source, verifies project scope/status and blocks a second correction with a different idempotency key.
+- Repeating the same correction request returns the existing report; if a correction is itself rejected, a subsequent correction can link to that rejected correction as the next step in the chain.
+- Progress-report history now includes its item-level snapshot and WBS revision context. Managers can inspect the rejector, rejection time and mandatory reason, then prefill a new correction report by matching stage codes against the currently approved WBS.
+- The rejected source report is not reopened or overwritten; the correction is a new submission with a new idempotency key and recalculated weighted progress on approval.
+- Schedule history is now persisted independently of allocation rows, backfilled for all legacy revisions, and includes explicit `planned` and `cleared` actions. Clearing a schedule releases active capacity without deleting prior allocations or cancelling the production order.
+- A cleared schedule cannot be followed by production start until it is replanned. Calendar changes remain blocked when they would make active allocations exceed capacity.
+- Added draft WBS cancellation and progress-report rejection with mandatory explanation and audit history. Rejected reports are retained as source records for correction.
+- Test and full CI execution remain postponed by coordinator instruction until feature implementation is frozen. No passing-test claim is made for current branch tip.
+- Schedule revision history is now persisted independently of allocation rows, backfilled for legacy revisions, and includes explicit `planned` and `cleared` actions. Clearing a schedule releases active capacity without deleting prior allocations or cancelling the production order.
+- A cleared schedule cannot be followed by production start until it is replanned. Calendar edits and date-override removal remain blocked when they would make active allocations exceed available capacity.
+- Added draft WBS cancellation and progress-report rejection with mandatory explanation and audit history. Rejected reports are retained as source records for correction.
+- Test and full CI execution remain postponed by coordinator instruction until feature implementation is frozen. No passing-test claim is made for current branch tip.
+- Added weekly work-center calendars, date exceptions, explicit calendar confirmation and capacity-aware schedule planning. Operations are allocated sequentially across working dates without exceeding current daily reservations.
+- Added schedule revision history and retry-safe scheduling across later revisions. Calendar edits and date-override removal are rejected when they would make active allocations exceed capacity.
+- Added auditable cancellation for draft contract revisions and draft valuations. Cancelled valuation corrections preserve their original valuation ID separately and free the correction uniqueness constraint.
+- Tests and the full CI matrix remain intentionally deferred by coordinator instruction until feature implementation is frozen; no passing-test claim is made for these latest changes.
+- Added automatic parent/child production-order orchestration for BOM lines with `supply_mode=manufacture`. Child orders are created recursively inside the parent transaction with deterministic idempotency keys and matching tenant/workspace/branch/warehouse scope.
+- Parent reservation and start are blocked until manufactured children are complete. Parent cancellation recursively cancels only planned/reserved children and releases their stock reservations; cancellation is rejected if a child has started. An attached child cannot be cancelled independently while its parent is active.
+- Manufacturing order UI exposes supply mode and child order state. Feature tests cover retry safety, cascade cancellation, released reservations and the in-progress-child guard.
+- Added planned-versus-actual conversion-cost reporting. Planned labor and overhead use BOM standard minutes × per-minute rates; actual conversion cost aggregates posted labor, overhead and operation costs. Variance is actual minus planned. Material valuation and WIP stay excluded until the product owner approves an inventory valuation policy.
+- Conversion costs and rates are server-side redacted unless the viewer has `finance.view`.
+- Added WBS revision history with draft cloning, approval/supersession, draft-only stage editing, cycle checks, idempotency and before/after audit snapshots. Progress reports are pinned to their originating WBS revision and remain approvable against that historical revision after a newer baseline is approved.
+- Added planned-versus-actual physical schedule variance using each report's own WBS revision. The trend contains up to 24 approved reports in chronological order.
+- Composite database constraints prevent WBS parents and progress items crossing project or revision boundaries. Existing progress items are backfilled from report/stage links; the migration fails closed when legacy links are inconsistent.
+- Contract revision approvals supersede previous approved revisions. New valuations and guarantees use the latest approved revision; corrections remain pinned to their original revision. Active guarantees from superseded revisions count against the current contract cap.
+- Guarantee records can optionally reference a contract milestone from the same contract revision. The service validates the relationship, the dashboard shows milestone sequence/title, audit metadata retains the milestone reference, and composite foreign keys enforce contract/revision/milestone consistency at database level.
+- Feature tests cover service-level cross-revision rejection and direct database attempts to associate guarantees with another contract's revision or another revision's milestone.
+- Settlement validates financial-account branch scope and persists actual receipt time. Explicit receipt times are part of the idempotency payload; server-generated times do not break retries. Tests cover overpayment, branch mismatches, settlement timestamp retries, correction retries/reversals and carried-forward guarantee limits.
+- Valuations, deductions, settlements and journal lines are normalized to the organization currency precision/rounding mode before posting so the journal remains balanced under zero-decimal currencies.
+- Added MySQL parallel-process concurrency tests for duplicate production reservation and WBS revision retries. The expected behavior is one stock reservation and one WBS revision with both requests resolving successfully.
+- Audit subject/metadata allowlists include WBS and guarantee milestone identifiers. WBS audit snapshots redact budget values for users without `finance.view`.
+- Work-center creation no longer attempts to insert the weekly calendar twice; the duplicate insert violated the unique weekday constraint.
+- Project retention is released through a dedicated finance-managed action with a mandatory reason and audit event; payment beyond the net due is rejected until release. The migration preserves pre-existing settlements that had already crossed the net amount.
+- The retention-release event is registered in the strict audit subject/metadata allowlists and validates currency, amount, valuation reference and release reason before commit.
+- Advance recovery is cumulative against the full revised contract amount: each new revision redefines the total cap, and earlier approved/superseded revision recoveries continue consuming that cap instead of adding each full revision cap together. Correction drafts replace their source valuation in the calculation, and combined advance/retention percentages cannot exceed 100%.
+- Settlement notes are persisted, included in retry payload hashes and exposed in the finance-gated payment history with the linked financial account and ledger entry.
+- Valuation corrections can now form a linear revision chain: each approved, unreceived correction can itself be corrected; each new approval reverses its direct predecessor journal, and the dashboard identifies the predecessor valuation.
+- The project dashboard now derives remaining payable balances and retention-release eligibility server-side with exact decimal arithmetic. Payment selectors hide valuations with no currently payable balance instead of approximating money in the browser.
+- Registered and strictly normalized every direct manufacturing/project-accounting service audit event. Fixed missing subject/metadata allowlists for work-center calendars, schedule revisions, contract/WBS cancellation, progress rejection and valuation draft cancellation; also restored omitted approval metadata for contract revision approvals and progress corrections.
+- Capacity planning fails closed on incomplete weekly calendars and rejects past date-override changes so historical schedules are not silently rewritten.
+- Project branch access now recognizes supported read roles (`branch_manager`, `supervisor`, `employee`, `viewer`, plus legacy `operator`) for the member's assigned branch. Project write actions remain restricted to `branch_manager`; `organization_manager` manages active branches in its own organization.
+- Project index and dashboard no longer expose the Workspace-wide party directory to branch-scoped users. Their contract selector only exposes active parties already linked to the authorized project; server validation rejects arbitrary party IDs. New branch-scoped projects require an active branch and cannot be created as Workspace-wide projects.
+- Project write controls are permission-gated by both the Workspace permission and an active branch-manager / organization-manager grant; legacy branchless projects remain visible but are writable only by Workspace-wide managers.
+- Project index branch options and cost centers are limited to branches the actor can actually manage, while project visibility still includes the actor's read-authorized branches.
+- PR #64 remains open and Draft. No merge to `development` or change to `main` was performed.
+
+## 10. Remaining work and explicit dependencies
+
+1. Final mixed contract amendment/correction/retention/advance reconciliation review. The current revised contract defines the cumulative advance cap; recoveries across prior approved/superseded revisions remain reserved against it, and correction chains replace their source valuation. Approval rejects revisions that would lower the cumulative advance, full contract amount or unreleased retention caps below existing commitments. New valuations are capped against the current full contract amount and cumulative advance/retention allowances; correction chains replace source reservations, historical corrections retain their source revision link, and idempotent retries are excluded from cap sums. Feature regression coverage now exercises total-contract, advance and retention overruns plus amendment rejection; final exact-SHA MySQL and full CI rerun is pending.
+2. Targeted UX gaps for nested BOM alternatives and project-document upload feedback are implemented. Final branch-role, storage-failure and browser interaction regression evidence remains for the feature-freeze validation phase.
+3. At feature freeze, run the complete exact-SHA validation matrix: SQLite migrations and rollback/reapply, MySQL 8.4 full Laravel suite and rollback/reapply, PHP formatting/static checks, ESLint, TypeScript, Oxfmt, frontend contract tests/build, dependency/security audit, payment gateway checks, concurrency and authorization regression tests.
+4. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
+5. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
+
+Keep PR #64 Draft and unmerged until feature completion and the final validation phase are complete; no merge into `development` or `main` is requested by this assistant.

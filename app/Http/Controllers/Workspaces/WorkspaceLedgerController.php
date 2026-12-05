@@ -17,12 +17,12 @@ use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Auth\Access\AuthorizationException;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -180,7 +180,7 @@ class WorkspaceLedgerController extends Controller
                         'financialAccount' => $line->financialAccount?->name,
                         'category' => $line->category?->name,
                         'costCenter' => $line->costCenter?->name,
-                    'chartAccount' => $line->chartAccount?->name,
+                        'chartAccount' => $line->chartAccount?->name,
                     ])->values(),
                 ]),
         ]);
