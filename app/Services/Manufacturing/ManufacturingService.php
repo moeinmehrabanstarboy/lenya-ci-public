@@ -385,8 +385,8 @@ final class ManufacturingService
 
             if ($plannedFinish !== null) {
                 if ($actualFinish !== null) {
-                    $difference = (new \\DateTimeImmutable($plannedFinish))
-                        ->diff(new \\DateTimeImmutable($actualFinish));
+                    $difference = (new \DateTimeImmutable($plannedFinish))
+                        ->diff(new \DateTimeImmutable($actualFinish));
                     $days = (int) $difference->days;
                     $order->schedule_variance_days = $actualFinish > $plannedFinish ? $days : -$days;
                     $order->schedule_status = $actualFinish > $plannedFinish
@@ -395,8 +395,8 @@ final class ManufacturingService
                 } elseif (! in_array($order->status, ['cancelled', 'completed'], true)
                     && $plannedFinish < today()->toDateString()) {
                     $order->schedule_status = 'overdue';
-                    $order->schedule_variance_days = (int) (new \\DateTimeImmutable($plannedFinish))
-                        ->diff(new \\DateTimeImmutable(today()->toDateString()))->days;
+                    $order->schedule_variance_days = (int) (new \DateTimeImmutable($plannedFinish))
+                        ->diff(new \DateTimeImmutable(today()->toDateString()))->days;
                 } else {
                     $order->schedule_status = 'on_track';
                 }
@@ -2313,8 +2313,8 @@ final class ManufacturingService
         $order->schedule_variance_days = null;
         if ($plannedFinish !== null) {
             if ($actualFinish !== null) {
-                $difference = (new \\DateTimeImmutable($plannedFinish))
-                    ->diff(new \\DateTimeImmutable($actualFinish));
+                $difference = (new \DateTimeImmutable($plannedFinish))
+                    ->diff(new \DateTimeImmutable($actualFinish));
                 $days = (int) $difference->days;
                 $order->schedule_variance_days = $actualFinish > $plannedFinish ? $days : -$days;
                 $order->schedule_status = $actualFinish > $plannedFinish
@@ -2323,8 +2323,8 @@ final class ManufacturingService
             } elseif (! in_array($order->status, ['cancelled', 'completed'], true)
                 && $plannedFinish < today()->toDateString()) {
                 $order->schedule_status = 'overdue';
-                $order->schedule_variance_days = (int) (new \\DateTimeImmutable($plannedFinish))
-                    ->diff(new \\DateTimeImmutable(today()->toDateString()))->days;
+                $order->schedule_variance_days = (int) (new \DateTimeImmutable($plannedFinish))
+                    ->diff(new \DateTimeImmutable(today()->toDateString()))->days;
             } else {
                 $order->schedule_status = 'on_track';
             }
