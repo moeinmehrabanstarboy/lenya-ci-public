@@ -108,6 +108,8 @@ type ProgressReport = {
     status: string;
     weighted_physical_progress: string | null;
     weighted_financial_progress: string | null;
+    planned_physical_progress: string | null;
+    physical_schedule_variance: string | null;
 };
 type Valuation = {
     id: number;
@@ -2386,6 +2388,17 @@ export default function ProjectShow() {
                                                     ),
                                                 ),
                                             );
+                                            const planned =
+                                                point.planned_physical_progress === null
+                                                    ? null
+                                                    : Math.min(
+                                                          100,
+                                                          Math.max(0, Number(point.planned_physical_progress)),
+                                                      );
+                                            const variance =
+                                                point.physical_schedule_variance === null
+                                                    ? null
+                                                    : Number(point.physical_schedule_variance);
                                             const financial =
                                                 props.canViewFinance
                                                     ? Math.min(
@@ -2414,6 +2427,9 @@ export default function ProjectShow() {
                                                                 2,
                                                             )}
                                                             ٪
+                                                            {planned === null
+                                                                ? ''
+                                                                : ` · برنامه ${planned.toFixed(2)}٪ · انحراف ${variance !== null && variance >= 0 ? '+' : ''}${variance?.toFixed(2)}٪`}
                                                             {financial === null
                                                                 ? ''
                                                                 : ` · مالی ${financial.toFixed(2)}٪`}
@@ -2431,6 +2447,18 @@ export default function ProjectShow() {
                                                             }}
                                                         />
                                                     </div>
+                                                    {planned !== null && (
+                                                        <div
+                                                            className="h-1.5 overflow-hidden rounded-full bg-muted"
+                                                            role="img"
+                                                            aria-label={`پیشرفت برنامه‌ریزی‌شده ${planned.toFixed(2)} درصد`}
+                                                        >
+                                                            <div
+                                                                className="h-full rounded-full bg-sky-600"
+                                                                style={{ width: `${planned}%` }}
+                                                            />
+                                                        </div>
+                                                    )}
                                                     {financial !== null && (
                                                         <div
                                                             className="h-1.5 overflow-hidden rounded-full bg-muted"
