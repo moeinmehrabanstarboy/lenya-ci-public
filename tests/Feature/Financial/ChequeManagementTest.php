@@ -481,6 +481,7 @@ class ChequeManagementTest extends TestCase
         foreach ([
             ['direction' => 'incoming', 'cheque_number' => 'AGING-IRR-1', 'amount' => '125.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(9)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'aging-report-incoming-0001'],
             ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-1', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(3)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0002'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-3', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(4)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0003'],
             ['direction' => 'outgoing', 'cheque_number' => 'AGING-USD-2', 'amount' => '75.0000', 'currency' => 'USD', 'due_date' => now()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'aging-report-outgoing-0001'],
             ['direction' => 'incoming', 'cheque_number' => 'AGING-RETURNED', 'amount' => '20.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'returned', 'idempotency_key' => 'aging-report-returned-0001'],
             ['direction' => 'incoming', 'cheque_number' => 'AGING-CLEARED', 'amount' => '999.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'cleared', 'idempotency_key' => 'aging-report-cleared-0001'],
@@ -496,6 +497,20 @@ class ChequeManagementTest extends TestCase
                 ->where('workspace.id', $workspace->id)
                 ->has('buckets', 4)
                 ->where('buckets.0.count', 1)
+                ->where('dayCountBasis', 'calendar_days')
+                ->where('roundingPolicy', 'half_up_to_whole_day')
+                ->has('weightedMaturities', 3)
+                ->where('weightedMaturities.0.direction', 'incoming')
+                ->where('weightedMaturities.0.currency', 'IRR')
+                ->where('weightedMaturities.0.weightedDayOffset', -9)
+                ->where('weightedMaturities.1.direction', 'incoming')
+                ->where('weightedMaturities.1.currency', 'USD')
+                ->where('weightedMaturities.1.count', 2)
+                ->where('weightedMaturities.1.amount', '100.0000')
+                ->where('weightedMaturities.1.weightedDayOffset', 4)
+                ->where('weightedMaturities.1.weightedDate', now()->addDays(4)->toDateString())
+                ->where('weightedMaturities.2.direction', 'outgoing')
+                ->where('weightedMaturities.2.weightedDayOffset', 20)
             );
     }
 
