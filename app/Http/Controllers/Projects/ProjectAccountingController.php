@@ -101,6 +101,13 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'نسخه قرارداد تأیید شد.');
     }
 
+    public function cancelContractRevision(Request $request, int $workspace, int $revision): RedirectResponse
+    {
+        $this->projects->cancelContractRevision($workspace, $revision, $this->actor($request));
+
+        return back()->with('success', 'پیش‌نویس نسخه قرارداد لغو شد و در تاریخچه باقی ماند.');
+    }
+
     public function issueContractGuarantee(Request $request, int $workspace, int $contract): RedirectResponse
     {
         $data = $request->validate([
