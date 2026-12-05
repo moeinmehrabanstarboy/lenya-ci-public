@@ -151,6 +151,44 @@ final class ChequeManagementService
                 ->get(['id', 'name'])
                 ->map(static fn (object $branch): array => (array) $branch)
                 ->all(),
+            'allocatablePayables' => DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('status', ['open', 'partially_paid'])
+                ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope))
+                ->orderByDesc('due_date')
+                ->limit(200)
+                ->get(['id', 'branch_id', 'document_number', 'currency', 'total_amount', 'paid_amount'])
+                ->map(static fn (object $document): array => [
+                    'id' => (int) $document->id,
+                    'branch_id' => $document->branch_id === null ? null : (int) $document->branch_id,
+                    'document_number' => (string) $document->document_number,
+                    'currency' => (string) $document->currency,
+                    'remaining_amount' => \App\Support\Operations\Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->paid_amount,
+                    ),
+                ])
+                ->all(),
+            'allocatableReceivables' => DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('status', ['open', 'partially_paid'])
+                ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope))
+                ->orderByDesc('due_date')
+                ->limit(200)
+                ->get(['id', 'branch_id', 'document_number', 'currency', 'total_amount', 'received_amount'])
+                ->map(static fn (object $document): array => [
+                    'id' => (int) $document->id,
+                    'branch_id' => $document->branch_id === null ? null : (int) $document->branch_id,
+                    'document_number' => (string) $document->document_number,
+                    'currency' => (string) $document->currency,
+                    'remaining_amount' => \App\Support\Operations\Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->received_amount,
+                    ),
+                ])
+                ->all(),
         ];
     }
 
@@ -678,6 +716,226 @@ final class ChequeManagementService
             );
 
             return $transferId;
+        });
+    }
+
+    /**
+     * Settle one instrument across multiple same-branch, same-currency documents.
+     * Each allocation creates its own balanced Ledger payment and an immutable
+     * source allocation row, while the cheque itself is marked cleared once.
+     *
+     * @param list<array{document_id:int|string, amount:string|int}> $allocations
+     */
+    public function settleWithAllocations(
+        int $workspaceId,
+        int $chequeId,
+        User $actor,
+        array $allocations,
+        FinancialDocumentService $documents,
+    ): int {
+        if (count($allocations) < 2 || count($allocations) > 20) {
+            throw ValidationException::withMessages([
+                'allocations' => 'برای تسویه چندسندی، بین ۲ تا ۲۰ تخصیص لازم است.',
+            ]);
+        }
+
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $branchScope,
+            $chequeId,
+            $actor,
+            $allocations,
+            $documents,
+        ): int {
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($cheque, 404);
+            $this->assertBranchScope(
+                $cheque->branch_id === null ? null : (int) $cheque->branch_id,
+                $branchScope,
+            );
+
+            $expectedStatus = $cheque->direction === 'incoming' ? 'deposited' : 'issued';
+            if ($cheque->status !== $expectedStatus) {
+                throw ValidationException::withMessages([
+                    'status' => 'چک باید ابتدا به بانک واگذار یا صادر شده باشد و هنوز تسویه نشده باشد.',
+                ]);
+            }
+
+            $isOutgoing = $cheque->direction === 'outgoing';
+            $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
+            $documentType = $isOutgoing ? 'payable' : 'receivable';
+            $balanceColumn = $isOutgoing ? 'paid_amount' : 'received_amount';
+            $total = '0.0000';
+            $prepared = [];
+            $seen = [];
+
+            foreach ($allocations as $index => $allocation) {
+                $documentId = (int) ($allocation['document_id'] ?? 0);
+                if ($documentId < 1 || isset($seen[$documentId])) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.document_id" => 'سند انتخاب‌شده نامعتبر یا تکراری است.',
+                    ]);
+                }
+                $seen[$documentId] = true;
+
+                $amount = $this->currencyPolicy->normalize((string) ($allocation['amount'] ?? ''), 4);
+                if (\App\Support\Operations\Decimal::compare($amount, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.amount" => 'مبلغ هر تخصیص باید مثبت باشد.',
+                    ]);
+                }
+
+                $document = DB::table($documentTable)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $documentId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $document
+                    || ! in_array((string) $document->status, ['open', 'partially_paid'], true)
+                    || strtoupper((string) $document->currency) !== strtoupper((string) $cheque->currency)
+                    || (int) ($document->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.document_id" => 'سند باید باز، متعلق به همین شعبه و هم‌ارز چک باشد.',
+                    ]);
+                }
+
+                $remaining = \App\Support\Operations\Decimal::subtract(
+                    (string) $document->total_amount,
+                    (string) $document->{$balanceColumn},
+                );
+                if (\App\Support\Operations\Decimal::compare($amount, $remaining) > 0) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.amount" => 'مبلغ تخصیص از مانده سند بیشتر است.',
+                    ]);
+                }
+
+                $total = \App\Support\Operations\Decimal::add($total, $amount);
+                $prepared[] = [
+                    'document_id' => $documentId,
+                    'amount' => $amount,
+                    'document' => $document,
+                ];
+            }
+
+            if (\App\Support\Operations\Decimal::compare($total, (string) $cheque->amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'allocations' => 'جمع تخصیص‌ها باید دقیقاً برابر مبلغ چک باشد.',
+                ]);
+            }
+
+            $settlementSequence = ((int) ($cheque->settlement_revision ?? 0)) + 1;
+            $allocationIds = [];
+            $paymentIds = [];
+            foreach ($prepared as $index => $allocation) {
+                $idempotencyKey = 'cheque.settlement:'.$chequeId.':v'.$settlementSequence.':doc:'.$allocation['document_id'];
+                $paymentData = [
+                    'amount' => $allocation['amount'],
+                    'financial_account_id' => (int) $cheque->financial_account_id,
+                    'exchange_rate' => $cheque->exchange_rate,
+                    'note' => 'تخصیص چک '.$cheque->cheque_number.' به سند '.$allocation['document_id'],
+                    'idempotency_key' => $idempotencyKey,
+                ];
+
+                $paymentId = $isOutgoing
+                    ? $documents->payPayable(
+                        (int) $workspace->getKey(),
+                        (int) $allocation['document_id'],
+                        $actor,
+                        $paymentData,
+                    )
+                    : $documents->receiveReceivable(
+                        (int) $workspace->getKey(),
+                        (int) $allocation['document_id'],
+                        $actor,
+                        $paymentData,
+                    );
+
+                $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
+                $payment = DB::table($paymentTable)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $paymentId)
+                    ->first(['journal_entry_id']);
+
+                if (! $payment || $payment->journal_entry_id === null) {
+                    throw ValidationException::withMessages([
+                        'allocations.'.$index => 'سند پرداخت دفترکل برای تخصیص ساخته نشد.',
+                    ]);
+                }
+
+                $allocationId = (int) DB::table('financial_cheque_settlement_allocations')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $cheque->branch_id,
+                    'cheque_id' => $chequeId,
+                    'settlement_sequence' => $settlementSequence,
+                    'direction' => (string) $cheque->direction,
+                    'document_type' => $documentType,
+                    'payable_id' => $isOutgoing ? (int) $allocation['document_id'] : null,
+                    'receivable_id' => $isOutgoing ? null : (int) $allocation['document_id'],
+                    'payment_id' => $paymentId,
+                    'journal_entry_id' => (int) $payment->journal_entry_id,
+                    'amount' => $allocation['amount'],
+                    'currency' => (string) $cheque->currency,
+                    'created_by' => $actor->getKey(),
+                    'settled_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $allocationIds[] = $allocationId;
+                $paymentIds[] = $paymentId;
+            }
+
+            DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->update([
+                    'status' => 'cleared',
+                    'settlement_revision' => $settlementSequence,
+                    'updated_at' => now(),
+                ]);
+
+            $this->event(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $chequeId,
+                (string) $cheque->status,
+                'cleared',
+                'settled',
+                (int) $actor->getKey(),
+                'allocation_count:'.count($allocationIds),
+            );
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.cheque.settled',
+                'financial_cheque',
+                $chequeId,
+                [
+                    'settlement_sequence' => $settlementSequence,
+                    'allocation_count' => count($allocationIds),
+                    'allocation_ids' => $allocationIds,
+                    'payment_ids' => $paymentIds,
+                    'amount' => (string) $cheque->amount,
+                    'currency' => (string) $cheque->currency,
+                ],
+            );
+
+            return $allocationIds[0];
         });
     }
 
