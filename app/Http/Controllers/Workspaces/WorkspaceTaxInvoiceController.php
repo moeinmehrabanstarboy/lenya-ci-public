@@ -140,6 +140,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             'tax_invoices.manage',
             (int) $lockedWorkspace->getKey(),
         );
+        $canManageWorkspaceProfile = in_array($role, ['owner', 'admin'], true);
 
         return Inertia::render('workspaces/tax-invoices/index', [
             'workspace' => [
@@ -147,6 +148,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'name' => (string) $lockedWorkspace->name,
             ],
             'canManage' => $canManage,
+            'canManageWorkspaceProfile' => $canManageWorkspaceProfile,
             'profiles' => $profiles,
             'submissions' => $submissions,
             'branches' => DB::table('branches')
