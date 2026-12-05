@@ -537,6 +537,13 @@ final class ManufacturingService
             $code = strtoupper(trim((string) $data['code']));
             $name = trim((string) $data['name']);
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
+            $minutesPerShift = filter_var($data['minutes_per_shift'] ?? 480, FILTER_VALIDATE_INT);
+            $shiftsPerDay = filter_var($data['shifts_per_day'] ?? 1, FILTER_VALIDATE_INT);
+
+            if ($minutesPerShift === false || $minutesPerShift < 1 || $minutesPerShift > 1440
+                || $shiftsPerDay === false || $shiftsPerDay < 1 || $shiftsPerDay > 4) {
+                throw ValidationException::withMessages(['capacity' => 'ظرفیت هر شیفت باید بین ۱ تا ۱۴۴۰ دقیقه و تعداد شیفت بین ۱ تا ۴ باشد.']);
+            }
 
             if ($code === '' || $name === '' || mb_strlen($code) > 64 || mb_strlen($name) > 160) {
                 throw ValidationException::withMessages(['name' => 'کد و عنوان مرکز تولید الزامی است.']);
@@ -560,8 +567,8 @@ final class ManufacturingService
                 'branch_id' => $branchId,
                 'code' => $code,
                 'name' => $name,
-                'minutes_per_shift' => (int) ($data['minutes_per_shift'] ?? 480),
-                'shifts_per_day' => (int) ($data['shifts_per_day'] ?? 1),
+                'minutes_per_shift' => $minutesPerShift,
+                'shifts_per_day' => $shiftsPerDay,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('manufacturing_work_centers')
@@ -586,8 +593,8 @@ final class ManufacturingService
                     'branch_id' => $branchId,
                     'code' => $code,
                     'name' => $name,
-                    'minutes_per_shift' => (int) ($data['minutes_per_shift'] ?? 480),
-                    'shifts_per_day' => (int) ($data['shifts_per_day'] ?? 1),
+                    'minutes_per_shift' => $minutesPerShift,
+                    'shifts_per_day' => $shiftsPerDay,
                     'status' => 'active',
                     'idempotency_key' => $key,
                     'payload_hash' => $hash,
