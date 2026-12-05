@@ -56,6 +56,8 @@ type ContractRevision = {
     status: string;
     starts_on: string | null;
     ends_on: string | null;
+    change_summary: string | null;
+    terms: string | null;
 };
 type ContractMilestone = {
     id: number;
@@ -1516,6 +1518,19 @@ export default function ProjectShow() {
                                                             }
                                                             %
                                                         </p>
+                                                        {revision.change_summary && (
+                                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                                شرح اصلاحیه: {revision.change_summary}
+                                                            </p>
+                                                        )}
+                                                        {revision.terms && (
+                                                            <details className="mt-1 text-xs">
+                                                                <summary className="cursor-pointer font-medium">مشاهده شرایط این نسخه</summary>
+                                                                <p className="mt-2 whitespace-pre-wrap rounded-md bg-muted/30 p-2 text-muted-foreground">
+                                                                    {revision.terms}
+                                                                </p>
+                                                            </details>
+                                                        )}
                                                         {previousRevision && (
                                                             <div className="mt-2 rounded-lg bg-muted/30 p-3">
                                                                 <p className="mb-2 text-xs font-semibold">
@@ -1796,21 +1811,41 @@ export default function ProjectShow() {
                                                         {props.canManageFinance &&
                                                             revision.status ===
                                                                 'draft' && (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    onClick={() =>
-                                                                        send(
-                                                                            base +
-                                                                                '/contract-revisions/' +
-                                                                                revision.id +
-                                                                                '/approve',
-                                                                            'contract-approve',
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    تأیید نسخه
-                                                                </Button>
+                                                                <>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        onClick={() =>
+                                                                            send(
+                                                                                base +
+                                                                                    '/contract-revisions/' +
+                                                                                    revision.id +
+                                                                                    '/approve',
+                                                                                'contract-approve',
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        تأیید نسخه
+                                                                    </Button>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="ghost"
+                                                                        onClick={() => {
+                                                                            if (window.confirm('این پیش‌نویس لغو شود؟ سابقه آن حفظ می‌شود و می‌توانید نسخه جدیدی بسازید.')) {
+                                                                                router.post(
+                                                                                    base +
+                                                                                        '/contract-revisions/' +
+                                                                                        revision.id +
+                                                                                        '/cancel',
+                                                                                    {},
+                                                                                    { preserveScroll: true },
+                                                                                );
+                                                                            }
+                                                                        }}
+                                                                    >
+                                                                        لغو پیش‌نویس
+                                                                    </Button>
+                                                                </>
                                                             )}
                                                     </div>
                                                 </div>
