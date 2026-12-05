@@ -1284,6 +1284,11 @@ export default function ProjectShow() {
                                     />
                                     <Field
                                         label="خلاصه تغییر / الحاقیه"
+                                        required={approvedRevisions.some(
+                                            (revision) =>
+                                                revision.contract_id ===
+                                                Number(selectedContract),
+                                        )}
                                         value={revisionForm.data.change_summary}
                                         onChange={(v) =>
                                             revisionForm.setData(
