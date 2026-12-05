@@ -64,7 +64,11 @@ return new class extends Migration
                            OR OLD.reversal_journal_entry_id IS NOT NULL
                            OR OLD.journal_entry_id IS NOT NULL
                            OR OLD.after_snapshot IS NOT NULL
-                           OR OLD.posted_at IS NOT NULL THEN
+                           OR OLD.posted_at IS NOT NULL
+                           OR NEW.reversal_journal_entry_id IS NOT NULL
+                           OR NEW.journal_entry_id IS NOT NULL
+                           OR NEW.after_snapshot IS NOT NULL
+                           OR NEW.posted_at IS NOT NULL THEN
                             SIGNAL SQLSTATE '45000'
                                 SET MESSAGE_TEXT = 'Invalid payroll correction cancellation transition';
                         END IF;
@@ -159,7 +163,10 @@ return new class extends Migration
                             AND OLD.reviewed_at IS NEW.reviewed_at
                             AND OLD.reversal_journal_entry_id IS NULL
                             AND OLD.journal_entry_id IS NULL
-                            AND OLD.after_snapshot IS NULL AND OLD.posted_at IS NULL)
+                            AND OLD.after_snapshot IS NULL AND OLD.posted_at IS NULL
+                            AND NEW.reversal_journal_entry_id IS NULL
+                            AND NEW.journal_entry_id IS NULL
+                            AND NEW.after_snapshot IS NULL AND NEW.posted_at IS NULL)
                         OR
                         (OLD.status = 'pending_review' AND NEW.status IN ('approved', 'rejected')
                             AND OLD.submitted_by IS NOT NULL AND OLD.submitted_at IS NOT NULL
