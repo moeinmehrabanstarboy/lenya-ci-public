@@ -175,4 +175,5 @@ final class AuthenticateApiToken
                 Auth::forgetGuards();
             }
         }
-    }}
+    }
+}
