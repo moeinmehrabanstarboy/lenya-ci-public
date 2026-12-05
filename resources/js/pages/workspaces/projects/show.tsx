@@ -2335,18 +2335,36 @@ export default function ProjectShow() {
                                                             'بدون توضیح'}
                                                     </p>
                                                 </div>
-                                                <Badge
-                                                    variant={
-                                                        revision.status ===
-                                                        'approved'
-                                                            ? 'default'
-                                                            : 'secondary'
-                                                    }
-                                                >
-                                                    {statusLabels[
-                                                        revision.status
-                                                    ] ?? revision.status}
-                                                </Badge>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <Badge
+                                                        variant={
+                                                            revision.status === 'approved'
+                                                                ? 'default'
+                                                                : revision.status === 'cancelled'
+                                                                  ? 'destructive'
+                                                                  : 'secondary'
+                                                        }
+                                                    >
+                                                        {statusLabels[revision.status] ?? revision.status}
+                                                    </Badge>
+                                                    {props.canManage && revision.status === 'draft' && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() => {
+                                                                if (window.confirm('این پیش‌نویس WBS لغو شود؟ مراحل و تاریخچه برای حسابرسی حفظ می‌شوند.')) {
+                                                                    router.post(
+                                                                        base + '/wbs-revisions/' + revision.id + '/cancel',
+                                                                        {},
+                                                                        { preserveScroll: true },
+                                                                    );
+                                                                }
+                                                            }}
+                                                        >
+                                                            لغو پیش‌نویس
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </div>
                                         ))}
                                     </div>
