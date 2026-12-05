@@ -254,6 +254,14 @@ export default function LoyaltyIndex({
         });
     }
 
+    function setRewardStatus(rewardId: number, isActive: boolean) {
+        router.patch(
+            '/workspaces/' + workspace.id + '/loyalty/rewards/' + rewardId + '/status',
+            { is_active: isActive },
+            { preserveScroll: true },
+        );
+    }
+
     function submitCampaign(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         campaignForm.transform((data) => ({
@@ -797,6 +805,19 @@ export default function LoyaltyIndex({
                                             : ''}{' '}
                                         استفاده
                                     </span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs text-muted-foreground">
+                                            {reward.is_active ? 'فعال' : 'غیرفعال'}
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => setRewardStatus(reward.id, !reward.is_active)}
+                                        >
+                                            {reward.is_active ? 'غیرفعال‌کردن' : 'فعال‌سازی'}
+                                        </Button>
+                                    </div>
                                 </div>
                             ))}
                             {!rewards.length ? (
