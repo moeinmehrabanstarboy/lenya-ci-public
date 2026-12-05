@@ -961,6 +961,19 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <option value="hourly">ساعتی</option>
                                         </select>
                                         <InputError message={periodForm.errors.pay_frequency} />
+                                        {periodForm.data.pay_frequency === 'weekly' ? (
+                                            <p className="text-xs leading-5 text-muted-foreground">
+                                                دوره هفتگی باید دقیقاً هفت روز تقویمی باشد. محاسبه دوره ناقص یا اعمال مرخصی و اضافه‌کاری تا تعیین سیاست معتبر غیرفعال است.
+                                            </p>
+                                        ) : periodForm.data.pay_frequency === 'daily' ? (
+                                            <p className="text-xs leading-5 text-muted-foreground">
+                                                محاسبه روزانه بر اساس تعداد روزهای حضور تأییدشده انجام می‌شود؛ مرخصی و اضافه‌کاری تا تعیین سیاست معتبر باعث توقف اجرا می‌شود.
+                                            </p>
+                                        ) : periodForm.data.pay_frequency === 'hourly' ? (
+                                            <p className="text-xs leading-5 text-muted-foreground">
+                                                دوره ساعتی از مجموع دقایق حضور تأییدشده استفاده می‌کند؛ مرخصی و اضافه‌کاری تا تعیین سیاست معتبر باعث توقف اجرا می‌شود.
+                                            </p>
+                                        ) : null}
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-2">
