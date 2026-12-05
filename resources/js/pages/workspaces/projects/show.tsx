@@ -89,8 +89,18 @@ type ContractGuarantee = {
     display_status: 'active' | 'released' | 'expired';
     release_note: string | null;
 };
+type WbsRevision = {
+    id: number;
+    revision_number: number;
+    based_on_revision_id: number | null;
+    status: 'draft' | 'approved' | 'superseded';
+    change_reason: string | null;
+    created_at: string;
+    approved_at: string | null;
+};
 type Stage = {
     id: number;
+    wbs_revision_id: number;
     parent_stage_id: number | null;
     code: string;
     title: string;
@@ -185,6 +195,8 @@ type Props = {
     contractGuarantees: ContractGuarantee[];
     valuations: Valuation[];
     stages: Stage[];
+    wbsStages: Stage[];
+    wbsRevisions: WbsRevision[];
     progressReports: ProgressReport[];
     progressTrend: ProgressReport[];
     documents: DocumentRow[];
@@ -242,6 +254,10 @@ type StageForm = {
     planned_start_on: string;
     planned_finish_on: string;
     sort_order: string;
+    idempotency_key: string;
+};
+type WbsRevisionForm = {
+    reason: string;
     idempotency_key: string;
 };
 type ProgressForm = {
@@ -309,6 +325,9 @@ const key = (prefix: string) =>
     globalThis.crypto?.randomUUID?.() ??
     prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const statusLabels: Record<string, string> = {
+    draft: 'پیش‌نویس',
+    approved: 'مصوب',
+    superseded: 'نسخه پیشین',
     active: 'فعال',
     draft: 'پیش‌نویس',
     approved: 'تأییدشده',
@@ -429,6 +448,12 @@ export default function ProjectShow() {
             ),
         [props.stages],
     );
+    const approvedWbsRevision = props.wbsRevisions.find(
+        (revision) => revision.status === 'approved',
+    );
+    const draftWbsRevision = props.wbsRevisions.find(
+        (revision) => revision.status === 'draft',
+    );
     const approvedRevisions = props.contractRevisions.filter(
         (revision) => revision.status === 'approved',
     );
@@ -475,6 +500,10 @@ export default function ProjectShow() {
     const guaranteeReleaseForm = useForm<{ release_note: string }>({
         release_note: '',
     });
+    const wbsRevisionForm = useForm<WbsRevisionForm>({
+        reason: '',
+        idempotency_key: key('project-wbs-revision'),
+    });
     const stageForm = useForm<StageForm>({
         parent_stage_id: '',
         code: '',
@@ -483,7 +512,7 @@ export default function ProjectShow() {
         budget_amount: '0',
         planned_start_on: '',
         planned_finish_on: '',
-        sort_order: String(props.stages.length),
+        sort_order: String(props.wbsStages.length),
         idempotency_key: key('project-stage'),
     });
     const progressForm = useForm<ProgressForm>({
@@ -652,6 +681,16 @@ export default function ProjectShow() {
                 preserveScroll: true,
             },
         );
+    }
+    function submitWbsRevision(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        wbsRevisionForm.post(projectBase + '/wbs-revisions', {
+            preserveScroll: true,
+            onSuccess: () => {
+                wbsRevisionForm.reset('reason');
+                wbsRevisionForm.setData('idempotency_key', key('project-wbs-revision'));
+            },
+        });
     }
     function submitStage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -2039,7 +2078,7 @@ export default function ProjectShow() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {props.canManage && (
+                            {props.canManage && (!approvedWbsRevision || draftWbsRevision) && (
                                 <form
                                     onSubmit={submitStage}
                                     className="grid gap-3 sm:grid-cols-2"
@@ -2069,7 +2108,7 @@ export default function ProjectShow() {
                                                 v,
                                             )
                                         }
-                                        options={props.stages.map((stage) => ({
+                                        options={props.wbsStages.map((stage) => ({
                                             value: String(stage.id),
                                             label:
                                                 stage.code +
@@ -2140,11 +2179,41 @@ export default function ProjectShow() {
                                     </div>
                                 </form>
                             )}
-                            {props.stages.length === 0 ? (
+                            {props.canManage && approvedWbsRevision && !draftWbsRevision && (
+                                <form onSubmit={submitWbsRevision} className="space-y-3 rounded-xl border border-dashed p-4">
+                                    <div>
+                                        <p className="font-medium">ساخت نسخه جدید WBS</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            نسخه {approvedWbsRevision.revision_number.toLocaleString('fa-IR')} مصوب و قفل است. نسخه جدید از روی آن کپی می‌شود و تا زمان تصویب، گزارش‌های پیشرفت همچنان به نسخه قبلی متصل می‌مانند.
+                                        </p>
+                                    </div>
+                                    <Field
+                                        label="دلیل تغییرات"
+                                        value={wbsRevisionForm.data.reason}
+                                        onChange={(v) => wbsRevisionForm.setData('reason', v)}
+                                        required
+                                    />
+                                    <InputError message={wbsRevisionForm.errors.reason || wbsRevisionForm.errors.wbs_revision} />
+                                    <Button type="submit" variant="outline" disabled={wbsRevisionForm.processing}>
+                                        ایجاد پیش‌نویس نسخه جدید
+                                    </Button>
+                                </form>
+                            )}
+                            {draftWbsRevision && (
+                                <div className="rounded-lg border border-dashed p-3 text-sm">
+                                    <p className="font-medium">
+                                        نسخه پیش‌نویس {draftWbsRevision.revision_number.toLocaleString('fa-IR')}
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        {draftWbsRevision.change_reason}
+                                    </p>
+                                </div>
+                            )}
+                            {props.wbsStages.length === 0 ? (
                                 <Empty>مرحله‌ای تعریف نشده است.</Empty>
                             ) : (
                                 <div className="space-y-2">
-                                    {props.stages.map((stage) => (
+                                    {props.wbsStages.map((stage) => (
                                         <div
                                             key={stage.id}
                                             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
@@ -2184,7 +2253,7 @@ export default function ProjectShow() {
                                 </div>
                             )}
                             {props.canManage &&
-                                props.stages.some(
+                                props.wbsStages.some(
                                     (stage) => stage.status === 'draft',
                                 ) && (
                                     <Button
@@ -2194,6 +2263,7 @@ export default function ProjectShow() {
                                                 projectBase +
                                                     '/stages/approve-weights',
                                                 'stage-weights',
+                                                { wbs_revision_id: draftWbsRevision?.id },
                                             )
                                         }
                                     >
