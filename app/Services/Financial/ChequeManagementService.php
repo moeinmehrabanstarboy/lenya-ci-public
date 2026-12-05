@@ -101,6 +101,13 @@ final class ChequeManagementService
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope));
 
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'currency_precision']);
+
+        abort_unless($organization, 404);
+
         if (! empty($filters['direction'])) {
             $query->where('direction', $filters['direction']);
         }
@@ -121,7 +128,15 @@ final class ChequeManagementService
                 'id', 'branch_id', 'cheque_book_id', 'financial_account_id', 'payable_id',
                 'receivable_id', 'direction', 'cheque_number', 'bank_name', 'party_name',
                 'amount', 'currency', 'issue_date', 'due_date', 'status', 'reference', 'note', 'current_holder_name', 'current_holder_reference',
-            ])->map(static fn (object $cheque): array => (array) $cheque)->all(),
+            ])->map(function (object $cheque) use ($organization): array {
+                $data = (array) $cheque;
+                $currency = strtoupper((string) $cheque->currency);
+                $data['currency_precision'] = $currency === strtoupper((string) $organization->currency)
+                    ? (int) $organization->currency_precision
+                    : $this->currencyPolicy->precision($currency);
+
+                return $data;
+            })->all(),
             'books' => DB::table('financial_cheque_books')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
