@@ -200,6 +200,23 @@ final class ManufacturingController extends Controller
             ->with('scheduleRevision', $revision);
     }
 
+    public function clearOrderSchedule(Request $request, int $workspace, int $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+
+        $revision = $this->manufacturing->clearOrderSchedule(
+            $workspace,
+            $order,
+            $this->actor($request),
+            $data,
+        );
+
+        return back()->with('success', 'برنامه ظرفیت آزاد شد؛ سفارش تولید و تاریخچه برنامه‌ها حفظ شدند.')
+            ->with('scheduleRevision', $revision);
+    }
+
     public function reserveMaterials(Request $request, int $workspace, int $order): RedirectResponse
     {
         $data = $request->validate(['idempotency_key' => ['required', 'string', 'min:16', 'max:100']]);
