@@ -84,7 +84,7 @@ final class PublicApiTokenAccessTest extends TestCase
             ->assertUnauthorized()
             ->assertJsonPath('error.code', 'unauthenticated');
 
-        $this->assertDatabaseNotHas('api_tokens', [
+        $this->assertDatabaseMissing('api_tokens', [
             'id' => $created['record_id'],
             'revoked_at' => null,
         ]);
