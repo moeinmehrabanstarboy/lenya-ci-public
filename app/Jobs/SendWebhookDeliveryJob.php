@@ -18,9 +18,10 @@ final class SendWebhookDeliveryJob implements ShouldQueue
 
     public array $backoff = [60, 120, 240, 480, 900, 1800];
 
-    public bool $afterCommit = true;
-
-    public function __construct(public readonly int $deliveryId) {}
+    public function __construct(public readonly int $deliveryId)
+    {
+        $this->afterCommit();
+    }
 
     public function handle(WebhookService $webhooks): void
     {
