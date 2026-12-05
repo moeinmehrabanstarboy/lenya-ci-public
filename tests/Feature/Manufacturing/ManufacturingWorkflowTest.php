@@ -146,6 +146,40 @@ class ManufacturingWorkflowTest extends TestCase
             ]),
         );
 
+        $operationData = [
+            'work_center_id' => $centerId,
+            'work_station_id' => $stationId,
+            'name' => 'مونتاژ قطعه',
+            'standard_minutes' => '3.5000',
+            'labor_rate' => '0.5000',
+            'overhead_rate' => '0.2500',
+            'idempotency_key' => 'mfg-bom-operation-test-0001',
+        ];
+        $operationId = $service->addBomOperation(
+            $workspace->getKey(),
+            $owner,
+            $bomId,
+            $operationData,
+        );
+        $this->assertSame(
+            $operationId,
+            $service->addBomOperation(
+                $workspace->getKey(),
+                $owner,
+                $bomId,
+                $operationData,
+            ),
+            'Retrying the same routing operation must return the original operation.',
+        );
+
+        $pageData = $service->pageData($workspace->getKey(), $owner);
+        $pageOperation = collect($pageData['bomOperations'])->firstWhere('id', $operationId);
+        $this->assertNotNull($pageOperation);
+        $this->assertSame('خط تولید یک', $pageOperation->work_center_name);
+        $this->assertSame('ایستگاه مونتاژ', $pageOperation->work_station_name);
+        $this->assertSame('0.5000', (string) $pageOperation->labor_rate);
+        $this->assertSame('0.2500', (string) $pageOperation->overhead_rate);
+
         $service->approveBom($workspace->getKey(), $owner, $bomId);
         $this->assertDatabaseHas('manufacturing_boms', [
             'tenant_id' => $tenant->getKey(),
@@ -184,6 +218,11 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->firstOrFail();
+
+        $orderDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $this->assertCount(1, $orderDetails['operations']);
+        $this->assertSame('مونتاژ قطعه', $orderDetails['operations'][0]->name);
+        $this->assertSame('70.0000', (string) $orderDetails['operations'][0]->planned_minutes);
 
         // Two batches of ten, 2 units per batch, a 1.5 alternative factor and 7% scrap.
         $this->assertSame($alternativeMaterialId, (int) $material->product_id);
