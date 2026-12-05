@@ -616,7 +616,10 @@ void test('project visibility and private downloads use the supported branch sta
         );
     }
 
-    assert.match(service, /memberships\.role',\s*\$write\s*\?\s*\['branch_manager'\]/);
+    assert.match(
+        service,
+        /memberships\.role',\s*\$write\s*\?\s*\['branch_manager'\]/,
+    );
     assert.match(service, /projects\.view/);
     const feature = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
