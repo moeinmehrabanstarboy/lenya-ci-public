@@ -7,7 +7,9 @@ use App\Models\User;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -488,6 +490,106 @@ class ManufacturingWorkflowTest extends TestCase
             'product_id' => $finishedProductId,
             'quantity' => '5.0000',
         ]);
+    }
+
+    public function test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تفکیک مسیر تولید شعب');
+
+        $branchService = app(CreateBranch::class);
+        $firstBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز',
+            'code' => 'MFG-ROUTE-A',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $secondBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه غیرمجاز',
+            'code' => 'MFG-ROUTE-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $service = app(ManufacturingService::class);
+        $firstCenter = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'ROUTE-A',
+            'name' => 'مرکز مجاز',
+            'branch_id' => $firstBranch->getKey(),
+            'idempotency_key' => 'mfg-center-route-branch-a',
+        ]);
+        $secondCenter = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'ROUTE-B',
+            'name' => 'مرکز غیرمجاز',
+            'branch_id' => $secondBranch->getKey(),
+            'idempotency_key' => 'mfg-center-route-branch-b',
+        ]);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'ROUTE-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'ROUTE-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+
+        $bomId = $service->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-bom-route-branch-scope',
+        ]);
+
+        $visibleOperationId = $service->addBomOperation($workspace->getKey(), $owner, $bomId, [
+            'work_center_id' => $firstCenter,
+            'name' => 'عملیات شعبه مجاز',
+            'standard_minutes' => '10.0000',
+            'labor_rate' => '2.0000',
+            'overhead_rate' => '1.0000',
+            'idempotency_key' => 'mfg-route-operation-branch-a',
+        ]);
+        $hiddenOperationId = $service->addBomOperation($workspace->getKey(), $owner, $bomId, [
+            'work_center_id' => $secondCenter,
+            'name' => 'عملیات شعبه غیرمجاز',
+            'standard_minutes' => '20.0000',
+            'labor_rate' => '4.0000',
+            'overhead_rate' => '2.0000',
+            'idempotency_key' => 'mfg-route-operation-branch-b',
+        ]);
+
+        $staff = User::factory()->create();
+        $tenant->users()->attach($staff->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($staff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $firstBranch,
+            $owner,
+            (int) $staff->getKey(),
+            'employee',
+        );
+
+        $pageData = $service->pageData($workspace->getKey(), $staff);
+        $operationIds = collect($pageData['bomOperations'])
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $this->assertSame([$visibleOperationId], $operationIds);
+        $this->assertNotContains($hiddenOperationId, $operationIds);
+        $visibleOperation = collect($pageData['bomOperations'])->first();
+        $this->assertSame('مرکز مجاز', $visibleOperation->work_center_name);
+        $this->assertNull($visibleOperation->labor_rate);
+        $this->assertNull($visibleOperation->overhead_rate);
     }
 
     public function test_manufacturing_isolation_rejects_another_tenants_workspace(): void
