@@ -30,6 +30,9 @@ final class PayrollRunCorrection extends Model
         'reviewed_by',
         'reviewed_at',
         'posted_at',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
     ];
 
     protected $hidden = [
@@ -45,6 +48,7 @@ final class PayrollRunCorrection extends Model
             'submitted_at' => 'immutable_datetime',
             'reviewed_at' => 'immutable_datetime',
             'posted_at' => 'immutable_datetime',
+            'cancelled_at' => 'immutable_datetime',
         ];
     }
 
