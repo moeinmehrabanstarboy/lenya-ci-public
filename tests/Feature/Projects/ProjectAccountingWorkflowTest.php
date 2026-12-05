@@ -311,6 +311,30 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         try {
+            DB::table('project_accounting_wbs_stage_changes')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'wbs_revision_id' => $wbsRevisionId,
+                'stage_id' => $stageA,
+                'changed_by' => $owner->getKey(),
+                'previous_values' => json_encode(['title' => 'مرحله نسخه اول'], JSON_THROW_ON_ERROR),
+                'new_values' => json_encode(['title' => 'تغییر نامعتبر بین نسخه‌ها'], JSON_THROW_ON_ERROR),
+                'idempotency_key' => 'project-wbs-cross-revision-change',
+                'payload_hash' => hash('sha256', 'invalid-cross-revision-stage-change'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A WBS change record must not link a stage from another revision.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('project_accounting_wbs_stage_changes', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'idempotency_key' => 'project-wbs-cross-revision-change',
+            ]);
+        }
+
+        try {
             $projects->updateStage($workspace->getKey(), $projectId, (int) $clonedRoot->id, $owner, [
                 'parent_stage_id' => (string) $clonedStageA->id,
                 'code' => 'WBS-ROOT',
