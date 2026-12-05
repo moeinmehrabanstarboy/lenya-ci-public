@@ -1277,17 +1277,24 @@ class FinancialDocumentService
             ->map(static fn ($id): int => (int) $id)
             ->all();
 
+        $organization = $this->organization(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+
         $settledCheques = DB::table('financial_cheques as cheques')
-            ->join('financial_cheque_events as events', function ($join): void {
-                $join->on('events.cheque_id', '=', 'cheques.id')
-                    ->on('events.tenant_id', '=', 'cheques.tenant_id')
-                    ->on('events.workspace_id', '=', 'cheques.workspace_id');
-            })
             ->where('cheques.tenant_id', $tenant->getKey())
             ->where('cheques.workspace_id', $workspace->getKey())
             ->whereIn('cheques.financial_account_id', $accessibleAccountIds)
             ->where('cheques.status', 'cleared')
-            ->where('events.event_key', 'settled')
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('financial_cheque_events as events')
+                    ->whereColumn('events.cheque_id', 'cheques.id')
+                    ->whereColumn('events.tenant_id', 'cheques.tenant_id')
+                    ->whereColumn('events.workspace_id', 'cheques.workspace_id')
+                    ->where('events.event_key', 'settled');
+            })
             ->get([
                 'cheques.cheque_number',
                 'cheques.direction',
@@ -1345,7 +1352,7 @@ class FinancialDocumentService
             )
             ->paginate(50)
             ->withQueryString()
-            ->through(function ($transaction) use ($settledCheques): array {
+            ->through(function ($transaction) use ($settledCheques, $organization): array {
                 $candidates = filled($transaction->external_reference)
                     ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
                     : collect();
@@ -1354,7 +1361,7 @@ class FinancialDocumentService
                 $absoluteBankAmount = str_starts_with($bankAmount, '-')
                     ? substr($bankAmount, 1)
                     : $bankAmount;
-                $chequeMatchable = $candidates->contains(static fn (object $cheque): bool =>
+                $matchingCheques = $candidates->filter(static fn (object $cheque): bool =>
                     (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
                     && ($transaction->account_branch_id === null
                         || (int) ($cheque->branch_id ?? 0) === (int) $transaction->account_branch_id)
@@ -1363,6 +1370,11 @@ class FinancialDocumentService
                     && (($cheque->direction === 'incoming' && $bankIsCredit)
                         || ($cheque->direction === 'outgoing' && ! $bankIsCredit))
                 );
+                $chequeMatchable = $matchingCheques->count() === 1;
+                $currency = strtoupper((string) $transaction->currency);
+                $currencyPrecision = $currency === strtoupper((string) $organization->currency)
+                    ? (int) $organization->currency_precision
+                    : $this->currencyPolicy->precision($currency);
 
                 return [
                     'id' => (int) $transaction->id,
@@ -1371,6 +1383,7 @@ class FinancialDocumentService
                     'date' => $transaction->transaction_date,
                     'amount' => (string) $transaction->amount,
                     'currency' => $transaction->currency,
+                    'currencyPrecision' => $currencyPrecision,
                     'description' => $transaction->description,
                     'reference' => $transaction->external_reference,
                     'status' => $transaction->status,
@@ -1382,6 +1395,7 @@ class FinancialDocumentService
                     'matchedAllocationCount' => (int) $transaction->matched_allocation_count,
                     'matchedBy' => $transaction->matched_by,
                     'chequeMatchable' => $chequeMatchable,
+                    'chequeMatchAmbiguous' => $matchingCheques->count() > 1,
                 ];
             });
 
