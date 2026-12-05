@@ -340,6 +340,35 @@ void test('manufacturing orders automatically orchestrate tenant-scoped semi-fin
     assert.match(feature, /multi-parent-reserve-before-child/);
 });
 
+void test('manufacturing order conversion cost variance is finance-gated and excludes inventory valuation', () => {
+    const service = compact(
+        'app/Services/Manufacturing/ManufacturingService.php',
+    );
+    const page = compact(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
+    const feature = compact(
+        'tests/Feature/Manufacturing/ManufacturingWorkflowTest.php',
+    );
+
+    assert.match(service, /plannedLaborCost/);
+    assert.match(service, /plannedOverheadCost/);
+    assert.match(service, /plannedConversionCost/);
+    assert.match(service, /actualConversionCost/);
+    assert.match(service, /conversionCostVariance/);
+    assert.match(service, /Decimal::multiply\(\s*\(string\) \(\$operation->labor_rate/);
+    assert.match(service, /Decimal::multiply\(\s*\(string\) \(\$operation->overhead_rate/);
+    assert.match(service, /'conversionCostVariance'\s*=>\s*\$canViewFinance\s*\?/);
+    assert.match(page, /plannedConversionCost:\s*string\s*\|\s*null/);
+    assert.match(page, /conversionCostVariance:\s*string\s*\|\s*null/);
+    assert.match(page, /انحراف هزینه تبدیل/);
+    assert.match(page, /WIP/);
+    assert.match(feature, /mfg-variance-labor-0001/);
+    assert.match(feature, /mfg-variance-overhead-001/);
+    assert.match(feature, /\$this->assertSame\('52\.5000', \$costDetails\['plannedConversionCost'\]\)/);
+    assert.match(feature, /\$this->assertSame\('12\.5000', \$costDetails\['conversionCostVariance'\]\)/);
+});
+
 void test('finance values are redacted in backend payloads for roles without finance.view', () => {
     const projectService = compact(
         'app/Services/Projects/ProjectAccountingService.php',
@@ -369,6 +398,10 @@ void test('finance values are redacted in backend payloads for roles without fin
     assert.match(projectsPage, /budget_amount:\s*string\s*\|\s*null/);
     assert.match(projectsPage, /budget_amount:\s*string\s*\|\s*null/);
     assert.match(orderPage, /directCostTotal:\s*string\s*\|\s*null/);
+    assert.match(orderPage, /plannedLaborCost:\s*string\s*\|\s*null/);
+    assert.match(orderPage, /plannedOverheadCost:\s*string\s*\|\s*null/);
+    assert.match(orderPage, /actualConversionCost:\s*string\s*\|\s*null/);
+    assert.match(orderPage, /conversionCostVariance:\s*string\s*\|\s*null/);
 });
 
 void test('manufacturing and project Feature tests cover tenant isolation, material alternatives and valuation settlement', () => {
