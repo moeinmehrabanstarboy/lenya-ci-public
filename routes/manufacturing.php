@@ -11,6 +11,10 @@ Route::middleware(['auth', 'tenant.current'])
         Route::get('/orders/{order}', [ManufacturingController::class, 'showOrder'])->whereNumber('order')->name('orders.show');
 
         Route::post('/work-centers', [ManufacturingController::class, 'storeWorkCenter'])->name('work-centers.store');
+        Route::post('/work-centers/{center}/weekly-calendar', [ManufacturingController::class, 'updateWorkCenterWeeklyCalendar'])
+            ->whereNumber('center')->name('work-centers.weekly-calendar.update');
+        Route::post('/work-centers/{center}/date-overrides', [ManufacturingController::class, 'setWorkCenterDateOverride'])
+            ->whereNumber('center')->name('work-centers.date-overrides.store');
         Route::post('/work-centers/{center}/stations', [ManufacturingController::class, 'storeWorkStation'])->whereNumber('center')->name('work-stations.store');
 
         Route::post('/boms', [ManufacturingController::class, 'storeBom'])->name('boms.store');
@@ -20,6 +24,8 @@ Route::middleware(['auth', 'tenant.current'])
 
         Route::post('/orders', [ManufacturingController::class, 'createOrder'])->name('orders.store');
         Route::post('/orders/{order}/reserve', [ManufacturingController::class, 'reserveMaterials'])->whereNumber('order')->name('orders.reserve');
+        Route::post('/orders/{order}/schedule', [ManufacturingController::class, 'planOrderSchedule'])
+            ->whereNumber('order')->name('orders.schedule');
         Route::post('/orders/{order}/status/{action}', [ManufacturingController::class, 'transitionOrder'])
             ->whereNumber('order')->whereIn('action', ['start', 'pause', 'resume', 'complete', 'cancel'])->name('orders.transition');
         Route::post('/orders/{order}/materials/{material}/consume', [ManufacturingController::class, 'consumeMaterial'])
