@@ -13,6 +13,9 @@ Route::middleware($dashboardMiddleware)
         Route::get('/cheques/{cheque}/print', [WorkspaceChequeController::class, 'print'])
             ->whereNumber('cheque')
             ->name('workspaces.cheques.print');
+        Route::post('/cheques/print-layout', [WorkspaceChequeController::class, 'savePrintLayout'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.print-layout.update');
         Route::get('/tax-invoices', [WorkspaceTaxInvoiceController::class, 'index'])
             ->name('workspaces.tax-invoices.index');
         Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
