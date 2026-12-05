@@ -194,10 +194,10 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
         source,
         /<Input type=\{type\} required=\{required\} min=\{min\} step=\{step\}/,
     );
-    const normalizedSource = source.replace(/\\s+/g, ' ');
+    const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(
         normalizedSource,
-        /label=\\{\\s*line\\.weight_method\\s*\\?\\s*'مقدار خالص \\(محاسبه سرور\\)'\\s*:\\s*'تعداد \/ مقدار'\\s*\\}\\s*type="number"\\s*min=\\{0\\.0001\\}\\s*step="any"/,
+        /label=\{\s*line\.weight_method\s*\?\s*'مقدار خالص \(محاسبه سرور\)'\s*:\s*'تعداد \/ مقدار'\s*\}\s*type="number"\s*min=\{0\.0001\}\s*step="any"/,
     );
     assert.match(
         source,
