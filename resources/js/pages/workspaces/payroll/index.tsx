@@ -361,6 +361,16 @@ export default function WorkspacePayrollIndex(props: Props) {
                         >
                             اصلاحیه قراردادها
                         </Link>
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/payroll/corrections'
+                            }
+                            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                        >
+                            اصلاح حقوق دوره‌های نهایی‌شده
+                        </Link>
                         <div className="rounded-lg border px-4 py-2 text-sm">
                             واحد پول سازمان:{' '}
                             <strong>{workspace.currency ?? 'تنظیم‌نشده'}</strong>
