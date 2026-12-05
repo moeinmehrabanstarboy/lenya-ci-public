@@ -690,7 +690,7 @@ return new class extends Migration
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();
             $this->workspaceForeign($table, 'proj_valuations_workspace_fk');
-            // MySQL needs the tenant/workspace scoped key before the self-referencing correction FK.
+            // MySQL needs the tenant/workspace scoped key before the self-referencing correction FK; keep this before every valuation FK.
             $this->scopedId($table, 'proj_valuations_scope_id_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'project_id'], 'proj_valuations_project_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_projects')->restrictOnDelete();
