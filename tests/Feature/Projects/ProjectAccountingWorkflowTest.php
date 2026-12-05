@@ -415,6 +415,109 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
     }
 
+    public function test_contract_guarantee_issue_is_capped_idempotent_and_releasable(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ضمانت قرارداد');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای ضمانت',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'GUARANTEE-01',
+            'title' => 'پروژه آزمون ضمانت',
+            'client_party_id' => $clientId,
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-guarantee-create-01',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'GUARANTEE-MAIN-01',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-guarantee-contract-01',
+        ]);
+        $revisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'guarantee_amount' => '500.0000',
+            'idempotency_key' => 'project-guarantee-revision-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+
+        $guaranteeData = [
+            'contract_revision_id' => $revisionId,
+            'guarantee_type' => 'performance',
+            'instrument_type' => 'bank_guarantee',
+            'reference_number' => 'BG-TEST-0001',
+            'issuer_name' => 'بانک آزمون',
+            'amount' => '300.0000',
+            'issued_on' => '2026-01-01',
+            'expires_on' => '2027-01-31',
+            'notes' => 'ضمانت حسن انجام کار',
+            'idempotency_key' => 'project-guarantee-issue-01',
+        ];
+        $guaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, $guaranteeData);
+        $this->assertSame(
+            $guaranteeId,
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, $guaranteeData),
+            'Retrying the same guarantee request must return the original instrument.',
+        );
+        $this->assertDatabaseHas('project_accounting_contract_guarantees', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $guaranteeId,
+            'contract_id' => $contractId,
+            'contract_revision_id' => $revisionId,
+            'amount' => '300.0000',
+            'currency' => $currency,
+            'status' => 'active',
+        ]);
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'reference_number' => 'BG-TEST-0002',
+                'amount' => '250.0000',
+                'idempotency_key' => 'project-guarantee-issue-02',
+            ]);
+            $this->fail('Active guarantees must not exceed the approved revision guarantee amount.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
+        $projects->releaseContractGuarantee($workspace->getKey(), $guaranteeId, $owner, 'شرایط آزادسازی محقق شد.');
+        $projects->releaseContractGuarantee($workspace->getKey(), $guaranteeId, $owner, 'تکرار درخواست آزادسازی');
+        $this->assertDatabaseHas('project_accounting_contract_guarantees', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $guaranteeId,
+            'status' => 'released',
+            'released_by' => $owner->getKey(),
+            'release_note' => 'شرایط آزادسازی محقق شد.',
+        ]);
+
+        $expiredGuaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+            ...$guaranteeData,
+            'reference_number' => 'BG-TEST-EXPIRED',
+            'amount' => '400.0000',
+            'issued_on' => '2026-01-01',
+            'expires_on' => '2026-06-30',
+            'idempotency_key' => 'project-guarantee-expired-01',
+        ]);
+        $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $expiredGuarantee = collect($dashboard['contractGuarantees'])->firstWhere('id', $expiredGuaranteeId);
+        $this->assertNotNull($expiredGuarantee);
+        $this->assertSame('active', $expiredGuarantee->status);
+        $this->assertSame('expired', $expiredGuarantee->display_status);
+    }
+
     public function test_private_project_document_upload_is_idempotent_and_scoped(): void
     {
         [$owner, $tenant, $workspace] = $this->business('مدارک پروژه');
