@@ -1238,7 +1238,7 @@ class FinancialDocumentService
                 'cheques.currency',
                 'cheques.financial_account_id',
             ])
-            ->keyBy('cheque_number');
+            ->groupBy('cheque_number');
 
         $transactions = DB::table('financial_bank_transactions as transactions')
             ->join('financial_accounts as accounts', function ($join): void {
@@ -1266,20 +1266,21 @@ class FinancialDocumentService
             ->paginate(50)
             ->withQueryString()
             ->through(function ($transaction) use ($settledCheques): array {
-                $cheque = filled($transaction->external_reference)
-                    ? $settledCheques->get(trim((string) $transaction->external_reference))
-                    : null;
+                $candidates = filled($transaction->external_reference)
+                    ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
+                    : collect();
                 $bankAmount = (string) $transaction->amount;
                 $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
                 $absoluteBankAmount = str_starts_with($bankAmount, '-')
                     ? substr($bankAmount, 1)
                     : $bankAmount;
-                $chequeMatchable = $cheque !== null
-                    && (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
+                $chequeMatchable = $candidates->contains(static fn (object $cheque): bool =>
+                    (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
                     && strtoupper((string) $cheque->currency) === strtoupper((string) $transaction->currency)
                     && Decimal::compare((string) $cheque->amount, $absoluteBankAmount) === 0
                     && (($cheque->direction === 'incoming' && $bankIsCredit)
-                        || ($cheque->direction === 'outgoing' && ! $bankIsCredit));
+                        || ($cheque->direction === 'outgoing' && ! $bankIsCredit))
+                );
 
                 return [
                     'id' => (int) $transaction->id,
