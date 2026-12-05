@@ -311,14 +311,21 @@ export default function ManufacturingOrderPage() {
 
     function clearSchedule(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!window.confirm('برنامه این سفارش لغو شود؟ ظرفیت خطوط آزاد می‌شود، اما سفارش تولید و تاریخچه برنامه‌ها حفظ می‌شوند.')) {
+        if (
+            !window.confirm(
+                'برنامه این سفارش لغو شود؟ ظرفیت خطوط آزاد می‌شود، اما سفارش تولید و تاریخچه برنامه‌ها حفظ می‌شوند.',
+            )
+        ) {
             return;
         }
 
         clearScheduleForm.post(orderUrl + '/schedule/clear', {
             preserveScroll: true,
             onSuccess: () =>
-                clearScheduleForm.setData('idempotency_key', key('mfg-schedule-clear')),
+                clearScheduleForm.setData(
+                    'idempotency_key',
+                    key('mfg-schedule-clear'),
+                ),
         });
     }
 
@@ -567,16 +574,22 @@ export default function ManufacturingOrderPage() {
                             <div className="space-y-1">
                                 <p className="text-xs text-muted-foreground">
                                     نسخه برنامه{' '}
-                                    {order.schedule_revision.toLocaleString('fa-IR')}
+                                    {order.schedule_revision.toLocaleString(
+                                        'fa-IR',
+                                    )}
                                     {order.schedule_planned_at
-                                        ? ' · آخرین تغییر ' + order.schedule_planned_at
+                                        ? ' · آخرین تغییر ' +
+                                          order.schedule_planned_at
                                         : ''}
                                     {order.planned_finish_on
-                                        ? ' · پایان برنامه‌ای ' + order.planned_finish_on
+                                        ? ' · پایان برنامه‌ای ' +
+                                          order.planned_finish_on
                                         : ''}
                                 </p>
                                 {props.scheduleHistory.find(
-                                    (revision) => revision.schedule_revision === order.schedule_revision,
+                                    (revision) =>
+                                        revision.schedule_revision ===
+                                        order.schedule_revision,
                                 )?.action === 'cleared' && (
                                     <Badge variant="outline">
                                         برنامه لغو شده و ظرفیت خطوط آزاد است
@@ -628,7 +641,10 @@ export default function ManufacturingOrderPage() {
                         {props.canManage &&
                             ['planned', 'reserved'].includes(order.status) &&
                             props.scheduleAllocations.length > 0 && (
-                                <form onSubmit={clearSchedule} className="flex flex-wrap items-center gap-2">
+                                <form
+                                    onSubmit={clearSchedule}
+                                    className="flex flex-wrap items-center gap-2"
+                                >
                                     <Button
                                         type="submit"
                                         size="sm"
@@ -639,7 +655,14 @@ export default function ManufacturingOrderPage() {
                                             ? 'در حال آزادسازی…'
                                             : 'لغو برنامه و آزادسازی ظرفیت خطوط'}
                                     </Button>
-                                    <InputError message={clearScheduleForm.errors.idempotency_key || clearScheduleForm.errors.schedule || clearScheduleForm.errors.order} />
+                                    <InputError
+                                        message={
+                                            clearScheduleForm.errors
+                                                .idempotency_key ||
+                                            clearScheduleForm.errors.schedule ||
+                                            clearScheduleForm.errors.order
+                                        }
+                                    />
                                 </form>
                             )}
                         {props.scheduleAllocations.length === 0 ? (
@@ -725,17 +748,30 @@ export default function ManufacturingOrderPage() {
                                             >
                                                 <span className="font-medium">
                                                     نسخه{' '}
-                                                    {revision.schedule_revision.toLocaleString('fa-IR')}
+                                                    {revision.schedule_revision.toLocaleString(
+                                                        'fa-IR',
+                                                    )}
                                                     {' · '}
-                                                    {revision.action === 'cleared'
+                                                    {revision.action ===
+                                                    'cleared'
                                                         ? 'برنامه لغو و ظرفیت آزاد شد'
-                                                        : (revision.planned_start_on ?? '—') + ' تا ' + (revision.planned_finish_on ?? '—')}
+                                                        : (revision.planned_start_on ??
+                                                              '—') +
+                                                          ' تا ' +
+                                                          (revision.planned_finish_on ??
+                                                              '—')}
                                                 </span>
                                                 <span className="text-muted-foreground tabular-nums">
-                                                    {Number(revision.total_planned_minutes).toLocaleString('fa-IR')}{' '}
+                                                    {Number(
+                                                        revision.total_planned_minutes,
+                                                    ).toLocaleString(
+                                                        'fa-IR',
+                                                    )}{' '}
                                                     دقیقه
                                                     {' · '}
-                                                    {revision.allocation_count.toLocaleString('fa-IR')}{' '}
+                                                    {revision.allocation_count.toLocaleString(
+                                                        'fa-IR',
+                                                    )}{' '}
                                                     تخصیص
                                                     {' · '}
                                                     {revision.created_at}
