@@ -32,7 +32,10 @@ return new class extends Migration
                 ['tenant_id', 'workspace_id', 'production_order_id', 'revision_number'],
                 'mfg_schedule_revisions_number_unique',
             );
-            $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'mfg_schedule_revisions_idem_unique');
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'production_order_id', 'idempotency_key'],
+                'mfg_schedule_revisions_idem_unique',
+            );
             $table->index(
                 ['tenant_id', 'workspace_id', 'production_order_id', 'revision_number'],
                 'mfg_schedule_revisions_order_index',
