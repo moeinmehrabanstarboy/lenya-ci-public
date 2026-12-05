@@ -3767,17 +3767,24 @@ final class ProjectAccountingService
                 : Decimal::add((string) $point->weighted_physical_progress, '-'.$planned);
         }
 
-        $progressReports = DB::table('project_accounting_progress_reports')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('project_id', $projectId)
-            ->orderByDesc('period_end')
+        $progressReports = DB::table('project_accounting_progress_reports as reports')
+            ->leftJoin('users as submitters', 'submitters.id', '=', 'reports.submitted_by')
+            ->leftJoin('users as approvers', 'approvers.id', '=', 'reports.approved_by')
+            ->leftJoin('users as rejectors', 'rejectors.id', '=', 'reports.rejected_by')
+            ->where('reports.tenant_id', $tenant->getKey())
+            ->where('reports.workspace_id', $workspace->getKey())
+            ->where('reports.project_id', $projectId)
+            ->orderByDesc('reports.period_end')
             ->get([
-                'id', 'project_id', 'wbs_revision_id', 'report_number', 'period_start',
-                'period_end', 'summary', 'status', 'weighted_physical_progress',
-                DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
-                'submitted_by', 'approved_by', 'rejected_by',
-                'submitted_at', 'approved_at', 'rejected_at', 'rejection_reason',
+                'reports.id', 'reports.project_id', 'reports.wbs_revision_id', 'reports.report_number',
+                'reports.period_start', 'reports.period_end', 'reports.summary', 'reports.status',
+                'reports.weighted_physical_progress',
+                DB::raw($canViewFinance ? 'reports.weighted_financial_progress' : 'NULL as weighted_financial_progress'),
+                'reports.submitted_by', 'reports.approved_by', 'reports.rejected_by',
+                'reports.submitted_at', 'reports.approved_at', 'reports.rejected_at', 'reports.rejection_reason',
+                'submitters.name as submitted_by_name',
+                'approvers.name as approved_by_name',
+                'rejectors.name as rejected_by_name',
             ]);
         $progressReportIds = $progressReports->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $progressReportItems = $progressReportIds === [] ? collect() : DB::table('project_accounting_progress_items as items')
