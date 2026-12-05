@@ -60,8 +60,25 @@ type BankReconciliation = {
     reconciledBy: string | null;
 };
 
+type PrintLayout = {
+    templateName: string;
+    paperSize: 'A4' | 'A5' | 'LETTER';
+    headerText: string | null;
+    footerText: string | null;
+    showBranch: boolean;
+    showBankAccount: boolean;
+    showReference: boolean;
+    showNotes: boolean;
+    showStatusHistory: boolean;
+    showHolderHistory: boolean;
+    showSettlementAllocations: boolean;
+    showReversals: boolean;
+    showBankReconciliation: boolean;
+};
+
 type PrintProps = {
     workspace: { id: number; name: string };
+    printLayout: PrintLayout;
     cheque: {
         id: number;
         branchName: string | null;
@@ -128,11 +145,19 @@ function printableDate(value: string | null): string {
 export default function ChequePrintPage() {
     const props = usePage().props as unknown as PrintProps;
     const cheque = props.cheque;
+    const layout = props.printLayout;
+    const paperWidth = layout.paperSize === 'A5'
+        ? 'max-w-[148mm]'
+        : layout.paperSize === 'LETTER'
+          ? 'max-w-[8.5in]'
+          : 'max-w-[210mm]';
+    const pageSize = layout.paperSize === 'LETTER' ? 'letter' : layout.paperSize.toLowerCase();
 
     return (
         <>
-            <Head title={'نسخه چاپی چک ' + cheque.number} />
-            <main dir="rtl" className="mx-auto max-w-4xl space-y-6 p-4 text-sm text-foreground md:p-8 print:max-w-none print:p-0">
+            <Head title={(layout.headerText || 'نسخه چاپی چک') + ' ' + cheque.number} />
+            <style>{`@media print { @page { size: ${pageSize}; margin: 12mm; } }`}</style>
+            <main dir="rtl" className={'mx-auto ' + paperWidth + ' space-y-6 p-4 text-sm text-foreground md:p-8 print:max-w-none print:p-0'}>
                 <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/cheques'}
@@ -148,8 +173,10 @@ export default function ChequePrintPage() {
                 <article className="space-y-6 rounded-xl border p-6 print:rounded-none print:border-0 print:p-0">
                     <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
                         <div className="space-y-1">
-                            <p className="text-xs font-semibold tracking-wide text-muted-foreground">LENYA · FINANCIAL RECORD</p>
-                            <h1 className="text-2xl font-bold">برگه اطلاعات چک</h1>
+                            <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+                                {layout.templateName || 'LENYA · FINANCIAL RECORD'}
+                            </p>
+                            <h1 className="text-2xl font-bold">{layout.headerText || 'برگه اطلاعات چک'}</h1>
                             <p className="text-sm text-muted-foreground">{props.workspace.name}</p>
                         </div>
                         <div className="min-w-40 space-y-1 text-left">
@@ -183,14 +210,20 @@ export default function ChequePrintPage() {
                             <div><dt className="text-xs text-muted-foreground">شماره چک</dt><dd className="mt-1 font-mono">{cheque.number}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">بانک</dt><dd className="mt-1">{cheque.bankName}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">طرف حساب</dt><dd className="mt-1">{cheque.partyName}</dd></div>
-                            <div><dt className="text-xs text-muted-foreground">حساب مالی مرتبط</dt><dd className="mt-1">{cheque.accountName ?? '—'}</dd></div>
-                            <div><dt className="text-xs text-muted-foreground">شعبه</dt><dd className="mt-1">{cheque.branchName ?? 'کل فضای کاری'}</dd></div>
+                            {layout.showBankAccount ? (
+                                <div><dt className="text-xs text-muted-foreground">حساب مالی مرتبط</dt><dd className="mt-1">{cheque.accountName ?? '—'}</dd></div>
+                            ) : null}
+                            {layout.showBranch ? (
+                                <div><dt className="text-xs text-muted-foreground">شعبه</dt><dd className="mt-1">{cheque.branchName ?? 'کل فضای کاری'}</dd></div>
+                            ) : null}
                             <div><dt className="text-xs text-muted-foreground">دارنده فعلی</dt><dd className="mt-1">{cheque.currentHolder ?? '—'}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">تاریخ صدور</dt><dd className="mt-1 tabular-nums">{cheque.issueDate ?? '—'}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">تاریخ سررسید</dt><dd className="mt-1 tabular-nums">{cheque.dueDate}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">سند پرداختنی</dt><dd className="mt-1 tabular-nums">{cheque.payableId ?? '—'}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">سند دریافتنی</dt><dd className="mt-1 tabular-nums">{cheque.receivableId ?? '—'}</dd></div>
-                            <div><dt className="text-xs text-muted-foreground">مرجع</dt><dd className="mt-1">{cheque.reference ?? '—'}</dd></div>
+                            {layout.showReference ? (
+                                <div><dt className="text-xs text-muted-foreground">مرجع</dt><dd className="mt-1">{cheque.reference ?? '—'}</dd></div>
+                            ) : null}
                             <div><dt className="text-xs text-muted-foreground">تاریخ ثبت در لنیا</dt><dd className="mt-1 tabular-nums">{printableDate(cheque.createdAt)}</dd></div>
                         </dl>
                         {cheque.book ? (
@@ -198,7 +231,7 @@ export default function ChequePrintPage() {
                                 دسته‌چک: {cheque.book.bankName} · سری {cheque.book.series ?? '—'} · بازه شماره {cheque.book.firstNumber} تا {cheque.book.lastNumber}
                             </p>
                         ) : null}
-                        {cheque.note ? (
+                        {layout.showNotes && cheque.note ? (
                             <div className="rounded-lg border p-3">
                                 <p className="text-xs text-muted-foreground">توضیحات</p>
                                 <p className="mt-1 whitespace-pre-wrap">{cheque.note}</p>
@@ -206,7 +239,7 @@ export default function ChequePrintPage() {
                         ) : null}
                     </section>
 
-                    {props.allocations.length > 0 ? (
+                    {layout.showSettlementAllocations && props.allocations.length > 0 ? (
                         <section className="space-y-3">
                             <h2 className="font-semibold">تخصیص‌های تسویه و اسناد دفترکل</h2>
                             <div className="overflow-x-auto">
@@ -240,7 +273,7 @@ export default function ChequePrintPage() {
                             </p>
                         </section>
                     ) : null}
-                    {props.bankReconciliations.length > 0 ? (
+                    {layout.showBankReconciliation && props.bankReconciliations.length > 0 ? (
                         <section className="space-y-3">
                             <h2 className="font-semibold">تطبیق با گردش بانکی</h2>
                             <div className="overflow-x-auto">
@@ -278,7 +311,7 @@ export default function ChequePrintPage() {
                         </section>
                     ) : null}
 
-                    {props.reversals.length > 0 ? (
+                    {layout.showReversals && props.reversals.length > 0 ? (
                         <section className="space-y-3">
                             <h2 className="font-semibold">اسناد معکوس و برگشت‌های حسابداری</h2>
                             <div className="overflow-x-auto">
@@ -317,6 +350,7 @@ export default function ChequePrintPage() {
                             ))}
                         </section>
                     ) : null}
+                    {layout.showStatusHistory ? (
                     <section className="space-y-3">
                         <h2 className="font-semibold">گردش وضعیت</h2>
                         {props.events.length === 0 ? (
@@ -350,7 +384,9 @@ export default function ChequePrintPage() {
                             </div>
                         )}
                     </section>
+                    ) : null}
 
+                    {layout.showHolderHistory ? (
                     <section className="space-y-3">
                         <h2 className="font-semibold">ظهرنویسی و انتقال دارنده</h2>
                         {props.transfers.length === 0 ? (
@@ -384,8 +420,10 @@ export default function ChequePrintPage() {
                             </div>
                         )}
                     </section>
+                    ) : null}
 
                     <footer className="border-t pt-4 text-center text-xs text-muted-foreground">
+                        {layout.footerText ? <p className="mb-2 whitespace-pre-wrap">{layout.footerText}</p> : null}
                         این برگه صرفاً نسخه چاپی اطلاعات ثبت‌شده در لنیاست و به‌تنهایی جایگزین اصل چک یا تأییدیه بانک نیست.
                     </footer>
                 </article>
