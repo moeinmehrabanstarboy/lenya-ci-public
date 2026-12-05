@@ -2287,6 +2287,31 @@ final class ManufacturingService
             $order->branch_id !== null ? (int) $order->branch_id : null,
         );
 
+        $plannedFinish = $order->planned_finish_on;
+        $actualFinish = $order->completed_at !== null
+            ? substr((string) $order->completed_at, 0, 10)
+            : null;
+        $order->schedule_status = 'not_scheduled';
+        $order->schedule_variance_days = null;
+        if ($plannedFinish !== null) {
+            if ($actualFinish !== null) {
+                $difference = (new \\DateTimeImmutable($plannedFinish))
+                    ->diff(new \\DateTimeImmutable($actualFinish));
+                $days = (int) $difference->days;
+                $order->schedule_variance_days = $actualFinish > $plannedFinish ? $days : -$days;
+                $order->schedule_status = $actualFinish > $plannedFinish
+                    ? 'late'
+                    : ($actualFinish < $plannedFinish ? 'early' : 'on_time');
+            } elseif (! in_array($order->status, ['cancelled', 'completed'], true)
+                && $plannedFinish < today()->toDateString()) {
+                $order->schedule_status = 'overdue';
+                $order->schedule_variance_days = (int) (new \\DateTimeImmutable($plannedFinish))
+                    ->diff(new \\DateTimeImmutable(today()->toDateString()))->days;
+            } else {
+                $order->schedule_status = 'on_track';
+            }
+        }
+
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
         $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
