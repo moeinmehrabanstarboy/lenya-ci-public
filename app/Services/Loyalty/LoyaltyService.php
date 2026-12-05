@@ -451,6 +451,32 @@ final class LoyaltyService
                 'activeCampaigns' => $scope(DB::table('loyalty_campaigns'))->where('status', 'active')->count(),
                 'customerLifetimeValue' => (string) $scope(DB::table('loyalty_memberships'))->where('status', 'active')->sum('lifetime_spend'),
             ],
+            'analytics' => [
+                'pointsOutstanding' => (int) $scope(DB::table('loyalty_memberships'))->sum('points_balance'),
+                'membersInDebt' => $scope(DB::table('loyalty_memberships'))->where('points_balance', '<', 0)->count(),
+                'topMembers' => $scope(DB::table('loyalty_memberships'))
+                    ->join('operations_parties', function ($join): void {
+                        $join->on('operations_parties.id', '=', 'loyalty_memberships.party_id')
+                            ->on('operations_parties.tenant_id', '=', 'loyalty_memberships.tenant_id')
+                            ->on('operations_parties.workspace_id', '=', 'loyalty_memberships.workspace_id');
+                    })
+                    ->where('loyalty_memberships.status', 'active')
+                    ->orderByDesc('loyalty_memberships.lifetime_spend')
+                    ->limit(5)
+                    ->get([
+                        'loyalty_memberships.id',
+                        'loyalty_memberships.points_balance',
+                        'loyalty_memberships.lifetime_spend',
+                        'operations_parties.name',
+                    ]),
+                'ledgerBreakdown' => $scope(DB::table('loyalty_points_ledger'))
+                    ->select('entry_type')
+                    ->selectRaw('COUNT(*) as entries_count')
+                    ->selectRaw('COALESCE(SUM(points_delta), 0) as points_total')
+                    ->groupBy('entry_type')
+                    ->orderBy('entry_type')
+                    ->get(),
+            ],
         ];
     }
 
