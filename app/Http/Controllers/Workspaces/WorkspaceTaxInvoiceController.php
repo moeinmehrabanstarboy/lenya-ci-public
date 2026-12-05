@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
@@ -142,6 +143,58 @@ final class WorkspaceTaxInvoiceController extends Controller
         );
         $canManageWorkspaceProfile = in_array($role, ['owner', 'admin'], true);
 
+        $salesOrders = DB::table('operations_sales_orders as orders')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->leftJoin('operations_parties as customers', function ($join): void {
+                $join->on('customers.id', '=', 'orders.party_id')
+                    ->on('customers.tenant_id', '=', 'orders.tenant_id')
+                    ->on('customers.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->leftJoin('branches as sale_branches', function ($join): void {
+                $join->on('sale_branches.id', '=', 'warehouses.branch_id')
+                    ->on('sale_branches.tenant_id', '=', 'warehouses.tenant_id')
+                    ->on('sale_branches.workspace_id', '=', 'warehouses.workspace_id');
+            })
+            ->where('orders.tenant_id', $tenant->getKey())
+            ->where('orders.workspace_id', $lockedWorkspace->getKey())
+            ->where('orders.status', 'posted')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $branchScope))
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('tax_invoice_outbox')
+                    ->whereColumn('tax_invoice_outbox.tenant_id', 'orders.tenant_id')
+                    ->whereColumn('tax_invoice_outbox.workspace_id', 'orders.workspace_id')
+                    ->whereColumn('tax_invoice_outbox.source_id', 'orders.id')
+                    ->where('tax_invoice_outbox.source_type', 'sale_order');
+            })
+            ->orderByDesc('orders.posted_at')
+            ->orderByDesc('orders.id')
+            ->limit(100)
+            ->get([
+                'orders.id',
+                'orders.number',
+                'orders.total_amount',
+                'orders.currency',
+                'orders.posted_at',
+                'warehouses.branch_id',
+                'customers.name as customer_name',
+                'sale_branches.name as branch_name',
+            ])
+            ->map(static fn (object $order): array => [
+                'id' => (int) $order->id,
+                'number' => (string) $order->number,
+                'totalAmount' => (string) $order->total_amount,
+                'currency' => (string) $order->currency,
+                'postedAt' => $order->posted_at,
+                'branchId' => $order->branch_id === null ? null : (int) $order->branch_id,
+                'branchName' => $order->branch_name,
+                'customerName' => $order->customer_name,
+            ]);
+
         return Inertia::render('workspaces/tax-invoices/index', [
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
@@ -151,6 +204,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             'canManageWorkspaceProfile' => $canManageWorkspaceProfile,
             'profiles' => $profiles,
             'submissions' => $submissions,
+            'salesOrders' => $salesOrders,
             'branches' => DB::table('branches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -601,6 +655,25 @@ final class WorkspaceTaxInvoiceController extends Controller
         });
 
         return back()->with('success', 'پروفایل پس از بررسی داخلی برای آزمون Sandbox آماده شد؛ این وضعیت تأیید سازمان امور مالیاتی نیست.');
+    }
+
+
+    public function createSaleSnapshot(
+        Workspace $workspace,
+        int $saleOrder,
+        Request $request,
+        CreateSalesTaxInvoiceSnapshot $snapshots,
+    ): RedirectResponse {
+        $submissionId = $snapshots->execute(
+            $workspace,
+            $request->user(),
+            $saleOrder,
+        );
+
+        return back()->with(
+            'success',
+            'Snapshot رمزنگاری‌شده صورتحساب در Outbox ثبت شد (#'.$submissionId.')؛ ارسال به سازمان امور مالیاتی انجام نشده است.',
+        );
     }
 
 }
