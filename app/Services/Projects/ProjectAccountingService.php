@@ -2309,96 +2309,96 @@ final class ProjectAccountingService
 
         try {
             return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId, &$storedPath): int {
-            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
-            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+                [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+                $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
 
-            if (! $file->isValid() || $file->getSize() > 20 * 1024 * 1024) {
-                throw ValidationException::withMessages(['file' => 'فایل معتبر نیست یا حجم آن بیشتر از ۲۰ مگابایت است.']);
-            }
-
-            $allowedMimes = [
-                'application/pdf',
-                'image/jpeg',
-                'image/png',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ];
-            $mime = (string) $file->getMimeType();
-            if (! in_array($mime, $allowedMimes, true)) {
-                throw ValidationException::withMessages(['file' => 'فقط PDF، تصویر JPG/PNG و فایل DOCX/XLSX مجاز است.']);
-            }
-
-            $key = $this->key($idempotencyKey);
-            $fileHash = hash_file('sha256', $file->getRealPath());
-            if (! is_string($fileHash) || $fileHash === '') {
-                throw ValidationException::withMessages(['file' => 'محاسبه اثرانگشت فایل ناموفق بود.']);
-            }
-            $payloadHash = hash('sha256', json_encode([
-                'project_id' => $projectId,
-                'progress_report_id' => $progressReportId,
-                'sha256' => $fileHash,
-                'mime_type' => $mime,
-                'original_name' => basename($file->getClientOriginalName()),
-                'size_bytes' => (int) $file->getSize(),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-
-            $existing = DB::table('project_accounting_documents')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $key)
-                ->lockForUpdate()
-                ->first();
-
-            if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مدرک متفاوتی استفاده شده است.']);
+                if (! $file->isValid() || $file->getSize() > 20 * 1024 * 1024) {
+                    throw ValidationException::withMessages(['file' => 'فایل معتبر نیست یا حجم آن بیشتر از ۲۰ مگابایت است.']);
                 }
 
-                return (int) $existing->id;
-            }
+                $allowedMimes = [
+                    'application/pdf',
+                    'image/jpeg',
+                    'image/png',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ];
+                $mime = (string) $file->getMimeType();
+                if (! in_array($mime, $allowedMimes, true)) {
+                    throw ValidationException::withMessages(['file' => 'فقط PDF، تصویر JPG/PNG و فایل DOCX/XLSX مجاز است.']);
+                }
 
-            if ($progressReportId !== null && ! DB::table('project_accounting_progress_reports')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('project_id', $projectId)
-                ->where('id', $progressReportId)
-                ->exists()) {
-                throw ValidationException::withMessages(['progress_report_id' => 'گزارش پیشرفت متعلق به همین پروژه نیست.']);
-            }
+                $key = $this->key($idempotencyKey);
+                $fileHash = hash_file('sha256', $file->getRealPath());
+                if (! is_string($fileHash) || $fileHash === '') {
+                    throw ValidationException::withMessages(['file' => 'محاسبه اثرانگشت فایل ناموفق بود.']);
+                }
+                $payloadHash = hash('sha256', json_encode([
+                    'project_id' => $projectId,
+                    'progress_report_id' => $progressReportId,
+                    'sha256' => $fileHash,
+                    'mime_type' => $mime,
+                    'original_name' => basename($file->getClientOriginalName()),
+                    'size_bytes' => (int) $file->getSize(),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
-            $directory = 'tenants/'.$tenant->getKey().'/workspaces/'.$workspace->getKey().'/projects/'.$projectId;
-            $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
-            $filename = Str::uuid()->toString().'.'.$extension;
-            $storedPath = Storage::disk('local')->putFileAs($directory, $file, $filename);
+                $existing = DB::table('project_accounting_documents')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $key)
+                    ->lockForUpdate()
+                    ->first();
 
-            if (! is_string($storedPath) || $storedPath === '') {
-                throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
-            }
+                if ($existing) {
+                    if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                        throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای مدرک متفاوتی استفاده شده است.']);
+                    }
 
-            $id = (int) DB::table('project_accounting_documents')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'project_id' => $projectId,
-                'progress_report_id' => $progressReportId,
-                'disk' => 'local',
-                'path' => $storedPath,
-                'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
-                'mime_type' => $mime,
-                'size_bytes' => (int) $file->getSize(),
-                'sha256' => $fileHash,
-                'idempotency_key' => $key,
-                'payload_hash' => $payloadHash,
-                'uploaded_by' => $actor->getKey(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                    return (int) $existing->id;
+                }
 
-            $this->audit($tenant, $workspace, $actor, 'projects.document.uploaded', $id, [
-                'mime_type' => $mime,
-                'size_bytes' => (int) $file->getSize(),
-            ]);
+                if ($progressReportId !== null && ! DB::table('project_accounting_progress_reports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('id', $progressReportId)
+                    ->exists()) {
+                    throw ValidationException::withMessages(['progress_report_id' => 'گزارش پیشرفت متعلق به همین پروژه نیست.']);
+                }
 
-            return $id;
+                $directory = 'tenants/'.$tenant->getKey().'/workspaces/'.$workspace->getKey().'/projects/'.$projectId;
+                $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
+                $filename = Str::uuid()->toString().'.'.$extension;
+                $storedPath = Storage::disk('local')->putFileAs($directory, $file, $filename);
+
+                if (! is_string($storedPath) || $storedPath === '') {
+                    throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
+                }
+
+                $id = (int) DB::table('project_accounting_documents')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'project_id' => $projectId,
+                    'progress_report_id' => $progressReportId,
+                    'disk' => 'local',
+                    'path' => $storedPath,
+                    'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                    'mime_type' => $mime,
+                    'size_bytes' => (int) $file->getSize(),
+                    'sha256' => $fileHash,
+                    'idempotency_key' => $key,
+                    'payload_hash' => $payloadHash,
+                    'uploaded_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $this->audit($tenant, $workspace, $actor, 'projects.document.uploaded', $id, [
+                    'mime_type' => $mime,
+                    'size_bytes' => (int) $file->getSize(),
+                ]);
+
+                return $id;
             });
         } catch (\Throwable $exception) {
             if (is_string($storedPath) && $storedPath !== '') {
