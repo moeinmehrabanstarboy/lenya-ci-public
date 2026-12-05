@@ -291,7 +291,8 @@ export default function ManufacturingOrderPage() {
         event.preventDefault();
         scheduleForm.post(orderUrl + '/schedule', {
             preserveScroll: true,
-            onSuccess: () => scheduleForm.setData('idempotency_key', key('mfg-schedule')),
+            onSuccess: () =>
+                scheduleForm.setData('idempotency_key', key('mfg-schedule')),
         });
     }
 
@@ -530,56 +531,124 @@ export default function ManufacturingOrderPage() {
                     <CardHeader>
                         <CardTitle>برنامه عملیات بر اساس تقویم ظرفیت</CardTitle>
                         <CardDescription>
-                            هر عملیات به ترتیب گردش تولید، روی روزهای کاری و ظرفیت آزاد مرکز مربوط تخصیص می‌یابد.
-                            برنامه قبلی به‌صورت نسخه تاریخی حفظ می‌شود.
+                            هر عملیات به ترتیب گردش تولید، روی روزهای کاری و
+                            ظرفیت آزاد مرکز مربوط تخصیص می‌یابد. برنامه قبلی
+                            به‌صورت نسخه تاریخی حفظ می‌شود.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {order.schedule_revision > 0 && (
                             <p className="text-xs text-muted-foreground">
-                                نسخه برنامه {order.schedule_revision.toLocaleString('fa-IR')}
-                                {order.schedule_planned_at ? ' · ثبت‌شده در ' + order.schedule_planned_at : ''}
-                                {order.planned_finish_on ? ' · پایان برنامه‌ای ' + order.planned_finish_on : ''}
+                                نسخه برنامه{' '}
+                                {order.schedule_revision.toLocaleString(
+                                    'fa-IR',
+                                )}
+                                {order.schedule_planned_at
+                                    ? ' · ثبت‌شده در ' +
+                                      order.schedule_planned_at
+                                    : ''}
+                                {order.planned_finish_on
+                                    ? ' · پایان برنامه‌ای ' +
+                                      order.planned_finish_on
+                                    : ''}
                             </p>
                         )}
-                        {props.canManage && ['planned', 'reserved'].includes(order.status) && (
-                            <form onSubmit={planSchedule} className="flex flex-wrap items-end gap-3">
-                                <div className="w-full max-w-xs">
-                                    <Field
-                                        label="شروع برنامه"
-                                        type="date"
-                                        value={scheduleForm.data.start_on}
-                                        onChange={(value) => scheduleForm.setData('start_on', value)}
+                        {props.canManage &&
+                            ['planned', 'reserved'].includes(order.status) && (
+                                <form
+                                    onSubmit={planSchedule}
+                                    className="flex flex-wrap items-end gap-3"
+                                >
+                                    <div className="w-full max-w-xs">
+                                        <Field
+                                            label="شروع برنامه"
+                                            type="date"
+                                            value={scheduleForm.data.start_on}
+                                            onChange={(value) =>
+                                                scheduleForm.setData(
+                                                    'start_on',
+                                                    value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <Button
+                                        disabled={
+                                            scheduleForm.processing ||
+                                            props.operations.length === 0
+                                        }
+                                    >
+                                        {scheduleForm.processing
+                                            ? 'در حال برنامه‌ریزی…'
+                                            : order.schedule_revision > 0
+                                              ? 'بازبرنامه‌ریزی با ظرفیت فعلی'
+                                              : 'تخصیص عملیات به ظرفیت خطوط'}
+                                    </Button>
+                                    <InputError
+                                        message={
+                                            scheduleForm.errors.start_on ||
+                                            scheduleForm.errors.schedule ||
+                                            scheduleForm.errors.operations ||
+                                            scheduleForm.errors.idempotency_key
+                                        }
                                     />
-                                </div>
-                                <Button disabled={scheduleForm.processing || props.operations.length === 0}>
-                                    {scheduleForm.processing ? 'در حال برنامه‌ریزی…' : order.schedule_revision > 0 ? 'بازبرنامه‌ریزی با ظرفیت فعلی' : 'تخصیص عملیات به ظرفیت خطوط'}
-                                </Button>
-                                <InputError message={scheduleForm.errors.start_on || scheduleForm.errors.schedule || scheduleForm.errors.operations || scheduleForm.errors.idempotency_key} />
-                            </form>
-                        )}
+                                </form>
+                            )}
                         {props.scheduleAllocations.length === 0 ? (
-                            <Empty>برای این سفارش هنوز برنامه ظرفیت ثبت نشده است.</Empty>
+                            <Empty>
+                                برای این سفارش هنوز برنامه ظرفیت ثبت نشده است.
+                            </Empty>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full min-w-[560px] text-sm">
                                     <thead className="bg-muted/50 text-right">
                                         <tr>
                                             <th className="px-3 py-2">تاریخ</th>
-                                            <th className="px-3 py-2">عملیات</th>
-                                            <th className="px-3 py-2">مرکز تولید</th>
-                                            <th className="px-3 py-2">زمان تخصیص‌یافته</th>
+                                            <th className="px-3 py-2">
+                                                عملیات
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                مرکز تولید
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                زمان تخصیص‌یافته
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y">
-                                        {props.scheduleAllocations.map((allocation) => (
-                                            <tr key={allocation.id}>
-                                                <td className="px-3 py-2 tabular-nums">{allocation.allocation_date}</td>
-                                                <td className="px-3 py-2">{allocation.sequence.toLocaleString('fa-IR')} · {allocation.operation_name}</td>
-                                                <td className="px-3 py-2">{allocation.work_center_name}</td>
-                                                <td className="px-3 py-2 tabular-nums">{Number(allocation.planned_minutes).toLocaleString('fa-IR')} دقیقه</td>
-                                            </tr>
-                                        ))}
+                                        {props.scheduleAllocations.map(
+                                            (allocation) => (
+                                                <tr key={allocation.id}>
+                                                    <td className="px-3 py-2 tabular-nums">
+                                                        {
+                                                            allocation.allocation_date
+                                                        }
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        {allocation.sequence.toLocaleString(
+                                                            'fa-IR',
+                                                        )}{' '}
+                                                        ·{' '}
+                                                        {
+                                                            allocation.operation_name
+                                                        }
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        {
+                                                            allocation.work_center_name
+                                                        }
+                                                    </td>
+                                                    <td className="px-3 py-2 tabular-nums">
+                                                        {Number(
+                                                            allocation.planned_minutes,
+                                                        ).toLocaleString(
+                                                            'fa-IR',
+                                                        )}{' '}
+                                                        دقیقه
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
