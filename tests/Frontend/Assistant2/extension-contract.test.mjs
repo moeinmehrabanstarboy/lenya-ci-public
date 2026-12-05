@@ -355,6 +355,9 @@ void test('manufacturing order conversion cost variance is finance-gated and exc
     const page = compact(
         'resources/js/pages/workspaces/manufacturing/order.tsx',
     );
+    const catalogPage = compact(
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+    );
     const feature = compact(
         'tests/Feature/Manufacturing/ManufacturingWorkflowTest.php',
     );
@@ -379,6 +382,9 @@ void test('manufacturing order conversion cost variance is finance-gated and exc
     assert.match(page, /plannedConversionCost:\s*string\s*\|\s*null/);
     assert.match(page, /conversionCostVariance:\s*string\s*\|\s*null/);
     assert.match(page, /انحراف هزینه تبدیل/);
+    assert.match(catalogPage, /نرخ دستمزد \/ دقیقه/);
+    assert.match(catalogPage, /نرخ سربار \/ دقیقه/);
+    assert.match(catalogPage, /ارز سازمان/);
     assert.match(page, /WIP/);
     assert.match(feature, /mfg-variance-labor-0001/);
     assert.match(feature, /mfg-variance-overhead-001/);
