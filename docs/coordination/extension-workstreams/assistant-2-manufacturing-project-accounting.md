@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
-> Last updated: 2026-12-04
-> Status: `IN_PROGRESS` — core manufacturing and project workflows implemented; verification and costing policy gaps remain.
+> Last updated: 2026-12-05
+> Status: `IN_PROGRESS` — manufacturing/project workflows and contract guarantee lifecycle are implemented; end-to-end verification and inventory-costing policy gaps remain.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -22,11 +22,11 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch HEAD before this checkpoint commit: `5fc93dd0571e448f4017da561b6e05c526903e91`.
-- The assistant branch contains a normal two-parent merge commit bringing in the later development base; no merge was made into `development`.
+- Current branch HEAD at this checkpoint: `4bed06c1f14a77521ab50020a1bab8a3952249d8`.
+- Current `development` base: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; branch is 175 commits ahead and 0 behind.
+- The branch includes the two-parent development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge was made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
-- No changes to `main` or other assistants' branches.
-- Current branch/development divergence must be refreshed from GitHub after restart.
+- `main` and other assistants' branches remain untouched.
 
 ## 3. Capability completion matrix
 
@@ -41,17 +41,18 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Separate semi-finished production orders | 70% | Automatic parent/child production-order orchestration is not implemented |
 | Direct labor/overhead costs through shared Ledger | 70% | Planned-vs-actual cost sheets, period aggregation and cost variance report |
 | Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
-| Projects, parties, contracts, revisions and subcontractors | 85% | Guarantee lifecycle, amendment comparison and contract balance tracking |
-| Contract milestone schedule | 80% | Tie milestone due/paid states directly to valuation and settlement history |
+| Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 88% | Amendment-to-amendment comparison, broader contract balance reconciliation and guarantee document handling |
+| Contract milestone schedule, invoicing and receipts | 90% | Reconciliation edge cases, guarantee-to-milestone relationships and full settlement verification |
+| Contract guarantees: issue, cap, expiry, release and audit | 90% | Additional permission, concurrency, MySQL and lifecycle edge-case verification |
 | WBS hierarchy and approved weights | 80% | WBS version/change approvals and baseline revisions |
 | Weighted physical and financial progress and daily reporting | 85% | Trend reports and planned-vs-actual progress dashboard |
 | Valuations, journal posting, corrections and partial settlements | 80% | Full accounting reconciliation, edge-case tests and MySQL verification |
 | Private project documents and downloads | 80% | File cleanup on transaction failure and attachment-permission tests |
 | RTL React/Inertia screens | 80% | Full browser-level empty/error/loading and interaction verification |
-| Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 80% | Security review and MySQL concurrency proof |
-| CI, MySQL 8.4 and full quality evidence | 35% | Latest checks are not confirmed green; GitHub workflow approval/rerun may be required |
+| Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 83% | Security review and MySQL concurrency proof for guarantee lifecycle and documents |
+| CI, MySQL 8.4 and full quality evidence | 45% | Exact current-SHA CI is still running; green results not yet fully confirmed |
 
-Overall implementation estimate: **approximately 75%**. This is not a completion claim.
+Overall implementation estimate: **approximately 78%**. This is an implementation estimate, not a test-pass percentage.
 
 ## 4. Implemented files and architecture
 
@@ -61,8 +62,10 @@ Migrations:
 - `database/migrations/2026_12_04_130000_create_manufacturing_and_project_accounting_tables.php`
 - `database/migrations/2026_12_04_140000_add_manufacturing_setup_idempotency.php`
 - `database/migrations/2026_12_04_150000_add_project_document_idempotency.php`
+- `database/migrations/2026_12_04_160000_link_project_valuation_items_to_contract_milestones.php`
+- `database/migrations/2026_12_04_170000_create_project_accounting_contract_guarantees.php`
 
-The schema uses tenant/workspace composite keys, branch ownership, decimal quantities/amounts, audit metadata and idempotency keys. The WBS self-referencing composite FK was reordered to create the referenced scoped unique key before the self-FK (MySQL requirement).
+The schema uses tenant/workspace composite keys, branch ownership, decimal quantities/amounts, audit metadata and idempotency keys. The valuation-to-milestone migration has a SQLite-compatible rollback path. The WBS self-referencing composite FK was reordered to create the referenced scoped unique key before the self-FK (MySQL requirement).
 
 ### Services, controllers and routes
 
@@ -72,6 +75,8 @@ The schema uses tenant/workspace composite keys, branch ownership, decimal quant
 - `app/Http/Controllers/Projects/ProjectAccountingController.php`
 - `routes/manufacturing.php`
 - `routes/projects.php`
+- Contract guarantee issue/release endpoints are routed through the same project/finance authorization context.
+- `RecordAuditEvent` registers guarantee issue/release events, validates normalized audit metadata, and checks the guarantee subject against the current Tenant/Workspace.
 - Module permissions are registered in `WorkspacePermissionCatalog`.
 
 Manufacturing stock goes through the existing `SharedOperationsService`. Financial transactions and valuation journals go through Lenya's shared Ledger services. No parallel ledger or direct stock-balance mutation was added.
@@ -92,12 +97,14 @@ Manufacturing stock goes through the existing `SharedOperationsService`. Financi
 - `tests/Feature/Projects/ProjectAccountingWorkflowTest.php`
 - `tests/Frontend/Assistant2/extension-contract.test.mjs`
 - Frontend contract test is added to `npm run test:frontend:contracts`.
+- Guarantee Feature coverage checks amount caps, idempotent issuance, expiry display, idempotent release and both audit events.
 
 Feature scenarios include shared inventory movements, stock reservations/issues/receipts, BOM alternatives, separate semi-finished orders, tenant isolation, permission denial, WBS weighted progress, contract milestones, shared-ledger valuations, partial settlements and private document idempotency.
 
 ## 5. Technical decisions and safeguards
 
 - No inventory valuation method was chosen. Material value, finished-goods unit cost, WIP and product profitability must remain unavailable/unposted until the product owner approves the valuation method and accounts.
+- Contract guarantees are capped against the approved contract revision's guarantee amount, are idempotent, retain expired/released history, and are released with audit metadata. Guarantee financial amounts are not posted as a parallel Ledger balance.
 - Semi-finished goods are supported using separate production orders. Automatic parent/child order orchestration remains open.
 - Quantities and money use exact decimal/string arithmetic; no float arithmetic for persistent values.
 - Material reservation, issue, release and receipt use SharedOperations inventory movements. There is no direct stock balance adjustment in manufacturing services.
@@ -107,12 +114,11 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 6. CI and test evidence
 
-- GitHub Actions was triggered for PR #64.
-- The branch-scoped Pint helper workflow was created and a formatter run was observed. It must not be treated as proof that all later PHP edits are formatted.
-- Earlier CI runs reported a MySQL migration error for the WBS self-FK ordering; the schema order was corrected.
-- Earlier CI runs reported Static checks/test failures. PHP formatting and several source/test fixes were committed afterward, but a green result for the latest branch SHA has **not** been confirmed.
-- Some latest GitHub Actions runs reported `action_required`; do not treat queued, skipped, action-required, stale-SHA or failed checks as green.
-- Local PHP, Composer, Node/Vite and MySQL 8.4 commands have not been successfully run in this session. Remote CI must be checked on the exact current SHA.
+- Latest exact-SHA workflow set on `4bed06c1f14a77521ab50020a1bab8a3952249d8`: security audit passed; frontend formatting passed; full tests, MySQL 8.4 and payment tests were still running at the last refresh.
+- SQLite migration rollback/reapply including the new guarantees table completed successfully on the previous validation attempt; the earlier named-FK SQLite rollback issue was corrected.
+- A prior static check failed only the changed-file Oxfmt check for the Assistant 2 frontend contract test. The branch frontend-format workflow subsequently completed successfully; the full static check on the current SHA must still confirm the fix.
+- Prior PR workflow runs returned `action_required` for approval; push-triggered branch validation remains the available evidence. Do not treat queued, skipped, action-required, stale-SHA or failed checks as green.
+- Local PHP/Composer/Node/Vite/MySQL 8.4 have not been executed in this session; remote CI must be checked against the exact final branch SHA.
 - Tests must not be weakened or deleted to obtain green status.
 
 ## 7. Remaining risks and dependencies
@@ -120,11 +126,11 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs.
 2. Nested BOM alternative selection and automatic parent/child production-order orchestration remain.
 3. Add production cost sheets, planned-vs-actual variance and period reports after costing policy approval.
-4. Implement guarantee issuance/expiry/release and contract milestone realization.
+4. Complete guarantee lifecycle verification, amendment comparison and guarantee-document support.
 5. Add WBS revision/change approvals, baseline comparisons and schedule-variance trends.
 6. Confirm settlement/correction accounting edge cases, project-document failure cleanup, cross-tenant access and MySQL concurrency.
-7. Run migrations, rollback/reapply and feature tests on MySQL 8.4.
-8. Resolve latest GitHub Actions failures and any workflow approvals; verify all checks on the exact branch SHA.
+7. Run migrations, rollback/reapply and Feature tests on MySQL 8.4.
+8. Resolve remaining GitHub Actions failures/approvals and verify all checks on the exact branch SHA.
 
 ## 8. Latest completed work
 
@@ -137,10 +143,13 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Enforced finance.manage for positive project/stage budgets and nonzero financial progress.
 - Added project budget remaining calculation against allocated actual expenses.
 - Added private document upload idempotency and file existence assertion.
-- Added front-end contract tests to the standard frontend contract command.
-- Corrected the WBS self-FK migration ordering and ambiguous tenant/workspace joins.
+- Linked valuation items to approved contract milestones, enforced milestone caps and added invoicing/receipt/remaining-balance progress to the project dashboard.
+- Added contract guarantee records, issue and release services/routes/UI, revision guarantee-cap enforcement, expiry display and audit registry events.
+- Added Feature and frontend contract tests for guarantee caps, retry safety, expiry and release audit history.
+- Made the milestone foreign-key migration rollback SQLite-compatible.
+- Integrated the latest `development` store catalog fix into this work branch through a merge commit; `development` itself was not changed.
 - Draft PR #64 remains unmerged.
 
 ## 9. NEXT ACTION
 
-Refresh exact branch SHA, development SHA, PR #64 and latest workflow runs. Resolve the latest CI failures/action-required approvals, verify the migrations and Feature tests on MySQL 8.4, inspect Frontend contract/build results, then remove the temporary Pint helper workflow after all PHP changes are formatted. Keep PR #64 in Draft and do not merge until the coordinator receives a fully evidenced readiness report.
+Verify the latest exact-SHA Feature tests, MySQL 8.4 migrations/suite, payment tests, security audit, static checks, frontend contracts and production build. Fix any failures without weakening tests. Then continue the remaining BOM/production costing-policy dependencies, WBS baselines and contract amendment comparisons. Keep PR #64 in Draft and do not merge until the coordinator receives a fully evidenced readiness report.
