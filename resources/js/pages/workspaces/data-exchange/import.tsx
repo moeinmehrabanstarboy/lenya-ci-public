@@ -21,7 +21,7 @@ type ImportRecord = {
     rows_skipped: number;
     error_message: string | null;
 };
-type Preview = { headers: string[]; sample: string[][]; sample_count: number };
+type Preview = { headers: string[]; sample: string[][]; sample_count: number } | null;
 type ImportRow = {
     id: number;
     row_number: number;
@@ -49,6 +49,8 @@ const statuses: Record<string, string> = {
     completed: 'تکمیل‌شده',
     completed_errors: 'تکمیل با ردیف‌های ردشده',
     failed: 'ناموفق',
+    pruning: 'در حال پاک‌سازی امن داده‌های قدیمی',
+    expired: 'فایل منبع پاک‌سازی شده',
     valid: 'معتبر',
     duplicate: 'تکراری',
     invalid: 'نامعتبر',
@@ -111,7 +113,7 @@ export default function DataImportReview({
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {record.original_name} · {resource.label} ·{' '}
-                            {preview.headers.length} ستون
+                            {preview?.headers.length ?? 0} ستون
                         </p>
                     </div>
                     <a
@@ -170,7 +172,8 @@ export default function DataImportReview({
                     </article>
                 </section>
 
-                <section className="rounded-xl border p-5">
+                {preview ? (
+                    <section className="rounded-xl border p-5">
                     <h2 className="font-semibold">ستون‌های فایل و پیش‌نمایش</h2>
                     <div className="mt-3 flex flex-wrap gap-2">
                         {preview.headers.map((header) => (
@@ -209,7 +212,16 @@ export default function DataImportReview({
                             </tbody>
                         </table>
                     </div>
-                </section>
+                    </section>
+                ) : (
+                    <section className="rounded-xl border p-5" role="status">
+                        <h2 className="font-semibold">دوره نگهداری داده منبع پایان یافته است</h2>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            فایل اصلی و ردیف‌های جزئی این Import پس از ۹۰ روز از ذخیره‌سازی خصوصی پاک شده‌اند.
+                            خلاصه وضعیت و شمارنده‌های پردازش برای سابقه عملیاتی حفظ شده‌اند.
+                        </p>
+                    </section>
+                )}
 
                 {canConfigure ? (
                     <section className="rounded-xl border p-5">
