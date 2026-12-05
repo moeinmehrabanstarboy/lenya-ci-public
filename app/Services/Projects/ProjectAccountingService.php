@@ -1396,10 +1396,10 @@ final class ProjectAccountingService
             }
 
             $weight = $this->percent($data['weight_percent'] ?? null, 'weight_percent');
-            $budget = $this->decimal($data['budget_amount'] ?? '0', 'budget_amount');
-            if (Decimal::compare($budget, '0') > 0 && ! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
-                throw new AuthorizationException('برای ثبت بودجه مرحله پروژه مجوز مدیریت مالی لازم است.');
-            }
+            $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+            $budget = $canManageFinance
+                ? $this->decimal($data['budget_amount'] ?? '0', 'budget_amount')
+                : (string) $stage->budget_amount;
             $startsOn = $data['planned_start_on'] ?? null;
             $finishOn = $data['planned_finish_on'] ?? null;
             if ($startsOn && $finishOn && $finishOn < $startsOn) {
@@ -1430,7 +1430,6 @@ final class ProjectAccountingService
                 'project_id' => $projectId,
                 'revision_id' => (int) $revision->id,
                 'stage_id' => $stageId,
-                'previous' => $previous,
                 'next' => $next,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
