@@ -22,10 +22,10 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Current branch HEAD before this documentation refresh: `546bf1cdb24c85452697a540ad2ad20902035e2a`.
-- Current `development` base: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; branch is 228 commits ahead and 0 behind (GitHub compare reports 95 changed files).
-- Manufacturing order writes now enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations are copied only into orders for their own branch; time-log operators must belong to that same branch.
-- The branch includes the two-parent development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge was made into `development`.
+- Branch HEAD at the latest status refresh: `a6fca152099e0add5ea612d036e9dccbfc917871`; the branch is based on `development` at `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`.
+- GitHub compare reports the assistant branch ahead by 461 commits and behind by 0; PR #64 currently reports 105 changed files. Re-fetch the compare and PR metadata at feature freeze before final handoff.
+- Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
+- The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
 - `main` and other assistants' branches remain untouched.
 
@@ -124,20 +124,12 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 6. CI and test evidence
 
-Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all listed checks. Latest feature HEAD `f94e47998222a3dda80547ac570100d75f0e99b8` is currently under CI validation:
-
-- Push workflow `assistant-2-validation` run `47477826446`: **in progress** at documentation update.
-- Quality job: **success**, including SQLite migration rollback/reapply, frontend contract tests and production frontend build.
-- MySQL 8.4 job: **success**, including all migrations, the full Laravel suite, `migrate:rollback --step=3` and re-application.
-- Full MySQL 8.4 Laravel suite: previous baseline **success**; latest HEAD run `47477830369` is **in progress**.
-- Security job and Composer/npm audits: **success**.
-- Payment gateway job: **success**.
-- Pint formatter job: **success**.
-- Latest HEAD checks: `tests` (`47477830523`), `operations-mysql` (`47477830369`), `security-audit` (`47477830394`), `payment-gateway` (`47477830400`) are **in progress**; frontend format (`47477826456`) is **success**. PR #64 remains Draft and unmerged.
-- Two MySQL rollback failures caused by explicitly named milestone and guarantee-document FKs were fixed by using the declared FK names for MySQL and column lists for SQLite. The complete exact-SHA CI then passed.
-- Local PHP/Composer/Node/Vite/WAMP MySQL 8.4 have not been executed in this session; local validation on the user's environment remains outstanding.
-- Tests were not weakened or deleted to obtain green status.
-
+- The previous CI baseline recorded earlier in this workstream is historical evidence only and does not certify the current feature branch tip.
+- Per coordinator instruction, the complete test and CI validation phase is postponed until feature implementation is frozen. No test-pass claim is made for the latest calendar, scheduling, draft-cancellation or schedule-history commits.
+- GitHub Actions may automatically start workflows after branch pushes. Any automatically produced result before feature freeze is preliminary, not the final release validation.
+- At feature freeze, run the complete exact-SHA matrix: SQLite migrations and rollback/reapply, MySQL 8.4 full Laravel suite and rollback/reapply, PHP formatting/static checks, ESLint, TypeScript, Oxfmt, frontend contract tests/build, dependency/security audit, payment gateway checks, concurrency and authorization regression tests.
+- Local PHP/Composer/Node/Vite/WAMP MySQL 8.4 and browser interaction validation on the user's environment remain outstanding.
+- Tests must not be weakened or deleted to obtain green status.
 ## 7. Remaining risks and dependencies
 
 1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs; no valuation policy has been invented or silently assumed.
