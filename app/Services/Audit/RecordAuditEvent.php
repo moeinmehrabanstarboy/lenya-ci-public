@@ -128,6 +128,7 @@ class RecordAuditEvent
         'projects.valuation.created' => 'project_accounting_valuation',
         'projects.valuation.approved' => 'project_accounting_valuation',
         'projects.valuation.payment_recorded' => 'project_accounting_valuation_payment',
+        'projects.valuation.retention_released' => 'project_accounting_valuation',
         'projects.contract.guarantee.issued' => 'project_accounting_contract_guarantee',
         'projects.contract.guarantee.released' => 'project_accounting_contract_guarantee',
         'projects.ledger.allocated' => 'project_accounting_ledger_allocation',
@@ -249,6 +250,7 @@ class RecordAuditEvent
         'projects.valuation.created' => ['valuation_number', 'valuation_type', 'net_amount', 'role'],
         'projects.valuation.approved' => ['valuation_number', 'net_amount', 'role'],
         'projects.valuation.payment_recorded' => ['valuation_id', 'amount', 'currency', 'role'],
+        'projects.valuation.retention_released' => ['valuation_number', 'retention_amount', 'currency', 'release_note', 'role'],
         'projects.contract.guarantee.issued' => ['contract_id', 'contract_revision_id', 'contract_milestone_id', 'guarantee_type', 'amount', 'currency', 'expires_on', 'role'],
         'projects.contract.guarantee.released' => ['contract_id', 'amount', 'currency', 'role'],
         'projects.ledger.allocated' => ['allocation_type', 'allocated_amount', 'currency', 'role'],
@@ -1474,6 +1476,32 @@ class RecordAuditEvent
                 'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
                 'amount' => $amount,
                 'currency' => $this->currency($metadata['currency'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.valuation.retention_released') {
+            $amount = $metadata['retention_amount'] ?? null;
+            $valuationNumber = $metadata['valuation_number'] ?? null;
+            $releaseNote = $metadata['release_note'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0
+                || ! is_string($valuationNumber)
+                || trim($valuationNumber) === ''
+                || strlen($valuationNumber) > 80
+                || ! is_string($releaseNote)
+                || mb_strlen(trim($releaseNote)) < 5
+                || mb_strlen(trim($releaseNote)) > 500) {
+                throw new InvalidArgumentException('Invalid project valuation retention release audit metadata.');
+            }
+
+            return [
+                'valuation_number' => trim($valuationNumber),
+                'retention_amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'release_note' => trim($releaseNote),
                 'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
             ];
         }
