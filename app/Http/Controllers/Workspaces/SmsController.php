@@ -50,6 +50,25 @@ final class SmsController extends Controller
         return back()->with('success', 'قالب پیامک ایجاد شد.');
     }
 
+    public function setTemplateStatus(Request $request, int $workspace, int $template): RedirectResponse
+    {
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $this->sms->setTemplateStatus(
+            $workspace,
+            $template,
+            $request->user(),
+            (bool) $data['is_active'],
+        );
+
+        return back()->with(
+            'success',
+            $data['is_active'] ? 'قالب پیامک فعال شد.' : 'قالب پیامک غیرفعال شد.',
+        );
+    }
+
     public function consent(Request $request, int $workspace, int $party): RedirectResponse
     {
         $data = $request->validate([
