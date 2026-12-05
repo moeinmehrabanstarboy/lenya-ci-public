@@ -157,6 +157,13 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'نسخه جدید ساختار شکست به‌صورت پیش‌نویس ایجاد شد.')->with('createdWbsRevisionId', $id);
     }
 
+    public function cancelWbsRevision(Request $request, int $workspace, int $revision): RedirectResponse
+    {
+        $this->projects->cancelWbsRevision($workspace, $revision, $this->actor($request));
+
+        return back()->with('success', 'پیش‌نویس ساختار شکست لغو شد و مراحل و تاریخچه آن حفظ شدند.');
+    }
+
     public function createStage(Request $request, int $workspace, int $project): RedirectResponse
     {
         $data = $request->validate([
