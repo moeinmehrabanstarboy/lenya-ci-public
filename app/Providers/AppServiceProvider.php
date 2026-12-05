@@ -6,6 +6,7 @@ use App\Services\DataExchange\ExportAdapterRegistry;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
 use App\Services\DataExchange\LedgerExportAdapter;
+use App\Services\DataExchange\LoyaltyMemberImportAdapter;
 use App\Services\DataExchange\PartyExportAdapter;
 use App\Services\DataExchange\PartyImportAdapter;
 use App\Services\DataExchange\ProductExportAdapter;
@@ -64,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
             fn ($app) => new ImportAdapterRegistry([
                 $app->make(PartyImportAdapter::class),
                 $app->make(ProductImportAdapter::class),
+                $app->make(LoyaltyMemberImportAdapter::class),
             ]),
         );
 
