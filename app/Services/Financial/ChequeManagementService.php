@@ -466,6 +466,10 @@ final class ChequeManagementService
         });
     }
 
+    /**
+     * Post a cleared cheque through the existing payable/receivable payment flow.
+     * That flow owns idempotency, partial balance updates and the balanced Ledger entry.
+     */
     public function settle(int $workspaceId, int $chequeId, User $actor, FinancialDocumentService $documents): int
     {
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
