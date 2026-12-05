@@ -613,7 +613,11 @@ final class DataImportService
         }
 
         $safeImport = collect((array) $import)
-            ->except(['file_path', 'disk', 'file_sha256', 'column_mapping', 'options'])
+            ->only([
+                'id', 'resource_key', 'format', 'original_name', 'status',
+                'rows_total', 'rows_valid', 'rows_imported', 'rows_rejected',
+                'rows_skipped', 'error_message', 'created_at', 'validated_at', 'completed_at',
+            ])
             ->all();
 
         return [
