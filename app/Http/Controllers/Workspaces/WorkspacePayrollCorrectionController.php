@@ -11,6 +11,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -212,6 +213,8 @@ final class WorkspacePayrollCorrectionController extends Controller
                 'corrections.submitted_at',
                 'corrections.reviewed_at',
                 'corrections.posted_at',
+                'corrections.before_snapshot',
+                'corrections.after_snapshot',
                 'periods.period_code',
                 'runs.revision',
                 'runs.currency',
@@ -239,6 +242,8 @@ final class WorkspacePayrollCorrectionController extends Controller
                 'submittedAt' => $correction->submitted_at,
                 'reviewedAt' => $correction->reviewed_at,
                 'postedAt' => $correction->posted_at,
+                'beforeSnapshotCiphertext' => $correction->before_snapshot,
+                'afterSnapshotCiphertext' => $correction->after_snapshot,
             ])
             ->all();
 
@@ -258,6 +263,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                 ->get([
                     'lines.id',
                     'lines.correction_id',
+                    'lines.original_slip_id',
                     'lines.correction_type',
                     'lines.component_code',
                     'lines.description',
@@ -268,6 +274,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                 ->map(static fn (object $line): array => [
                     'id' => (int) $line->id,
                     'correctionId' => (int) $line->correction_id,
+                    'originalSlipId' => (int) $line->original_slip_id,
                     'type' => (string) $line->correction_type,
                     'componentCode' => (string) $line->component_code,
                     'description' => (string) $line->description,
@@ -309,6 +316,35 @@ final class WorkspacePayrollCorrectionController extends Controller
                     'occurredAt' => $event->occurred_at,
                 ])
                 ->all();
+
+        foreach ($corrections as &$correction) {
+            $affectedSlipIds = [];
+            foreach ($correctionLines as $line) {
+                if ($line['correctionId'] === $correction['id']) {
+                    $affectedSlipIds[$line['originalSlipId']] = true;
+                }
+            }
+
+            $beforeSnapshot = $this->decryptSnapshot($correction['beforeSnapshotCiphertext'] ?? null);
+            $afterSnapshot = $this->decryptSnapshot($correction['afterSnapshotCiphertext'] ?? null);
+
+            $filterSlipTotals = static function (array $totals, string $key) use ($affectedSlipIds): array {
+                return array_values(array_filter(
+                    is_array($totals[$key] ?? null) ? $totals[$key] : [],
+                    static fn (mixed $slip): bool => is_array($slip)
+                        && isset($affectedSlipIds[(int) ($slip['slip_id'] ?? 0)]),
+                ));
+            };
+
+            $correction['slipTotals'] = [
+                'before' => $filterSlipTotals($beforeSnapshot ?? [], 'effective_slips_before'),
+                'preview' => $filterSlipTotals($beforeSnapshot ?? [], 'effective_slips_after_preview'),
+                'posted' => $filterSlipTotals($afterSnapshot ?? [], 'effective_slips_after'),
+            ];
+
+            unset($correction['beforeSnapshotCiphertext'], $correction['afterSnapshotCiphertext']);
+        }
+        unset($correction);
 
         return Inertia::render('workspaces/payroll/corrections/index', [
             'workspace' => [
@@ -389,4 +425,38 @@ final class WorkspacePayrollCorrectionController extends Controller
 
         return back()->with('success', 'ثبت قبلی به‌صورت معکوس برگشت و سند جایگزین متوازن در دفترکل ثبت شد.');
     }
+    /**
+     * Decrypt a stored correction snapshot without exposing its ciphertext to
+     * Inertia. Invalid legacy snapshots are omitted rather than breaking review.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function decryptSnapshot(mixed $stored): ?array
+    {
+        if (is_string($stored)) {
+            try {
+                $stored = json_decode($stored, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        if (! is_array($stored) || ! is_string($stored['ciphertext'] ?? null)) {
+            return null;
+        }
+
+        try {
+            $decoded = json_decode(
+                Crypt::decryptString($stored['ciphertext']),
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
+
+            return is_array($decoded) ? $decoded : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}
 }
