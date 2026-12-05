@@ -13,45 +13,84 @@ final class SpreadsheetWriter
     public function writeXlsx(array $sheets, string $targetPath): int
     {
         if (! class_exists(ZipArchive::class)) {
-            throw ValidationException::withMessages(['format' => 'قابلیت تولید XLSX در سرور فعال نیست.']);
+            throw ValidationException::withMessages(['format' => 'قابلیت ZipArchive در سرور فعال نیست.']);
         }
 
         if ($sheets === [] || count($sheets) > 20) {
             throw ValidationException::withMessages(['sheets' => 'فایل باید حداقل یک و حداکثر ۲۰ شیت داشته باشد.']);
         }
 
-        $sheetContents = [];
+        $temporarySheets = [];
         $rowCounts = [];
-        foreach ($sheets as $index => $sheet) {
-            $rows = [];
-            $rows[] = $this->safeRow($sheet['headers']);
-            $count = 0;
-
-            foreach ($sheet['rows'] as $row) {
-                $rows[] = $this->safeRow($row);
-                $count++;
-                if ($count > 50000) {
-                    throw ValidationException::withMessages(['rows' => 'هر شیت حداکثر می‌تواند ۵۰ هزار ردیف داشته باشد.']);
-                }
-            }
-
-            $sheetContents[] = $this->worksheetXml($rows);
-            $rowCounts[] = $count;
-        }
-
-        $zip = new ZipArchive;
-        if ($zip->open($targetPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw ValidationException::withMessages(['file' => 'فایل خروجی XLSX ساخته نشد.']);
-        }
+        $expandedBytes = 0;
+        $maximumExpandedBytes = 104857600;
 
         try {
+            foreach ($sheets as $index => $sheet) {
+                if (! isset($sheet['name'], $sheet['headers']) || ! is_array($sheet['headers'])) {
+                    throw ValidationException::withMessages(['sheets' => 'ساختار شیت خروجی معتبر نیست.']);
+                }
+
+                $temporaryPath = tempnam(sys_get_temp_dir(), 'lenya-xlsx-');
+                if (! is_string($temporaryPath)) {
+                    throw ValidationException::withMessages(['file' => 'فایل موقت شیت ساخته نشد.']);
+                }
+
+                $temporarySheets[] = $temporaryPath;
+                $handle = fopen($temporaryPath, 'wb');
+                if ($handle === false) {
+                    throw ValidationException::withMessages(['file' => 'فایل موقت شیت قابل نوشتن نیست.']);
+                }
+
+                $count = 0;
+                try {
+                    $this->writeAll($handle, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                        .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>');
+                    $this->writeWorksheetRow($handle, $sheet['headers'], 1);
+                    $count = 0;
+
+                    foreach ($sheet['rows'] as $row) {
+                        $count++;
+                        if ($count > 50000) {
+                            throw ValidationException::withMessages(['rows' => 'هر شیت حداکثر می‌تواند ۵۰ هزار ردیف داشته باشد.']);
+                        }
+
+                        if (! is_array($row)) {
+                            throw ValidationException::withMessages(['rows' => 'ساختار یک ردیف خروجی معتبر نیست.']);
+                        }
+
+                        $this->writeWorksheetRow($handle, $row, $count + 1);
+                        $position = ftell($handle);
+                        if ($position === false || $position > $maximumExpandedBytes) {
+                            throw ValidationException::withMessages(['file' => 'حجم بازشده فایل XLSX از سقف ۱۰۰ مگابایت فراتر می‌رود.']);
+                        }
+                    }
+
+                    $this->writeAll($handle, '</sheetData></worksheet>');
+                } finally {
+                    fclose($handle);
+                }
+
+                $size = filesize($temporaryPath);
+                if (! is_int($size) || $size < 1) {
+                    throw ValidationException::withMessages(['file' => 'اندازه فایل موقت شیت معتبر نیست.']);
+                }
+
+                $expandedBytes += $size;
+                if ($expandedBytes > $maximumExpandedBytes) {
+                    throw ValidationException::withMessages(['file' => 'حجم بازشده فایل XLSX از سقف ۱۰۰ مگابایت فراتر می‌رود.']);
+                }
+
+                $rowCounts[] = $count;
+            }
+
             $contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
                 .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
                 .'<Default Extension="xml" ContentType="application/xml"/>'
                 .'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
 
-            foreach ($sheetContents as $index => $_) {
+            foreach ($temporarySheets as $index => $_) {
                 $contentTypes .= '<Override PartName="/xl/worksheets/sheet'.($index + 1).'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
             }
             $contentTypes .= '</Types>';
@@ -71,16 +110,31 @@ final class SpreadsheetWriter
             $workbook .= '</sheets></workbook>';
             $relationships .= '</Relationships>';
 
-            $zip->addFromString('[Content_Types].xml', $contentTypes);
-            $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-            $zip->addFromString('xl/workbook.xml', $workbook);
-            $zip->addFromString('xl/_rels/workbook.xml.rels', $relationships);
+            $zip = new ZipArchive;
+            if ($zip->open($targetPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw ValidationException::withMessages(['file' => 'فایل خروجی XLSX ساخته نشد.']);
+            }
 
-            foreach ($sheetContents as $index => $xml) {
-                $zip->addFromString('xl/worksheets/sheet'.($index + 1).'.xml', $xml);
+            try {
+                $zip->addFromString('[Content_Types].xml', $contentTypes);
+                $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+                $zip->addFromString('xl/workbook.xml', $workbook);
+                $zip->addFromString('xl/_rels/workbook.xml.rels', $relationships);
+
+                foreach ($temporarySheets as $index => $temporaryPath) {
+                    if (! $zip->addFile($temporaryPath, 'xl/worksheets/sheet'.($index + 1).'.xml')) {
+                        throw ValidationException::withMessages(['file' => 'افزودن شیت به فایل خروجی ناموفق بود.']);
+                    }
+                }
+            } finally {
+                $zip->close();
             }
         } finally {
-            $zip->close();
+            foreach ($temporarySheets as $temporaryPath) {
+                if (is_file($temporaryPath)) {
+                    @unlink($temporaryPath);
+                }
+            }
         }
 
         return array_sum($rowCounts);
@@ -128,6 +182,43 @@ final class SpreadsheetWriter
 
             return $text;
         }, $values);
+    }
+
+    /** @param resource $handle
+     *  @param array<int, mixed> $values
+     */
+    private function writeWorksheetRow($handle, array $values, int $rowNumber): void
+    {
+        $this->writeAll($handle, '<row r="'.$rowNumber.'">');
+
+        foreach (array_values($this->safeRow($values)) as $columnIndex => $value) {
+            $reference = $this->columnName($columnIndex + 1).$rowNumber;
+            if ($value !== '' && is_numeric($value)) {
+                $cell = '<c r="'.$reference.'"><v>'.$this->xml($value).'</v></c>';
+            } else {
+                $cell = '<c r="'.$reference.'" t="inlineStr"><is><t xml:space="preserve">'.$this->xml($value).'</t></is></c>';
+            }
+
+            $this->writeAll($handle, $cell);
+        }
+
+        $this->writeAll($handle, '</row>');
+    }
+
+    /** @param resource $handle */
+    private function writeAll($handle, string $content): void
+    {
+        $length = strlen($content);
+        $written = 0;
+
+        while ($written < $length) {
+            $result = fwrite($handle, substr($content, $written));
+            if ($result === false || $result === 0) {
+                throw ValidationException::withMessages(['file' => 'نوشتن فایل خروجی ناقص یا ناموفق بود.']);
+            }
+
+            $written += $result;
+        }
     }
 
     private function worksheetXml(array $rows): string
