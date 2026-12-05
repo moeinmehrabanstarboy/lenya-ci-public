@@ -1409,10 +1409,20 @@ final class ManufacturingService
             $requestedStartOn = filled($data['start_on'] ?? null)
                 ? trim((string) $data['start_on'])
                 : null;
+            $requestedStartTime = filled($data['start_time'] ?? null)
+                ? trim((string) $data['start_time'])
+                : null;
+            if ($requestedStartTime !== null
+                && preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $requestedStartTime) !== 1) {
+                throw ValidationException::withMessages([
+                    'start_time' => 'زمان شروع برنامه باید در قالب ساعت و دقیقه معتبر باشد.',
+                ]);
+            }
+
             $startOn = $requestedStartOn
                 ?? trim((string) ($order->planned_start_on ?? today()->toDateString()));
             try {
-                $startDate = new \DateTimeImmutable($startOn);
+                $startDate = new \DateTimeImmutable($startOn.' 00:00:00');
             } catch (\Exception) {
                 throw ValidationException::withMessages(['start_on' => 'تاریخ شروع برنامه معتبر نیست.']);
             }
@@ -1422,18 +1432,24 @@ final class ManufacturingService
             if ($startOn < today()->toDateString()) {
                 throw ValidationException::withMessages(['start_on' => 'شروع برنامه جدید یا بازبرنامه‌ریزی باید از امروز به بعد باشد.']);
             }
+            $earliestStartAt = new \DateTimeImmutable($startOn.' '.($requestedStartTime ?? '00:00').':00');
 
-            // Hash caller input, not a mutable order fallback, to keep retries stable after later revisions.
-            $payloadHash = hash('sha256', json_encode([
-                'order_id' => $orderId,
-                'start_on' => $requestedStartOn,
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            // Keep the historic hash for older callers that do not send a start time.
+            $payload = ['order_id' => $orderId, 'start_on' => $requestedStartOn];
+            if ($requestedStartTime !== null) {
+                $payload['start_time'] = $requestedStartTime;
+            }
+            $payloadHash = hash('sha256', json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+            ));
+
             $priorSchedule = DB::table('manufacturing_production_order_schedule_revisions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)
                 ->where('idempotency_key', $key)
-                ->first(['revision_number', 'payload_hash']);
+                ->first(['revision_number', 'payload_hash', 'action']);
             if ($priorSchedule) {
                 if (! hash_equals((string) $priorSchedule->payload_hash, $payloadHash)
                     || $priorSchedule->action !== 'planned') {
@@ -1491,7 +1507,7 @@ final class ManufacturingService
                 }
                 if ($center->calendar_configured_at === null) {
                     throw ValidationException::withMessages([
-                        'schedule' => 'ابتدا مدیر مرکز باید الگوی هفتگی روزهای کاری و ظرفیت را ثبت و تأیید کند.',
+                        'schedule' => 'ابتدا مدیر مرکز باید الگوی هفتگی روزهای کاری، ظرفیت و ساعات شیفت را ثبت و تأیید کند.',
                     ]);
                 }
             }
@@ -1537,22 +1553,44 @@ final class ManufacturingService
                 ->where('allocations.production_order_id', '<>', $orderId)
                 ->whereIn('allocated_orders.status', ['planned', 'reserved', 'in_progress', 'paused'])
                 ->whereColumn('allocations.schedule_revision', 'allocated_orders.schedule_revision')
-                ->groupBy('allocations.work_center_id', 'allocations.allocation_date')
+                ->orderBy('allocations.allocation_date')
+                ->orderBy('allocations.allocation_start_at')
                 ->get([
                     'allocations.work_center_id',
                     'allocations.allocation_date',
-                    DB::raw('SUM(allocations.planned_minutes) as used_minutes'),
+                    'allocations.planned_minutes',
+                    'allocations.allocation_start_at',
+                    'allocations.allocation_end_at',
                 ]);
 
             $usedByCenterDate = [];
+            $reservedIntervals = [];
+            $legacyBlockedDates = [];
             foreach ($usageRows as $usage) {
-                $usedByCenterDate[(int) $usage->work_center_id][(string) $usage->allocation_date] = (string) $usage->used_minutes;
+                $centerId = (int) $usage->work_center_id;
+                $date = (string) $usage->allocation_date;
+                $usedByCenterDate[$centerId][$date] = Decimal::add(
+                    $usedByCenterDate[$centerId][$date] ?? '0.0000',
+                    (string) $usage->planned_minutes,
+                );
+
+                if ($usage->allocation_start_at === null || $usage->allocation_end_at === null) {
+                    // Legacy day-only reservations have no safe intraday position.
+                    // Conservatively block their day instead of scheduling through them.
+                    $legacyBlockedDates[$centerId][$date] = true;
+                    continue;
+                }
+
+                $reservedIntervals[$centerId][$date][] = [
+                    'start' => (string) $usage->allocation_start_at,
+                    'end' => (string) $usage->allocation_end_at,
+                ];
             }
 
             $newRevision = (int) $order->schedule_revision + 1;
             $plannedAllocations = [];
             $lastFinishOn = $startOn;
-            $nextOperationStart = $startDate;
+            $nextOperationStart = $earliestStartAt;
 
             foreach ($operations as $operation) {
                 $remaining = Decimal::add((string) $operation->planned_minutes, '0');
@@ -1561,27 +1599,42 @@ final class ManufacturingService
                 }
 
                 $centerId = (int) $operation->work_center_id;
-                $allocatedOn = null;
+                $operationAllocationCount = 0;
+
                 for ($offset = 0; $offset <= 730 && Decimal::compare($remaining, '0') > 0; $offset++) {
-                    $date = $nextOperationStart->modify('+'.$offset.' days');
+                    $date = $startDate->modify('+'.$offset.' days');
                     $dateString = $date->format('Y-m-d');
-                    $override = $overrideMap[$centerId][$dateString] ?? null;
-                    if ($override !== null) {
-                        $isWorking = (bool) $override->is_working_day;
-                        $capacity = (string) $override->capacity_minutes;
-                    } else {
-                        $weekday = (int) $date->format('N');
-                        $weekly = $weeklyMap[$centerId][$weekday] ?? null;
-                        if ($weekly === null) {
-                            throw ValidationException::withMessages([
-                                'schedule' => 'تقویم هفتگی مرکز '.$centerId.' ناقص است؛ زمان‌بندی تا تکمیل تقویم متوقف شد.',
-                            ]);
-                        }
-                        $isWorking = (bool) $weekly->is_working_day;
-                        $capacity = (string) $weekly->capacity_minutes;
+                    if ($dateString < $nextOperationStart->format('Y-m-d')) {
+                        continue;
                     }
 
+                    $override = $overrideMap[$centerId][$dateString] ?? null;
+                    $weekday = (int) $date->format('N');
+                    $weekly = $weeklyMap[$centerId][$weekday] ?? null;
+                    if ($weekly === null) {
+                        throw ValidationException::withMessages([
+                            'schedule' => 'تقویم هفتگی مرکز '.$centerId.' ناقص است؛ زمان‌بندی تا تکمیل تقویم متوقف شد.',
+                        ]);
+                    }
+
+                    $isWorking = $override !== null
+                        ? (bool) $override->is_working_day
+                        : (bool) $weekly->is_working_day;
+                    $capacity = $override !== null
+                        ? (string) $override->capacity_minutes
+                        : (string) $weekly->capacity_minutes;
                     if (! $isWorking || Decimal::compare($capacity, '0') <= 0) {
+                        continue;
+                    }
+                    if (! empty($legacyBlockedDates[$centerId][$dateString])) {
+                        continue;
+                    }
+
+                    $windowSource = $override !== null && $override->shift_windows !== null
+                        ? $override->shift_windows
+                        : $weekly->shift_windows;
+                    $windows = $this->decodeShiftWindows($windowSource, $isWorking);
+                    if ($windows === []) {
                         continue;
                     }
 
@@ -1591,51 +1644,143 @@ final class ManufacturingService
                         continue;
                     }
 
-                    $allocationMinutes = Decimal::compare($remaining, $available) <= 0
-                        ? $remaining
-                        : $available;
-                    $allocationKey = 'mfg-cap-'.substr(hash('sha256', $key.':'.$operation->id.':'.$dateString.':'.$newRevision), 0, 48);
-                    $allocationPayload = [
-                        'order_id' => $orderId,
-                        'operation_id' => (int) $operation->id,
-                        'work_center_id' => $centerId,
-                        'allocation_date' => $dateString,
-                        'schedule_revision' => $newRevision,
-                        'planned_minutes' => $allocationMinutes,
-                    ];
-                    $plannedAllocations[] = [
-                        'tenant_id' => $tenant->getKey(),
-                        'workspace_id' => $workspace->getKey(),
-                        'production_order_id' => $orderId,
-                        'operation_id' => (int) $operation->id,
-                        'work_center_id' => $centerId,
-                        'schedule_revision' => $newRevision,
-                        'allocation_date' => $dateString,
-                        'planned_minutes' => $allocationMinutes,
-                        'idempotency_key' => $allocationKey,
-                        'payload_hash' => hash('sha256', json_encode($allocationPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
-                        'request_idempotency_key' => $key,
-                        'request_payload_hash' => $payloadHash,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ];
+                    foreach ($windows as $window) {
+                        if (Decimal::compare($remaining, '0') <= 0
+                            || Decimal::compare($available, '0') <= 0) {
+                            break;
+                        }
 
-                    $usedByCenterDate[$centerId][$dateString] = Decimal::add($used, $allocationMinutes);
-                    $remaining = Decimal::subtract($remaining, $allocationMinutes);
-                    $allocatedOn = $dateString;
+                        $windowStartMinute = ((int) substr($window['start_time'], 0, 2) * 60)
+                            + (int) substr($window['start_time'], 3, 2);
+                        $windowEndMinute = $window['end_time'] === '24:00'
+                            ? 1440
+                            : ((int) substr($window['end_time'], 0, 2) * 60)
+                                + (int) substr($window['end_time'], 3, 2);
+                        $dayStart = $date->setTime(0, 0, 0);
+                        $windowStart = $dayStart->modify('+'.$windowStartMinute.' minutes');
+                        $windowEnd = $dayStart->modify('+'.$windowEndMinute.' minutes');
+                        $earliestInWindow = $windowStart;
+                        if ($dateString === $nextOperationStart->format('Y-m-d')
+                            && $nextOperationStart > $earliestInWindow) {
+                            $earliestInWindow = $nextOperationStart;
+                        }
+
+                        while (Decimal::compare($remaining, '0') > 0
+                            && Decimal::compare($available, '0') > 0
+                            && $earliestInWindow < $windowEnd) {
+                            $intervals = $reservedIntervals[$centerId][$dateString] ?? [];
+                            usort($intervals, static fn (array $left, array $right): int => strcmp($left['start'], $right['start']));
+
+                            $candidate = $earliestInWindow;
+                            $gapEnd = $windowEnd;
+                            foreach ($intervals as $interval) {
+                                $reservedStart = new \DateTimeImmutable($interval['start']);
+                                $reservedEnd = new \DateTimeImmutable($interval['end']);
+                                if ($reservedEnd <= $candidate) {
+                                    continue;
+                                }
+                                if ($reservedStart <= $candidate) {
+                                    $candidate = $reservedEnd;
+                                    if ($candidate >= $windowEnd) {
+                                        break;
+                                    }
+                                    continue;
+                                }
+                                if ($reservedStart < $gapEnd) {
+                                    $gapEnd = $reservedStart;
+                                }
+                                break;
+                            }
+
+                            if ($candidate >= $gapEnd) {
+                                break;
+                            }
+
+                            $gapSeconds = $gapEnd->getTimestamp() - $candidate->getTimestamp();
+                            $gapUnits = (int) floor(($gapSeconds * 10000) / 60);
+                            $gapMinutes = number_format($gapUnits / 10000, 4, '.', '');
+                            $allocationMinutes = $remaining;
+                            if (Decimal::compare($available, $allocationMinutes) < 0) {
+                                $allocationMinutes = $available;
+                            }
+                            if (Decimal::compare($gapMinutes, $allocationMinutes) < 0) {
+                                $allocationMinutes = $gapMinutes;
+                            }
+                            if (Decimal::compare($allocationMinutes, '0') <= 0) {
+                                break;
+                            }
+
+                            $allocationSeconds = (int) ceil((float) $allocationMinutes * 60);
+                            $allocationEnd = $candidate->modify('+'.$allocationSeconds.' seconds');
+                            if ($allocationEnd > $gapEnd) {
+                                break;
+                            }
+
+                            $allocationKey = 'mfg-cap-'.substr(hash(
+                                'sha256',
+                                $key.':'.$operation->id.':'.$dateString.':'.$candidate->format('H:i:s').':'.$newRevision,
+                            ), 0, 48);
+                            $allocationPayload = [
+                                'order_id' => $orderId,
+                                'operation_id' => (int) $operation->id,
+                                'work_center_id' => $centerId,
+                                'allocation_date' => $dateString,
+                                'allocation_start_at' => $candidate->format('Y-m-d H:i:s'),
+                                'allocation_end_at' => $allocationEnd->format('Y-m-d H:i:s'),
+                                'schedule_revision' => $newRevision,
+                                'planned_minutes' => $allocationMinutes,
+                            ];
+                            $plannedAllocations[] = [
+                                'tenant_id' => $tenant->getKey(),
+                                'workspace_id' => $workspace->getKey(),
+                                'production_order_id' => $orderId,
+                                'operation_id' => (int) $operation->id,
+                                'work_center_id' => $centerId,
+                                'schedule_revision' => $newRevision,
+                                'allocation_date' => $dateString,
+                                'allocation_start_at' => $candidate->format('Y-m-d H:i:s'),
+                                'allocation_end_at' => $allocationEnd->format('Y-m-d H:i:s'),
+                                'planned_minutes' => $allocationMinutes,
+                                'idempotency_key' => $allocationKey,
+                                'payload_hash' => hash(
+                                    'sha256',
+                                    json_encode($allocationPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                                ),
+                                'request_idempotency_key' => $key,
+                                'request_payload_hash' => $payloadHash,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+
+                            $reservedIntervals[$centerId][$dateString][] = [
+                                'start' => $candidate->format('Y-m-d H:i:s'),
+                                'end' => $allocationEnd->format('Y-m-d H:i:s'),
+                            ];
+                            $usedByCenterDate[$centerId][$dateString] = Decimal::add($used, $allocationMinutes);
+                            $used = $usedByCenterDate[$centerId][$dateString];
+                            $available = Decimal::subtract($capacity, $used);
+                            $remaining = Decimal::subtract($remaining, $allocationMinutes);
+                            $operationAllocationCount++;
+                            $nextOperationStart = $allocationEnd;
+                            $earliestInWindow = $allocationEnd;
+                            if ($allocationEnd > $windowEnd) {
+                                break;
+                            }
+                        }
+                    }
                 }
 
-                if (Decimal::compare($remaining, '0') > 0 || $allocatedOn === null) {
+                if (Decimal::compare($remaining, '0') > 0 || $operationAllocationCount === 0) {
                     throw ValidationException::withMessages([
-                        'schedule' => 'ظرفیت آزاد مراکز برای تکمیل برنامه عملیات در بازه دو ساله کافی نیست.',
+                        'schedule' => 'ظرفیت آزاد و بازه‌های زمانی مراکز برای تکمیل عملیات در بازه دو ساله کافی نیست.',
                     ]);
                 }
 
-                if ($allocatedOn > $lastFinishOn) {
-                    $lastFinishOn = $allocatedOn;
+                $lastAllocationEnd = $nextOperationStart;
+                $lastAllocationDate = $lastAllocationEnd->format('Y-m-d');
+                if ($lastAllocationDate > $lastFinishOn) {
+                    $lastFinishOn = $lastAllocationDate;
                 }
-                // Operations are sequential; do not overlap routed steps within the same day.
-                $nextOperationStart = (new \DateTimeImmutable($allocatedOn))->modify('+1 day');
             }
 
             if ($plannedAllocations === []) {
@@ -1686,11 +1831,18 @@ final class ManufacturingService
                 null,
                 null,
                 $key,
-                ['revision' => $newRevision, 'start_on' => $startOn, 'finish_on' => $lastFinishOn, 'allocation_count' => count($plannedAllocations)],
+                [
+                    'revision' => $newRevision,
+                    'start_on' => $startOn,
+                    'start_time' => $requestedStartTime,
+                    'finish_on' => $lastFinishOn,
+                    'allocation_count' => count($plannedAllocations),
+                ],
             );
             $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.schedule_planned', $orderId, [
                 'revision' => $newRevision,
                 'start_on' => $startOn,
+                'start_time' => $requestedStartTime,
                 'finish_on' => $lastFinishOn,
                 'allocation_count' => count($plannedAllocations),
             ]);
