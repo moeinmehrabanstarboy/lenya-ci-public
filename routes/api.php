@@ -49,6 +49,8 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
     Route::post('/workspaces/{workspace}/webhooks', [PublicWebhookController::class, 'store'])
         ->middleware('api.scope:webhooks:manage');
 
+    Route::post('/workspaces/{workspace}/webhooks/{endpoint}/activate', [PublicWebhookController::class, 'activate'])
+        ->middleware('api.scope:webhooks:manage');
     Route::post('/workspaces/{workspace}/webhooks/{endpoint}/rotate-secret', [PublicWebhookController::class, 'rotateSecret'])
         ->middleware('api.scope:webhooks:manage');
     Route::delete('/workspaces/{workspace}/webhooks/{endpoint}', [PublicWebhookController::class, 'destroy'])
