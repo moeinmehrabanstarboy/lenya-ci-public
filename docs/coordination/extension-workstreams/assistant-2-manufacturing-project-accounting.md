@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch HEAD at this refresh: `deab655a791ee316f486e182ebe78ded4fcb8267`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`.
-- GitHub compare reports the assistant branch ahead by 568 commits and behind by 0; PR #64 reports 109 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Branch HEAD at this refresh: `85c6876bc72a227e25487c7191ad5ab89e451d86`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- GitHub compare reports the assistant branch ahead by 607 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -48,9 +48,9 @@ Percentages are implementation estimates only and are not test-pass claims.
 | WBS hierarchy and approved weights | 97% | Draft cloning, versioned stage changes, approval/supersession, draft cancellation and historical report pinning are implemented |
 | Weighted physical and financial progress and daily reporting | 99% | Weighted trend, planned-vs-actual progress, immutable rejection evidence, historical item snapshots and explicitly linked/idempotent correction chains are implemented |
 | Valuations, journal posting, corrections and partial settlements | 97% | Shared-ledger posting, reversals, partial settlements, draft-correction cancellation and cumulative unused-advance carry-forward across approved/superseded contract revisions are implemented; mixed reconciliation review remains |
-| Private project documents and downloads | 92% | Additional failure-mode and attachment-permission edge cases |
+| Private project documents and downloads | 95% | Branch-role visibility and download isolation are covered for employee members; remaining work is final adversarial permission and storage-failure review |
 | RTL React/Inertia screens | 97% | Capacity forecasts, weekly/date-specific shift editing, schedule start-time input, exact allocation windows/history, contract/WBS draft cancellation, valuation correction release and progress-report review/return are visible; final interaction polish remains |
-| Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 90% | Further concurrency and adversarial authorization review |
+| Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 92% | Project branch reads now follow supported branch roles; project writes remain branch-manager-only; concurrency and broader adversarial authorization review remain |
 | CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
 
 Overall implementation estimate: **approximately 96%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
@@ -117,7 +117,8 @@ Manufacturing stock goes through the existing `SharedOperationsService`. Financi
 - Manufacturing tests cover routing-step creation/idempotency, planned operation minutes, branch-specific visibility, and finance-rate redaction for a branch-limited member.
 - Guarantee Feature coverage checks amount caps, idempotent issuance, expiry display, idempotent release, private project-document links and both audit events.
 - Manufacturing tests deny production-order writes from a non-member branch and enforce same-branch operator time logging.
-- Project document tests simulate an audit failure and verify the private file and database row are cleaned up.
+- Project document tests simulate an audit failure and verify the private file and database row are cleaned up; branch-scoped listing/download tests verify valid employee access and deny another branch's member.
+- Added feature coverage for exact multi-shift allocations, same-day reservation conflict avoidance, invalid overlapping windows, safe date-override changes and cumulative advance carry-forward. These new tests have been authored but are not yet claimed as passing.
 
 Feature scenarios include shared inventory movements, stock reservations/issues/receipts, BOM alternatives, separate semi-finished orders, tenant isolation, permission denial, WBS weighted progress, contract milestones, shared-ledger valuations, partial settlements and private document idempotency.
 
@@ -132,6 +133,7 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Project budgets, stage budgets and financial progress writes require finance.manage. Financial outputs are masked server-side without finance.view.
 - Production and project actions use scoped queries, authorization, audit and idempotency where implemented.
 - Production-order writes enforce active branch membership before side effects; operation time logs require the selected operator to belong to the same order branch.
+- Project read access now recognizes supported branch staff roles (`branch_manager`, `supervisor`, `employee`, `viewer`) while project write operations remain restricted to `branch_manager` for branch-scoped projects.
 - Guarantee supporting documents must belong to the same tenant, workspace and project and are downloaded through the existing private document authorization route.
 - Uploaded private project files are deleted if the metadata/audit transaction fails.
 
