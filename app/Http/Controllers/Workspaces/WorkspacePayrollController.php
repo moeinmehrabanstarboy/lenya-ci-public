@@ -8,6 +8,7 @@ use App\Models\CostCenter;
 use App\Models\FinancialChartAccount;
 use App\Models\PayrollContract;
 use App\Models\PayrollContractRevision;
+use App\Models\PayrollContractTermination;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRuleSet;
@@ -27,6 +28,7 @@ use App\Services\Payroll\LockPayrollPeriod;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PostPayrollRunToLedger;
 use App\Services\Payroll\RevisePayrollContract;
+use App\Services\Payroll\TerminatePayrollContract;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
@@ -353,6 +355,34 @@ final class WorkspacePayrollController extends Controller
                 'createdAt' => $revision->created_at?->toIso8601String(),
             ]);
 
+        $terminations = PayrollContractTermination::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereHas(
+                'contract',
+                fn ($contractQuery) => $contractQuery->whereIn('branch_id', $branchScope),
+            ))
+            ->with([
+                'employee:id,employee_code,full_name',
+                'contract:id,contract_number,job_title',
+                'creator:id,name',
+            ])
+            ->orderByDesc('last_working_day')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(static fn (PayrollContractTermination $termination): array => [
+                'id' => (int) $termination->getKey(),
+                'employeeCode' => $termination->employee?->employee_code,
+                'employeeName' => $termination->employee?->full_name,
+                'contractNumber' => $termination->contract?->contract_number,
+                'jobTitle' => $termination->contract?->job_title,
+                'lastWorkingDay' => $termination->last_working_day?->toDateString(),
+                'reason' => $termination->reason,
+                'createdBy' => $termination->creator?->name,
+                'createdAt' => $termination->created_at?->toIso8601String(),
+            ]);
+
         return Inertia::render('workspaces/payroll/contract-revisions', [
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
@@ -361,6 +391,7 @@ final class WorkspacePayrollController extends Controller
             ],
             'contracts' => $contracts,
             'revisions' => $revisions,
+            'terminations' => $terminations,
         ]);
     }
 
@@ -374,6 +405,20 @@ final class WorkspacePayrollController extends Controller
         $service->execute($workspace, $request->user(), $contract, $data);
 
         return back()->with('success', 'اصلاحیه قرارداد از تاریخ اثر ثبت و فعال شد؛ نسخه قبلی در تاریخچه حفظ شد.');
+    }
+
+    public function terminateContract(
+        Request $request,
+        Workspace $workspace,
+        int $contract,
+        TerminatePayrollContract $service,
+    ): RedirectResponse {
+        $service->execute($workspace, $request->user(), $contract, $request->only([
+            'last_working_day',
+            'reason',
+        ]));
+
+        return back()->with('success', 'خاتمه قرارداد با حفظ سوابق و دلیل ثبت شد.');
     }
 
     public function storeRuleSet(Request $request, Workspace $workspace, CreatePayrollRuleSet $service): RedirectResponse
