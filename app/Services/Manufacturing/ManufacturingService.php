@@ -1578,6 +1578,7 @@ final class ManufacturingService
                     // Legacy day-only reservations have no safe intraday position.
                     // Conservatively block their day instead of scheduling through them.
                     $legacyBlockedDates[$centerId][$date] = true;
+
                     continue;
                 }
 
@@ -1684,6 +1685,7 @@ final class ManufacturingService
                                     if ($candidate >= $windowEnd) {
                                         break;
                                     }
+
                                     continue;
                                 }
                                 if ($reservedStart < $gapEnd) {
