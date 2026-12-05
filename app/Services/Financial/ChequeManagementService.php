@@ -80,7 +80,7 @@ final class ChequeManagementService
                 ->values()
                 ->all();
 
-        return [$tenant, $workspace, $branchScope, $this->permissions->allows((string) $membership->role, 'cheques.manage', (int) $workspace->getKey())];
+        return [$tenant, $workspace, $branchScope, $this->permissions->allows((string) $membership->role, 'finance.manage', (int) $workspace->getKey()) && $this->permissions->allows((string) $membership->role, 'cheques.manage', (int) $workspace->getKey())];
     }
 
     /** @param list<int>|null $branchScope */
