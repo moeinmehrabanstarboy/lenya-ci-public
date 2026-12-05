@@ -38,7 +38,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 | BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 90% | Nested BOM availability and usability refinements; validation deferred until feature freeze |
 | BOM alternatives and per-order selection | 90% | Nested alternative selection is implemented; remaining work is usability refinement after feature completion |
 | Work centers, stations and routing operations | 99% | Weekly calendars, date overrides, capacity-aware sequential day-level allocation, explicit schedule release, retry-safe revision history and active reservation protection are implemented; exact intraday shift windows remain |
-| Production order lifecycle, reservations, issues, outputs and history | 98% | Recursive parent/child orders, capacity-aware scheduling, schedule release/replan guards, immutable revision history and planned-vs-actual finish variance are surfaced |
+| Production order lifecycle, reservations, issues, outputs and history | 99% | Recursive parent/child orders, capacity-aware scheduling, immutable plan/release revisions, retry safety and a guard preventing start after capacity release are implemented |
 | Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
 | Direct labor/overhead costs through shared Ledger | 90% | Per-order and workspace-wide planned-vs-actual conversion-cost summaries are implemented; costing policy still excludes materials/WIP |
 | Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
@@ -143,6 +143,11 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 8. Latest completed work
 
+- Added an independent production schedule revision ledger with immutable `planned` and `cleared` actions; the migration backfills all legacy schedule revisions from existing allocation rows.
+- Added idempotent schedule release for unstarted orders. It advances the order revision to release active capacity, preserves allocation/history rows and does not cancel the production order or stock reservations.
+- Added a start guard: after a schedule is cleared, production cannot start until a fresh capacity plan is created.
+- Added audited cancellation of draft WBS revisions while preserving copied stages and stage-change history.
+- Added audited rejection/return of submitted progress reports with mandatory reason, actor and timestamp; source reports remain immutable for correction history.
 - Added a dedicated immutable production schedule revision history table and migration backfill for all legacy allocation revisions.
 - Added idempotent schedule release for unstarted orders: active allocations are released by advancing the order schedule revision, previous allocation rows remain historical, and the order/stock reservations are not cancelled.
 - Starting an order after schedule release is blocked until a fresh capacity plan is created. Schedule release and schedule planning both use the same order/center lock sequence.
@@ -178,6 +183,10 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 9. Latest work and validation status
 
+- Schedule history is now persisted independently of allocation rows, backfilled for all legacy revisions, and includes explicit `planned` and `cleared` actions. Clearing a schedule releases active capacity without deleting prior allocations or cancelling the production order.
+- A cleared schedule cannot be followed by production start until it is replanned. Calendar changes remain blocked when they would make active allocations exceed capacity.
+- Added draft WBS cancellation and progress-report rejection with mandatory explanation and audit history. Rejected reports are retained as source records for correction.
+- Test and full CI execution remain postponed by coordinator instruction until feature implementation is frozen. No passing-test claim is made for current branch tip.
 - Schedule revision history is now persisted independently of allocation rows, backfilled for legacy revisions, and includes explicit `planned` and `cleared` actions. Clearing a schedule releases active capacity without deleting prior allocations or cancelling the production order.
 - A cleared schedule cannot be followed by production start until it is replanned. Calendar edits and date-override removal remain blocked when they would make active allocations exceed available capacity.
 - Added draft WBS cancellation and progress-report rejection with mandatory explanation and audit history. Rejected reports are retained as source records for correction.
