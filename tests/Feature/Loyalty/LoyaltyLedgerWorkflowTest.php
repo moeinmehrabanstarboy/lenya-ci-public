@@ -220,6 +220,7 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->count(),
         );
     }
+
     public function test_partial_returns_restore_redeemed_points_and_reverse_newly_earned_points_proportionally(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Loyalty redemption return workflow');
@@ -344,5 +345,4 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->sum('points_restored'),
         );
     }
-
 }
