@@ -591,16 +591,35 @@ final class WebhookService
                 return;
             }
 
-            DB::table('api_webhook_deliveries')
+            $endpoint = DB::table('api_webhook_endpoints')
+                ->where('tenant_id', $delivery->tenant_id)
+                ->where('workspace_id', $delivery->workspace_id)
+                ->where('id', $delivery->endpoint_id)
+                ->first();
+
+            // A queue failure may be from an earlier delivery generation.
+            // Leave retryable attempts for the scheduled recovery worker.
+            if ($endpoint && $endpoint->is_active && (int) $delivery->attempts < (int) $endpoint->max_attempts) {
+                return;
+            }
+
+            $updated = DB::table('api_webhook_deliveries')
+                ->where('tenant_id', $delivery->tenant_id)
+                ->where('workspace_id', $delivery->workspace_id)
                 ->where('id', $deliveryId)
                 ->whereIn('status', ['queued', 'sending', 'retrying'])
+                ->where('attempts', (int) $delivery->attempts)
                 ->update([
                     'status' => 'failed',
-                    'last_error' => 'Webhook پس از تلاش‌های مجاز ناموفق بود.',
+                    'last_error' => 'Webhook پس از تلاش‌های مجاز ناموفق بود یا Endpoint دیگر فعال نیست.',
                     'next_attempt_at' => null,
                     'sending_at' => null,
                     'updated_at' => now(),
                 ]);
+
+            if ($updated !== 1) {
+                return;
+            }
 
             $this->audit(
                 (int) $delivery->tenant_id,
