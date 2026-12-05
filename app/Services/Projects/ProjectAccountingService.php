@@ -2449,8 +2449,8 @@ final class ProjectAccountingService
             } elseif ($date >= $finish) {
                 $stageProgress = '100.0000';
             } else {
-                $totalDays = (new \\DateTimeImmutable($start))->diff(new \\DateTimeImmutable($finish))->days;
-                $elapsedDays = (new \\DateTimeImmutable($start))->diff(new \\DateTimeImmutable($date))->days;
+                $totalDays = (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($finish))->days;
+                $elapsedDays = (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($date))->days;
                 $stageProgress = $totalDays === 0
                     ? '100.0000'
                     : Decimal::divide(Decimal::multiply((string) $elapsedDays, '100.0000'), (string) $totalDays);
