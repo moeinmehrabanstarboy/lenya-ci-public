@@ -2400,7 +2400,7 @@ final class ProjectAccountingService
 
             return $id;
             });
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if (is_string($storedPath) && $storedPath !== '') {
                 Storage::disk('local')->delete($storedPath);
             }
