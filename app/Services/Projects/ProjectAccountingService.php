@@ -1465,6 +1465,7 @@ final class ProjectAccountingService
             }
 
             $normalizedItems = [];
+            $milestoneTotals = [];
             $gross = '0.0000';
             foreach ($lines as $index => $line) {
                 $description = trim((string) ($line['description'] ?? ''));
@@ -1484,8 +1485,33 @@ final class ProjectAccountingService
                     ->exists()) {
                     throw ValidationException::withMessages(['items.'.$index.'.stage_id' => 'مرحله صورت‌وضعیت معتبر یا تصویب‌شده نیست.']);
                 }
+                $milestoneId = isset($line['contract_milestone_id']) && $line['contract_milestone_id'] !== ''
+                    ? (int) $line['contract_milestone_id']
+                    : null;
+
+                if ($milestoneId !== null) {
+                    $milestoneExists = DB::table('project_accounting_contract_milestones')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('contract_revision_id', $revisionId)
+                        ->where('id', $milestoneId)
+                        ->exists();
+
+                    if (! $milestoneExists) {
+                        throw ValidationException::withMessages([
+                            'items.'.$index.'.contract_milestone_id' => 'مرحله پرداخت باید متعلق به همین نسخه تأییدشده قرارداد باشد.',
+                        ]);
+                    }
+
+                    $milestoneTotals[$milestoneId] = Decimal::add(
+                        $milestoneTotals[$milestoneId] ?? '0.0000',
+                        $amount,
+                    );
+                }
+
                 $normalizedItems[] = [
                     'stage_id' => $stageId,
+                    'contract_milestone_id' => $milestoneId,
                     'description' => $description,
                     'quantity' => $quantity,
                     'unit_rate' => $unitRate,
@@ -1561,6 +1587,50 @@ final class ProjectAccountingService
                 }
 
                 return (int) $existing->id;
+            }
+
+            foreach ($milestoneTotals as $milestoneId => $newAmount) {
+                $milestone = DB::table('project_accounting_contract_milestones')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_revision_id', $revisionId)
+                    ->where('id', $milestoneId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $milestone) {
+                    throw ValidationException::withMessages([
+                        'items' => 'مرحله پرداخت قرارداد دیگر در دسترس نیست؛ صفحه را تازه‌سازی کنید.',
+                    ]);
+                }
+
+                $alreadyCommitted = (string) DB::table('project_accounting_valuation_items as items')
+                    ->join('project_accounting_valuations as valuations', function ($join): void {
+                        $join->on('valuations.id', '=', 'items.valuation_id')
+                            ->on('valuations.tenant_id', '=', 'items.tenant_id')
+                            ->on('valuations.workspace_id', '=', 'items.workspace_id');
+                    })
+                    ->where('items.tenant_id', $tenant->getKey())
+                    ->where('items.workspace_id', $workspace->getKey())
+                    ->where('items.contract_milestone_id', $milestoneId)
+                    ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                    ->when($correctionId !== null, fn ($query) => $query->where('valuations.id', '<>', $correctionId))
+                    ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                        $query->selectRaw('1')
+                            ->from('project_accounting_valuations as corrections')
+                            ->where('corrections.tenant_id', $tenant->getKey())
+                            ->where('corrections.workspace_id', $workspace->getKey())
+                            ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                            ->whereIn('corrections.status', ['draft', 'approved', 'partially_paid', 'settled']);
+                    })
+                    ->sum('items.amount');
+
+                $nextCommitted = Decimal::add($alreadyCommitted, $newAmount);
+                if (Decimal::compare($nextCommitted, (string) $milestone->amount) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'مجموع صورت‌وضعیت‌های این مرحله از سقف مبلغ مرحله پرداخت بیشتر می‌شود.',
+                    ]);
+                }
             }
 
             $count = (int) DB::table('project_accounting_valuations')
