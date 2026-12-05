@@ -655,6 +655,21 @@ final class LoyaltyService
                 ],
                 $trustedOperation,
             );
+
+            app(SmsService::class)->queueEvent(
+                $workspaceId,
+                (int) $membership->party_id,
+                $actor,
+                'loyalty.points.earned',
+                $saleOrderId,
+                [
+                    'member_number' => (string) $membership->member_number,
+                    'sale_number' => (string) $order->number,
+                    'points_earned' => $points,
+                    'points_balance' => (int) $membership->points_balance,
+                ],
+                $trustedOperation,
+            );
         });
     }
 
@@ -823,6 +838,22 @@ final class LoyaltyService
                     'currency' => (string) $order->currency,
                     'reward_id' => $reward?->id === null ? null : (int) $reward->id,
                     'occurred_at' => now()->toIso8601String(),
+                ],
+                $trustedOperation,
+            );
+
+            app(SmsService::class)->queueEvent(
+                $workspaceId,
+                (int) $membership->party_id,
+                $actor,
+                'loyalty.points.redeemed',
+                $redemptionId,
+                [
+                    'member_number' => (string) $membership->member_number,
+                    'points_redeemed' => $points,
+                    'points_balance' => (int) $membership->points_balance,
+                    'discount_amount' => (string) $discount,
+                    'currency' => (string) $order->currency,
                 ],
                 $trustedOperation,
             );
@@ -1834,6 +1865,22 @@ final class LoyaltyService
                     'points_restored' => $pointsRestored,
                     'points_balance' => (int) $membership->points_balance,
                     'occurred_at' => now()->toIso8601String(),
+                ],
+                $trustedOperation,
+            );
+
+            app(SmsService::class)->queueEvent(
+                $workspaceId,
+                (int) $membership->party_id,
+                $actor,
+                'loyalty.return.adjusted',
+                $returnId,
+                [
+                    'member_number' => (string) $membership->member_number,
+                    'return_id' => $returnId,
+                    'points_reversed' => $pointsReversed,
+                    'points_restored' => $pointsRestored,
+                    'points_balance' => (int) $membership->points_balance,
                 ],
                 $trustedOperation,
             );
