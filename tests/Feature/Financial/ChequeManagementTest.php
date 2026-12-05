@@ -444,6 +444,52 @@ class ChequeManagementTest extends TestCase
         }
     }
 
+    public function test_aging_report_groups_open_cheques_by_direction_currency_and_due_bucket(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('گزارش سررسید چک');
+        $base = [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branch->id,
+            'cheque_book_id' => null,
+            'financial_account_id' => DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->value('id'),
+            'payable_id' => null,
+            'receivable_id' => null,
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'طرف حساب گزارش',
+            'exchange_rate' => null,
+            'issue_date' => now()->subDays(10)->toDateString(),
+            'reference' => null,
+            'note' => null,
+            'payload_hash' => hash('sha256', 'aging-report-test'),
+            'created_by' => $owner->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        foreach ([
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-IRR-1', 'amount' => '125.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(9)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'aging-report-incoming-0001'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-1', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(3)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0002'],
+            ['direction' => 'outgoing', 'cheque_number' => 'AGING-USD-2', 'amount' => '75.0000', 'currency' => 'USD', 'due_date' => now()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'aging-report-outgoing-0001'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-CLEARED', 'amount' => '999.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'cleared', 'idempotency_key' => 'aging-report-cleared-0001'],
+        ] as $row) {
+            DB::table('financial_cheques')->insert(array_merge($base, $row));
+        }
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.cheques.aging', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/cheques/aging')
+                ->where('workspace.id', $workspace->id)
+                ->has('buckets', 3)
+                ->where('buckets.0.count', 1)
+            );
+    }
+
     private function createChequeWorkspace(string $name = 'فضای چک'): array
     {
         $owner = User::factory()->create();
