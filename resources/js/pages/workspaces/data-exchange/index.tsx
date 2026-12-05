@@ -58,6 +58,14 @@ type Props = {
     errors?: Record<string, string>;
 };
 
+const workspaceWideExportResources = new Set([
+    'parties',
+    'products',
+    'loyalty_members',
+    'loyalty_points_ledger',
+    'workspace_bundle',
+]);
+
 const statusLabel: Record<string, string> = {
     uploaded: 'بارگذاری‌شده',
     validating: 'در حال Dry Run',
@@ -267,6 +275,7 @@ export default function DataExchangeIndex({
                                                     ?.columns ?? {},
                                             ),
                                         );
+                                        exportForm.setData('branch_id', '');
                                         if (resourceKey === 'workspace_bundle')
                                             exportForm.setData(
                                                 'format',
@@ -304,29 +313,38 @@ export default function DataExchangeIndex({
                                     <option value="csv">CSV</option>
                                 </select>
                             </label>
-                            <label className="grid gap-1 text-sm">
-                                <span>شعبه (اختیاری)</span>
-                                <select
-                                    value={exportForm.data.branch_id}
-                                    onChange={(e) =>
-                                        exportForm.setData(
-                                            'branch_id',
-                                            e.target.value,
-                                        )
-                                    }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
-                                >
-                                    <option value="">همه شعب مجاز</option>
-                                    {branches.map((branch) => (
-                                        <option
-                                            key={branch.id}
-                                            value={branch.id}
-                                        >
-                                            {branch.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
+                            {workspaceWideExportResources.has(
+                                exportForm.data.resource_key,
+                            ) ? (
+                                <div className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+                                    این منبع مالکیت شعبه‌ای ندارد؛ خروجی در سطح
+                                    کل فضای کاری تهیه می‌شود.
+                                </div>
+                            ) : (
+                                <label className="grid gap-1 text-sm">
+                                    <span>شعبه (اختیاری)</span>
+                                    <select
+                                        value={exportForm.data.branch_id}
+                                        onChange={(e) =>
+                                            exportForm.setData(
+                                                'branch_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه شعب مجاز</option>
+                                        {branches.map((branch) => (
+                                            <option
+                                                key={branch.id}
+                                                value={branch.id}
+                                            >
+                                                {branch.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
                             <label className="grid gap-1 text-sm">
                                 <span>از تاریخ</span>
                                 <Input
