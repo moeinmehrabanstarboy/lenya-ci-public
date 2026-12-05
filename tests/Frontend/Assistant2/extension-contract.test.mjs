@@ -516,3 +516,71 @@ void test('manufacturing and project Feature tests cover tenant isolation, mater
         /test_project_valuation_posts_to_shared_ledger_and_supports_retry_safe_partial_settlement/,
     );
 });
+
+void test('intraday manufacturing scheduling honours weekly/date shifts and active time reservations', () => {
+    const service = compact(
+        'app/Services/Manufacturing/ManufacturingService.php',
+    );
+    const controller = compact(
+        'app/Http/Controllers/Manufacturing/ManufacturingController.php',
+    );
+    const calendar = compact(
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+    );
+    const order = compact(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
+    const weeklyMigration = compact(
+        'database/migrations/2026_12_05_210000_add_manufacturing_shift_windows_and_timed_allocations.php',
+    );
+    const segmentsMigration = compact(
+        'database/migrations/2026_12_05_220000_allow_multiple_daily_operation_shift_allocations.php',
+    );
+    const feature = compact(
+        'tests/Feature/Manufacturing/ManufacturingWorkflowTest.php',
+    );
+
+    assert.match(service, /normalizeShiftWindows/);
+    assert.match(service, /assertShiftWindowsPreserveAllocations/);
+    assert.match(service, /allocation_start_at/);
+    assert.match(service, /allocation_end_at/);
+    assert.match(service, /reservedIntervals/);
+    assert.match(service, /legacyBlockedDates/);
+    assert.match(controller, /days\.\*\.shift_windows/);
+    assert.match(controller, /start_time/);
+    assert.match(calendar, /shift_windows/);
+    assert.match(calendar, /ساعات اختصاصی برای این تاریخ/);
+    assert.match(calendar, /workCenterDateOverrides\.find/);
+    assert.match(order, /start_time:\s*'08:00'/);
+    assert.match(order, /allocation_start_at/);
+    assert.match(order, /allocation_end_at/);
+    assert.match(weeklyMigration, /allocation_start_at/);
+    assert.match(weeklyMigration, /shift_windows/);
+    assert.match(segmentsMigration, /mfg_capacity_alloc_operation_time_unique/);
+    assert.match(segmentsMigration, /COUNT\(\*\) > 1/);
+    assert.match(
+        feature,
+        /test_intraday_scheduler_splits_operations_across_shifts_without_overlapping_reservations/,
+    );
+    assert.match(feature, /Overlapping shift windows must be rejected/);
+    assert.match(feature, /date-specific shift change must not invalidate an active allocation/);
+});
+
+void test('project advance recovery carries unused allowance across approved contract revisions', () => {
+    const service = compact(
+        'app/Services/Projects/ProjectAccountingService.php',
+    );
+    const feature = compact(
+        'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
+    );
+
+    assert.match(service, /Outstanding advance allowance carries forward/);
+    assert.match(service, /advanceRevisionIds/);
+    assert.match(service, /remainingAdvanceCap/);
+    assert.match(service, /whereIn\('status', \['approved', 'superseded'\]\)/);
+    assert.match(service, /whereIn\('valuations\.contract_revision_id', \$advanceRevisionIds\)/);
+    assert.match(service, /corrections\.correction_of_id/);
+    assert.match(feature, /test_unused_advance_allowance_carries_forward_to_the_next_approved_contract_revision/);
+    assert.match(feature, /advance_recovery' => '220\.0000'/);
+    assert.match(feature, /cumulative carried-forward advance cap must reject recovery beyond its remaining balance/);
+});
