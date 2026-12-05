@@ -126,11 +126,13 @@ export default function ManufacturingIndex() {
     function submitAlternative(event: FormEvent<HTMLFormElement>, bomItemId: number) {
         event.preventDefault();
         const formElement = event.currentTarget;
-        const formData = new FormData(formElement);
+        const productId = formElement.querySelector<HTMLSelectElement>('select[name="product_id"]')?.value ?? '';
+        const quantityFactor = formElement.querySelector<HTMLInputElement>('input[name="quantity_factor"]')?.value ?? '1';
+        const notes = formElement.querySelector<HTMLInputElement>('input[name="notes"]')?.value ?? '';
         router.post(base + '/bom-items/' + bomItemId + '/alternatives', {
-            product_id: String(formData.get('product_id') ?? ''),
-            quantity_factor: String(formData.get('quantity_factor') ?? '1'),
-            notes: String(formData.get('notes') ?? ''),
+            product_id: productId,
+            quantity_factor: quantityFactor,
+            notes,
             idempotency_key: alternativeKey(bomItemId),
         }, {
             preserveScroll: true,
