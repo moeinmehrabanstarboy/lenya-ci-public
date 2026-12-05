@@ -42,6 +42,7 @@ return new class extends Migration
             $table->foreign('reviewed_by')->references('id')->on('users')->nullOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'pay_time_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'pay_time_idempotency_unique');
+            $table->unique(['tenant_id', 'workspace_id', 'employee_id', 'entry_date', 'entry_type'], 'pay_time_employee_date_type_unique');
             $table->index(['tenant_id', 'workspace_id', 'period_id', 'branch_id', 'entry_date'], 'pay_time_period_branch_date_index');
             $table->index(['tenant_id', 'workspace_id', 'employee_id', 'entry_date', 'entry_type'], 'pay_time_employee_date_type_index');
             $table->index(['tenant_id', 'workspace_id', 'status', 'entry_type'], 'pay_time_status_type_index');
