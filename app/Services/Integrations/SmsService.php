@@ -670,7 +670,7 @@ final class SmsService
                 ],
             );
         } catch (Throwable $exception) {
-            DB::table('sms_messages')
+            $updated = DB::table('sms_messages')
                 ->where('tenant_id', $message->tenant_id)
                 ->where('workspace_id', $message->workspace_id)
                 ->where('id', $messageId)
@@ -683,6 +683,12 @@ final class SmsService
                     'last_error' => mb_substr($exception instanceof \RuntimeException ? $exception->getMessage() : 'خطای نامشخص در ارسال پیامک.', 0, 500),
                     'updated_at' => now(),
                 ]);
+
+            // A stale worker whose lease has been replaced must not trigger
+            // another queue retry for the newer attempt.
+            if ($updated !== 1) {
+                return;
+            }
 
             throw $exception;
         }
