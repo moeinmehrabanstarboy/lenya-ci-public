@@ -2509,10 +2509,10 @@ final class ProjectAccountingService
             $correctionId = isset($data['correction_of_id']) && $data['correction_of_id'] !== ''
                 ? (int) $data['correction_of_id']
                 : null;
-            $originalCorrection = null;
+            $sourceValuation = null;
 
             if ($correctionId !== null) {
-                $originalCorrection = DB::table('project_accounting_valuations')
+                $sourceValuation = DB::table('project_accounting_valuations')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('project_id', $projectId)
@@ -2522,14 +2522,13 @@ final class ProjectAccountingService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $originalCorrection
-                    || $originalCorrection->correction_of_id !== null
-                    || Decimal::compare((string) $originalCorrection->received_amount, '0') > 0
-                    || ! $originalCorrection->journal_entry_id) {
-                    throw ValidationException::withMessages(['correction_of_id' => 'اصلاح فقط برای صورت‌وضعیت اصلیِ تأییدشده و تسویه‌نشده مجاز است.']);
+                if (! $sourceValuation
+                    || Decimal::compare((string) $sourceValuation->received_amount, '0') > 0
+                    || ! $sourceValuation->journal_entry_id) {
+                    throw ValidationException::withMessages(['correction_of_id' => 'اصلاح فقط برای آخرین صورت‌وضعیت تأییدشده و تسویه‌نشده زنجیره مجاز است.']);
                 }
 
-                $revisionId = (int) $originalCorrection->contract_revision_id;
+                $revisionId = (int) $sourceValuation->contract_revision_id;
                 if (isset($data['contract_revision_id']) && (int) $data['contract_revision_id'] !== $revisionId) {
                     throw ValidationException::withMessages(['contract_revision_id' => 'صورت‌وضعیت اصلاحی باید به همان نسخه قرارداد اصلی متصل بماند.']);
                 }
@@ -4060,12 +4059,20 @@ final class ProjectAccountingService
             'contractGuarantees' => $contractGuarantees,
             'documents' => $documents,
             'dailyLogs' => $dailyLogs,
-            'valuations' => $canViewFinance ? DB::table('project_accounting_valuations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('project_id', $projectId)
-                ->orderByDesc('id')
-                ->get() : [],
+            'valuations' => $canViewFinance ? DB::table('project_accounting_valuations as valuations')
+                ->leftJoin('project_accounting_valuations as source_valuations', function ($join): void {
+                    $join->on('source_valuations.id', '=', 'valuations.correction_of_id')
+                        ->on('source_valuations.tenant_id', '=', 'valuations.tenant_id')
+                        ->on('source_valuations.workspace_id', '=', 'valuations.workspace_id');
+                })
+                ->where('valuations.tenant_id', $tenant->getKey())
+                ->where('valuations.workspace_id', $workspace->getKey())
+                ->where('valuations.project_id', $projectId)
+                ->orderByDesc('valuations.id')
+                ->get([
+                    'valuations.*',
+                    'source_valuations.valuation_number as correction_of_valuation_number',
+                ]) : [],
             'valuationPayments' => $valuationPayments,
             'wbsRevisions' => $wbsRevisions,
             'wbsStages' => $wbsStages,
