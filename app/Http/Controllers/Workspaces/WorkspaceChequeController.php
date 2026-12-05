@@ -9,6 +9,7 @@ use App\Services\Financial\FinancialDocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,6 +35,72 @@ final class WorkspaceChequeController extends Controller
             'workspaces/cheques/aging',
             $cheques->agingData((int) $workspace->getKey(), $request->user()),
         );
+    }
+
+    public function exportAging(
+        Workspace $workspace,
+        Request $request,
+        ChequeManagementService $cheques,
+    ): StreamedResponse {
+        $report = $cheques->agingData((int) $workspace->getKey(), $request->user());
+        $filename = 'cheque-aging-'.$report['asOf'].'.csv';
+
+        return response()->streamDownload(static function () use ($report): void {
+            $output = fopen('php://output', 'wb');
+            if ($output === false) {
+                return;
+            }
+
+            fwrite($output, "\xEF\xBB\xBF");
+            $writeRow = static function ($stream, array $fields): void {
+                fputcsv($stream, $fields, ',', '"', '', "\r\n");
+            };
+
+            $writeRow($output, [
+                'گزارش',
+                'جهت',
+                'ارز',
+                'وضعیت',
+                'بازه سررسید',
+                'تعداد',
+                'مبلغ',
+                'فاصله راس وزنی (روز)',
+                'تاریخ راس وزنی',
+            ]);
+
+            foreach ($report['buckets'] as $row) {
+                $writeRow($output, [
+                    'سررسید',
+                    $row['direction'] === 'incoming' ? 'دریافتی' : 'صادره',
+                    $row['currency'],
+                    $row['status'],
+                    $row['bucket'],
+                    $row['count'],
+                    $row['amount'],
+                    '',
+                    '',
+                ]);
+            }
+
+            foreach ($report['weightedMaturities'] as $row) {
+                $writeRow($output, [
+                    'راس وزنی',
+                    $row['direction'] === 'incoming' ? 'دریافتی' : 'صادره',
+                    $row['currency'],
+                    'باز',
+                    '',
+                    $row['count'],
+                    $row['amount'],
+                    $row['weightedDayOffset'],
+                    $row['weightedDate'],
+                ]);
+            }
+
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function storeBook(Workspace $workspace, Request $request, ChequeManagementService $cheques): RedirectResponse
