@@ -198,6 +198,7 @@ final class ProjectAccountingController extends Controller
             'deductions_amount' => ['nullable', 'numeric', 'gte:0'],
             'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.stage_id' => ['nullable', 'integer', 'min:1'],
+            'items.*.contract_milestone_id' => ['nullable', 'integer', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
             'items.*.unit_rate' => ['required', 'numeric', 'gte:0'],
