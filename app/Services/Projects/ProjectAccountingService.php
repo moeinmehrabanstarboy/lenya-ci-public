@@ -418,7 +418,7 @@ final class ProjectAccountingService
                 ]);
 
             $directBranchIds = $branchMemberships
-                ->filter(static fn (object $item): bool => in_array($item->role, ['branch_manager', 'operator'], true))
+                ->filter(static fn (object $item): bool => in_array($item->role, ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'], true))
                 ->pluck('branch_id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
@@ -4378,7 +4378,7 @@ final class ProjectAccountingService
                 ]);
 
             $directBranchIds = $branchMemberships
-                ->filter(static fn (object $item): bool => in_array($item->role, ['branch_manager', 'operator'], true))
+                ->filter(static fn (object $item): bool => in_array($item->role, ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'], true))
                 ->pluck('branch_id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
