@@ -3864,12 +3864,15 @@ final class ProjectAccountingService
                 if (! is_string($fileHash) || $fileHash === '') {
                     throw ValidationException::withMessages(['file' => 'محاسبه اثرانگشت فایل ناموفق بود.']);
                 }
+                $originalName = basename(str_replace('\\', '/', $file->getClientOriginalName()));
+                $originalName = preg_replace('/[\x00-\x1F\x7F]/', '', $originalName) ?: 'document';
+                $originalName = mb_substr($originalName, 0, 255);
                 $payloadHash = hash('sha256', json_encode([
                     'project_id' => $projectId,
                     'progress_report_id' => $progressReportId,
                     'sha256' => $fileHash,
                     'mime_type' => $mime,
-                    'original_name' => basename($file->getClientOriginalName()),
+                    'original_name' => $originalName,
                     'size_bytes' => (int) $file->getSize(),
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -3914,7 +3917,7 @@ final class ProjectAccountingService
                     'progress_report_id' => $progressReportId,
                     'disk' => 'local',
                     'path' => $storedPath,
-                    'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                    'original_name' => $originalName,
                     'mime_type' => $mime,
                     'size_bytes' => (int) $file->getSize(),
                     'sha256' => $fileHash,
