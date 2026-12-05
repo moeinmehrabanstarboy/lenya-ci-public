@@ -80,6 +80,25 @@ final class LoyaltyController extends Controller
         return back()->with('success', 'پاداش باشگاه مشتریان ایجاد شد.');
     }
 
+    public function setRewardStatus(Request $request, int $workspace, int $reward): RedirectResponse
+    {
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $this->loyalty->setRewardActive(
+            $workspace,
+            $reward,
+            $request->user(),
+            (bool) $data['is_active'],
+        );
+
+        return back()->with(
+            'success',
+            $data['is_active'] ? 'پاداش فعال شد.' : 'پاداش غیرفعال شد.',
+        );
+    }
+
     public function storeCampaign(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
