@@ -53,6 +53,137 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_intraday_scheduler_splits_operations_across_shifts_without_overlapping_reservations(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('زمان‌بندی چندشیفته');
+        $service = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'SHIFT-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'SHIFT-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'SHIFT-WH-01',
+            'name' => 'انبار زمان‌بندی',
+        ]);
+
+        $centerId = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'SHIFT-LINE-01',
+            'name' => 'خط دوشیفته',
+            'minutes_per_shift' => 120,
+            'shifts_per_day' => 2,
+            'idempotency_key' => 'mfg-shift-center-test-0001',
+        ]);
+
+        $days = [];
+        for ($weekday = 1; $weekday <= 7; $weekday++) {
+            $days[] = [
+                'weekday' => $weekday,
+                'is_working_day' => true,
+                'capacity_minutes' => 240,
+                'shift_windows' => [
+                    ['start_time' => '08:00', 'end_time' => '10:00'],
+                    ['start_time' => '11:00', 'end_time' => '13:00'],
+                ],
+            ];
+        }
+        $service->updateWorkCenterWeeklyCalendar($workspace->getKey(), $centerId, $owner, [
+            'days' => $days,
+        ]);
+
+        $bomId = $service->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-shift-bom-test-0001',
+        ]);
+        $service->addBomOperation($workspace->getKey(), $owner, $bomId, [
+            'work_center_id' => $centerId,
+            'name' => 'عملیات طولانی',
+            'standard_minutes' => '180.0000',
+            'labor_rate' => '0.0000',
+            'overhead_rate' => '0.0000',
+            'idempotency_key' => 'mfg-shift-operation-test-0001',
+        ]);
+        $service->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $firstOrderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-shift-order-first-0001',
+        ]);
+        $secondOrderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-shift-order-second-001',
+        ]);
+
+        $startOn = today()->addDay()->toDateString();
+        $firstRevision = $service->planOrderSchedule($workspace->getKey(), $firstOrderId, $owner, [
+            'start_on' => $startOn,
+            'start_time' => '08:00',
+            'idempotency_key' => 'mfg-shift-plan-first-order-001',
+        ]);
+        $secondRevision = $service->planOrderSchedule($workspace->getKey(), $secondOrderId, $owner, [
+            'start_on' => $startOn,
+            'start_time' => '08:00',
+            'idempotency_key' => 'mfg-shift-plan-second-order-01',
+        ]);
+
+        $firstAllocations = DB::table('manufacturing_operation_capacity_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $firstOrderId)
+            ->where('schedule_revision', $firstRevision)
+            ->orderBy('allocation_start_at')
+            ->get();
+        $this->assertCount(2, $firstAllocations);
+        $this->assertSame($startOn.' 08:00:00', $firstAllocations[0]->allocation_start_at);
+        $this->assertSame($startOn.' 10:00:00', $firstAllocations[0]->allocation_end_at);
+        $this->assertSame($startOn.' 11:00:00', $firstAllocations[1]->allocation_start_at);
+        $this->assertSame($startOn.' 12:00:00', $firstAllocations[1]->allocation_end_at);
+        $this->assertSame('120.0000', (string) $firstAllocations[0]->planned_minutes);
+        $this->assertSame('60.0000', (string) $firstAllocations[1]->planned_minutes);
+
+        $allAllocations = DB::table('manufacturing_operation_capacity_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('production_order_id', [$firstOrderId, $secondOrderId])
+            ->whereIn('schedule_revision', [$firstRevision, $secondRevision])
+            ->orderBy('allocation_start_at')
+            ->get();
+        $this->assertNotEmpty($allAllocations);
+        $previousEnd = null;
+        foreach ($allAllocations as $allocation) {
+            $this->assertNotNull($allocation->allocation_start_at);
+            $this->assertNotNull($allocation->allocation_end_at);
+            if ($previousEnd !== null) {
+                $this->assertGreaterThanOrEqual(
+                    $previousEnd,
+                    $allocation->allocation_start_at,
+                    'Active orders must never reserve overlapping time on the same work center.',
+                );
+            }
+            $previousEnd = $allocation->allocation_end_at;
+        }
+    }
+
     public function test_bom_order_reservation_consumption_and_output_use_shared_inventory(): void
     {
         [$owner, $tenant, $workspace] = $this->business('کارخانه آزمون');
