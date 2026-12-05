@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\PayrollComponent;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -24,11 +25,12 @@ final class WorkspacePayrollComponentController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $branchScope = $authorization->branchScope($workspace, $request->user(), 'payroll.view');
+        $manageBranchScope = null;
         $canManage = false;
 
         try {
-            $authorization->branchScope($workspace, $request->user(), 'payroll.manage');
-            $canManage = true;
+            $manageBranchScope = $authorization->branchScope($workspace, $request->user(), 'payroll.manage');
+            $canManage = $manageBranchScope === null || $manageBranchScope !== [];
         } catch (\Illuminate\Auth\Access\AuthorizationException) {
             // Read-only payroll members can inspect active component definitions.
         }
@@ -52,6 +54,7 @@ final class WorkspacePayrollComponentController extends Controller
         return Inertia::render('workspaces/payroll/components', [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $canManage,
+            'canManageWorkspaceScope' => $manageBranchScope === null && $canManage,
             'branches' => Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -77,18 +80,24 @@ final class WorkspacePayrollComponentController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         PayrollAuthorization $authorization,
+        RecordAuditEvent $audit,
     ): RedirectResponse {
         $tenant = $currentTenant->require();
         $data = $this->validated($request, (int) $tenant->getKey(), (int) $workspace->getKey());
         $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
         $authorization->assertBranchAccess($workspace, $request->user(), 'payroll.manage', $branchId, true);
 
-        PayrollComponent::query()->create([
+        $record = PayrollComponent::query()->create([
             ...$data,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'branch_id' => $branchId,
             'created_by' => $request->user()->getKey(),
+        ]);
+        $audit->execute($tenant, $workspace, $request->user(), 'payroll.component.created', (int) $record->getKey(), [
+            'code' => $record->code,
+            'line_type' => $record->line_type,
+            'branch_id' => $branchId,
         ]);
 
         return back()->with('success', 'مولفه حقوقی با موفقیت ثبت شد.');
@@ -100,6 +109,7 @@ final class WorkspacePayrollComponentController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         PayrollAuthorization $authorization,
+        RecordAuditEvent $audit,
     ): RedirectResponse {
         $tenant = $currentTenant->require();
         $record = PayrollComponent::query()
@@ -116,6 +126,11 @@ final class WorkspacePayrollComponentController extends Controller
         }
 
         $record->fill($data)->save();
+        $audit->execute($tenant, $workspace, $request->user(), 'payroll.component.updated', (int) $record->getKey(), [
+            'code' => $record->code,
+            'line_type' => $record->line_type,
+            'branch_id' => $record->branch_id,
+        ]);
 
         return back()->with('success', 'مولفه حقوقی به‌روزرسانی شد.');
     }
@@ -126,6 +141,7 @@ final class WorkspacePayrollComponentController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         PayrollAuthorization $authorization,
+        RecordAuditEvent $audit,
     ): RedirectResponse {
         $tenant = $currentTenant->require();
         $record = PayrollComponent::query()
@@ -135,6 +151,9 @@ final class WorkspacePayrollComponentController extends Controller
             ->firstOrFail();
         $authorization->assertBranchAccess($workspace, $request->user(), 'payroll.manage', $record->branch_id === null ? null : (int) $record->branch_id, true);
         $record->forceFill(['is_active' => false])->save();
+        $audit->execute($tenant, $workspace, $request->user(), 'payroll.component.deactivated', (int) $record->getKey(), [
+            'code' => $record->code,
+        ]);
 
         return back()->with('success', 'مولفه غیرفعال شد؛ سوابق فیش‌های صادرشده حفظ می‌شوند.');
     }
