@@ -384,7 +384,7 @@ final class ChequeManagementService
 
     public function transition(int $workspaceId, int $chequeId, User $actor, string $nextStatus, ?string $note = null): void
     {
-        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
         DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $nextStatus, $note, $branchScope): void {
             $cheque = DB::table('financial_cheques')
