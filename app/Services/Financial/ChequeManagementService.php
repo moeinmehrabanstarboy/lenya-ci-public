@@ -8,6 +8,7 @@ use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -36,8 +37,7 @@ final class ChequeManagementService
         private readonly FinancialAccountAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly CurrencyPolicy $currencyPolicy,
-    ) {
-    }
+    ) {}
 
     private function scope(int $workspaceId, User $actor, bool $write = false): array
     {
@@ -87,7 +87,7 @@ final class ChequeManagementService
     private function assertBranchScope(?int $branchId, ?array $branchScope): void
     {
         if ($branchScope !== null && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('دسترسی به چک‌های این شعبه برای شما مجاز نیست.');
+            throw new AuthorizationException('دسترسی به چک‌های این شعبه برای شما مجاز نیست.');
         }
     }
 
@@ -133,7 +133,9 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
-                ->when($branchScope !== null, fn ($q) => $q->where(function ($nested) use ($branchScope): void { $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope); }))
+                ->when($branchScope !== null, fn ($q) => $q->where(function ($nested) use ($branchScope): void {
+                    $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+                }))
                 ->orderBy('name')
                 ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                 ->map(static fn (object $account): array => (array) $account)
