@@ -29,6 +29,7 @@ use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PostPayrollRunToLedger;
 use App\Services\Payroll\RevisePayrollContract;
 use App\Services\Payroll\TerminatePayrollContract;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
@@ -526,6 +527,98 @@ final class WorkspacePayrollController extends Controller
                 'snapshot_hash',
             ]);
 
+        $correctionImpact = DB::table('payroll_run_correction_lines as lines')
+            ->join('payroll_run_corrections as corrections', function ($join): void {
+                $join->on('corrections.id', '=', 'lines.correction_id')
+                    ->on('corrections.tenant_id', '=', 'lines.tenant_id')
+                    ->on('corrections.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->where('lines.original_slip_id', $payrollSlip->getKey())
+            ->where('corrections.status', 'posted')
+            ->selectRaw('COUNT(*) as correction_line_count')
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'earning' THEN lines.amount_delta ELSE 0 END) as gross_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'deduction' THEN lines.amount_delta ELSE 0 END) as deduction_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'tax' THEN lines.amount_delta ELSE 0 END) as tax_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'insurance' THEN lines.amount_delta ELSE 0 END) as employee_insurance_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'employer_insurance' THEN lines.amount_delta ELSE 0 END) as employer_insurance_delta")
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN lines.correction_type = 'earning' THEN lines.amount_delta
+                        WHEN lines.correction_type IN ('deduction', 'tax', 'insurance') THEN -lines.amount_delta
+                        ELSE 0
+                    END
+                ) as net_delta
+            ")
+            ->first();
+
+        $correctionLines = collect();
+        $effectiveTotals = null;
+
+        if ((int) ($correctionImpact->correction_line_count ?? 0) > 0) {
+            $effectiveTotals = [
+                'gross' => Decimal::add(
+                    (string) $payrollSlip->gross_amount,
+                    (string) $correctionImpact->gross_delta,
+                ),
+                'deductions' => Decimal::add(
+                    (string) $payrollSlip->deduction_amount,
+                    (string) $correctionImpact->deduction_delta,
+                ),
+                'tax' => Decimal::add(
+                    (string) $payrollSlip->tax_amount,
+                    (string) $correctionImpact->tax_delta,
+                ),
+                'employeeInsurance' => Decimal::add(
+                    (string) $payrollSlip->employee_insurance_amount,
+                    (string) $correctionImpact->employee_insurance_delta,
+                ),
+                'employerInsurance' => Decimal::add(
+                    (string) $payrollSlip->employer_insurance_amount,
+                    (string) $correctionImpact->employer_insurance_delta,
+                ),
+                'net' => Decimal::add(
+                    (string) $payrollSlip->net_amount,
+                    (string) $correctionImpact->net_delta,
+                ),
+            ];
+
+            $correctionLines = DB::table('payroll_run_correction_lines as lines')
+                ->join('payroll_run_corrections as corrections', function ($join): void {
+                    $join->on('corrections.id', '=', 'lines.correction_id')
+                        ->on('corrections.tenant_id', '=', 'lines.tenant_id')
+                        ->on('corrections.workspace_id', '=', 'lines.workspace_id');
+                })
+                ->where('lines.tenant_id', $tenant->getKey())
+                ->where('lines.workspace_id', $workspace->getKey())
+                ->where('lines.original_slip_id', $payrollSlip->getKey())
+                ->where('corrections.status', 'posted')
+                ->orderBy('corrections.posted_at')
+                ->orderBy('lines.id')
+                ->get([
+                    'lines.id',
+                    'lines.correction_id',
+                    'lines.correction_type',
+                    'lines.component_code',
+                    'lines.description',
+                    'lines.amount_delta',
+                    'corrections.reason',
+                    'corrections.posted_at',
+                ])
+                ->map(static fn (object $line): array => [
+                    'id' => (int) $line->id,
+                    'correctionId' => (int) $line->correction_id,
+                    'type' => (string) $line->correction_type,
+                    'componentCode' => (string) $line->component_code,
+                    'description' => (string) $line->description,
+                    'amountDelta' => (string) $line->amount_delta,
+                    'reason' => (string) $line->reason,
+                    'postedAt' => $line->posted_at,
+                ]);
+        }
+
         return Inertia::render('workspaces/payroll/slips/show', [
             'workspace' => ['id' => (int) $workspace->getKey(), 'name' => $workspace->name],
             'slip' => [
@@ -546,6 +639,8 @@ final class WorkspacePayrollController extends Controller
                 'employeeInsurance' => (string) $payrollSlip->employee_insurance_amount,
                 'employerInsurance' => (string) $payrollSlip->employer_insurance_amount,
                 'net' => (string) $payrollSlip->net_amount,
+                'effectiveTotals' => $effectiveTotals,
+                'correctionLines' => $correctionLines,
                 'issuedAt' => $payrollSlip->issued_at?->toIso8601String(),
                 'timeSummary' => $timeSummary === null ? null : [
                     'attendanceMinutes' => (int) $timeSummary->attendance_minutes,
