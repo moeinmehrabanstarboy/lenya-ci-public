@@ -96,7 +96,7 @@ final class ChequeManagementService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
                 ->orderBy('bank_name')
-                ->get(['id', 'bank_name', 'account_reference', 'series', 'first_number', 'last_number', 'next_number', 'branch_id'])
+                ->get(['id', 'financial_account_id', 'bank_name', 'account_reference', 'series', 'first_number', 'last_number', 'next_number', 'branch_id'])
                 ->map(static fn (object $book): array => (array) $book)
                 ->all(),
             'accounts' => DB::table('financial_accounts')
@@ -227,7 +227,7 @@ final class ChequeManagementService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $book || $book->next_number > $book->last_number || (int) $number !== (int) $book->next_number) {
+                if (! $book || $book->next_number > $book->last_number) {
                     throw ValidationException::withMessages([
                         'cheque_number' => 'شماره چک صادره باید دقیقاً شماره بعدی دسته‌چک فعال باشد.',
                     ]);
@@ -259,6 +259,12 @@ final class ChequeManagementService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای چک دیگری استفاده شده است.']);
                 }
                 return (int) $existing->id;
+            }
+
+            if ($book !== null && (int) $number !== (int) $book->next_number) {
+                throw ValidationException::withMessages([
+                    'cheque_number' => 'شماره چک باید دقیقاً شماره بعدی دسته‌چک فعال باشد.',
+                ]);
             }
 
             if ($book !== null) {
