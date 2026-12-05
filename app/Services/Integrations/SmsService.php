@@ -217,6 +217,42 @@ final class SmsService
         });
     }
 
+    public function setTemplateStatus(int $workspaceId, int $templateId, User $actor, bool $active): void
+    {
+        DB::transaction(function () use ($workspaceId, $templateId, $actor, $active): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $template = DB::table('sms_templates')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $templateId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($template, 404);
+
+            if ((bool) $template->is_active === $active) {
+                return;
+            }
+
+            DB::table('sms_templates')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $templateId)
+                ->update(['is_active' => $active, 'updated_at' => now()]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                $active ? 'sms.template.activated' : 'sms.template.deactivated',
+                'sms_template',
+                $templateId,
+                ['event_key' => $template->event_key, 'category' => $template->category],
+            );
+        });
+    }
+
     public function recordConsent(int $workspaceId, int $partyId, User $actor, string $category, string $status, string $source = 'workspace_admin'): void
     {
         DB::transaction(function () use ($workspaceId, $partyId, $actor, $category, $status, $source): void {
