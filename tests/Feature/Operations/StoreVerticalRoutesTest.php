@@ -37,6 +37,54 @@ class StoreVerticalRoutesTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    public function test_workspace_operations_dashboard_uses_live_workspace_scoped_data(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('نمای کلی عملیات زنده');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'operations-dashboard-product-0001',
+            'sku' => 'DASH-001',
+            'name' => 'کالای داشبورد',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $operations->storeWarehouse($workspace->id, $owner, [
+            'code' => 'DASH-WH',
+            'name' => 'انبار داشبورد',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.operations.dashboard', [
+                'workspace' => $workspace->id,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/operations/index')
+                ->where('workspace.id', $workspace->id)
+                ->where('metrics.products', 1)
+                ->where('metrics.warehouses', 1)
+                ->has('recentSales')
+                ->has('recentPurchases')
+                ->has('recentMovements'));
+    }
+
+    public function test_workspace_operations_dashboard_cannot_cross_tenant_boundary(): void
+    {
+        [, , $workspace] = $this->business('فضای کاری محرمانه');
+        [$otherOwner, $otherTenant] = $this->business('مستأجر دیگر');
+
+        $this->actingAs($otherOwner)
+            ->withSession(['current_tenant_id' => $otherTenant->id])
+            ->get(route('workspaces.operations.dashboard', [
+                'workspace' => $workspace->id,
+            ]))
+            ->assertNotFound();
+    }
+
     public function test_received_inventory_purchase_creates_supplier_payable_and_posts_inventory_value_to_ledger(): void
     {
         [$owner, $tenant, $workspace] = $this->business('فروشگاه بهای تمام‌شده');

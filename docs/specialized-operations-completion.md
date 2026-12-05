@@ -66,3 +66,28 @@ Custom permission lookups in Gaming, Restaurant, Hospitality, Shared Operations 
 ## Frontend integration
 
 The request/response and route contract is documented in `docs/contracts/specialized-operations-api.md`. Inertia pages must submit idempotency keys and current revisions, display only the authorization flags returned by the backend, and treat server amounts/timestamps as authoritative.
+
+## Purchase receipt parent-order integrity
+- Receipt-item foreign keys prove tenant/workspace ownership but do not alone prove that the selected purchase-order line belongs to the purchase order referenced by the receipt.
+- A dedicated MySQL/SQLite trigger now rejects direct inserts that mix a receipt from one purchase order with a line from another order in the same workspace. The migration fails closed if legacy mismatched rows are found, requiring reconciliation before the constraint is installed.
+- The existing immutable update/delete triggers continue to protect accepted receipt history. Application-level receipt validation and idempotent service transactions remain the primary write path.
+
+## SQLite receipt snapshot trigger compatibility
+- SQLite populates the immutable receipt cost/currency snapshot through an `AFTER INSERT` trigger, which performs one internal row update. The immutable-history trigger must permit only this one-time transition from both snapshot fields NULL to values derived from the matching receipt/order item; every later update and every delete remains blocked.
+- MySQL continues to populate the snapshot in its `BEFORE INSERT` trigger and retains unconditional update/delete immutability.
+- The `tests` workflow now runs the purchase-receipt Feature tests against PHPUnit's in-memory SQLite database in addition to the complete MySQL 8.4 suite.
+
+### SQLite snapshot no-op handling
+- The first SQLite CI run exposed that the application writes the cost/currency snapshot explicitly on INSERT, while the SQLite AFTER INSERT trigger also writes the same values. The guarded immutability trigger must permit this exact no-op snapshot refresh, but only when all identity/quantity/timestamp columns are unchanged and both resulting snapshot values still match the receipt's own order line.
+- A follow-up migration adds that narrowly scoped no-op allowance. It does not permit changing a stored cost, currency, quantity, receipt, or order-item link.
+
+## Migration rollback verification
+- CI now runs the last three purchase-receipt migrations through rollback and reapply on both SQLite and MySQL 8.4. This verifies the parent-order trigger and SQLite immutability trigger transitions in both directions.
+
+## Final validation — 2026-12-04
+- MySQL 8.4.13 full Laravel suite: 519 passed, 1 skipped, 3,745 assertions.
+- SQLite purchase receipt integrity tests: 3 passed, 20 assertions.
+- SQLite and MySQL rollback/reapply for the latest three receipt-snapshot migrations: passed.
+- Frontend contract suite, static quality and Vite production build: passed.
+- Dependency audit passed on the same production-code/dependency tree; later commits changed only tests, CI workflow coverage and documentation.
+

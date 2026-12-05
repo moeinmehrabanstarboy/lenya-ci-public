@@ -10,6 +10,9 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/store')
 });
 
 Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operations')->group(function (): void {
+    Route::get('/', [SharedOperationsController::class, 'dashboard'])
+        ->name('workspaces.operations.dashboard');
+
     Route::get('/{section}', [SharedOperationsController::class, 'index'])
         ->where('section', 'parties|catalog|inventory|purchasing|sales|cash-register|pos')
         ->name('workspaces.operations.index');

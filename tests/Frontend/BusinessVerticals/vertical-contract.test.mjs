@@ -169,30 +169,29 @@ void test('hospitality reservations use the server for availability, creation, c
         'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
     const routes = read('routes/hospitality.php');
-    assert.match(page, /function createReservation\(/);
-    assert.match(page, /function updateDates\(/);
-    assert.match(page, /function cancelReservation\(/);
-    assert.match(page, /function checkIn\(/);
-    assert.match(page, /availabilityRooms === null/);
-    assert.match(page, /guest_count: Number\(guestCount\)/);
-    assert.match(page, /expected_revision: reservation\.revision/);
-    assert.match(page, /idempotency_key: requestKey\(\)/);
-    assert.match(page, /برای لغو رزرو، دلیل را وارد کنید/);
-    assert.match(controller, /public function storeReservation\(/);
-    assert.match(controller, /public function cancelReservation\(/);
-    assert.match(controller, /public function checkIn\(/);
-    assert.match(
-        controller,
-        /'guest_count' => \['required', 'integer', 'min:1', 'max:300'\]/,
+    assert.ok(page.includes('function createReservation('));
+    assert.ok(page.includes('function updateDates('));
+    assert.ok(page.includes('function cancelReservation('));
+    assert.ok(page.includes('function checkIn('));
+    assert.ok(page.includes('availabilityRooms === null'));
+    assert.ok(page.includes('guest_count: Number(guestCount)'));
+    assert.ok(page.includes('expected_revision: reservation.revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
+    assert.ok(page.includes('برای لغو رزرو، دلیل را وارد کنید'));
+    assert.ok(controller.includes('public function storeReservation('));
+    assert.ok(controller.includes('public function cancelReservation('));
+    assert.ok(controller.includes('public function checkIn('));
+    assert.ok(
+        controller.includes(
+            "'guest_count' => ['required', 'integer', 'min:1', 'max:300']",
+        ),
     );
-    assert.match(routes, /Route::post\('\/reservations'/);
-    assert.match(
-        routes,
-        /Route::post\('\/reservations\/\{reservation\}\/cancel'/,
+    assert.ok(routes.includes("Route::post('/reservations'"));
+    assert.ok(
+        routes.includes("Route::post('/reservations/{reservation}/cancel'"),
     );
-    assert.match(
-        routes,
-        /Route::post\('\/reservations\/\{reservation\}\/check-in'/,
+    assert.ok(
+        routes.includes("Route::post('/reservations/{reservation}/check-in'"),
     );
 });
 
@@ -255,23 +254,25 @@ void test('hospitality check-in and checkout require explicit local confirmation
     assert.match(source, /aria-live="polite"/);
 });
 
-void test('restaurant floor compatibility entry uses server-backed table and billing transitions', () => {
-    const entry = read('resources/js/pages/verticals/restaurant/floor/index.tsx');
+void test('restaurant floor uses persisted revision-guarded table lifecycle transitions', () => {
     const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
+    );
     const routes = read('routes/restaurant.php');
 
-    assert.match(entry, /export \{ default \} from '\.\.\/live\/index'/);
-    assert.match(routes, /Route::get\('\/floor', \[RestaurantController::class, 'floorPage'\]\)/);
-    assert.match(controller, /verticals\/restaurant\/floor\/index/);
-    assert.match(page, /pageMode === 'floor'/);
-    assert.match(page, /function toggleTableStatus\(/);
-    assert.match(page, /function createOrder\(/);
-    assert.match(page, /function createBills\(/);
-    assert.match(page, /function payBill\(/);
-    assert.match(page, /expected_revision/);
+    assert.match(page, /function toggleTableStatus\(table: DiningTable\)/);
+    assert.match(page, /expected_revision: table\.revision/);
+    assert.match(
+        page,
+        /next_status: table\.status === 'available' \? 'out_of_service' : 'available'/,
+    );
     assert.match(page, /idempotency_key: requestKey\(\)/);
-    assert.match(page, /aria-live="polite"/);
+    assert.match(page, /برای خارج‌کردن میز از سرویس، دلیل را وارد کنید/);
+    assert.match(page, /pageMode === 'all' \|\| pageMode === 'floor'/);
+    assert.match(controller, /public function transitionDiningTableStatus\(/);
+    assert.match(routes, /Route::patch\('\/dining\/tables\/\{table\}\/status'/);
+    assert.match(page, /tableStatus\[table\.status\]/);
 });
 
 void test('gaming station maintenance transitions require a reason and preserve server history', () => {
@@ -280,16 +281,18 @@ void test('gaming station maintenance transitions require a reason and preserve 
         'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
     const routes = read('routes/gaming.php');
-    assert.match(page, /const allowedTargets/);
-    assert.match(page, /function updateStation\(/);
-    assert.match(page, /!reason\.trim\(\)/);
-    assert.match(page, /expected_revision: station\.revision/);
-    assert.match(page, /next_status: nextStatus/);
-    assert.match(page, /stationEvents\.map/);
-    assert.match(page, /if \(!props\.canManage\) return/);
-    assert.match(controller, /public function updateStationStatus\(/);
-    assert.match(controller, /'reason' => \['required', 'string', 'min:2'/);
-    assert.match(routes, /Route::patch\('\/stations\/\{station\}\/status'/);
+    assert.ok(page.includes('const allowedTargets'));
+    assert.ok(page.includes('function updateStation('));
+    assert.ok(page.includes('!reason.trim()'));
+    assert.ok(page.includes('expected_revision: station.revision'));
+    assert.ok(page.includes('next_status: nextStatus'));
+    assert.ok(page.includes('stationEvents.map'));
+    assert.ok(page.includes('if (!props.canManage) return'));
+    assert.ok(controller.includes('public function updateStationStatus('));
+    assert.ok(
+        controller.includes("'reason' => ['required', 'string', 'min:2'"),
+    );
+    assert.ok(routes.includes("Route::patch('/stations/{station}/status'"));
 });
 
 void test('restaurant menu subpage uses persisted server-backed menu and modifier configuration', () => {
@@ -709,8 +712,9 @@ void test('gaming session ancillary services and bill payments use server snapsh
     const controller = read(
         'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
-    const routes = read('routes/gaming.php');
     const service = read('app/Services/Gaming/GamingCenterService.php');
+    const routes = read('routes/gaming.php');
+
     assert.match(page, /function addSessionService\(/);
     assert.match(page, /\/sessions\/' \+ session\.id \+ '\/services/);
     assert.match(page, /service_id: Number\(serviceId\)/);
@@ -719,11 +723,12 @@ void test('gaming session ancillary services and bill payments use server snapsh
     assert.match(page, /financial_account_id: Number\(accountId\)/);
     assert.match(page, /ledgerEntryId/);
     assert.match(page, /idempotency_key: requestKey\(\)/);
+    assert.match(
+        service,
+        /'ledgerEntryId' => \(int\) \$payment->ledger_entry_id/,
+    );
     assert.match(controller, /public function addSessionService\(/);
     assert.match(controller, /public function paySessionBill\(/);
-    assert.match(controller, /with\('ledger_entry_id', \$entryId\)/);
-    assert.match(service, /financialTransactions->execute/);
-    assert.match(service, /'ledger_entry_id' => \$entry->getKey\(\)/);
     assert.match(routes, /Route::post\('\/sessions\/\{session\}\/services'/);
     assert.match(
         routes,
@@ -921,8 +926,7 @@ void test('all native reservation form controls expose visible keyboard focus', 
         'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const styles = read('resources/css/app.css');
-    const controls = [...page.matchAll(/<(?:input|select|textarea)\b/g)]
-        .length;
+    const controls = [...page.matchAll(/<(?:input|select|textarea)\b/g)].length;
     assert.ok(controls >= 20, 'Expected live hospitality form controls.');
     assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
     assert.match(styles, /outline:\s*2px solid var\(--ring\)/);

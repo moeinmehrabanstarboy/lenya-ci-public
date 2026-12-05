@@ -488,8 +488,8 @@ class GamingSessionWorkflowTest extends TestCase
             ? '10.0000'
             : '10.5000';
 
-        $this->assertSame('36.0000', $bill->total_amount);
-        $this->assertSame('0.0000', $bill->paid_amount);
+        $this->assertDecimalSame('36.0000', $bill->total_amount);
+        $this->assertDecimalSame('0.0000', $bill->paid_amount);
         $this->assertDatabaseHas('gaming_session_bill_items', [
             'bill_id' => $bill->id,
             'line_type' => 'package',

@@ -89,6 +89,26 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Run SQLite purchase receipt integrity tests
+        run: php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php --filter=receipt
+
+      - name: Run SQLite decimal workflow regression tests
+        run: |
+          php artisan test tests/Feature/Restaurant/RestaurantWorkflowTest.php --filter=test_order_can_be_split_into_taxed_discounted_bills_and_paid_in_multiple_ledger_payments
+          php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_time_package_services_and_partial_payments_produce_an_itemized_bill
+          php artisan test tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php --filter=test_hospitality_deposits_cancellation_tax_and_partial_folio_payments_post_balanced_ledger_entries
+
+      - name: Verify SQLite migrations roll back and reapply
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/rollback.sqlite
+          DB_URL: ''
+        run: |
+          touch database/rollback.sqlite
+          php artisan migrate:fresh --force
+          php artisan migrate:rollback --step=3 --force
+          php artisan migrate --force
+
       - name: Install frontend dependencies
         run: npm ci
 
