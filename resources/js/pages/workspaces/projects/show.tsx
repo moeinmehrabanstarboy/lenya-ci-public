@@ -75,6 +75,8 @@ type ContractGuarantee = {
     id: number;
     contract_id: number;
     contract_revision_id: number;
+    document_id: number | null;
+    document_name: string | null;
     guarantee_type: string;
     instrument_type: string;
     reference_number: string;
@@ -222,6 +224,7 @@ type GuaranteeForm = {
     reference_number: string;
     issuer_name: string;
     amount: string;
+    document_id: string;
     issued_on: string;
     expires_on: string;
     notes: string;
@@ -460,6 +463,7 @@ export default function ProjectShow() {
         reference_number: '',
         issuer_name: '',
         amount: '',
+        document_id: '',
         issued_on: new Date().toISOString().slice(0, 10),
         expires_on: '',
         notes: '',
@@ -625,6 +629,7 @@ export default function ProjectShow() {
                         'reference_number',
                         'issuer_name',
                         'amount',
+                        'document_id',
                         'expires_on',
                         'notes',
                     );
@@ -1867,6 +1872,20 @@ export default function ProjectShow() {
                                         )
                                     }
                                 />
+                                <SelectField
+                                    label="مدرک پشتیبان (اختیاری)"
+                                    value={guaranteeForm.data.document_id}
+                                    onChange={(value) =>
+                                        guaranteeForm.setData('document_id', value)
+                                    }
+                                    options={[
+                                        { value: '', label: 'بدون مدرک پیوست' },
+                                        ...props.documents.map((document) => ({
+                                            value: String(document.id),
+                                            label: document.original_name,
+                                        })),
+                                    ]}
+                                />
                                 <Field
                                     label="توضیحات"
                                     value={guaranteeForm.data.notes}
@@ -1887,8 +1906,8 @@ export default function ProjectShow() {
                                 <InputError
                                     message={
                                         guaranteeForm.errors.amount ||
-                                        guaranteeForm.errors
-                                            .contract_revision_id ||
+                                        guaranteeForm.errors.document_id ||
+                                        guaranteeForm.errors.contract_revision_id ||
                                         guaranteeForm.errors.expires_on ||
                                         guaranteeForm.errors.idempotency_key
                                     }
@@ -1917,6 +1936,17 @@ export default function ProjectShow() {
                                                 {guarantee.issued_on} · انقضا{' '}
                                                 {guarantee.expires_on}
                                             </p>
+                                            {guarantee.document_id &&
+                                                guarantee.document_name && (
+                                                    <p className="mt-1 text-xs">
+                                                        <Link
+                                                            href={base + '/documents/' + guarantee.document_id}
+                                                            className="text-primary underline-offset-4 hover:underline"
+                                                        >
+                                                            دریافت مدرک پشتیبان: {guarantee.document_name}
+                                                        </Link>
+                                                    </p>
+                                                )}
                                             <p className="text-xs text-muted-foreground">
                                                 {guarantee.guarantee_type ===
                                                 'advance'
