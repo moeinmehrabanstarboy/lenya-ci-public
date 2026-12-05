@@ -236,7 +236,10 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(service, /based_on_revision_id/);
     assert.match(service, /updateStage/);
     assert.match(service, /project_accounting_wbs_stage_changes/);
-    assert.match(service, /unset\(\$change->previous_values\['budget_amount'\]/);
+    assert.match(
+        service,
+        /unset\(\$change->previous_values\['budget_amount'\]/,
+    );
     assert.match(service, /unset\(\$change->new_values\['budget_amount'\]/);
     assert.match(service, /physical_schedule_variance/);
     assert.match(controller, /createWbsRevision/);
