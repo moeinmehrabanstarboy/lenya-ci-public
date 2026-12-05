@@ -578,14 +578,18 @@ return new class extends Migration
             $table->char('payload_hash', 64);
             $table->unsignedBigInteger('submitted_by');
             $table->unsignedBigInteger('approved_by')->nullable();
+            $table->unsignedBigInteger('rejected_by')->nullable();
             $table->timestamp('submitted_at');
             $table->timestamp('approved_at')->nullable();
+            $table->timestamp('rejected_at')->nullable();
+            $table->string('rejection_reason', 1000)->nullable();
             $table->timestamps();
             $this->workspaceForeign($table, 'proj_progress_reports_workspace_fk');
             $table->foreign(['tenant_id', 'workspace_id', 'project_id'], 'proj_progress_reports_project_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_projects')->restrictOnDelete();
             $table->foreign('submitted_by')->references('id')->on('users')->restrictOnDelete();
             $table->foreign('approved_by')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('rejected_by')->references('id')->on('users')->restrictOnDelete();
             $this->scopedId($table, 'proj_progress_reports_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'report_number'], 'proj_progress_reports_number_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'proj_progress_reports_idem_unique');
