@@ -152,7 +152,7 @@ paths:
     post:
       operationId: createImport
       summary: Upload a CSV or XLSX file for a queued dry-run import
-      description: Requires imports:write, workspace-wide access, and Idempotency-Key. Branch-scoped users are rejected with 403 because party/product imports affect the whole workspace. The file stays in private storage and no target rows are written until a separate confirm action is performed by an authorized user in the workspace.
+      description: Requires imports:write, workspace-wide access, and Idempotency-Key. Branch-scoped users are rejected with 403 because party, product, and loyalty membership imports affect workspace-wide data. The file stays in private storage and no target rows are written until a separate confirm action is performed by an authorized user in the workspace.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
