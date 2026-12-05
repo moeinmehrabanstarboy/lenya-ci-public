@@ -864,7 +864,8 @@ export default function ProjectShow() {
         progressForm.setData('period_end', report.period_end);
         progressForm.setData(
             'summary',
-            'اصلاح گزارش ' + report.report_number +
+            'اصلاح گزارش ' +
+                report.report_number +
                 (report.summary ? ': ' + report.summary : ''),
         );
         progressForm.setData('items', correctedItems);
@@ -3241,34 +3242,68 @@ export default function ProjectShow() {
                                                 </p>
                                                 <details className="mt-2 text-xs">
                                                     <summary className="cursor-pointer font-medium text-muted-foreground">
-                                                        مشاهده اقلام گزارش ({report.items.length.toLocaleString('fa-IR')})
+                                                        مشاهده اقلام گزارش (
+                                                        {report.items.length.toLocaleString(
+                                                            'fa-IR',
+                                                        )}
+                                                        )
                                                     </summary>
                                                     <div className="mt-2 space-y-1 rounded-md bg-muted/30 p-2">
-                                                        {report.items.map((item) => (
-                                                            <div key={item.stage_id} className="grid gap-1 border-b py-2 last:border-b-0 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-                                                                <span className="font-medium">
-                                                                    {item.stage_code} · {item.stage_title}
-                                                                </span>
-                                                                <span className="tabular-nums text-muted-foreground">
-                                                                    فیزیکی {item.physical_progress_percent}٪
-                                                                </span>
-                                                                {item.financial_progress_percent !== null && (
-                                                                    <span className="tabular-nums text-muted-foreground">
-                                                                        مالی {item.financial_progress_percent}٪
+                                                        {report.items.map(
+                                                            (item) => (
+                                                                <div
+                                                                    key={
+                                                                        item.stage_id
+                                                                    }
+                                                                    className="grid gap-1 border-b py-2 last:border-b-0 sm:grid-cols-[1fr_auto_auto] sm:items-center"
+                                                                >
+                                                                    <span className="font-medium">
+                                                                        {
+                                                                            item.stage_code
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {
+                                                                            item.stage_title
+                                                                        }
                                                                     </span>
-                                                                )}
-                                                                {item.notes && (
-                                                                    <p className="text-muted-foreground sm:col-span-3">{item.notes}</p>
-                                                                )}
-                                                            </div>
-                                                        ))}
+                                                                    <span className="text-muted-foreground tabular-nums">
+                                                                        فیزیکی{' '}
+                                                                        {
+                                                                            item.physical_progress_percent
+                                                                        }
+                                                                        ٪
+                                                                    </span>
+                                                                    {item.financial_progress_percent !==
+                                                                        null && (
+                                                                        <span className="text-muted-foreground tabular-nums">
+                                                                            مالی{' '}
+                                                                            {
+                                                                                item.financial_progress_percent
+                                                                            }
+                                                                            ٪
+                                                                        </span>
+                                                                    )}
+                                                                    {item.notes && (
+                                                                        <p className="text-muted-foreground sm:col-span-3">
+                                                                            {
+                                                                                item.notes
+                                                                            }
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            ),
+                                                        )}
                                                     </div>
                                                 </details>
-                                                {report.status === 'rejected' && report.rejection_reason && (
-                                                    <p className="mt-1 text-xs text-destructive">
-                                                        دلیل برگشت: {report.rejection_reason}
-                                                    </p>
-                                                )}
+                                                {report.status === 'rejected' &&
+                                                    report.rejection_reason && (
+                                                        <p className="mt-1 text-xs text-destructive">
+                                                            دلیل برگشت:{' '}
+                                                            {
+                                                                report.rejection_reason
+                                                            }
+                                                        </p>
+                                                    )}
                                             </div>
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Badge
@@ -3286,16 +3321,25 @@ export default function ProjectShow() {
                                                         report.status
                                                     ] ?? report.status}
                                                 </Badge>
-                                                {props.canManage && report.status === 'rejected' && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => cloneRejectedProgressReport(report)}
-                                                        disabled={leafStages.length === 0}
-                                                    >
-                                                        تهیه گزارش اصلاحی
-                                                    </Button>
-                                                )}
+                                                {props.canManage &&
+                                                    report.status ===
+                                                        'rejected' && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                cloneRejectedProgressReport(
+                                                                    report,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                leafStages.length ===
+                                                                0
+                                                            }
+                                                        >
+                                                            تهیه گزارش اصلاحی
+                                                        </Button>
+                                                    )}
                                                 {props.canManage &&
                                                     report.status ===
                                                         'submitted' && (
