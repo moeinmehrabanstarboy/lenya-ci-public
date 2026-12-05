@@ -97,6 +97,10 @@ class ChequeManagementTest extends TestCase
     public function test_incoming_cheque_partially_settles_receivable_once_through_the_ledger(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
         $operations = app(SharedOperationsService::class);
         $partyId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری چک آزمایشی',
