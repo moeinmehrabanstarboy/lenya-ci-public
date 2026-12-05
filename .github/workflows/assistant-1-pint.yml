@@ -1,0 +1,29 @@
+name: assistant-1-pint
+on:
+  push:
+    branches:
+      - assistant-1-payroll-tax-banking
+permissions:
+  contents: write
+jobs:
+  pint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: true
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist
+      - run: vendor/bin/pint app/Services/Financial/ChequeManagementService.php
+      - name: Commit formatter output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add app/Services/Financial/ChequeManagementService.php
+            git commit -m "style(finance): format holder reference validation"
+            git push origin HEAD:assistant-1-payroll-tax-banking
+          fi
