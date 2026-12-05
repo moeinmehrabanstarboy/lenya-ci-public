@@ -961,7 +961,7 @@ final class LoyaltyService
                 'membership_id' => $membershipId,
                 'member_number' => (string) $member->member_number,
                 'customer_id' => (int) $member->party_id,
-                $status === 'active' ? 'reactivated_at' : 'deactivated_at' => now()->toIso8601String(),
+                ($status === 'active' ? 'reactivated_at' : 'deactivated_at') => now()->toIso8601String(),
             ];
 
             if ($status === 'active') {
