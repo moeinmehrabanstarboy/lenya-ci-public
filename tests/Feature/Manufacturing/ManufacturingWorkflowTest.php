@@ -4,6 +4,8 @@ namespace Tests\Feature\Manufacturing;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -335,6 +337,62 @@ class ManufacturingWorkflowTest extends TestCase
             'quantity' => '93.5800',
             'reserved_quantity' => '0.0000',
         ]);
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $financialAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب هزینه تولید آزمون',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه‌های تبدیل تولید',
+        );
+
+        $service->recordDirectCost($workspace->getKey(), $orderId, $owner, [
+            'cost_type' => 'labor',
+            'amount' => '45.0000',
+            'currency' => $currency,
+            'financial_account_id' => $financialAccount->getKey(),
+            'category_id' => $expenseCategory->getKey(),
+            'idempotency_key' => 'mfg-variance-labor-0001',
+        ]);
+        $service->recordDirectCost($workspace->getKey(), $orderId, $owner, [
+            'cost_type' => 'overhead',
+            'amount' => '20.0000',
+            'currency' => $currency,
+            'financial_account_id' => $financialAccount->getKey(),
+            'category_id' => $expenseCategory->getKey(),
+            'idempotency_key' => 'mfg-variance-overhead-001',
+        ]);
+
+        $costDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $this->assertSame('35.0000', $costDetails['plannedLaborCost']);
+        $this->assertSame('17.5000', $costDetails['plannedOverheadCost']);
+        $this->assertSame('52.5000', $costDetails['plannedConversionCost']);
+        $this->assertSame('65.0000', $costDetails['actualConversionCost']);
+        $this->assertSame('12.5000', $costDetails['conversionCostVariance']);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $redactedDetails = $service->orderDetails($workspace->getKey(), $orderId, $member);
+        $this->assertNull($redactedDetails['plannedLaborCost']);
+        $this->assertNull($redactedDetails['plannedOverheadCost']);
+        $this->assertNull($redactedDetails['plannedConversionCost']);
+        $this->assertNull($redactedDetails['actualConversionCost']);
+        $this->assertNull($redactedDetails['conversionCostVariance']);
+        $this->assertNull($redactedDetails['directCostTotal']);
+        $this->assertSame([], $redactedDetails['costs']);
     }
 
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void
