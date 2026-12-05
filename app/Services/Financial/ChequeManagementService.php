@@ -233,10 +233,6 @@ final class ChequeManagementService
                     ]);
                 }
                 $branchId = $book->branch_id;
-                DB::table('financial_cheque_books')->where('id', $book->id)->update([
-                    'next_number' => $book->next_number + 1,
-                    'updated_at' => now(),
-                ]);
             }
 
             $amount = $this->currencyPolicy->normalize((string) $data['amount'], 4);
@@ -263,6 +259,14 @@ final class ChequeManagementService
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای چک دیگری استفاده شده است.']);
                 }
                 return (int) $existing->id;
+            }
+
+            if ($book !== null) {
+                DB::table('financial_cheque_books')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $book->id)
+                    ->update(['next_number' => $book->next_number + 1, 'updated_at' => now()]);
             }
 
             if (($data['payable_id'] ?? null) && ($data['receivable_id'] ?? null)) {
