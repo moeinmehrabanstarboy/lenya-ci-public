@@ -193,4 +193,65 @@ final class SmsConsentDeliveryTest extends TestCase
             'provider_status_code' => 200,
         ]);
     }
+    public function test_sms_delivery_callback_requires_a_valid_signature_and_is_idempotent(): void
+    {
+        [, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        $providerMessageId = 'sms-callback-provider-001';
+        $secret = 'sms-callback-test-secret';
+        config(['services.sms.delivery_secret' => $secret]);
+
+        DB::table('sms_messages')->where('id', $messageId)->update([
+            'status' => 'sent',
+            'provider_message_id' => $providerMessageId,
+            'sent_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = [
+            'message_id' => $providerMessageId,
+            'status' => 'delivered',
+            'status_code' => 200,
+        ];
+        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        $timestamp = (string) time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, $secret);
+
+        $this->postJson('/api/v1/sms/delivery-report', $payload, [
+            'X-Sms-Timestamp' => $timestamp,
+            'X-Sms-Signature' => str_repeat('0', 64),
+        ])->assertUnauthorized()->assertJsonPath('error.code', 'invalid_signature');
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'sent',
+        ]);
+
+        $this->postJson('/api/v1/sms/delivery-report', $payload, [
+            'X-Sms-Timestamp' => $timestamp,
+            'X-Sms-Signature' => $signature,
+        ])->assertOk()->assertJsonPath('data.accepted', true);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'delivered',
+            'provider_status_code' => 200,
+        ]);
+
+        $this->postJson('/api/v1/sms/delivery-report', $payload, [
+            'X-Sms-Timestamp' => $timestamp,
+            'X-Sms-Signature' => $signature,
+        ])->assertOk();
+
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'sms.message.delivered')
+            ->where('subject_id', $messageId)
+            ->count());
+    }
+
 }
