@@ -10,6 +10,11 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
         ->middleware('api.scope:parties:read');
     Route::post('/workspaces/{workspace}/parties', [PublicApiController::class, 'storeParty'])
         ->middleware('api.scope:parties:write');
+
+    Route::patch('/workspaces/{workspace}/parties/{party}', [PublicApiController::class, 'updateParty'])
+        ->middleware('api.scope:parties:write');
+    Route::patch('/workspaces/{workspace}/parties/{party}/status', [PublicApiController::class, 'setPartyStatus'])
+        ->middleware('api.scope:parties:write');
     Route::get('/workspaces/{workspace}/products', [PublicApiController::class, 'products'])
         ->middleware('api.scope:products:read');
     Route::get('/workspaces/{workspace}/sales', [PublicApiController::class, 'sales'])
