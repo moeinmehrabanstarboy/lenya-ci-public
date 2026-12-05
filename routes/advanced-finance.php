@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
 use App\Http\Controllers\Workspaces\WorkspaceChequeController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
@@ -9,6 +10,11 @@ Route::middleware($dashboardMiddleware)
     ->group(function (): void {
         Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
             ->name('workspaces.cheques.index');
+        Route::get('/tax-invoices', [WorkspaceTaxInvoiceController::class, 'index'])
+            ->name('workspaces.tax-invoices.index');
+        Route::post('/tax-invoices/profiles', [WorkspaceTaxInvoiceController::class, 'saveProfile'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.profiles.store');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
         Route::get('/cheques/aging/export', [WorkspaceChequeController::class, 'exportAging'])
