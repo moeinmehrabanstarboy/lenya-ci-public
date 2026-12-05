@@ -161,6 +161,119 @@ final class WorkspaceTaxInvoiceController extends Controller
         ]);
     }
 
+    public function showSubmission(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+    ): Response {
+        $tenant = $currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->firstOrFail();
+
+        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        abort_unless($membership, 403);
+        $role = (string) $membership->role;
+        $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
+
+        $branchScope = in_array($role, ['owner', 'admin'], true)
+            ? null
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+        $record = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('id', $submission)
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->first([
+                'id',
+                'branch_id',
+                'source_type',
+                'source_id',
+                'invoice_uid',
+                'payload_hash',
+                'status',
+                'provider_key',
+                'provider_tracking_id',
+                'attempts',
+                'last_error_code',
+                'created_at',
+                'submitted_at',
+                'confirmed_at',
+            ]);
+
+        abort_unless($record, 404);
+
+        $events = DB::table('tax_invoice_outbox_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('submission_id', $record->id)
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->get([
+                'id',
+                'event_key',
+                'from_status',
+                'to_status',
+                'response_code',
+                'actor_user_id',
+                'occurred_at',
+            ])
+            ->map(static fn (object $event): array => [
+                'id' => (int) $event->id,
+                'eventKey' => (string) $event->event_key,
+                'fromStatus' => $event->from_status,
+                'toStatus' => (string) $event->to_status,
+                'responseCode' => $event->response_code,
+                'actorUserId' => $event->actor_user_id === null ? null : (int) $event->actor_user_id,
+                'occurredAt' => $event->occurred_at,
+            ]);
+
+        return Inertia::render('workspaces/tax-invoices/submissions/show', [
+            'workspace' => [
+                'id' => (int) $lockedWorkspace->getKey(),
+                'name' => (string) $lockedWorkspace->name,
+            ],
+            'submission' => [
+                'id' => (int) $record->id,
+                'branchId' => $record->branch_id === null ? null : (int) $record->branch_id,
+                'sourceType' => (string) $record->source_type,
+                'sourceId' => (int) $record->source_id,
+                'invoiceUid' => (string) $record->invoice_uid,
+                'payloadHash' => (string) $record->payload_hash,
+                'status' => (string) $record->status,
+                'providerKey' => (string) $record->provider_key,
+                'providerTrackingId' => $record->provider_tracking_id,
+                'attempts' => (int) $record->attempts,
+                'lastErrorCode' => $record->last_error_code,
+                'createdAt' => $record->created_at,
+                'submittedAt' => $record->submitted_at,
+                'confirmedAt' => $record->confirmed_at,
+            ],
+            'events' => $events,
+        ]);
+    }
+
     public function saveProfile(
         Workspace $workspace,
         Request $request,
