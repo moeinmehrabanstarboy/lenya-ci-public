@@ -171,7 +171,11 @@ paths:
                   format: binary
       responses:
         '202':
-          description: Import accepted for mapping and dry-run validation.
+          description: Import accepted for mapping and dry-run validation. The response includes status, preview, and mapping URLs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportUploadAccepted'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -803,6 +807,31 @@ components:
             duplicate_policy:
               type: string
               enum: [skip, update, reject]
+    ImportUploadAccepted:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status, resource_key, status_url, preview_url, mapping_url]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              description: Initial import lifecycle status, commonly uploaded or validating.
+            resource_key:
+              type: string
+              enum: [parties, products]
+            status_url:
+              type: string
+              format: uri
+            preview_url:
+              type: string
+              format: uri
+            mapping_url:
+              type: string
+              format: uri
     ImportQueued:
       type: object
       required: [data]
