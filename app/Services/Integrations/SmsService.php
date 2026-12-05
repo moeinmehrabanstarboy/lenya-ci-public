@@ -851,7 +851,6 @@ final class SmsService
                 return;
             }
 
-
             $updated = DB::table('sms_messages')
                 ->where('tenant_id', $message->tenant_id)
                 ->where('workspace_id', $message->workspace_id)
