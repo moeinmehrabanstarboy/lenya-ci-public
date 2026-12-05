@@ -12,6 +12,8 @@ return new class extends Migration
         Schema::table('manufacturing_production_orders', function (Blueprint $table): void {
             $table->unsignedInteger('schedule_revision')->default(0);
             $table->timestamp('schedule_planned_at')->nullable();
+            $table->string('schedule_idempotency_key', 100)->nullable();
+            $table->char('schedule_payload_hash', 64)->nullable();
         });
 
         Schema::create('manufacturing_work_center_weekly_calendars', function (Blueprint $table): void {
@@ -127,7 +129,12 @@ return new class extends Migration
         Schema::dropIfExists('manufacturing_work_center_weekly_calendars');
 
         Schema::table('manufacturing_production_orders', function (Blueprint $table): void {
-            $table->dropColumn(['schedule_revision', 'schedule_planned_at']);
+            $table->dropColumn([
+                'schedule_revision',
+                'schedule_planned_at',
+                'schedule_idempotency_key',
+                'schedule_payload_hash',
+            ]);
         });
     }
 };
