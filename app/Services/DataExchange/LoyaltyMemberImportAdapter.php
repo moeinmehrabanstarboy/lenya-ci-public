@@ -87,6 +87,10 @@ final class LoyaltyMemberImportAdapter implements ImportAdapter
             ];
         }
 
+        if ($duplicate !== null && $duplicatePolicy === 'update' && $duplicate->status === 'active') {
+            return ['status' => 'skipped', 'resource_id' => (int) $duplicate->id, 'errors' => []];
+        }
+
         // enroll() is idempotent for existing memberships and reactivates an
         // inactive membership without resetting its points or ledger history.
         $membershipId = $this->loyalty->enroll($workspaceId, $partyId, $actor);
