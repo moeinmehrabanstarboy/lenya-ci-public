@@ -969,13 +969,40 @@ class ProjectAccountingWorkflowTest extends TestCase
             'idempotency_key' => 'project-guarantee-old-active-01',
         ]);
 
-        $revisionTwoId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+        $revisionTwoData = [
             'contract_amount' => '1200.0000',
             'currency' => $currency,
             'guarantee_amount' => '500.0000',
             'change_summary' => 'افزایش سقف قرارداد با حفظ ضمانت‌های فعال قبلی',
             'idempotency_key' => 'project-guarantee-revision-02',
-        ]);
+        ];
+        $revisionTwoId = $projects->createContractRevision(
+            $workspace->getKey(),
+            $contractId,
+            $owner,
+            $revisionTwoData,
+        );
+        $this->assertSame(
+            $revisionTwoId,
+            $projects->createContractRevision(
+                $workspace->getKey(),
+                $contractId,
+                $owner,
+                $revisionTwoData,
+            ),
+        );
+
+        try {
+            $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+                ...$revisionTwoData,
+                'change_summary' => 'نسخه پیش‌نویس موازی',
+                'idempotency_key' => 'project-guarantee-revision-parallel',
+            ]);
+            $this->fail('A contract must not have competing draft revisions.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contract_revision', $exception->errors());
+        }
+
         $projects->approveContractRevision($workspace->getKey(), $revisionTwoId, $owner);
 
         $this->assertDatabaseHas('project_accounting_contract_revisions', [
