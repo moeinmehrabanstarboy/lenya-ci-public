@@ -2739,6 +2739,7 @@ class FinancialDocumentService
                 $workspace,
                 $branchScope,
                 $organization,
+                $bankBalances->all(),
             ),
         ];
     }
@@ -2757,6 +2758,7 @@ class FinancialDocumentService
         Workspace $workspace,
         ?array $branchScope,
         object $organization,
+        array $bankBalances,
     ): array {
         $today = CarbonImmutable::now((string) $organization->timezone)->startOfDay();
         $horizonEnd = $today->addDays(180);
@@ -2806,13 +2808,14 @@ class FinancialDocumentService
         $adjustDate = static function (string $rawDate) use (
             $today,
             $isWorkingDay,
+            $organization,
             &$adjustedDateCache,
         ): string {
             if (isset($adjustedDateCache[$rawDate])) {
                 return $adjustedDateCache[$rawDate];
             }
 
-            $date = CarbonImmutable::createFromFormat('!Y-m-d', $rawDate);
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $rawDate, (string) $organization->timezone);
             if ($date === false) {
                 throw ValidationException::withMessages([
                     'due_date' => 'یکی از تاریخ‌های سررسید سند مالی معتبر نیست.',
@@ -2969,6 +2972,15 @@ class FinancialDocumentService
 
         $issues = [];
 
+        $openingBankBalances = [];
+        foreach ($bankBalances as $bankBalance) {
+            $currency = strtoupper((string) $bankBalance['currency']);
+            $openingBankBalances[$currency] = Decimal::add(
+                $openingBankBalances[$currency] ?? '0.0000',
+                (string) $bankBalance['balance'],
+            );
+        }
+
         $groups = [];
         $addMovement = static function (
             string $date,
@@ -3108,20 +3120,38 @@ class FinancialDocumentService
 
         usort($rows, static fn (array $a, array $b): int => [$a['date'], $a['currency']] <=> [$b['date'], $b['currency']]);
 
+        $projectedBalances = $openingBankBalances;
+        foreach ($rows as &$row) {
+            $currency = $row['currency'];
+            if (array_key_exists($currency, $openingBankBalances)) {
+                $projectedBalances[$currency] = Decimal::add(
+                    $projectedBalances[$currency],
+                    $row['net'],
+                );
+                $row['projectedBankBalance'] = $projectedBalances[$currency];
+            } else {
+                $row['projectedBankBalance'] = null;
+            }
+        }
+        unset($row);
+
         $totals = [];
         foreach ($rows as $row) {
             $currency = $row['currency'];
             $totals[$currency] ??= [
                 'currency' => $currency,
+                'openingBankBalance' => $openingBankBalances[$currency] ?? null,
                 'incoming' => '0.0000',
                 'outgoing' => '0.0000',
                 'net' => '0.0000',
+                'projectedBankBalance' => null,
                 'sourceCount' => 0,
             ];
 
             $totals[$currency]['incoming'] = Decimal::add($totals[$currency]['incoming'], $row['incoming']);
             $totals[$currency]['outgoing'] = Decimal::add($totals[$currency]['outgoing'], $row['outgoing']);
             $totals[$currency]['net'] = Decimal::subtract($totals[$currency]['incoming'], $totals[$currency]['outgoing']);
+            $totals[$currency]['projectedBankBalance'] = $projectedBalances[$currency] ?? null;
             $totals[$currency]['sourceCount'] += $row['sourceCount'];
         }
 
