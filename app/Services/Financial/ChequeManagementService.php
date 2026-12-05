@@ -2021,6 +2021,23 @@ final class ChequeManagementService
                 ->get();
 
             if ($allocations->isNotEmpty()) {
+                $settlementEvent = DB::table('financial_cheque_events')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('cheque_id', $chequeId)
+                    ->where('event_key', 'settled')
+                    ->orderByDesc('id')
+                    ->first(['note']);
+
+                if (! $settlementEvent
+                    || ! is_string($settlementEvent->note)
+                    || preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) !== 1
+                    || (int) $allocationMatches[1] !== $allocations->count()) {
+                    throw ValidationException::withMessages([
+                        'cheque' => 'تعداد تخصیص‌های ثبت‌شده با رویداد تسویه سازگار نیست؛ برگشت برای حفظ یکپارچگی متوقف شد.',
+                    ]);
+                }
+
                 return $this->reverseAllocatedSettlement(
                     $tenant,
                     $workspace,
@@ -2246,6 +2263,7 @@ final class ChequeManagementService
         $reversalIds = [];
         $paymentIds = [];
         $journalIds = [];
+        $allocationTotal = '0.0000';
 
         foreach ($allocations as $allocation) {
             $paymentId = (int) $allocation->payment_id;
@@ -2262,6 +2280,11 @@ final class ChequeManagementService
                     'allocation' => 'یکی از تخصیص‌های ثبت‌شده برای چک معتبر نیست.',
                 ]);
             }
+
+            $allocationTotal = \App\Support\Operations\Decimal::add(
+                $allocationTotal,
+                (string) $allocation->amount,
+            );
 
             $payment = DB::table($paymentTable)
                 ->where('tenant_id', $tenant->getKey())
@@ -2371,6 +2394,13 @@ final class ChequeManagementService
             $reversalIds[] = $reversalId;
             $paymentIds[] = $paymentId;
             $journalIds[] = (int) $reversal->getKey();
+        }
+
+        if (\App\Support\Operations\Decimal::compare($allocationTotal, (string) $cheque->amount) !== 0
+            || count($reversalIds) !== $allocations->count()) {
+            throw ValidationException::withMessages([
+                'allocations' => 'جمع یا تعداد تخصیص‌های برگشت‌خورده با مبلغ و تاریخچه تسویه چک سازگار نیست.',
+            ]);
         }
 
         DB::table('financial_cheques')
