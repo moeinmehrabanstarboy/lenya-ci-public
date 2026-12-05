@@ -694,10 +694,58 @@ final class ChequeManagementService
                 ])
                 ->all();
 
+        $events = $calendar === null
+            ? []
+            : DB::table('financial_working_calendar_events as events')
+                ->leftJoin('users', 'users.id', '=', 'events.actor_user_id')
+                ->where('events.tenant_id', $tenant->getKey())
+                ->where('events.workspace_id', $workspace->getKey())
+                ->where('events.calendar_id', $calendar->id)
+                ->orderByDesc('events.occurred_at')
+                ->orderByDesc('events.id')
+                ->limit(100)
+                ->get([
+                    'events.id',
+                    'events.override_id',
+                    'events.event_key',
+                    'events.before_snapshot',
+                    'events.after_snapshot',
+                    'events.metadata',
+                    'events.occurred_at',
+                    'users.name as actor_name',
+                ])
+                ->map(static function (object $event): array {
+                    $decode = static function (mixed $value): ?array {
+                        if (! is_string($value) || $value === '') {
+                            return null;
+                        }
+
+                        try {
+                            $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+                            return is_array($decoded) ? $decoded : null;
+                        } catch (\\Throwable) {
+                            return null;
+                        }
+                    };
+
+                    return [
+                        'id' => (int) $event->id,
+                        'overrideId' => $event->override_id === null ? null : (int) $event->override_id,
+                        'eventKey' => (string) $event->event_key,
+                        'before' => $decode($event->before_snapshot),
+                        'after' => $decode($event->after_snapshot),
+                        'metadata' => $decode($event->metadata),
+                        'occurredAt' => (string) $event->occurred_at,
+                        'actorName' => $event->actor_name,
+                    ];
+                })
+                ->all();
+
         return [
             'configured' => $calendar !== null,
             'workingDays' => $workingDays,
             'overrides' => $overrides,
+            'events' => $events,
             'updatedAt' => $calendar?->updated_at,
             'canManage' => $canManage && $branchScope === null,
             'scope' => 'workspace',
@@ -2270,7 +2318,7 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
         try {
-            $remindDate = CarbonImmutable::createFromFormat('!Y-m-d', $remindOn);
+            $remindDate = Carbon::createFromFormat('!Y-m-d', $remindOn);
             if (! $remindDate || $remindDate->format('Y-m-d') !== $remindOn) {
                 throw new \InvalidArgumentException('Invalid date.');
             }
