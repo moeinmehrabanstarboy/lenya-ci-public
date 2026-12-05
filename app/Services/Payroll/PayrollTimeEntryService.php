@@ -24,8 +24,8 @@ final class PayrollTimeEntryService
         $canManage = false;
 
         try {
-            $this->authorization->branchScope($workspace, $actor, 'payroll.manage');
-            $canManage = true;
+            $manageBranchScope = $this->authorization->branchScope($workspace, $actor, 'payroll.manage');
+            $canManage = $manageBranchScope === null || $manageBranchScope !== [];
         } catch (AuthorizationException) {
             // Read-only payroll members can inspect approved time entries.
         }
