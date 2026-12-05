@@ -1520,14 +1520,22 @@ export default function ProjectShow() {
                                                         </p>
                                                         {revision.change_summary && (
                                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                                شرح اصلاحیه: {revision.change_summary}
+                                                                شرح اصلاحیه:{' '}
+                                                                {
+                                                                    revision.change_summary
+                                                                }
                                                             </p>
                                                         )}
                                                         {revision.terms && (
                                                             <details className="mt-1 text-xs">
-                                                                <summary className="cursor-pointer font-medium">مشاهده شرایط این نسخه</summary>
-                                                                <p className="mt-2 whitespace-pre-wrap rounded-md bg-muted/30 p-2 text-muted-foreground">
-                                                                    {revision.terms}
+                                                                <summary className="cursor-pointer font-medium">
+                                                                    مشاهده شرایط
+                                                                    این نسخه
+                                                                </summary>
+                                                                <p className="mt-2 rounded-md bg-muted/30 p-2 whitespace-pre-wrap text-muted-foreground">
+                                                                    {
+                                                                        revision.terms
+                                                                    }
                                                                 </p>
                                                             </details>
                                                         )}
@@ -1825,25 +1833,33 @@ export default function ProjectShow() {
                                                                             )
                                                                         }
                                                                     >
-                                                                        تأیید نسخه
+                                                                        تأیید
+                                                                        نسخه
                                                                     </Button>
                                                                     <Button
                                                                         size="sm"
                                                                         variant="ghost"
                                                                         onClick={() => {
-                                                                            if (window.confirm('این پیش‌نویس لغو شود؟ سابقه آن حفظ می‌شود و می‌توانید نسخه جدیدی بسازید.')) {
+                                                                            if (
+                                                                                window.confirm(
+                                                                                    'این پیش‌نویس لغو شود؟ سابقه آن حفظ می‌شود و می‌توانید نسخه جدیدی بسازید.',
+                                                                                )
+                                                                            ) {
                                                                                 router.post(
                                                                                     base +
                                                                                         '/contract-revisions/' +
                                                                                         revision.id +
                                                                                         '/cancel',
                                                                                     {},
-                                                                                    { preserveScroll: true },
+                                                                                    {
+                                                                                        preserveScroll: true,
+                                                                                    },
                                                                                 );
                                                                             }
                                                                         }}
                                                                     >
-                                                                        لغو پیش‌نویس
+                                                                        لغو
+                                                                        پیش‌نویس
                                                                     </Button>
                                                                 </>
                                                             )}
