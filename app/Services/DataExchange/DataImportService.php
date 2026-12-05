@@ -1146,5 +1146,5 @@ final class DataImportService
         } finally {
             $this->currentTenant->set(null);
         }
-     }
+    }
 }
