@@ -4613,12 +4613,15 @@ export default function ProjectShow() {
                         <CardHeader>
                             <CardTitle>تاریخچه دریافت‌های صورت‌وضعیت</CardTitle>
                             <CardDescription>
-                                هر دریافت به حساب مالی و سند دفترکل مربوط متصل است.
+                                هر دریافت به حساب مالی و سند دفترکل مربوط متصل
+                                است.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
                             {props.valuationPayments.length === 0 ? (
-                                <Empty>دریافتی برای صورت‌وضعیت‌ها ثبت نشده است.</Empty>
+                                <Empty>
+                                    دریافتی برای صورت‌وضعیت‌ها ثبت نشده است.
+                                </Empty>
                             ) : (
                                 props.valuationPayments.map((payment) => (
                                     <div
@@ -4627,10 +4630,13 @@ export default function ProjectShow() {
                                     >
                                         <div>
                                             <p className="font-medium">
-                                                {payment.valuation_number} · {payment.amount} {payment.currency}
+                                                {payment.valuation_number} ·{' '}
+                                                {payment.amount}{' '}
+                                                {payment.currency}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {payment.financial_account_name} · {payment.received_at}
+                                                {payment.financial_account_name}{' '}
+                                                · {payment.received_at}
                                             </p>
                                             {payment.note && (
                                                 <p className="mt-1 text-sm text-muted-foreground">
@@ -4639,7 +4645,10 @@ export default function ProjectShow() {
                                             )}
                                         </div>
                                         <Badge variant="outline">
-                                            سند دفترکل #{payment.ledger_entry_id.toLocaleString('fa-IR')}
+                                            سند دفترکل #
+                                            {payment.ledger_entry_id.toLocaleString(
+                                                'fa-IR',
+                                            )}
                                         </Badge>
                                     </div>
                                 ))
