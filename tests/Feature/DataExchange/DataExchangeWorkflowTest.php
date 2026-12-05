@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\DataExchange;
 
+use App\Jobs\CreateDataExportJob;
+use App\Jobs\PrepareDataImportJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\DataExchange\DataExportService;
@@ -73,7 +75,7 @@ final class DataExchangeWorkflowTest extends TestCase
             ['name' => 'name', 'type' => 'type', 'email' => 'email'],
             'reject',
         );
-        Bus::assertDispatched(\App\Jobs\PrepareDataImportJob::class);
+        Bus::assertDispatched(PrepareDataImportJob::class);
 
         $this->assertDatabaseHas('data_imports', [
             'id' => $importId,
@@ -184,7 +186,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'party-export-expiry-0001',
         );
 
-        Bus::assertDispatched(\App\Jobs\CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
+        Bus::assertDispatched(CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
         $exports->build($exportId);
 
         $export = DB::table('data_exports')->where('id', $exportId)->first();
@@ -249,7 +251,7 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
-        Bus::assertDispatched(\App\Jobs\CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
+        Bus::assertDispatched(CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
 
         $this->assertDatabaseHas('data_exports', [
             'id' => $exportId,
@@ -264,4 +266,3 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 }
-
