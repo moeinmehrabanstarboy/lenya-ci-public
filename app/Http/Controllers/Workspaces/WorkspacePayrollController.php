@@ -78,7 +78,7 @@ final class WorkspacePayrollController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('employee_id', $employees->modelKeys())
-            ->with('employee:id,employee_code,full_name')
+            ->with('employee:id,employee_code,full_name,branch_id')
             ->orderByDesc('starts_on')
             ->limit(100)
             ->get([
