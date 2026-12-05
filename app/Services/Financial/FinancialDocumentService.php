@@ -1333,7 +1333,16 @@ class FinancialDocumentService
                 'transactions.description', 'transactions.external_reference', 'transactions.status',
                 'transactions.matched_ledger_entry_id', 'transactions.matched_by',
                 'matched_cheques.cheque_number as matched_cheque_number',
+                'cheque_matches.allocation_count as matched_cheque_allocation_count',
             ])
+            ->selectSub(
+                DB::table('financial_bank_transaction_allocations as allocations')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('allocations.tenant_id', 'transactions.tenant_id')
+                    ->whereColumn('allocations.workspace_id', 'transactions.workspace_id')
+                    ->whereColumn('allocations.bank_transaction_id', 'transactions.id'),
+                'matched_allocation_count',
+            )
             ->paginate(50)
             ->withQueryString()
             ->through(function ($transaction) use ($settledCheques): array {
@@ -1367,6 +1376,10 @@ class FinancialDocumentService
                     'status' => $transaction->status,
                     'matchedEntryId' => $transaction->matched_ledger_entry_id === null ? null : (int) $transaction->matched_ledger_entry_id,
                     'matchedChequeNumber' => $transaction->matched_cheque_number,
+                    'matchedChequeAllocationCount' => $transaction->matched_cheque_allocation_count === null
+                        ? null
+                        : (int) $transaction->matched_cheque_allocation_count,
+                    'matchedAllocationCount' => (int) $transaction->matched_allocation_count,
                     'matchedBy' => $transaction->matched_by,
                     'chequeMatchable' => $chequeMatchable,
                 ];
