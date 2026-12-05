@@ -13,7 +13,7 @@
 
 - `development`: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864`
-- شاخه کاری نسبت به development: ۳۰۰ Commit جلوتر، صفر Commit عقب‌تر؛ تاریخچه همگام و بدون Force Push است.
+- شاخه کاری نسبت به development: بیش از ۳۰۰ Commit جلوتر و صفر Commit عقب‌تر؛ تاریخچه همگام و بدون Force Push است.
 - PR #63 باز، Mergeable و عمداً Draft است؛ هیچ Merge به development یا main انجام نشده است.
 
 تغییر توسعه‌ای همگام‌شده شامل امکان ساخت اولین کالای فروشگاه با تعریف مستقیم واحد اندازه‌گیری، تست رگرسیون آن و پوشش آن در SQLite CI است.
