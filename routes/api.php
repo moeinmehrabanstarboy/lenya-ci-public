@@ -17,6 +17,13 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
         ->middleware('api.scope:parties:write');
     Route::get('/workspaces/{workspace}/products', [PublicApiController::class, 'products'])
         ->middleware('api.scope:products:read');
+
+    Route::post('/workspaces/{workspace}/products', [PublicApiController::class, 'storeProduct'])
+        ->middleware('api.scope:products:write');
+    Route::patch('/workspaces/{workspace}/products/{product}', [PublicApiController::class, 'updateProduct'])
+        ->middleware('api.scope:products:write');
+    Route::patch('/workspaces/{workspace}/products/{product}/status', [PublicApiController::class, 'setProductStatus'])
+        ->middleware('api.scope:products:write');
     Route::get('/workspaces/{workspace}/sales', [PublicApiController::class, 'sales'])
         ->middleware('api.scope:sales:read');
 
