@@ -812,7 +812,7 @@ final class ManufacturingService
             ->where('allocations.work_center_id', $centerId)
             ->whereIn('orders.status', ['planned', 'reserved', 'in_progress', 'paused'])
             ->whereColumn('allocations.schedule_revision', 'orders.schedule_revision')
-            ->whereDate('allocations.allocation_date', '>=', today()->toDateString())
+            ->where('allocations.allocation_date', '>=', today()->toDateString())
             ->groupBy('allocations.allocation_date')
             ->get([
                 'allocations.allocation_date',
@@ -904,7 +904,7 @@ final class ManufacturingService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('work_center_id', $centerId)
-                ->whereBetween('calendar_date', [today()->toDateString(), today()->addDays(730)->toDateString()])
+                ->where('calendar_date', '>=', today()->toDateString())
                 ->pluck('calendar_date')
                 ->mapWithKeys(static fn ($date) => [(string) $date => true])
                 ->all();
