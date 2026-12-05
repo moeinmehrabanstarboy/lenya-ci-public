@@ -424,7 +424,8 @@ final class CalculatePayrollRun
             if (! is_array($line)
                 || ! is_string($line['code'] ?? null)
                 || ! preg_match('/^[A-Z][A-Z0-9_]{0,47}$/', $line['code'])
-                || (! is_string($line['amount'] ?? null) && ! is_int($line['amount'] ?? null) && ! is_float($line['amount'] ?? null))) {
+                || (array_key_exists('amount', $line)
+                    && ! is_string($line['amount']) && ! is_int($line['amount']) && ! is_float($line['amount']))) {
                 throw ValidationException::withMessages([
                     'employee_inputs' => 'هر مولفه متغیر باید کد معتبر و مبلغ مشخص داشته باشد.',
                 ]);
