@@ -171,6 +171,17 @@ type Valuation = {
     correction_of_id: number | null;
     cancelled_correction_of_id?: number | null;
 };
+type ValuationPayment = {
+    id: number;
+    valuation_id: number;
+    valuation_number: string;
+    amount: string;
+    currency: string;
+    received_at: string;
+    note: string | null;
+    financial_account_name: string;
+    ledger_entry_id: number;
+};
 type LedgerEntryOption = {
     id: number;
     type: string;
@@ -230,6 +241,7 @@ type Props = {
     contractMilestones: ContractMilestone[];
     contractGuarantees: ContractGuarantee[];
     valuations: Valuation[];
+    valuationPayments: ValuationPayment[];
     stages: Stage[];
     wbsStages: Stage[];
     wbsRevisions: WbsRevision[];
@@ -4595,6 +4607,46 @@ export default function ProjectShow() {
                         )}
                     </CardContent>
                 </Card>
+
+                {props.canViewFinance && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>تاریخچه دریافت‌های صورت‌وضعیت</CardTitle>
+                            <CardDescription>
+                                هر دریافت به حساب مالی و سند دفترکل مربوط متصل است.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            {props.valuationPayments.length === 0 ? (
+                                <Empty>دریافتی برای صورت‌وضعیت‌ها ثبت نشده است.</Empty>
+                            ) : (
+                                props.valuationPayments.map((payment) => (
+                                    <div
+                                        key={payment.id}
+                                        className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3"
+                                    >
+                                        <div>
+                                            <p className="font-medium">
+                                                {payment.valuation_number} · {payment.amount} {payment.currency}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {payment.financial_account_name} · {payment.received_at}
+                                            </p>
+                                            {payment.note && (
+                                                <p className="mt-1 text-sm text-muted-foreground">
+                                                    {payment.note}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <Badge variant="outline">
+                                            سند دفترکل #{payment.ledger_entry_id.toLocaleString('fa-IR')}
+                                        </Badge>
+                                    </div>
+                                ))
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
             </main>
         </>
     );
