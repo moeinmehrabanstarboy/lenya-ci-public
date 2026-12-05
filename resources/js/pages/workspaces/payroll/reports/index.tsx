@@ -68,10 +68,7 @@ export default function WorkspacePayrollReportsIndex({
     return (
         <>
             <Head title={'گزارش حقوق و دستمزد ـ ' + workspace.name} />
-            <main
-                dir="rtl"
-                className="mx-auto max-w-7xl space-y-6 p-4 md:p-8"
-            >
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                     <div className="space-y-2">
                         <Link
@@ -268,9 +265,7 @@ export default function WorkspacePayrollReportsIndex({
                         <table className="w-full min-w-[1050px] text-sm">
                             <thead className="bg-muted/50 text-right">
                                 <tr>
-                                    <th className="p-3 font-semibold">
-                                        عنوان
-                                    </th>
+                                    <th className="p-3 font-semibold">عنوان</th>
                                     <th className="p-3 font-semibold">
                                         تعداد فیش
                                     </th>
@@ -285,9 +280,7 @@ export default function WorkspacePayrollReportsIndex({
                                             {column.label}
                                         </th>
                                     ))}
-                                    <th className="p-3 font-semibold">
-                                        ارز
-                                    </th>
+                                    <th className="p-3 font-semibold">ارز</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -345,8 +338,8 @@ export default function WorkspacePayrollReportsIndex({
                     </div>
                     <p className="text-xs text-muted-foreground">
                         این گزارش فقط اسناد نهایی‌شده را نشان می‌دهد. اجرای
-                        پیش‌نویس، محاسبه‌شده، تأییدشده اما ثبت‌نشده در دفترکل و
-                        فیش صادرنشده در مبالغ گزارش لحاظ نمی‌شود.
+                        پیش‌نویس، محاسبه‌شده، تأییدشده اما ثبت‌نشده در دفترکل و فیش
+                        صادرنشده در مبالغ گزارش لحاظ نمی‌شود.
                     </p>
                 </section>
             </main>

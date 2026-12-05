@@ -1579,7 +1579,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                         دفترکل مشترک
                     </Link>
                     <Link
-                        href={'/workspaces/' + workspace.id + '/payroll/reports'}
+                        href={
+                            '/workspaces/' + workspace.id + '/payroll/reports'
+                        }
                         className="text-primary hover:underline"
                     >
                         گزارش حقوق و دستمزد
