@@ -1581,10 +1581,30 @@ export default function ProjectShow() {
                                                     .change_summary ||
                                                 revisionForm.errors
                                                     .milestones ||
-                                                (revisionForm.errors as unknown as Record<string, string | undefined>).contract_revision ||
-                                                (revisionForm.errors as unknown as Record<string, string | undefined>).contract_id ||
-                                                (revisionForm.errors as unknown as Record<string, string | undefined>).currency ||
-                                                (revisionForm.errors as unknown as Record<string, string | undefined>).idempotency_key
+                                                (
+                                                    revisionForm.errors as unknown as Record<
+                                                        string,
+                                                        string | undefined
+                                                    >
+                                                ).contract_revision ||
+                                                (
+                                                    revisionForm.errors as unknown as Record<
+                                                        string,
+                                                        string | undefined
+                                                    >
+                                                ).contract_id ||
+                                                (
+                                                    revisionForm.errors as unknown as Record<
+                                                        string,
+                                                        string | undefined
+                                                    >
+                                                ).currency ||
+                                                (
+                                                    revisionForm.errors as unknown as Record<
+                                                        string,
+                                                        string | undefined
+                                                    >
+                                                ).idempotency_key
                                             }
                                         />
                                         <Button
