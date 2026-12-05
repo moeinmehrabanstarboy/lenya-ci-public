@@ -5,12 +5,17 @@ namespace Tests\Feature\Integrations;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WebhookService;
+use App\Services\Integrations\WebhookUrlPolicy;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -44,7 +49,7 @@ final class WebhookDeliveryQueueTest extends TestCase
             'workspace_id' => $workspaceId,
             'name' => 'Endpoint آزمایشی',
             'url' => 'https://trusted.example.test/events',
-            'signing_secret_encrypted' => encrypt('test-webhook-signing-secret'),
+            'signing_secret_encrypted' => Crypt::encryptString('test-webhook-signing-secret'),
             'events' => json_encode($events, JSON_THROW_ON_ERROR),
             'is_active' => true,
             'max_attempts' => 6,
@@ -215,4 +220,142 @@ final class WebhookDeliveryQueueTest extends TestCase
                 ->count(),
         );
     }
+
+    public function test_delivery_sends_a_timestamped_hmac_signature_for_the_exact_json_body(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook signature verification');
+        $workspaceId = (int) $workspace->getKey();
+        $endpointId = $this->endpoint($owner, (int) $tenant->getKey(), $workspaceId, ['sale.posted']);
+        $idempotencyKey = 'webhook:signature:'.$endpointId.':9005';
+        $payload = [
+            'id' => 'test-event-9005',
+            'event' => 'sale.posted',
+            'data' => ['sale_id' => 9005, 'amount' => '12.5000'],
+        ];
+
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => $idempotencyKey,
+            'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 0,
+            'next_attempt_at' => now(),
+            'sending_at' => null,
+            'delivered_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $policy = \Mockery::mock(WebhookUrlPolicy::class);
+        $policy->shouldReceive('resolve')
+            ->once()
+            ->with('https://trusted.example.test/events')
+            ->andReturn([
+                'url' => 'https://trusted.example.test/events',
+                'host' => 'trusted.example.test',
+                'ip' => '93.184.216.34',
+                'port' => 443,
+            ]);
+        $this->app->instance(WebhookUrlPolicy::class, $policy);
+
+        Http::fake([
+            'https://trusted.example.test/events' => Http::response(['accepted' => true], 202),
+        ]);
+
+        app(WebhookService::class)->deliver($deliveryId);
+
+        Http::assertSent(function (ClientRequest $request) use ($idempotencyKey): bool {
+            $timestampHeader = $request->header('X-Lenya-Timestamp');
+            $signatureHeader = $request->header('X-Lenya-Signature');
+            $timestamp = is_array($timestampHeader) ? ($timestampHeader[0] ?? '') : (string) $timestampHeader;
+            $signature = is_array($signatureHeader) ? ($signatureHeader[0] ?? '') : (string) $signatureHeader;
+            $body = $request->body();
+            $expected = 'sha256='.hash_hmac(
+                'sha256',
+                $timestamp.'.'.$body,
+                'test-webhook-signing-secret',
+            );
+
+            return $request->hasHeader('X-Lenya-Event')
+                && $request->header('X-Lenya-Delivery') === [$idempotencyKey]
+                && $timestamp !== ''
+                && hash_equals($expected, $signature)
+                && json_decode($body, true) === [
+                    'id' => 'test-event-9005',
+                    'event' => 'sale.posted',
+                    'data' => ['sale_id' => 9005, 'amount' => '12.5000'],
+                ];
+        });
+
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $deliveryId,
+            'status' => 'delivered',
+            'response_status' => 202,
+        ]);
+    }
+
+    public function test_retryable_webhook_responses_apply_the_first_backoff_window(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook retry backoff');
+        $workspaceId = (int) $workspace->getKey();
+        $endpointId = $this->endpoint($owner, (int) $tenant->getKey(), $workspaceId, ['sale.posted']);
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook:backoff:'.$endpointId.':9006',
+            'payload' => json_encode([
+                'id' => 'test-event-9006',
+                'event' => 'sale.posted',
+                'data' => ['sale_id' => 9006],
+            ], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 0,
+            'next_attempt_at' => now(),
+            'sending_at' => null,
+            'delivered_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $policy = \Mockery::mock(WebhookUrlPolicy::class);
+        $policy->shouldReceive('resolve')
+            ->once()
+            ->andReturn([
+                'url' => 'https://trusted.example.test/events',
+                'host' => 'trusted.example.test',
+                'ip' => '93.184.216.34',
+                'port' => 443,
+            ]);
+        $this->app->instance(WebhookUrlPolicy::class, $policy);
+        Http::fake([
+            'https://trusted.example.test/events' => Http::response(['temporary' => true], 503),
+        ]);
+
+        $before = now();
+        try {
+            app(WebhookService::class)->deliver($deliveryId);
+            $this->fail('A retryable HTTP response must be retried by the queue.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Webhook target returned a retryable HTTP status.', $exception->getMessage());
+        }
+
+        $delivery = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->first();
+        $this->assertSame('retrying', $delivery->status);
+        $this->assertSame(1, (int) $delivery->attempts);
+        $this->assertSame(503, (int) $delivery->response_status);
+        $this->assertNotNull($delivery->next_attempt_at);
+        $this->assertSame(
+            60,
+            (int) $before->diffInSeconds(Carbon::parse($delivery->next_attempt_at)),
+        );
+        $this->assertSame('Remote endpoint returned HTTP 503', $delivery->last_error);
+    }
+
 }
