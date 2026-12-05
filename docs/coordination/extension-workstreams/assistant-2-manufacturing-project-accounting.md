@@ -124,16 +124,16 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 6. CI and test evidence
 
-Exact current HEAD `546bf1cdb24c85452697a540ad2ad20902035e2a` was verified on GitHub Actions:
+Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all listed checks. Latest feature HEAD `f94e47998222a3dda80547ac570100d75f0e99b8` is currently under CI validation:
 
-- Push workflow `assistant-2-validation` run `47477188339`: **success**.
+- Push workflow `assistant-2-validation` run `47477826446`: **in progress** at documentation update.
 - Quality job: **success**, including SQLite migration rollback/reapply, frontend contract tests and production frontend build.
 - MySQL 8.4 job: **success**, including all migrations, the full Laravel suite, `migrate:rollback --step=3` and re-application.
-- Full MySQL 8.4 Laravel suite: **success** on current HEAD (run `47477188339`).
+- Full MySQL 8.4 Laravel suite: previous baseline **success**; latest HEAD run `47477830369` is **in progress**.
 - Security job and Composer/npm audits: **success**.
 - Payment gateway job: **success**.
 - Pint formatter job: **success**.
-- Exact-SHA PR checks on current HEAD: `tests` (`47477193295`), `operations-mysql` (`47477193282`), `security-audit` (`47477193364`) and `payment-gateway` (`47477193361`) all **success**; frontend format (`47477188278`) also **success**. PR #64 remains Draft and unmerged.
+- Latest HEAD checks: `tests` (`47477830523`), `operations-mysql` (`47477830369`), `security-audit` (`47477830394`), `payment-gateway` (`47477830400`) are **in progress**; frontend format (`47477826456`) is **success**. PR #64 remains Draft and unmerged.
 - Two MySQL rollback failures caused by explicitly named milestone and guarantee-document FKs were fixed by using the declared FK names for MySQL and column lists for SQLite. The complete exact-SHA CI then passed.
 - Local PHP/Composer/Node/Vite/WAMP MySQL 8.4 have not been executed in this session; local validation on the user's environment remains outstanding.
 - Tests were not weakened or deleted to obtain green status.
@@ -144,7 +144,7 @@ Exact current HEAD `546bf1cdb24c85452697a540ad2ad20902035e2a` was verified on Gi
 2. Additional nested BOM UI edge cases, automatic parent/child production-order orchestration, and broader parent/child lifecycle coverage.
 3. Add production cost sheets, planned-vs-actual variance and period reports after costing-policy approval.
 4. Complete guarantee-to-milestone traceability and full contract amendment approval/delta trail.
-5. Add WBS revision/change approvals, baseline comparisons and schedule-variance trends.
+5. Add WBS revision/change approvals and baseline comparisons; approved project progress trend chart is now implemented.
 6. Expand settlement/correction, private-document failure, tenant/branch authorization and concurrency edge-case coverage; the current full CI baseline is green.
 7. Full browser-level interaction tests and local WAMP/MySQL 8.4 verification remain outstanding.
 
@@ -175,4 +175,4 @@ Exact current HEAD `546bf1cdb24c85452697a540ad2ad20902035e2a` was verified on Gi
 
 ## 9. NEXT ACTION
 
-Nested BOM alternative selection now works across exploded sub-formulas and has Feature/Frontend contract coverage. Continue with automatic parent/child production-order orchestration, WBS version/change approvals, project progress trend reporting, contract settlement/amendment reconciliation, and security/concurrency edge cases. Costing and WIP valuation remain blocked until the product owner approves a valuation policy. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete.
+Nested BOM alternative selection now works across exploded sub-formulas and has Feature/Frontend contract coverage. Approved project progress trends (up to 24 reports) are now exposed by the tenant-scoped service and rendered in the project page; financial trend values are redacted server-side when the member lacks `finance.view`. Feature and frontend contract assertions were added. Latest commits: `08bd002`, `97b28c1`, `f1d0af4`, `f94e479`. Continue with automatic parent/child production-order orchestration, WBS version/change approvals, project progress trend reporting, contract settlement/amendment reconciliation, and security/concurrency edge cases. Costing and WIP valuation remain blocked until the product owner approves a valuation policy. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete.
