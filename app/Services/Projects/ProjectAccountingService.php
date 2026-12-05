@@ -637,6 +637,15 @@ final class ProjectAccountingService
                 return (int) $existing->id;
             }
 
+            if (DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contractId)
+                ->where('status', 'draft')
+                ->exists()) {
+                throw ValidationException::withMessages(['contract_revision' => 'برای این قرارداد یک نسخه پیش‌نویس باز وجود دارد؛ ابتدا آن را تأیید یا تعیین‌تکلیف کنید.']);
+            }
+
             $number = (int) DB::table('project_accounting_contract_revisions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
