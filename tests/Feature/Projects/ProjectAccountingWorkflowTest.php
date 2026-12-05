@@ -918,6 +918,106 @@ class ProjectAccountingWorkflowTest extends TestCase
             'expires_on' => '2026-06-30',
             'idempotency_key' => 'project-guarantee-expired-01',
         ]);
+
+        $activeOldRevisionGuaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+            ...$guaranteeData,
+            'reference_number' => 'BG-TEST-OLD-ACTIVE',
+            'amount' => '400.0000',
+            'expires_on' => '2027-01-31',
+            'idempotency_key' => 'project-guarantee-old-active-01',
+        ]);
+
+        $revisionTwoId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1200.0000',
+            'currency' => $currency,
+            'guarantee_amount' => '500.0000',
+            'change_summary' => 'افزایش سقف قرارداد با حفظ ضمانت‌های فعال قبلی',
+            'idempotency_key' => 'project-guarantee-revision-02',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $revisionTwoId, $owner);
+
+        $this->assertDatabaseHas('project_accounting_contract_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $revisionId,
+            'status' => 'superseded',
+        ]);
+        $this->assertDatabaseHas('project_accounting_contract_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $revisionTwoId,
+            'status' => 'approved',
+        ]);
+
+        // A retry for an existing guarantee remains idempotent after its revision is superseded.
+        $this->assertSame(
+            $guaranteeId,
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, $guaranteeData),
+        );
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'contract_revision_id' => $revisionId,
+                'reference_number' => 'BG-OLD-REVISION-NEW',
+                'amount' => '10.0000',
+                'idempotency_key' => 'project-guarantee-old-revision-denied',
+            ]);
+            $this->fail('A new guarantee must not be issued under a superseded contract revision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contract_revision_id', $exception->errors());
+        }
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'contract_revision_id' => $revisionTwoId,
+                'reference_number' => 'BG-NEW-REVISION-OVER-CAP',
+                'amount' => '150.0000',
+                'idempotency_key' => 'project-guarantee-new-revision-over-cap',
+            ]);
+            $this->fail('Active guarantees on superseded revisions must count against the new contract cap.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
+        $newRevisionGuaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+            ...$guaranteeData,
+            'contract_revision_id' => $revisionTwoId,
+            'reference_number' => 'BG-NEW-REVISION-VALID',
+            'amount' => '100.0000',
+            'idempotency_key' => 'project-guarantee-new-revision-valid',
+        ]);
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'contract_revision_id' => $revisionTwoId,
+                'reference_number' => 'BG-NEW-REVISION-EXCESS',
+                'amount' => '0.0100',
+                'idempotency_key' => 'project-guarantee-new-revision-excess',
+            ]);
+            $this->fail('All current and carried-forward guarantee exposure must stay within the latest revision cap.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('project_accounting_contract_guarantees', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $activeOldRevisionGuaranteeId,
+            'contract_revision_id' => $revisionId,
+            'amount' => '400.0000',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('project_accounting_contract_guarantees', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $newRevisionGuaranteeId,
+            'contract_revision_id' => $revisionTwoId,
+            'amount' => '100.0000',
+            'status' => 'active',
+        ]);
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
         $linkedGuarantee = collect($dashboard['contractGuarantees'])->firstWhere('id', $guaranteeId);
         $this->assertNotNull($linkedGuarantee);
