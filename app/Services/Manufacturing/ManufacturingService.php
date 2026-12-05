@@ -484,7 +484,7 @@ final class ManufacturingService
                 'updated_at' => now(),
             ]);
 
-            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_station.created', $id);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_station.created', $id, ['work_center_id' => $workCenterId]);
 
             return $id;
         });
@@ -717,7 +717,7 @@ final class ManufacturingService
                 'updated_at' => now(),
             ]);
 
-            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.alternative_added', (int) $bom->id, ['alternative_id' => $id]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.bom.alternative_added', (int) $bom->id, ['alternative_count' => 1]);
 
             return $id;
         });
