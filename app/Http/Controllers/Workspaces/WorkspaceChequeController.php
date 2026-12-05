@@ -28,6 +28,14 @@ final class WorkspaceChequeController extends Controller
         );
     }
 
+    public function aging(Workspace $workspace, Request $request, ChequeManagementService $cheques): Response
+    {
+        return Inertia::render(
+            'workspaces/cheques/aging',
+            $cheques->agingData((int) $workspace->getKey(), $request->user()),
+        );
+    }
+
     public function storeBook(Workspace $workspace, Request $request, ChequeManagementService $cheques): RedirectResponse
     {
         $data = $request->validate([
