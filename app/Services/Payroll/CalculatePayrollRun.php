@@ -2,6 +2,7 @@
 
 namespace App\Services\Payroll;
 
+use App\Models\PayrollComponent;
 use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollPeriod;
@@ -269,6 +270,21 @@ final class CalculatePayrollRun
                     'tax_paid_ytd' => null,
                 ];
 
+                $employeeInput['earnings'] = $this->resolveComponentLines(
+                    $employeeInput['earnings'],
+                    'earning',
+                    $tenant->getKey(),
+                    $lockedWorkspace->getKey(),
+                    $employee->branch_id === null ? null : (int) $employee->branch_id,
+                );
+                $employeeInput['deductions'] = $this->resolveComponentLines(
+                    $employeeInput['deductions'],
+                    'deduction',
+                    $tenant->getKey(),
+                    $lockedWorkspace->getKey(),
+                    $employee->branch_id === null ? null : (int) $employee->branch_id,
+                );
+
                 $calculationInput = [
                     'currency' => $currency,
                     'precision' => $precision,
@@ -381,6 +397,69 @@ final class CalculatePayrollRun
 
             return $run->refresh();
         });
+    }
+
+    /**
+     * Resolve user-entered variable pay lines against the approved workspace
+     * catalogue. Tax and insurance treatment is never trusted from the request.
+     *
+     * @param  array<mixed>  $lines
+     * @return list<array{code: string, description: string, amount: string, is_taxable: bool, is_insurable: bool}>
+     */
+    private function resolveComponentLines(
+        array $lines,
+        string $expectedType,
+        int|string $tenantId,
+        int|string $workspaceId,
+        ?int $branchId,
+    ): array {
+        if (count($lines) > 100) {
+            throw ValidationException::withMessages([
+                'employee_inputs' => 'تعداد مولفه‌های متغیر حقوق از حد مجاز بیشتر است.',
+            ]);
+        }
+
+        $resolved = [];
+        foreach (array_values($lines) as $index => $line) {
+            if (! is_array($line)
+                || ! is_string($line['code'] ?? null)
+                || ! preg_match('/^[A-Z][A-Z0-9_]{0,47}$/', $line['code'])
+                || (! is_string($line['amount'] ?? null) && ! is_int($line['amount'] ?? null) && ! is_float($line['amount'] ?? null))) {
+                throw ValidationException::withMessages([
+                    'employee_inputs' => 'هر مولفه متغیر باید کد معتبر و مبلغ مشخص داشته باشد.',
+                ]);
+            }
+
+            $component = PayrollComponent::query()
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('code', $line['code'])
+                ->where('is_active', true)
+                ->where(function ($query) use ($branchId): void {
+                    $query->whereNull('branch_id');
+                    if ($branchId !== null) {
+                        $query->orWhere('branch_id', $branchId);
+                    }
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if (! $component || $component->line_type !== $expectedType) {
+                throw ValidationException::withMessages([
+                    'employee_inputs' => 'مولفه '.$line['code'].' فعال نیست یا از نوع مجاز این بخش نیست.',
+                ]);
+            }
+
+            $resolved[] = [
+                'code' => (string) $component->code,
+                'description' => (string) $component->name,
+                'amount' => (string) $line['amount'],
+                'is_taxable' => (bool) $component->is_taxable,
+                'is_insurable' => (bool) $component->is_insurable,
+            ];
+        }
+
+        return $resolved;
     }
 
     private function createSlipLine(
