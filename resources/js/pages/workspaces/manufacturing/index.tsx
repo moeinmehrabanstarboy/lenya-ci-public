@@ -58,11 +58,16 @@ type WorkStation = {
     name: string;
     work_center_id: number;
 };
+type ShiftWindow = {
+    start_time: string;
+    end_time: string;
+};
 type WorkCenterCalendarDay = {
     work_center_id: number;
     weekday: number;
     is_working_day: boolean;
     capacity_minutes: number;
+    shift_windows: ShiftWindow[];
 };
 type WorkCenterDateOverride = {
     id: number;
@@ -583,6 +588,9 @@ export default function ManufacturingIndex() {
                         capacity_minutes:
                             (center?.minutes_per_shift ?? 480) *
                             (center?.shifts_per_day ?? 1),
+                        shift_windows: [
+                            { start_time: '00:00', end_time: '24:00' },
+                        ],
                     }
                 );
             })
@@ -2721,6 +2729,86 @@ export default function ManufacturingIndex() {
                                                                             }
                                                                         />
                                                                     </label>
+                                                                <div className="mt-3 space-y-2 border-t pt-2">
+                                                                    <p className="text-xs font-medium text-muted-foreground">
+                                                                        بازه‌های زمانی شیفت
+                                                                    </p>
+                                                                    {day.shift_windows.map((window, windowIndex) => (
+                                                                        <div key={windowIndex} className="grid grid-cols-[1fr_1fr_auto] items-end gap-1">
+                                                                            <label className="grid gap-1 text-[11px] text-muted-foreground">
+                                                                                شروع
+                                                                                <Input
+                                                                                    type="time"
+                                                                                    disabled={!day.is_working_day}
+                                                                                    value={window.start_time}
+                                                                                    onChange={(event) =>
+                                                                                        changeCalendarDay(center.id, day.weekday, {
+                                                                                            shift_windows: day.shift_windows.map((item, index) =>
+                                                                                                index === windowIndex
+                                                                                                    ? { ...item, start_time: event.target.value }
+                                                                                                    : item,
+                                                                                            ),
+                                                                                        })
+                                                                                    }
+                                                                                />
+                                                                            </label>
+                                                                            <label className="grid gap-1 text-[11px] text-muted-foreground">
+                                                                                پایان
+                                                                                <Input
+                                                                                    type="time"
+                                                                                    disabled={!day.is_working_day}
+                                                                                    value={window.end_time === '24:00' ? '23:59' : window.end_time}
+                                                                                    onChange={(event) =>
+                                                                                        changeCalendarDay(center.id, day.weekday, {
+                                                                                            shift_windows: day.shift_windows.map((item, index) =>
+                                                                                                index === windowIndex
+                                                                                                    ? { ...item, end_time: event.target.value }
+                                                                                                    : item,
+                                                                                            ),
+                                                                                        })
+                                                                                    }
+                                                                                />
+                                                                            </label>
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={!day.is_working_day || day.shift_windows.length < 2}
+                                                                                className="rounded-md px-2 py-2 text-xs text-destructive disabled:opacity-40"
+                                                                                onClick={() =>
+                                                                                    changeCalendarDay(center.id, day.weekday, {
+                                                                                        shift_windows: day.shift_windows.filter((_, index) => index !== windowIndex),
+                                                                                    })
+                                                                                }
+                                                                            >
+                                                                                حذف
+                                                                            </button>
+                                                                        </div>
+                                                                    ))}
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={
+                                                                            !day.is_working_day ||
+                                                                            day.shift_windows.length >= 4 ||
+                                                                            day.shift_windows.at(-1)?.end_time === '24:00' ||
+                                                                            day.shift_windows.at(-1)?.end_time === '23:59'
+                                                                        }
+                                                                        className="text-xs font-medium text-primary underline-offset-4 hover:underline disabled:opacity-40"
+                                                                        onClick={() => {
+                                                                            const lastWindow = day.shift_windows.at(-1);
+                                                                            if (!lastWindow) return;
+                                                                            changeCalendarDay(center.id, day.weekday, {
+                                                                                shift_windows: [
+                                                                                    ...day.shift_windows,
+                                                                                    { start_time: lastWindow.end_time, end_time: '23:59' },
+                                                                                ],
+                                                                            });
+                                                                        }}
+                                                                    >
+                                                                        افزودن شیفت
+                                                                    </button>
+                                                                    <p className="text-[11px] text-muted-foreground">
+                                                                        برای تعریف چند شیفت، پایان بازه قبلی را کوتاه کنید؛ بازه‌ها نباید هم‌پوشانی داشته باشند.
+                                                                    </p>
+                                                                </div>
                                                                 </div>
                                                             ))}
                                                         </div>
