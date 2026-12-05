@@ -894,14 +894,35 @@ final class LoyaltyService
         }
 
         $tenant = Tenant::query()->find((int) $campaign->tenant_id);
-        $workspace = Workspace::query()
-            ->where('tenant_id', (int) $campaign->tenant_id)
-            ->whereKey((int) $campaign->workspace_id)
-            ->first();
+        if (! $tenant) {
+            DB::table('loyalty_campaigns')
+                ->where('id', $campaignId)
+                ->where('status', 'active')
+                ->update(['status' => 'failed', 'updated_at' => now()]);
 
-        if (! $tenant || ! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
             return;
         }
+
+        // Workspace is protected by TenantScope; establish the verified tenant
+        // before resolving it, and always clear the context for long-lived workers.
+        $this->currentTenant->set($tenant);
+
+        try {
+            $workspace = Workspace::query()
+                ->where('tenant_id', (int) $campaign->tenant_id)
+                ->whereKey((int) $campaign->workspace_id)
+                ->first();
+
+            if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                DB::table('loyalty_campaigns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', (int) $campaign->workspace_id)
+                    ->where('id', $campaignId)
+                    ->where('status', 'active')
+                    ->update(['status' => 'failed', 'updated_at' => now()]);
+
+                return;
+            }
 
         if ($campaign->starts_at !== null && now()->lessThan($campaign->starts_at)) {
             return;
@@ -1054,6 +1075,9 @@ final class LoyaltyService
             ->update(['status' => 'completed', 'updated_at' => now()]);
 
         $this->audit($tenant->getKey(), $workspace->getKey(), null, 'loyalty.campaign.completed', 'loyalty_campaign', $campaignId);
+        } finally {
+            $this->currentTenant->set(null);
+        }
     }
 
     public function memberDetails(int $workspaceId, int $membershipId, User $actor): array
