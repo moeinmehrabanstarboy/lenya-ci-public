@@ -120,7 +120,9 @@ final class SpreadsheetWriter
     {
         return array_map(function (mixed $value): string {
             $text = $value === null ? '' : (is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
-            if ($text !== '' && ! is_numeric($text) && preg_match('/^[=+\-@\\t\\r]/', $text)) {
+            // Excel may ignore leading spaces/control characters before formula
+            // prefixes, so neutralize them as well as direct formula starters.
+            if ($text !== '' && ! is_numeric($text) && preg_match('/^[\x00-\x20]*[=+\-@]/', $text)) {
                 return "'".$text;
             }
 
