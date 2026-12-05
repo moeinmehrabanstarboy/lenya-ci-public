@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -37,6 +38,43 @@ return new class extends Migration
                 'mfg_schedule_revisions_order_index',
             );
         });
+
+        // Preserve the currently active schedule as a history row when this table is first introduced.
+        DB::table('manufacturing_production_orders')
+            ->where('schedule_revision', '>', 0)
+            ->whereNotNull('schedule_idempotency_key')
+            ->orderBy('id')
+            ->chunk(100, function ($orders): void {
+                foreach ($orders as $order) {
+                    $allocations = DB::table('manufacturing_operation_capacity_allocations')
+                        ->where('tenant_id', $order->tenant_id)
+                        ->where('workspace_id', $order->workspace_id)
+                        ->where('production_order_id', $order->id)
+                        ->where('schedule_revision', $order->schedule_revision)
+                        ->orderBy('id')
+                        ->get();
+
+                    if ($allocations->isEmpty()) {
+                        continue;
+                    }
+
+                    $firstAllocation = $allocations->first();
+                    DB::table('manufacturing_production_order_schedule_revisions')->insertOrIgnore([
+                        'tenant_id' => $order->tenant_id,
+                        'workspace_id' => $order->workspace_id,
+                        'production_order_id' => $order->id,
+                        'revision_number' => $order->schedule_revision,
+                        'action' => 'planned',
+                        'planned_start_on' => $order->planned_start_on ?? $allocations->min('allocation_date'),
+                        'planned_finish_on' => $order->planned_finish_on ?? $allocations->max('allocation_date'),
+                        'idempotency_key' => $order->schedule_idempotency_key,
+                        'payload_hash' => $order->schedule_payload_hash ?? $firstAllocation->request_payload_hash,
+                        'created_by' => $order->created_by,
+                        'created_at' => $order->schedule_planned_at ?? $order->updated_at,
+                        'updated_at' => $order->schedule_planned_at ?? $order->updated_at,
+                    ]);
+                }
+            });
     }
 
     public function down(): void
