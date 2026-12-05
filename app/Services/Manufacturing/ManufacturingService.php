@@ -278,6 +278,7 @@ final class ManufacturingService
             ->where('order_operations.workspace_id', $workspace->getKey())
             ->whereIn('orders.id', (clone $orderQuery)->select('orders.id'))
             ->whereIn('orders.status', $activeOrderStatuses)
+            ->where('order_operations.status', 'planned')
             ->groupBy('order_operations.work_center_id')
             ->pluck(DB::raw('SUM(order_operations.planned_minutes)'), 'order_operations.work_center_id');
 
@@ -770,7 +771,7 @@ final class ManufacturingService
 
             try {
                 $normalizedDate = (new \DateTimeImmutable($date))->format('Y-m-d');
-            } catch (\\Exception) {
+            } catch (\Exception) {
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ استثنا معتبر نیست.']);
             }
             if ($normalizedDate !== $date) {
@@ -842,7 +843,7 @@ final class ManufacturingService
             $startOn = trim((string) ($data['start_on'] ?? $order->planned_start_on ?? today()->toDateString()));
             try {
                 $startDate = new \DateTimeImmutable($startOn);
-            } catch (\\Exception) {
+            } catch (\Exception) {
                 throw ValidationException::withMessages(['start_on' => 'تاریخ شروع برنامه معتبر نیست.']);
             }
             if ($startDate->format('Y-m-d') !== $startOn) {
@@ -936,6 +937,7 @@ final class ManufacturingService
                 ->whereIn('allocations.work_center_id', $centerIds)
                 ->whereBetween('allocations.allocation_date', [$startOn, $horizonEnd])
                 ->where('allocations.production_order_id', '<>', $orderId)
+                ->whereIn('allocated_orders.status', ['planned', 'reserved', 'in_progress', 'paused'])
                 ->whereColumn('allocations.schedule_revision', 'allocated_orders.schedule_revision')
                 ->groupBy('allocations.work_center_id', 'allocations.allocation_date')
                 ->get([
