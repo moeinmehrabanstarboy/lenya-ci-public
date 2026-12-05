@@ -237,9 +237,9 @@ class RecordAuditEvent
         'projects.contract.revision.created' => ['revision_number', 'change_summary', 'role'],
         'projects.contract.revision.approved' => ['revision_number', 'role'],
         'projects.contract.revision.superseded' => ['superseded_by_revision_id', 'revision_number', 'role'],
-        'projects.stage.created' => ['parent_stage_id', 'weight_percent', 'role'],
+        'projects.stage.created' => ['wbs_revision_id', 'parent_stage_id', 'weight_percent', 'role'],
         'projects.stage.updated' => ['revision_id', 'before', 'after', 'role'],
-        'projects.stage.approved' => ['weight_percent', 'role'],
+        'projects.stage.approved' => ['revision_id', 'weight_percent', 'role'],
         'projects.wbs.revision.created' => ['revision_number', 'based_on_revision_id', 'cloned_stage_count', 'has_reason', 'role'],
         'projects.wbs.revision.approved' => ['revision_number', 'based_on_revision_id', 'leaf_count', 'total_weight_percent', 'role'],
         'projects.progress.submitted' => ['report_number', 'item_count', 'role'],
@@ -1407,6 +1407,24 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'projects.stage.created') {
+            $parentId = $metadata['parent_stage_id'] ?? null;
+            return [
+                'wbs_revision_id' => $this->positiveIdentifier($metadata['wbs_revision_id'] ?? null),
+                'parent_stage_id' => $parentId === null ? null : $this->positiveIdentifier($parentId),
+                'weight_percent' => $this->auditPercent($metadata['weight_percent'] ?? null, 100),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.stage.approved') {
+            return [
+                'revision_id' => $this->positiveIdentifier($metadata['revision_id'] ?? null),
+                'weight_percent' => $this->auditPercent($metadata['weight_percent'] ?? null, 100),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
         if ($eventKey === 'projects.stage.updated') {
             return [
                 'revision_id' => $this->positiveIdentifier($metadata['revision_id'] ?? null),
@@ -1523,6 +1541,18 @@ class RecordAuditEvent
                 'The branch membership audit reference does not belong to this workspace.'
             );
         }
+    }
+
+    private function auditPercent(mixed $value, int $maximum): string
+    {
+        if (! is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $value) !== 1
+            || Decimal::compare($value, '0') < 0
+            || Decimal::compare($value, (string) $maximum.'.0000') > 0) {
+            throw new InvalidArgumentException('Invalid project stage audit percentage.');
+        }
+
+        return $value;
     }
 
     /**
