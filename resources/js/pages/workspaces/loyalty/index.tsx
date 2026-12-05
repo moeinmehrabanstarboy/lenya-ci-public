@@ -51,6 +51,11 @@ type Campaign = {
     status: string;
     starts_at: string | null;
     ends_at: string | null;
+    audience_filters: {
+        tier_ids: number[];
+        minimum_lifetime_spend: string | null;
+        minimum_points_balance: number | null;
+    };
 };
 type Props = {
     workspace: { id: number; name: string };
@@ -142,6 +147,11 @@ export default function LoyaltyIndex({
         bonus_points: '50',
         starts_at: '',
         ends_at: '',
+        audience: {
+            tier_ids: [] as number[],
+            minimum_lifetime_spend: '',
+            minimum_points_balance: '',
+        },
     });
     const form = useForm<ProgramForm>({
         name: program?.name ?? 'باشگاه مشتریان',
@@ -227,6 +237,13 @@ export default function LoyaltyIndex({
             bonus_points: Number(data.bonus_points),
             starts_at: data.starts_at || null,
             ends_at: data.ends_at || null,
+            audience: {
+                tier_ids: data.audience.tier_ids,
+                minimum_lifetime_spend: data.audience.minimum_lifetime_spend || null,
+                minimum_points_balance: data.audience.minimum_points_balance === ''
+                    ? null
+                    : Number(data.audience.minimum_points_balance),
+            },
         }));
         campaignForm.post(
             '/workspaces/' + workspace.id + '/loyalty/campaigns',
@@ -238,6 +255,7 @@ export default function LoyaltyIndex({
                         'description',
                         'starts_at',
                         'ends_at',
+                        'audience',
                     ),
             },
         );
@@ -855,6 +873,63 @@ export default function LoyaltyIndex({
                                             )
                                         }
                                     />
+                                </div>
+                            </div>
+                            <div className="space-y-2 rounded-lg border p-3">
+                                <p className="text-sm font-medium">مخاطبان کمپین</p>
+                                <p className="text-xs text-muted-foreground">
+                                    در صورت خالی بودن فیلترها، همه اعضای فعال هدف قرار می‌گیرند.
+                                </p>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {tiers.filter((tier) => tier.is_active).map((tier) => (
+                                        <label key={tier.id} className="flex items-center gap-2 text-sm">
+                                            <input
+                                                type="checkbox"
+                                                checked={campaignForm.data.audience.tier_ids.includes(tier.id)}
+                                                onChange={(event) => {
+                                                    const selected = campaignForm.data.audience.tier_ids;
+                                                    campaignForm.setData('audience', {
+                                                        ...campaignForm.data.audience,
+                                                        tier_ids: event.target.checked
+                                                            ? [...selected, tier.id]
+                                                            : selected.filter((id) => id !== tier.id),
+                                                    });
+                                                }}
+                                                className="size-4 rounded border-input"
+                                            />
+                                            {tier.name}
+                                        </label>
+                                    ))}
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <div>
+                                        <Label htmlFor="campaign-min-spend">حداقل خرید مادام‌العمر</Label>
+                                        <Input
+                                            id="campaign-min-spend"
+                                            inputMode="decimal"
+                                            value={campaignForm.data.audience.minimum_lifetime_spend}
+                                            onChange={(e) => campaignForm.setData('audience', {
+                                                ...campaignForm.data.audience,
+                                                minimum_lifetime_spend: e.target.value,
+                                            })}
+                                            placeholder="بدون محدودیت"
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="campaign-min-points">حداقل موجودی امتیاز</Label>
+                                        <Input
+                                            id="campaign-min-points"
+                                            type="number"
+                                            min="0"
+                                            step="1"
+                                            value={campaignForm.data.audience.minimum_points_balance}
+                                            onChange={(e) => campaignForm.setData('audience', {
+                                                ...campaignForm.data.audience,
+                                                minimum_points_balance: e.target.value,
+                                            })}
+                                            placeholder="بدون محدودیت"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                             <Button
