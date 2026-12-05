@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -254,6 +255,118 @@ class OperationsConcurrencyTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->count());
+    }
+
+    public function test_concurrent_manufacturing_reservations_never_reserve_the_same_material_twice(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+        $manufacturing = app(ManufacturingService::class);
+
+        $finishedProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-mfg-finished-0001',
+            'sku' => 'RACE-MFG-FINISHED',
+            'name' => 'Concurrent manufacturing output',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawMaterialId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-mfg-raw-0001',
+            'sku' => 'RACE-MFG-RAW',
+            'name' => 'Concurrent manufacturing raw material',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'concurrent-mfg-bom-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'idempotency_key' => 'concurrent-mfg-stock-0001',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '5.0000',
+            'idempotency_key' => 'concurrent-mfg-order-0001',
+        ]);
+        $material = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+        $this->assertSame('10.0000', (string) $material->required_quantity);
+
+        $logs = $this->runWorkers(
+            'manufacturing-reserve',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                [
+                    'order_id' => $orderId,
+                    'idempotency_key' => 'concurrent-mfg-reserve-worker-0001',
+                ],
+                [
+                    'order_id' => $orderId,
+                    'idempotency_key' => 'concurrent-mfg-reserve-worker-0002',
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Both reservation requests should complete without duplicate stock reservation: '.implode(' | ', $logs),
+        );
+        $this->assertSame(1, DB::table('manufacturing_material_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->where('order_material_id', $material->id)
+            ->where('status', 'reserved')
+            ->count());
+        $this->assertDatabaseHas('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $material->id,
+            'required_quantity' => '10.0000',
+            'reserved_quantity' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $rawMaterialId,
+            'quantity' => '10.0000',
+            'reserved_quantity' => '10.0000',
+        ]);
     }
 
     /**
