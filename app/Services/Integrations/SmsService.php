@@ -591,12 +591,22 @@ final class SmsService
                 if ($suppressionReason !== null) {
                     $messageText = 'ارسال پیامک به‌دلیل نبود رضایت معتبر یا غیرفعال‌شدن مجوز مخاطب متوقف شد.';
 
-                    DB::table('sms_messages')->where('id', $messageId)->update([
-                        'status' => 'failed',
-                        'sending_at' => null,
-                        'last_error' => $messageText,
-                        'updated_at' => now(),
-                    ]);
+                    $updated = DB::table('sms_messages')
+                        ->where('tenant_id', $message->tenant_id)
+                        ->where('workspace_id', $message->workspace_id)
+                        ->where('id', $messageId)
+                        ->where('status', 'sending')
+                        ->where('attempts', (int) $message->attempts + 1)
+                        ->update([
+                            'status' => 'failed',
+                            'sending_at' => null,
+                            'last_error' => $messageText,
+                            'updated_at' => now(),
+                        ]);
+
+                    if ($updated !== 1) {
+                        return null;
+                    }
 
                     $this->audit(
                         (int) $message->tenant_id,
@@ -627,15 +637,25 @@ final class SmsService
                 return;
             }
 
-            DB::table('sms_messages')->where('id', $messageId)->update([
-                'status' => 'sent',
-                'provider_message_id' => $response['provider_message_id'],
-                'provider_status_code' => $response['status_code'],
-                'sending_at' => null,
-                'sent_at' => now(),
-                'last_error' => null,
-                'updated_at' => now(),
-            ]);
+            $updated = DB::table('sms_messages')
+                ->where('tenant_id', $message->tenant_id)
+                ->where('workspace_id', $message->workspace_id)
+                ->where('id', $messageId)
+                ->where('status', 'sending')
+                ->where('attempts', $attempt)
+                ->update([
+                    'status' => 'sent',
+                    'provider_message_id' => $response['provider_message_id'],
+                    'provider_status_code' => $response['status_code'],
+                    'sending_at' => null,
+                    'sent_at' => now(),
+                    'last_error' => null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                return;
+            }
 
             $this->audit(
                 (int) $message->tenant_id,
@@ -650,13 +670,19 @@ final class SmsService
                 ],
             );
         } catch (Throwable $exception) {
-            DB::table('sms_messages')->where('id', $messageId)->update([
-                'status' => 'retrying',
-                'sending_at' => null,
-                'provider_status_code' => method_exists($exception, 'response') ? (int) ($exception->response()?->status() ?? 0) : null,
-                'last_error' => mb_substr($exception instanceof \RuntimeException ? $exception->getMessage() : 'خطای نامشخص در ارسال پیامک.', 0, 500),
-                'updated_at' => now(),
-            ]);
+            DB::table('sms_messages')
+                ->where('tenant_id', $message->tenant_id)
+                ->where('workspace_id', $message->workspace_id)
+                ->where('id', $messageId)
+                ->where('status', 'sending')
+                ->where('attempts', $attempt)
+                ->update([
+                    'status' => 'retrying',
+                    'sending_at' => null,
+                    'provider_status_code' => method_exists($exception, 'response') ? (int) ($exception->response()?->status() ?? 0) : null,
+                    'last_error' => mb_substr($exception instanceof \RuntimeException ? $exception->getMessage() : 'خطای نامشخص در ارسال پیامک.', 0, 500),
+                    'updated_at' => now(),
+                ]);
 
             throw $exception;
         }
