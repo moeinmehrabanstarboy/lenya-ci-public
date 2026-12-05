@@ -41,6 +41,13 @@ final class WebhookController extends Controller
             ->with('success', 'Webhook ساخته شد. Secret فقط یک‌بار نمایش داده می‌شود.');
     }
 
+    public function activate(Request $request, int $workspace, int $endpoint): RedirectResponse
+    {
+        $this->webhooks->enableEndpoint($workspace, $endpoint, $request->user());
+
+        return back()->with('success', 'Endpoint پس از بررسی دوباره مقصد فعال شد.');
+    }
+
     public function rotateSecret(Request $request, int $workspace, int $endpoint): RedirectResponse
     {
         $rotated = $this->webhooks->rotateSigningSecret($workspace, $endpoint, $request->user());
