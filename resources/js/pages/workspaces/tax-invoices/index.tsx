@@ -20,6 +20,8 @@ type TaxProfile = {
     environment: 'sandbox';
     providerKey: string;
     status: 'draft' | 'pending_review' | 'ready_for_sandbox' | 'verified' | 'rejected';
+    submittedById: number | null;
+    submittedBy: string | null;
     updatedAt: string;
 };
 
@@ -67,6 +69,7 @@ type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
     canManageWorkspaceProfile: boolean;
+    currentUserId: number;
     profiles: TaxProfile[];
     profileEvents: ProfileEvent[];
     submissions: Submission[];
@@ -235,7 +238,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         </div>
                                     ) : null}
 
-                                    {props.canManageWorkspaceProfile && profile.status === 'pending_review' ? (
+                                    {props.canManageWorkspaceProfile &&
+                                    profile.status === 'pending_review' &&
+                                    profile.submittedById !== props.currentUserId ? (
                                         <div className="flex flex-wrap gap-2">
                                             <Button
                                                 type="button"
@@ -277,6 +282,12 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                 رد پروفایل
                                             </Button>
                                         </div>
+                                    ) : props.canManageWorkspaceProfile &&
+                                    profile.status === 'pending_review' &&
+                                    profile.submittedById === props.currentUserId ? (
+                                        <p className="text-xs text-muted-foreground">
+                                            شما این پروفایل را ارسال کرده‌اید؛ تأیید یا رد داخلی باید توسط مدیر دیگری انجام شود.
+                                        </p>
                                     ) : null}
                                     {props.canManageWorkspaceProfile && rejectingProfileId === profile.id ? (
                                         <form
