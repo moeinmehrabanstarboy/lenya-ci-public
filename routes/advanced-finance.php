@@ -33,6 +33,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('profile')
             ->middleware('throttle:5,1')
             ->name('workspaces.tax-invoices.profiles.approve-sandbox');
+        Route::post('/tax-invoices/profiles/{profile}/reject', [WorkspaceTaxInvoiceController::class, 'rejectProfile'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.reject');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
         Route::get('/cheque-reminders', [WorkspaceChequeController::class, 'reminders'])
