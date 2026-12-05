@@ -46,6 +46,20 @@ type WorkStation = {
     name: string;
     work_center_id: number;
 };
+type WorkCenterCalendarDay = {
+    work_center_id: number;
+    weekday: number;
+    is_working_day: boolean;
+    capacity_minutes: number;
+};
+type WorkCenterDateOverride = {
+    id: number;
+    work_center_id: number;
+    calendar_date: string;
+    is_working_day: boolean;
+    capacity_minutes: number;
+    note: string | null;
+};
 type Bom = {
     id: number;
     product_id: number;
@@ -126,6 +140,8 @@ type PageProps = {
     warehouses: Warehouse[];
     workCenters: WorkCenter[];
     workStations: WorkStation[];
+    workCenterCalendars: WorkCenterCalendarDay[];
+    workCenterDateOverrides: WorkCenterDateOverride[];
     boms: Bom[];
     bomItems: BomItemOption[];
     bomAlternatives: BomAlternativeOption[];
@@ -305,6 +321,13 @@ export default function ManufacturingIndex() {
         'orders',
     );
     const [selectedCenter, setSelectedCenter] = useState('');
+    const [calendarDrafts, setCalendarDrafts] = useState<Record<number, WorkCenterCalendarDay[]>>({});
+    const [overrideDrafts, setOverrideDrafts] = useState<Record<number, {
+        calendar_date: string;
+        is_working_day: boolean;
+        capacity_minutes: number;
+        note: string;
+    }>>({});
     const [operationCenterValues, setOperationCenterValues] = useState<
         Record<number, string>
     >({});
@@ -503,6 +526,91 @@ export default function ManufacturingIndex() {
             }, {}),
         [props.orders.data],
     );
+
+    const weekdayLabels: Record<number, string> = {
+        1: 'دوشنبه',
+        2: 'سه‌شنبه',
+        3: 'چهارشنبه',
+        4: 'پنجشنبه',
+        5: 'جمعه',
+        6: 'شنبه',
+        7: 'یکشنبه',
+    };
+
+    function calendarFor(centerId: number): WorkCenterCalendarDay[] {
+        return calendarDrafts[centerId] ?? Array.from({ length: 7 }, (_, index) => {
+            const weekday = index + 1;
+            const saved = props.workCenterCalendars.find(
+                (day) => day.work_center_id === centerId && day.weekday === weekday,
+            );
+            const center = props.workCenters.find((item) => item.id === centerId);
+            return saved ?? {
+                work_center_id: centerId,
+                weekday,
+                is_working_day: true,
+                capacity_minutes: (center?.minutes_per_shift ?? 480) * (center?.shifts_per_day ?? 1),
+            };
+        });
+    }
+
+    function changeCalendarDay(
+        centerId: number,
+        weekday: number,
+        patch: Partial<WorkCenterCalendarDay>,
+    ) {
+        setCalendarDrafts((current) => ({
+            ...current,
+            [centerId]: calendarFor(centerId).map((day) =>
+                day.weekday === weekday ? { ...day, ...patch } : day,
+            ),
+        }));
+    }
+
+    function overrideFor(centerId: number) {
+        return overrideDrafts[centerId] ?? {
+            calendar_date: '',
+            is_working_day: false,
+            capacity_minutes: 0,
+            note: '',
+        };
+    }
+
+    function saveWeeklyCalendar(event: FormEvent<HTMLFormElement>, centerId: number) {
+        event.preventDefault();
+        router.post(
+            base + '/work-centers/' + centerId + '/weekly-calendar',
+            { days: calendarFor(centerId).sort((a, b) => a.weekday - b.weekday) },
+            {
+                preserveScroll: true,
+                onSuccess: () => setCalendarDrafts((current) => {
+                    const next = { ...current };
+                    delete next[centerId];
+                    return next;
+                }),
+            },
+        );
+    }
+
+    function saveDateOverride(event: FormEvent<HTMLFormElement>, centerId: number) {
+        event.preventDefault();
+        const draft = overrideFor(centerId);
+        router.post(
+            base + '/work-centers/' + centerId + '/date-overrides',
+            draft,
+            {
+                preserveScroll: true,
+                onSuccess: () => setOverrideDrafts((current) => ({
+                    ...current,
+                    [centerId]: {
+                        calendar_date: '',
+                        is_working_day: false,
+                        capacity_minutes: 0,
+                        note: '',
+                    },
+                })),
+            },
+        );
+    }
 
     function submitCenter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -2266,6 +2374,111 @@ export default function ManufacturingIndex() {
                                                     ایستگاه
                                                 </Badge>
                                             </div>
+                                            {props.canManage && (
+                                                <div className="space-y-4 rounded-lg bg-muted/30 p-3">
+                                                    <form onSubmit={(event) => saveWeeklyCalendar(event, center.id)} className="space-y-3">
+                                                        <h4 className="text-sm font-semibold">الگوی روزهای کاری و ظرفیت هفتگی</h4>
+                                                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                                                            {calendarFor(center.id).map((day) => (
+                                                                <div key={day.weekday} className="rounded-md border bg-background p-2">
+                                                                    <label className="flex items-center gap-2 text-sm font-medium">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={day.is_working_day}
+                                                                            onChange={(event) => changeCalendarDay(center.id, day.weekday, {
+                                                                                is_working_day: event.target.checked,
+                                                                                capacity_minutes: event.target.checked
+                                                                                    ? Math.max(day.capacity_minutes, center.minutes_per_shift * center.shifts_per_day)
+                                                                                    : 0,
+                                                                            })}
+                                                                        />
+                                                                        {weekdayLabels[day.weekday]}
+                                                                    </label>
+                                                                    <label className="mt-2 grid gap-1 text-xs text-muted-foreground">
+                                                                        ظرفیت روزانه (دقیقه)
+                                                                        <Input
+                                                                            type="number"
+                                                                            min="0"
+                                                                            max="5760"
+                                                                            disabled={!day.is_working_day}
+                                                                            value={String(day.capacity_minutes)}
+                                                                            onChange={(event) => changeCalendarDay(center.id, day.weekday, {
+                                                                                capacity_minutes: Number(event.target.value),
+                                                                            })}
+                                                                        />
+                                                                    </label>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                        <Button type="submit" size="sm">ذخیره الگوی هفتگی</Button>
+                                                    </form>
+                                                    <form onSubmit={(event) => saveDateOverride(event, center.id)} className="grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                                                        <Field
+                                                            label="تاریخ استثنا"
+                                                            type="date"
+                                                            value={overrideFor(center.id).calendar_date}
+                                                            onChange={(v) => setOverrideDrafts((current) => ({
+                                                                ...current,
+                                                                [center.id]: { ...overrideFor(center.id), calendar_date: v },
+                                                            }))}
+                                                            required
+                                                        />
+                                                        <label className="flex items-center gap-2 text-sm">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={overrideFor(center.id).is_working_day}
+                                                                onChange={(event) => setOverrideDrafts((current) => ({
+                                                                    ...current,
+                                                                    [center.id]: {
+                                                                        ...overrideFor(center.id),
+                                                                        is_working_day: event.target.checked,
+                                                                        capacity_minutes: event.target.checked
+                                                                            ? Math.max(1, center.minutes_per_shift * center.shifts_per_day)
+                                                                            : 0,
+                                                                    },
+                                                                }))}
+                                                            />
+                                                            این روز کاری است
+                                                        </label>
+                                                        <Field
+                                                            label="ظرفیت روز (دقیقه)"
+                                                            type="number"
+                                                            min="0"
+                                                            value={String(overrideFor(center.id).capacity_minutes)}
+                                                            onChange={(v) => setOverrideDrafts((current) => ({
+                                                                ...current,
+                                                                [center.id]: { ...overrideFor(center.id), capacity_minutes: Number(v) },
+                                                            }))}
+                                                        />
+                                                        <Field
+                                                            label="دلیل استثنا"
+                                                            value={overrideFor(center.id).note}
+                                                            onChange={(v) => setOverrideDrafts((current) => ({
+                                                                ...current,
+                                                                [center.id]: { ...overrideFor(center.id), note: v },
+                                                            }))}
+                                                        />
+                                                        <div className="sm:col-span-2 lg:col-span-4">
+                                                            <Button type="submit" size="sm">ثبت استثنای تاریخ</Button>
+                                                        </div>
+                                                    </form>
+                                                    {props.workCenterDateOverrides
+                                                        .filter((item) => item.work_center_id === center.id)
+                                                        .length > 0 && (
+                                                            <div className="space-y-1 border-t pt-3 text-xs">
+                                                                <p className="font-semibold">استثناهای ۳۰ روز آینده</p>
+                                                                {props.workCenterDateOverrides
+                                                                    .filter((item) => item.work_center_id === center.id)
+                                                                    .map((item) => (
+                                                                        <p key={item.id} className="text-muted-foreground">
+                                                                            {item.calendar_date} · {item.is_working_day ? item.capacity_minutes.toLocaleString('fa-IR') + ' دقیقه ظرفیت' : 'تعطیل'}
+                                                                            {item.note ? ' · ' + item.note : ''}
+                                                                        </p>
+                                                                    ))}
+                                                            </div>
+                                                        )}
+                                                </div>
+                                            )}
                                             <ul className="flex flex-wrap gap-2">
                                                 {props.workStations
                                                     .filter(
