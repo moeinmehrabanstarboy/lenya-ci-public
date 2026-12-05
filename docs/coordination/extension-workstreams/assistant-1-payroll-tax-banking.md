@@ -9,9 +9,9 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
 - Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: a6072603ea2deb034a2c8e98617fcf4e325cb85d
-- Last branch comparison: 114 commits ahead and 1 behind development
-- CI validated code head: 6fd70abcd2b97bd5953dc3113a81367d0cd73f61
+- Last compared branch head: 8b83e34aecd3d5c4d0602bdb9e48818dc30b6807
+- Last branch comparison: 166 commits ahead and 1 behind development
+- CI validated code head: 8b83e34aecd3d5c4d0602bdb9e48818dc30b6807
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -23,9 +23,9 @@ Progress is an implementation estimate, not a claim that the module is productio
 |---|---:|---|
 | Payroll, tax and insurance | 62% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs and finalized reports by workspace/branch/cost center are implemented. Attendance/leave/overtime inputs, reusable component catalogue, non-monthly proration, official statutory-rule verification, contract revisions/termination and immutable retroactive corrections remain outstanding. |
 | Tax Administration electronic invoices | 0% | No invoice aggregate, taxpayer/branch profile, official adapter, outbox, sandbox implementation or delivery lifecycle is committed yet. |
-| Cheques and cheque books | 0% | No cheque/checkbook aggregate or state machine is committed yet. |
+| Cheques and cheque books | 40% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status history, explicit transitions, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture and RTL register are implemented. Endorsements/transfers, custody, reminders, reports, print layouts, multi-document allocation and reversal/return accounting remain outstanding. |
 | Weighted maturity and liquidity | 0% | No rasing calculator or liquidity report is committed yet. |
-| Overall mission | 16% | Equal weighting across the four requested workstreams; payroll is progressing while Tax Administration, cheques and weighted-maturity modules remain largely unimplemented. |
+| Overall mission | 26% | Equal weighting across the four requested workstreams; Payroll and the cheque register have working first slices, while Tax Administration and weighted maturity have not started. |
 
 ## Payroll: committed implementation
 
@@ -141,31 +141,48 @@ No live Tax Administration integration is implemented. Before production integra
 
 Current research has not yet established a verified current official integration specification or authorized sandbox credentials. No third-party reproduction is being treated as an official specification.
 
-## Cheques and weighted maturity: not started
+## Cheques and cheque books: first vertical slice
 
-No cheque or maturity implementation is present in this branch yet. Planned work must include:
+Implemented on this branch:
 
-- Cheque books with account ownership, number-range collision protection and unused-number controls.
-- Received/issued cheque records with explicit beneficiary/issuer, amount, currency, dates, bank account, branch and custody.
-- Explicit state transition service, append-only transition history and Audit; reject invalid transitions.
-- Endorsement/transfer, clearing, return, void and partial settlement records; outstanding balance must be calculated from actual settlement allocations.
-- Search, due reminders, received/payable/overdue/returned reports and configurable print layouts. Printing is not bank connectivity.
-- Weighted maturity calculated separately by cheque direction and currency from a declared base date. For outstanding cheque amounts \(a_i\) and day offsets \(d_i\), the provisional formula is \(D = D_0 + \operatorname{round}(\sum a_i d_i / \sum a_i)\). The final implementation must document day-count and rounding policy, exclude settled/void/returned amounts appropriately, account for partial settlements, and must not apply holidays or calendar adjustments without a product decision.
+- `database/migrations/2026_12_04_100000_create_financial_cheque_management.php`
+- `app/Services/Financial/ChequeManagementService.php`
+- `app/Http/Controllers/Workspaces/WorkspaceChequeController.php`
+- `routes/advanced-finance.php` (included by `routes/web.php`)
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `tests/Feature/Financial/ChequeManagementTest.php`
+
+The first slice provides:
+
+- Tenant/Workspace composite foreign keys on cheque books, cheques and cheque events; Branch scope is enforced in service reads and mutations, not only in the UI.
+- Bank-account ownership for cheque books, account reference masking (full bank account numbers are rejected), bounded cheque number ranges and overlapping active range rejection per bank account.
+- Sequential outgoing cheque numbering with row locks, unique cheque number and idempotency constraints. An idempotent retry returns the prior cheque without consuming another number, including when the prior issue consumed the final number in a book.
+- Incoming and outgoing cheque records, links to same-branch/same-currency receivable or payable documents, and explicit status transitions. A cheque cannot be marked cleared through a status-only transition.
+- Append-only cheque event history protected by SQLite and MySQL triggers against update/delete.
+- Separate cheque permissions, finance permission and branch membership checks. Branch managers see and mutate only assigned-branch cheque data; owner/admin retain workspace-wide access.
+- Settlement posts through the existing `FinancialDocumentService` payable/receivable payment paths. This reuses their idempotency, partial invoice balance updates and balanced Ledger journal; the cheque module does not write a second cash Ledger entry. The cheque itself is settled as one instrument; allocating one cheque across multiple invoices is not implemented.
+- RTL Inertia register for books and cheques, with state transitions and a settlement action.
+
+Not yet implemented: endorsement/transfer chain and holder custody, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, due-date reminders, search/pagination and cheque aging reports, configurable print layouts, bank-file reconciliation for cheques, and weighted-maturity/liquidity analytics. The module is a first working slice, not production-complete banking functionality.
+
+## Weighted maturity: not started
+
+No weighted-maturity calculator or liquidity report is implemented yet. It must calculate separately by cheque direction and currency from a declared base date. For outstanding cheque amounts \\(a_i\\) and day offsets \\(d_i\\), the provisional formula is \\(D = D_0 + \\operatorname{round}(\\sum a_i d_i / \\sum a_i)\\). The final implementation must document day-count and rounding policy, exclude settled/void/returned amounts appropriately, account for partial settlements, and must not apply holidays or calendar adjustments without a product decision.
 
 ## Validation and CI checkpoint
 
-Exact validated code head: `6fd70abcd2b97bd5953dc3113a81367d0cd73f61`.
+Exact validated code head: `8b83e34aecd3d5c4d0602bdb9e48818dc30b6807`.
 
 All four required pull-request workflows completed successfully on this exact head:
 
-- `tests` run `47461281573`: SQLite integrity/workflow regressions, migration rollback/reapply, PHP Pint, TypeScript/Oxfmt checks, frontend contracts and frontend Build all passed.
-- `operations-mysql` run `47461281527`: migrations on MySQL 8.4 passed; full Laravel suite passed with 561 tests, 1 skipped and 4,072 assertions; latest MySQL migrations rolled back and reapplied successfully.
-- `security-audit` run `47461281506`: Composer and npm dependency audits passed.
-- `payment-gateway` run `47461281524`: payment migrations, Vandar tests and formatting passed.
+- `tests` run `47478391894`: SQLite purchase-receipt/workflow regressions and migration rollback/reapply passed; PHP Pint, TypeScript/Oxfmt, frontend contract tests and frontend Build all passed.
+- `operations-mysql` run `47478391946`: migrations on MySQL 8.4 passed; full Laravel suite passed with 565 tests, 1 skipped and 4,112 assertions; latest MySQL migrations rolled back and reapplied successfully.
+- `security-audit` run `47478391881`: Composer and npm dependency audits passed.
+- `payment-gateway` run `47478391875`: payment migrations, Vandar tests and formatting passed.
 
-The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed by adding the currency column without replacing the existing selected dimensions (`6fd70ab`), then the complete MySQL suite and rollback/reapply passed.
+The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed on the Payroll report path before the final matrix. The cheque schema itself also passed SQLite and MySQL migrations and rollback/reapply.
 
-The temporary formatter workflow `.github/workflows/assistant-1-payroll-format.yml` was used only to run the repository's pinned `vp fmt` formatter on the two Payroll pages. Formatter commit `b18e125d045f9178378402d5320d4adcd5fe7c26` contains the formatted UI; cleanup commit `3146154375e53d6ce0369bdbf969a53ed3f04112` removed the temporary workflow. The temporary workflow is not part of the final branch.
+The temporary formatter workflow `.github/workflows/assistant-1-format.yml` was used only to run the repository-pinned `vp fmt` formatter on the new cheque page. Formatter run `47478338099` completed successfully; formatter commit `57b71cd9f6a1decbba11e9deb8da848f5ed124b8` contains the formatted UI, and cleanup commit `a54968185fac9212468f9fd2994d534c8d12835e` removed the temporary workflow. It is not present on the final branch.
 
 Local PHP/MySQL execution against the user's WAMP installation is not available in this session. GitHub Actions results are reported separately; no local execution is claimed.
 
@@ -220,5 +237,5 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 1. Implement persisted attendance/leave/overtime inputs and a reusable payroll component catalogue; define monthly/non-monthly proration and working-day policies explicitly before enabling weekly/daily/hourly contracts.
 2. Add immutable contract revisions/termination and retroactive payroll corrections with required reason, before/after Audit, reversal/replacement Ledger entries and idempotent reprocessing.
 3. Verify current official Iranian tax/insurance documents and effective values with an independent reviewer; do not activate sample rates. Then implement the versioned Tax Administration adapter and deterministic Mock/outbox without committing secrets.
-4. Implement cheque books and received/issued cheque lifecycle, explicit transition history, endorsements/transfers, clearing/returns/voids, partial settlements and custody controls.
+4. Extend the cheque module with endorsements/transfers, holder custody, reversal/return accounting, reminders, aging reports and configurable print layouts; add tests for invoice allocation and cheque settlement edge cases.
 5. Implement currency- and direction-separated weighted maturity and liquidity reports using the documented formula and an explicit base-date/day-count/rounding policy.
