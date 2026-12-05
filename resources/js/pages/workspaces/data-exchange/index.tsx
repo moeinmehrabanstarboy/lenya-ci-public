@@ -74,6 +74,8 @@ const statusLabel: Record<string, string> = {
     completed: 'تکمیل‌شده',
     completed_errors: 'تکمیل با رد برخی ردیف‌ها',
     failed: 'ناموفق',
+    pruning: 'در حال پاک‌سازی داده‌های منبع',
+    expired: 'منبع پس از دوره نگهداری پاک شده',
     queued: 'در صف',
 };
 
