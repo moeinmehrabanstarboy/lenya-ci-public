@@ -2813,16 +2813,12 @@ export default function ManufacturingIndex() {
                                                                                     <label className="grid gap-1 text-[11px] text-muted-foreground">
                                                                                         پایان
                                                                                         <Input
-                                                                                            type="time"
+                                                                                            type="text"
                                                                                             disabled={
                                                                                                 !day.is_working_day
                                                                                             }
-                                                                                            value={
-                                                                                                window.end_time ===
-                                                                                                '24:00'
-                                                                                                    ? '23:59'
-                                                                                                    : window.end_time
-                                                                                            }
+                                                                                            placeholder="مثلاً 16:00 یا 24:00"
+                                                                                                                                        value={window.end_time}
                                                                                             onChange={(
                                                                                                 event,
                                                                                             ) =>
@@ -3290,19 +3286,15 @@ export default function ManufacturingIndex() {
                                                                                     پایان
                                                                                     شیفت
                                                                                     <Input
-                                                                                        type="time"
+                                                                                        type="text"
                                                                                         disabled={
                                                                                             !overrideFor(
                                                                                                 center.id,
                                                                                             )
                                                                                                 .is_working_day
                                                                                         }
-                                                                                        value={
-                                                                                            window.end_time ===
-                                                                                            '24:00'
-                                                                                                ? '23:59'
-                                                                                                : window.end_time
-                                                                                        }
+                                                                                        placeholder="مثلاً 16:00 یا 24:00"
+                                                                                                                                        value={window.end_time}
                                                                                         onChange={(
                                                                                             event,
                                                                                         ) =>
