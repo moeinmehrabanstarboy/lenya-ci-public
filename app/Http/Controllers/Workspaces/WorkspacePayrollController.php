@@ -289,6 +289,10 @@ final class WorkspacePayrollController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
+            ->where(function ($query): void {
+                $query->whereNull('ends_on')
+                    ->orWhereDate('ends_on', '>=', now()->toDateString());
+            })
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->with('employee:id,employee_code,full_name')
             ->orderBy('contract_number')
