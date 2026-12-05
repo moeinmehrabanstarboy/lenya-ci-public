@@ -40,7 +40,7 @@ final class SmsController extends Controller
             'code' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9_-]+$/'],
             'name' => ['required', 'string', 'max:120'],
             'category' => ['required', Rule::in(['transactional', 'marketing'])],
-            'event_key' => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'event_key' => ['nullable', 'string', 'max:80', Rule::in(SmsService::EVENT_KEYS)],
             'body' => ['required', 'string', 'min:3', 'max:4000'],
             'is_active' => ['required', 'boolean'],
         ]);
