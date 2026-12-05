@@ -984,4 +984,119 @@ private function recordProfileEvent(
     }
 
 
+
+    public function cancelSubmission(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+        EntitlementService $entitlements,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $tenant = $currentTenant->require();
+        DB::transaction(function () use (
+            $workspace,
+            $submission,
+            $request,
+            $permissions,
+            $entitlements,
+            $tenant,
+            $data,
+        ): void {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
+
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->first(['role']);
+
+            abort_unless($membership, 403);
+            $role = (string) $membership->role;
+            $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+            abort_unless(in_array($role, ['owner', 'admin'], true), 403);
+
+            $outbox = DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $submission)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($outbox, 404);
+
+            if ($outbox->status !== 'awaiting_provider'
+                || $outbox->provider_key !== 'unconfigured'
+                || $outbox->provider_tracking_id !== null
+                || $outbox->submitted_at !== null
+                || $outbox->confirmed_at !== null
+                || $outbox->cancelled_at !== null) {
+                throw ValidationException::withMessages([
+                    'submission' => 'فقط Snapshot در صف داخلی و بدون شناسه ارسال خارجی قابل لغو است.',
+                ]);
+            }
+
+            $reason = trim($data['reason']);
+            DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $submission)
+                ->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                    'cancelled_by' => $request->user()->getKey(),
+                    'cancel_reason' => $reason,
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('tax_invoice_outbox_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'submission_id' => $submission,
+                'event_key' => 'submission_cancelled',
+                'from_status' => 'awaiting_provider',
+                'to_status' => 'cancelled',
+                'response_code' => null,
+                'response_summary' => 'Snapshot داخلی پیش از ارسال خارجی لغو شد.',
+                'actor_user_id' => $request->user()->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('audit_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'actor_user_id' => $request->user()->getKey(),
+                'event_key' => 'tax_invoice.outbox.cancelled',
+                'subject_type' => 'tax_invoice_outbox',
+                'subject_id' => $submission,
+                'metadata' => json_encode([
+                    'invoice_uid' => (string) $outbox->invoice_uid,
+                    'source_type' => (string) $outbox->source_type,
+                    'source_id' => (int) $outbox->source_id,
+                    'reason_length' => mb_strlen($reason),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', 'Snapshot داخلی لغو شد؛ امکان تهیه نسخه اصلاح‌شده وجود دارد و هیچ ارسال خارجی انجام نشده است.');
+    }
+
+
 }
