@@ -1151,6 +1151,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('300.0000', $issuedMetadata['amount']);
         $this->assertSame($currency, $issuedMetadata['currency']);
         $this->assertSame('performance', $issuedMetadata['guarantee_type']);
+        $this->assertSame($milestoneId, $issuedMetadata['contract_milestone_id']);
 
         try {
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
