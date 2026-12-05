@@ -2192,11 +2192,22 @@ final class ManufacturingService
                         ->on('products.tenant_id', '=', 'materials.tenant_id')
                         ->on('products.workspace_id', '=', 'materials.workspace_id');
                 })
+                ->leftJoin('manufacturing_production_orders as child_orders', function ($join): void {
+                    $join->on('child_orders.id', '=', 'materials.child_production_order_id')
+                        ->on('child_orders.tenant_id', '=', 'materials.tenant_id')
+                        ->on('child_orders.workspace_id', '=', 'materials.workspace_id');
+                })
                 ->where('materials.tenant_id', $tenant->getKey())
                 ->where('materials.workspace_id', $workspace->getKey())
                 ->where('materials.production_order_id', $orderId)
                 ->orderBy('materials.bom_level')->orderBy('products.name')
-                ->get(['materials.*', 'products.name as product_name', 'products.sku']),
+                ->get([
+                    'materials.*',
+                    'products.name as product_name',
+                    'products.sku',
+                    'child_orders.order_number as child_order_number',
+                    'child_orders.status as child_order_status',
+                ]),
             'events' => DB::table('manufacturing_order_events')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->orderBy('occurred_at')->get(),
