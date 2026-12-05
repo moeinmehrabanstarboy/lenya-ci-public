@@ -27,6 +27,53 @@ class FinancialDocumentService
         private readonly CurrencyPolicy $currencyPolicy,
     ) {}
 
+    /**
+     * A null scope means a workspace owner/admin. An empty array means the
+     * member has no assigned branches and must see no branch-owned bank data.
+     *
+     * @return list<int>|null
+     */
+    private function financialBranchScope(int $tenantId, int $workspaceId, User $actor): ?array
+    {
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        abort_unless($membership, 403);
+
+        if (in_array((string) $membership->role, ['owner', 'admin'], true)) {
+            return null;
+        }
+
+        return DB::table('branch_memberships')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Branch members cannot access workspace-wide bank accounts because those
+     * accounts may contain transactions spanning branches.
+     *
+     * @param list<int>|null $branchScope
+     */
+    private function assertFinancialBranchAccess(?int $accountBranchId, ?array $branchScope): void
+    {
+        if ($branchScope !== null
+            && ($accountBranchId === null || ! in_array($accountBranchId, $branchScope, true))) {
+            abort(403, 'دسترسی به حساب بانکی این تراکنش برای شما مجاز نیست.');
+        }
+    }
+
     private function workspace(int $workspaceId, User $actor, bool $write = false, ?string $additionalViewPermission = null): array
     {
         $tenant = $this->currentTenant->require();
@@ -1214,12 +1261,21 @@ class FinancialDocumentService
     public function bankPageData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
         $accounts = DB::table('financial_accounts')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('type', 'bank')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderBy('name')
-            ->get(['id', 'name', 'currency', 'is_active']);
+            ->get(['id', 'name', 'currency', 'is_active', 'branch_id']);
+        $accessibleAccountIds = $accounts->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
 
         $settledCheques = DB::table('financial_cheques as cheques')
             ->join('financial_cheque_events as events', function ($join): void {
@@ -1229,6 +1285,7 @@ class FinancialDocumentService
             })
             ->where('cheques.tenant_id', $tenant->getKey())
             ->where('cheques.workspace_id', $workspace->getKey())
+            ->whereIn('cheques.financial_account_id', $accessibleAccountIds)
             ->where('cheques.status', 'cleared')
             ->where('events.event_key', 'settled')
             ->get([
@@ -1237,6 +1294,7 @@ class FinancialDocumentService
                 'cheques.amount',
                 'cheques.currency',
                 'cheques.financial_account_id',
+                'cheques.branch_id',
             ])
             ->groupBy('cheque_number');
 
@@ -1263,12 +1321,14 @@ class FinancialDocumentService
             })
             ->where('transactions.tenant_id', $tenant->getKey())
             ->where('transactions.workspace_id', $workspace->getKey())
+            ->whereIn('transactions.financial_account_id', $accessibleAccountIds)
             ->when(! empty($filters['account_id']), fn ($query) => $query->where('transactions.financial_account_id', (int) $filters['account_id']))
             ->when(! empty($filters['status']), fn ($query) => $query->where('transactions.status', $filters['status']))
             ->orderByDesc('transactions.transaction_date')
             ->orderByDesc('transactions.id')
             ->select([
                 'transactions.id', 'transactions.financial_account_id', 'accounts.name as account_name',
+                'accounts.branch_id as account_branch_id',
                 'transactions.transaction_date', 'transactions.amount', 'transactions.currency',
                 'transactions.description', 'transactions.external_reference', 'transactions.status',
                 'transactions.matched_ledger_entry_id', 'transactions.matched_by',
@@ -1287,6 +1347,8 @@ class FinancialDocumentService
                     : $bankAmount;
                 $chequeMatchable = $candidates->contains(static fn (object $cheque): bool =>
                     (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
+                    && ($transaction->account_branch_id === null
+                        || (int) ($cheque->branch_id ?? 0) === (int) $transaction->account_branch_id)
                     && strtoupper((string) $cheque->currency) === strtoupper((string) $transaction->currency)
                     && Decimal::compare((string) $cheque->amount, $absoluteBankAmount) === 0
                     && (($cheque->direction === 'incoming' && $bankIsCredit)
@@ -1339,6 +1401,15 @@ class FinancialDocumentService
             if (! $account) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب بانکی فعال و متعلق به این فضای کاری انتخاب کنید.']);
             }
+            $branchScope = $this->financialBranchScope(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $actor,
+            );
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $path = $file->getRealPath();
@@ -1514,6 +1585,23 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['transaction' => 'این تراکنش بانکی قبلاً تطبیق داده شده است.']);
             }
 
+            $bankAccount = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bank->financial_account_id)
+                ->where('type', 'bank')
+                ->first(['branch_id']);
+            abort_unless($bankAccount, 404);
+            $branchScope = $this->financialBranchScope(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $actor,
+            );
+            $this->assertFinancialBranchAccess(
+                $bankAccount->branch_id === null ? null : (int) $bankAccount->branch_id,
+                $branchScope,
+            );
+
             $accountLineSide = Decimal::compare((string) $bank->amount, '0') > 0 ? 'debit' : 'credit';
             $absoluteAmount = ltrim((string) $bank->amount, '-');
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
@@ -1523,6 +1611,7 @@ class FinancialDocumentService
                 ->where('id', $journalEntryId)
                 ->where('currency', $bank->currency)
                 ->where('amount', $absoluteAmount)
+                ->when($bankAccount->branch_id !== null, fn ($query) => $query->where('branch_id', $bankAccount->branch_id))
                 ->whereExists(function ($query) use ($tenant, $workspace, $bank, $accountLineSide): void {
                     $query->selectRaw('1')->from('ledger_lines')
                         ->whereColumn('ledger_lines.ledger_entry_id', 'ledger_entries.id')
@@ -1656,23 +1745,15 @@ class FinancialDocumentService
                 ->first(['branch_id']);
             abort_unless($account, 404);
 
-            $branchScope = in_array((string) $membership->role, ['owner', 'admin'], true)
-                ? null
-                : DB::table('branch_memberships')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('user_id', $actor->getKey())
-                    ->where('status', 'active')
-                    ->pluck('branch_id')
-                    ->map(static fn ($id): int => (int) $id)
-                    ->unique()
-                    ->values()
-                    ->all();
-
-            if ($branchScope !== null
-                && ($account->branch_id === null || ! in_array((int) $account->branch_id, $branchScope, true))) {
-                abort(403, 'دسترسی به حساب بانکی این تراکنش برای شما مجاز نیست.');
-            }
+            $branchScope = $this->financialBranchScope(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $actor,
+            );
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
 
             $expectedDirection = Decimal::compare((string) $bank->amount, '0') > 0
                 ? 'incoming'
