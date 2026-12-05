@@ -151,7 +151,7 @@ final class ChequeManagementService
                 ->get(['id', 'name'])
                 ->map(static fn (object $branch): array => (array) $branch)
                 ->all(),
-            'allocatablePayables' => DB::table('financial_payables')
+            'allocatablePayables' => $canManage ? DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereIn('status', ['open', 'partially_paid'])
@@ -169,8 +169,8 @@ final class ChequeManagementService
                         (string) $document->paid_amount,
                     ),
                 ])
-                ->all(),
-            'allocatableReceivables' => DB::table('financial_receivables')
+                ->all() : [],
+            'allocatableReceivables' => $canManage ? DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereIn('status', ['open', 'partially_paid'])
@@ -188,7 +188,7 @@ final class ChequeManagementService
                         (string) $document->received_amount,
                     ),
                 ])
-                ->all(),
+                ->all() : [],
         ];
     }
 
