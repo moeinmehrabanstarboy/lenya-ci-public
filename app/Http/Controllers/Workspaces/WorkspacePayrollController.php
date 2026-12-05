@@ -52,6 +52,16 @@ final class WorkspacePayrollController extends Controller
             // Read-only members may view the protected payroll overview.
         }
 
+        $compensationScope = [];
+        $canViewCompensation = false;
+
+        try {
+            $compensationScope = $authorization->branchScope($workspace, $actor, 'payroll.compensation.view');
+            $canViewCompensation = true;
+        } catch (AuthorizationException) {
+            // Payroll access alone never grants access to compensation amounts.
+        }
+
         $employees = PayrollEmployee::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -74,7 +84,7 @@ final class WorkspacePayrollController extends Controller
             ->get([
                 'id', 'tenant_id', 'workspace_id', 'employee_id', 'contract_number',
                 'employment_type', 'job_title', 'starts_on', 'ends_on',
-                'pay_frequency', 'base_salary', 'currency', 'status',
+                'pay_frequency', 'base_salary', 'currency', 'status', 'branch_id',
             ]);
 
         $periods = PayrollPeriod::query()
@@ -130,6 +140,7 @@ final class WorkspacePayrollController extends Controller
                 'currency' => $workspace->organization?->currency,
             ],
             'canManage' => $canManage,
+            'canViewCompensation' => $canViewCompensation,
             'employees' => $employees->map(fn (PayrollEmployee $employee): array => [
                 'id' => (int) $employee->getKey(),
                 'code' => $employee->employee_code,
@@ -149,7 +160,16 @@ final class WorkspacePayrollController extends Controller
                 'startsOn' => $contract->starts_on?->toDateString(),
                 'endsOn' => $contract->ends_on?->toDateString(),
                 'payFrequency' => $contract->pay_frequency,
-                'baseSalary' => (string) $contract->base_salary,
+                'baseSalary' => $canViewCompensation && (
+                    $compensationScope === null
+                    || in_array(
+                        $contract->branch_id === null
+                            ? ($contract->employee?->branch_id === null ? null : (int) $contract->employee->branch_id)
+                            : (int) $contract->branch_id,
+                        $compensationScope,
+                        true,
+                    )
+                ) ? (string) $contract->base_salary : null,
                 'currency' => $contract->currency,
                 'status' => $contract->status,
             ]),
@@ -174,12 +194,30 @@ final class WorkspacePayrollController extends Controller
                 'status' => $run->status,
                 'currency' => $run->currency,
                 'employeeCount' => (int) $run->employee_count,
-                'grossTotal' => (string) $run->gross_total,
-                'deductionTotal' => (string) $run->deduction_total,
-                'taxTotal' => (string) $run->tax_total,
-                'employeeInsuranceTotal' => (string) $run->employee_insurance_total,
-                'employerInsuranceTotal' => (string) $run->employer_insurance_total,
-                'netTotal' => (string) $run->net_total,
+                'grossTotal' => $canViewCompensation && (
+                    $compensationScope === null
+                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
+                ) ? (string) $run->gross_total : null,
+                'deductionTotal' => $canViewCompensation && (
+                    $compensationScope === null
+                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
+                ) ? (string) $run->deduction_total : null,
+                'taxTotal' => $canViewCompensation && (
+                    $compensationScope === null
+                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
+                ) ? (string) $run->tax_total : null,
+                'employeeInsuranceTotal' => $canViewCompensation && (
+                    $compensationScope === null
+                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
+                ) ? (string) $run->employee_insurance_total : null,
+                'employerInsuranceTotal' => $canViewCompensation && (
+                    $compensationScope === null
+                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
+                ) ? (string) $run->employer_insurance_total : null,
+                'netTotal' => $canViewCompensation && (
+                    $compensationScope === null
+                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
+                ) ? (string) $run->net_total : null,
                 'journalEntryId' => $run->journal_entry_id === null ? null : (int) $run->journal_entry_id,
                 'taxRuleVersion' => $run->taxRuleSet?->version,
                 'insuranceRuleVersion' => $run->insuranceRuleSet?->version,
@@ -326,7 +364,7 @@ final class WorkspacePayrollController extends Controller
         $authorization->assertBranchAccess(
             $workspace,
             $request->user(),
-            'payroll.view',
+            'payroll.compensation.view',
             $payrollSlip->branch_id === null ? null : (int) $payrollSlip->branch_id,
         );
 
