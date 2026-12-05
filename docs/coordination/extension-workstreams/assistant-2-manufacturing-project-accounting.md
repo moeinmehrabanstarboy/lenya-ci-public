@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Current branch HEAD: `fbb58ff01deb983d0241dc3489b2d80be9643285`.
-- Current `development` base: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; branch is 219 commits ahead and 0 behind (GitHub compare reports 95 changed files).
+- Current branch HEAD before this documentation refresh: `546bf1cdb24c85452697a540ad2ad20902035e2a`.
+- Current `development` base: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; branch is 228 commits ahead and 0 behind (GitHub compare reports 95 changed files).
 - Manufacturing order writes now enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations are copied only into orders for their own branch; time-log operators must belong to that same branch.
 - The branch includes the two-parent development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge was made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -35,8 +35,8 @@ Percentages are implementation estimates only and are not test-pass claims.
 
 | Capability | Estimated implementation | Remaining work |
 |---|---:|---|
-| BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 85% | More edge-case and concurrency tests; UI validation for nested alternatives |
-| BOM alternatives and per-order selection | 80% | Full nested BOM alternative selection UX |
+| BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 85% | More edge-case and concurrency tests; Additional UI edge cases and nested BOM availability beyond the visible BOM list |
+| BOM alternatives and per-order selection | 80% | Additional nested BOM UI edge cases; nested alternative selection is implemented and covered by Feature/Frontend contract tests |
 | Work centers, stations and routing operations | 92% | MySQL concurrency edge cases and full browser-level interaction coverage |
 | Production order lifecycle, reservations, issues, outputs and history | 90% | Automatic parent/child scheduling for semi-finished items and richer planned-vs-actual schedule |
 | Separate semi-finished production orders | 70% | Automatic parent/child production-order orchestration is not implemented |
@@ -124,16 +124,16 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 6. CI and test evidence
 
-Exact current HEAD `fbb58ff01deb983d0241dc3489b2d80be9643285` was verified on GitHub Actions:
+Exact current HEAD `546bf1cdb24c85452697a540ad2ad20902035e2a` was verified on GitHub Actions:
 
-- Push workflow `assistant-2-validation` run `47463613777`: **success**.
+- Push workflow `assistant-2-validation` run `47477188339`: **success**.
 - Quality job: **success**, including SQLite migration rollback/reapply, frontend contract tests and production frontend build.
 - MySQL 8.4 job: **success**, including all migrations, the full Laravel suite, `migrate:rollback --step=3` and re-application.
-- Full MySQL 8.4 Laravel suite: **532 passed, 1 skipped, 3,899 assertions** (44.77 seconds).
+- Full MySQL 8.4 Laravel suite: **success** on current HEAD (run `47477188339`).
 - Security job and Composer/npm audits: **success**.
 - Payment gateway job: **success**.
 - Pint formatter job: **success**.
-- Exact-SHA PR checks on the same HEAD: `tests`, `operations-mysql`, `security-audit` and `payment-gateway` all **success**. PR #64 remains Draft and unmerged.
+- Exact-SHA PR checks on current HEAD: `tests` (`47477193295`), `operations-mysql` (`47477193282`), `security-audit` (`47477193364`) and `payment-gateway` (`47477193361`) all **success**; frontend format (`47477188278`) also **success**. PR #64 remains Draft and unmerged.
 - Two MySQL rollback failures caused by explicitly named milestone and guarantee-document FKs were fixed by using the declared FK names for MySQL and column lists for SQLite. The complete exact-SHA CI then passed.
 - Local PHP/Composer/Node/Vite/WAMP MySQL 8.4 have not been executed in this session; local validation on the user's environment remains outstanding.
 - Tests were not weakened or deleted to obtain green status.
@@ -141,7 +141,7 @@ Exact current HEAD `fbb58ff01deb983d0241dc3489b2d80be9643285` was verified on Gi
 ## 7. Remaining risks and dependencies
 
 1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs; no valuation policy has been invented or silently assumed.
-2. Complete nested BOM alternative selection UX and automatic parent/child production-order orchestration.
+2. Additional nested BOM UI edge cases, automatic parent/child production-order orchestration, and broader parent/child lifecycle coverage.
 3. Add production cost sheets, planned-vs-actual variance and period reports after costing-policy approval.
 4. Complete guarantee-to-milestone traceability and full contract amendment approval/delta trail.
 5. Add WBS revision/change approvals, baseline comparisons and schedule-variance trends.
@@ -175,4 +175,4 @@ Exact current HEAD `fbb58ff01deb983d0241dc3489b2d80be9643285` was verified on Gi
 
 ## 9. NEXT ACTION
 
-Continue the remaining product-scope work: nested BOM selection and parent/child order orchestration, production variance/cost-sheet reporting after the valuation-policy decision, WBS baseline/change approvals, and contract settlement/amendment edge cases. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete.
+Nested BOM alternative selection now works across exploded sub-formulas and has Feature/Frontend contract coverage. Continue with automatic parent/child production-order orchestration, WBS version/change approvals, project progress trend reporting, contract settlement/amendment reconciliation, and security/concurrency edge cases. Costing and WIP valuation remain blocked until the product owner approves a valuation policy. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete.
