@@ -644,29 +644,45 @@ final class DataExportService
         return $path;
     }
 
-    public function markFailed(int $exportId): void
+    public function markFailed(int $exportId, ?string $processingToken = null): void
     {
-        $export = DB::table('data_exports')
-            ->where('id', $exportId)
-            ->where('status', 'queued')
-            ->whereNull('processing_token')
-            ->first();
+        $query = DB::table('data_exports')->where('id', $exportId);
 
+        if ($processingToken !== null) {
+            $query->where('status', 'processing')->where('processing_token', $processingToken);
+        } else {
+            // Queue failure hooks may only fail an unclaimed queued row.
+            // They must not touch a processing row owned by another worker.
+            $query->where('status', 'queued')->whereNull('processing_token');
+        }
+
+        $export = $query->first();
         if (! $export) {
             return;
         }
 
-        DB::table('data_exports')
+        $update = DB::table('data_exports')
             ->where('tenant_id', $export->tenant_id)
             ->where('workspace_id', $export->workspace_id)
-            ->where('id', $exportId)
-            ->whereIn('status', ['queued', 'processing'])
-            ->update([
-                'status' => 'failed',
-                'processing_at' => null,
-                'error_message' => 'ساخت خروجی پس از تلاش‌های مجاز ناموفق بود.',
-                'updated_at' => now(),
-            ]);
+            ->where('id', $exportId);
+
+        if ($processingToken !== null) {
+            $update->where('status', 'processing')->where('processing_token', $processingToken);
+        } else {
+            $update->where('status', 'queued')->whereNull('processing_token');
+        }
+
+        $changed = $update->update([
+            'status' => 'failed',
+            'processing_at' => null,
+            'processing_token' => null,
+            'error_message' => 'ساخت خروجی پس از تلاش‌های مجاز ناموفق بود.',
+            'updated_at' => now(),
+        ]);
+
+        if ($changed !== 1) {
+            return;
+        }
 
         $this->audit(
             (int) $export->tenant_id,
