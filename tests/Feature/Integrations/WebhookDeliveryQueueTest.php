@@ -11,7 +11,6 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class WebhookDeliveryQueueTest extends TestCase
