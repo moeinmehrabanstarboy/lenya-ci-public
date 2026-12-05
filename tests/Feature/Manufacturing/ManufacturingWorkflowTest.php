@@ -247,6 +247,22 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'mfg-start-test-000001',
         ]);
 
+        $operationDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $orderOperationId = (int) $operationDetails['operations'][0]->id;
+        $service->updateOperationStatus($workspace->getKey(), $orderId, $orderOperationId, $owner, 'start', [
+            'idempotency_key' => 'mfg-operation-start-test-0001',
+        ]);
+        $service->updateOperationStatus($workspace->getKey(), $orderId, $orderOperationId, $owner, 'complete', [
+            'idempotency_key' => 'mfg-operation-complete-test-0001',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_order_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'id' => $orderOperationId,
+            'status' => 'completed',
+        ]);
+
         $issueData = [
             'quantity' => '6.4200',
             'scrap_quantity' => '0.1000',
