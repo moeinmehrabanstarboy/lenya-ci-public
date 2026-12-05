@@ -168,6 +168,24 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'مرحله پروژه ثبت شد.')->with('createdStageId', $id);
     }
 
+    public function updateStage(Request $request, int $workspace, int $project, int $stage): RedirectResponse
+    {
+        $data = $request->validate([
+            'parent_stage_id' => ['nullable', 'integer', 'min:1'],
+            'code' => ['required', 'string', 'max:64'],
+            'title' => ['required', 'string', 'max:180'],
+            'weight_percent' => ['required', 'numeric', 'between:0,100'],
+            'budget_amount' => ['required', 'numeric', 'gte:0'],
+            'planned_start_on' => ['nullable', 'date'],
+            'planned_finish_on' => ['nullable', 'date', 'after_or_equal:planned_start_on'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+        $this->projects->updateStage($workspace, $project, $stage, $this->actor($request), $data);
+
+        return back()->with('success', 'تغییرات مرحله در نسخه پیش‌نویس ثبت شد.');
+    }
+
     public function approveStageWeights(Request $request, int $workspace, int $project): RedirectResponse
     {
         $data = $request->validate([
