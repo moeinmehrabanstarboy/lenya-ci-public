@@ -58,6 +58,7 @@ class RecordAuditEvent
         'payroll.contract.activated' => 'payroll_contract',
         'payroll.contract.created' => 'payroll_contract',
         'payroll.contract.revised' => 'payroll_contract_revision',
+        'tax_invoice.profile.saved' => 'tax_invoice_profile',
         'payroll.period.created' => 'payroll_period',
         'payroll.run.created' => 'payroll_run',
         'payroll.rule_set.created' => 'payroll_rule_set',
@@ -157,6 +158,7 @@ class RecordAuditEvent
         'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
         'payroll.contract.revised' => ['previous_contract_id', 'replacement_contract_id', 'effective_on', 'reason_length'],
+        'tax_invoice.profile.saved' => ['branch_id', 'environment'], 
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
         'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
         'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
@@ -317,6 +319,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'payroll_contract_revision' => DB::table('payroll_contract_revisions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'tax_invoice_profile' => DB::table('tax_invoice_profiles')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -922,6 +929,21 @@ class RecordAuditEvent
                 'replacement_contract_id' => $replacementContractId,
                 'effective_on' => $this->date($metadata['effective_on'] ?? null),
                 'reason_length' => $reasonLength,
+            ];
+        }
+
+        if ($eventKey === 'tax_invoice.profile.saved') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
             ];
         }
 
