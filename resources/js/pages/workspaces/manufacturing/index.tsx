@@ -139,6 +139,7 @@ type PageProps = {
         completed_on_time: number;
     };
     conversionCostSummary: {
+        currency: string;
         planned_labor: string;
         planned_overhead: string;
         planned_total: string;
@@ -734,7 +735,7 @@ export default function ManufacturingIndex() {
                                 <div key={item.label} className="min-w-0 rounded-lg border p-3">
                                     <p className="text-xs text-muted-foreground">{item.label}</p>
                                     <p className="mt-1 break-all text-lg font-semibold tabular-nums" dir="ltr">
-                                        {item.value}
+                                        {item.value} {props.conversionCostSummary.currency}
                                     </p>
                                 </div>
                             ))}
