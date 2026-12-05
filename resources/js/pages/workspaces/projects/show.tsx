@@ -2389,16 +2389,25 @@ export default function ProjectShow() {
                                                 ),
                                             );
                                             const planned =
-                                                point.planned_physical_progress === null
+                                                point.planned_physical_progress ===
+                                                null
                                                     ? null
                                                     : Math.min(
                                                           100,
-                                                          Math.max(0, Number(point.planned_physical_progress)),
+                                                          Math.max(
+                                                              0,
+                                                              Number(
+                                                                  point.planned_physical_progress,
+                                                              ),
+                                                          ),
                                                       );
                                             const variance =
-                                                point.physical_schedule_variance === null
+                                                point.physical_schedule_variance ===
+                                                null
                                                     ? null
-                                                    : Number(point.physical_schedule_variance);
+                                                    : Number(
+                                                          point.physical_schedule_variance,
+                                                      );
                                             const financial =
                                                 props.canViewFinance
                                                     ? Math.min(
@@ -2455,7 +2464,9 @@ export default function ProjectShow() {
                                                         >
                                                             <div
                                                                 className="h-full rounded-full bg-sky-600"
-                                                                style={{ width: `${planned}%` }}
+                                                                style={{
+                                                                    width: `${planned}%`,
+                                                                }}
                                                             />
                                                         </div>
                                                     )}
