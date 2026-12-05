@@ -217,6 +217,54 @@ final class SmsService
         });
     }
 
+    public function updateTemplate(int $workspaceId, int $templateId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $templateId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $template = DB::table('sms_templates')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $templateId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($template, 404);
+
+            $eventKey = filled($data['event_key'] ?? null)
+                ? trim((string) $data['event_key'])
+                : null;
+
+            DB::table('sms_templates')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $templateId)
+                ->update([
+                    'name' => trim((string) $data['name']),
+                    'category' => (string) $data['category'],
+                    'event_key' => $eventKey,
+                    'body' => trim((string) $data['body']),
+                    'is_active' => (bool) $data['is_active'],
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'sms.template.updated',
+                'sms_template',
+                $templateId,
+                [
+                    'previous_event_key' => $template->event_key,
+                    'event_key' => $eventKey,
+                    'category' => (string) $data['category'],
+                    'is_active' => (bool) $data['is_active'],
+                ],
+            );
+        });
+    }
+
     public function setTemplateStatus(int $workspaceId, int $templateId, User $actor, bool $active): void
     {
         DB::transaction(function () use ($workspaceId, $templateId, $actor, $active): void {
