@@ -115,16 +115,19 @@ function SelectField({
     value,
     onChange,
     options,
+    required = false,
 }: {
     label: string;
     value: string;
     onChange: (value: string) => void;
     options: { value: string; label: string }[];
+    required?: boolean;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
             <select
+                required={required}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -274,6 +277,7 @@ export default function ProjectsIndex() {
                                 />
                                 <SelectField
                                     label="شعبه"
+                                    required={!props.canViewPartnerDirectory}
                                     value={form.data.branch_id}
                                     onChange={(v) =>
                                         form.setData('branch_id', v)
