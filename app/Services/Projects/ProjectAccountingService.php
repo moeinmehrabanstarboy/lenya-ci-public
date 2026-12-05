@@ -282,6 +282,41 @@ final class ProjectAccountingService
         ]);
     }
 
+    private function assertProjectParty(
+        int $tenantId,
+        int $workspaceId,
+        object $project,
+        string $role,
+        int $partyId,
+        array $types,
+        string $field,
+    ): object {
+        $party = $this->assertParty($tenantId, $workspaceId, $partyId, $types, $field);
+
+        if (! in_array($role, ['owner', 'admin', 'manager'], true)) {
+            $allowedPartyIds = collect([$project->client_party_id, $project->contractor_party_id])
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->merge(DB::table('project_accounting_contracts')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('project_id', $project->id)
+                    ->whereNotNull('counterparty_party_id')
+                    ->pluck('counterparty_party_id')
+                    ->map(static fn ($id): int => (int) $id))
+                ->unique()
+                ->all();
+
+            if (! in_array($partyId, $allowedPartyIds, true)) {
+                throw ValidationException::withMessages([
+                    $field => 'کاربر شعبه‌ای فقط می‌تواند از طرف‌حساب‌های متصل به همین پروژه استفاده کند.',
+                ]);
+            }
+        }
+
+        return $party;
+    }
+
     private function assertParty(int $tenantId, int $workspaceId, int $partyId, array $types, string $field): object
     {
         $party = DB::table('operations_parties')
@@ -311,16 +346,58 @@ final class ProjectAccountingService
             ->where('workspace_id', $workspaceKey)
             ->value('currency'));
         $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
-        $branchIds = $canViewAllBranches
-            ? []
-            : DB::table('branch_memberships')
-                ->where('tenant_id', $tenantId)
-                ->where('workspace_id', $workspaceKey)
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
+        $branchIds = [];
+        if (! $canViewAllBranches) {
+            $branchMemberships = DB::table('branch_memberships as memberships')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'memberships.branch_id')
+                        ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenantId)
+                ->where('memberships.workspace_id', $workspaceKey)
+                ->where('memberships.user_id', $actor->getKey())
+                ->where('memberships.status', 'active')
+                ->get([
+                    'memberships.branch_id',
+                    'memberships.role',
+                    'branches.organization_id',
+                ]);
+
+            $directBranchIds = $branchMemberships
+                ->filter(static fn (object $item): bool => in_array($item->role, ['branch_manager', 'operator'], true))
                 ->pluck('branch_id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
+            $organizationIds = $branchMemberships
+                ->where('role', 'organization_manager')
+                ->pluck('organization_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($directBranchIds !== [] || $organizationIds !== []) {
+                $branchIds = DB::table('branches')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceKey)
+                    ->where('status', 'active')
+                    ->where(static function ($query) use ($directBranchIds, $organizationIds): void {
+                        if ($directBranchIds !== []) {
+                            $query->whereIn('id', $directBranchIds);
+                        }
+                        if ($organizationIds !== []) {
+                            $query->orWhereIn('organization_id', $organizationIds);
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+        }
 
         $projects = DB::table('project_accounting_projects as projects')
             ->leftJoin('operations_parties as clients', function ($join): void {
@@ -335,13 +412,7 @@ final class ProjectAccountingService
             })
             ->where('projects.tenant_id', $tenantId)
             ->where('projects.workspace_id', $workspaceKey)
-            ->when(! in_array($membership->role, ['owner', 'admin', 'manager'], true), function ($query) use ($tenantId, $workspaceKey, $actor): void {
-                $branchIds = DB::table('branch_memberships')
-                    ->where('tenant_id', $tenantId)
-                    ->where('workspace_id', $workspaceKey)
-                    ->where('user_id', $actor->getKey())
-                    ->where('status', 'active')
-                    ->pluck('branch_id');
+            ->when(! $canViewAllBranches, function ($query) use ($branchIds): void {
                 $query->where(function ($scope) use ($branchIds): void {
                     $scope->whereNull('projects.branch_id')->orWhereIn('projects.branch_id', $branchIds);
                 });
@@ -415,6 +486,18 @@ final class ProjectAccountingService
 
             $clientId = isset($data['client_party_id']) && $data['client_party_id'] !== '' ? (int) $data['client_party_id'] : null;
             $contractorId = isset($data['contractor_party_id']) && $data['contractor_party_id'] !== '' ? (int) $data['contractor_party_id'] : null;
+            if (! in_array($membership->role, ['owner', 'admin', 'manager'], true)) {
+                if ($clientId !== null) {
+                    throw ValidationException::withMessages([
+                        'client_party_id' => 'انتخاب طرف‌حساب جدید فقط در سطح مدیریت فضای کاری مجاز است.',
+                    ]);
+                }
+                if ($contractorId !== null) {
+                    throw ValidationException::withMessages([
+                        'contractor_party_id' => 'انتخاب طرف‌حساب جدید فقط در سطح مدیریت فضای کاری مجاز است.',
+                    ]);
+                }
+            }
             if ($clientId !== null) {
                 $this->assertParty((int) $tenant->getKey(), (int) $workspace->getKey(), $clientId, ['customer', 'both'], 'client_party_id');
             }
@@ -520,7 +603,15 @@ final class ProjectAccountingService
 
             $partyId = isset($data['counterparty_party_id']) ? (int) $data['counterparty_party_id'] : 0;
             $partyTypes = $type === 'main' ? ['customer', 'both'] : ['supplier', 'both'];
-            $this->assertParty((int) $tenant->getKey(), (int) $workspace->getKey(), $partyId, $partyTypes, 'counterparty_party_id');
+            $this->assertProjectParty(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $project,
+                (string) $membership->role,
+                $partyId,
+                $partyTypes,
+                'counterparty_party_id',
+            );
 
             $hash = hash('sha256', json_encode([
                 'project_id' => $projectId, 'contract_number' => $number,
