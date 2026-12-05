@@ -108,7 +108,7 @@ final class DataImportService
             ->where(function ($query) use ($cutoff): void {
                 $query->where('status', 'pruning')
                     ->orWhere(function ($eligible) use ($cutoff): void {
-                        $eligible->whereIn('status', ['uploaded', 'validating', 'validated', 'failed', 'completed'])
+                        $eligible->whereIn('status', ['uploaded', 'validated', 'failed', 'completed', 'completed_errors'])
                             ->where(function ($age) use ($cutoff): void {
                                 $age->where(function ($completed) use ($cutoff): void {
                                     $completed->whereNotNull('completed_at')
@@ -185,11 +185,9 @@ final class DataImportService
             $relative = (string) $claimed->file_path;
             $expectedPrefix = 'data-exchange/'.$claimed->tenant_id.'/'.$claimed->workspace_id.'/imports/';
 
+            $expectedFilePattern = '#^data-exchange/'.(int) $claimed->tenant_id.'/'.(int) $claimed->workspace_id.'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
             if ((string) $claimed->disk !== 'local'
-                || ! str_starts_with($relative, $expectedPrefix)
-                || str_contains($relative, '..')
-                || str_starts_with($relative, '/')
-                || str_contains($relative, '\\')) {
+                || preg_match($expectedFilePattern, $relative) !== 1) {
                 DB::table('data_imports')
                     ->where('tenant_id', $claimed->tenant_id)
                     ->where('workspace_id', $claimed->workspace_id)
@@ -214,13 +212,14 @@ final class DataImportService
             }
 
             try {
-                if (! Storage::disk('local')->delete($relative)) {
-                    throw new \RuntimeException('Unable to delete the expired import source file.');
+                $disk = Storage::disk('local');
+                if ($disk->exists($relative) && ! $disk->delete($relative)) {
+                    throw new \\RuntimeException('Unable to delete the expired import source file.');
                 }
 
                 $errorReportPath = $expectedPrefix.(int) $claimed->id.'-errors.csv';
-                if (! Storage::disk('local')->delete($errorReportPath)) {
-                    throw new \RuntimeException('Unable to delete the expired import error report.');
+                if ($disk->exists($errorReportPath) && ! $disk->delete($errorReportPath)) {
+                    throw new \\RuntimeException('Unable to delete the expired import error report.');
                 }
 
                 do {
@@ -348,7 +347,7 @@ final class DataImportService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('file_sha256', $hash)
-            ->whereNotIn('status', ['failed'])
+            ->whereNotIn('status', ['failed', 'expired'])
             ->first();
 
         if ($sameFile) {
@@ -399,7 +398,7 @@ final class DataImportService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('file_sha256', $hash)
-                    ->whereNotIn('status', ['failed'])
+                    ->whereNotIn('status', ['failed', 'expired'])
                     ->first();
 
                 if ($sameFile) {
