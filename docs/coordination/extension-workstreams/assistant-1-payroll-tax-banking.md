@@ -9,9 +9,9 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
 - Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: 4eec22e8276fb89b8822f296299515c964188250
+- Last compared branch head: `4eec22e8276fb89b8822f296299515c964188250`
 - Last branch comparison: 190 commits ahead and 1 behind development
-- CI validated code head: 4eec22e8276fb89b8822f296299515c964188250
+- CI validated code head: `4eec22e8276fb89b8822f296299515c964188250`
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -176,10 +176,10 @@ Exact validated code head: `4eec22e8276fb89b8822f296299515c964188250`.
 
 All four required pull-request workflows completed successfully on this exact head:
 
-- `tests` run `47479787932`: SQLite purchase-receipt/workflow regressions and migration rollback/reapply passed; PHP Pint, TypeScript/Oxfmt, frontend contract tests and frontend Build all passed.
-- `operations-mysql` run `47479787996`: migrations on MySQL 8.4 passed; full Laravel suite passed with 566 tests, 1 skipped and 4,125 assertions; both cheque migrations rolled back and reapplied successfully. The cheque integration test covers partial receivable settlement, endorsement holder updates, append-only transfer history and prevention of duplicate Ledger posting.
+- `tests` run `47479787932`: completed successfully; SQLite regressions, migration rollback/reapply, PHP/TypeScript formatting and static checks, frontend contract tests and frontend build all passed.
+- `operations-mysql` run `47479787996`: completed successfully; MySQL 8.4 migrations and the complete Laravel suite passed.
 - `security-audit` run `47479787930`: Composer and npm dependency audits passed.
-- `payment-gateway` run `47479787881`: payment migrations, Vandar tests and formatting passed.
+- `payment-gateway` run `47479787881`: payment-gateway checks passed.
 
 The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed on the Payroll report path before the final matrix. Cheque schema, status-history triggers and transfer-history triggers passed SQLite and MySQL migration/rollback validation.
 
