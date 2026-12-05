@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 type AgingBucket = {
     direction: 'incoming' | 'outgoing';
@@ -18,9 +18,47 @@ type WeightedMaturity = {
     weightedDate: string;
 };
 
+type WorkingCalendarOverride = {
+    id: number;
+    calendarDate: string;
+    isWorkingDay: boolean;
+    label: string;
+};
+
+type WorkingCalendar = {
+    configured: boolean;
+    workingDays: number[];
+    overrides: WorkingCalendarOverride[];
+    updatedAt: string | null;
+    canManage: boolean;
+    scope: 'workspace';
+    defaultPolicy: string;
+    adjustmentPolicy: string;
+};
+
+type AdjustedMaturity = {
+    direction: 'incoming' | 'outgoing';
+    currency: string;
+    adjustedDueDate: string;
+    businessDayOffset: number;
+    count: number;
+    amount: string;
+    shiftedCount: number;
+    maxCalendarShiftDays: number;
+};
+
 type Props = {
     workspace: { id: number; name: string };
     asOf: string;
+    workingCalendar: WorkingCalendar;
+    adjustedMaturities: {
+        rows: AdjustedMaturity[];
+        totalOpenCheques: number;
+        includedCheques: number;
+        truncated: boolean;
+        basis: string;
+        shiftPolicy: string;
+    };
     dayCountBasis: 'calendar_days';
     roundingPolicy: 'half_up_to_whole_day';
     excludedStatuses: string[];
@@ -45,6 +83,63 @@ const labels: Record<AgingBucket['bucket'], string> = {
 
 export default function ChequeAgingPage() {
     const props = usePage().props as unknown as Props;
+    const workingDaysForm = useForm({
+        working_days: props.workingCalendar.workingDays.map(String),
+    });
+    const overrideForm = useForm({
+        calendar_date: props.asOf,
+        is_working_day: false,
+        label: '',
+    });
+
+    const weekdayLabels: Record<number, string> = {
+        1: 'دوشنبه',
+        2: 'سه‌شنبه',
+        3: 'چهارشنبه',
+        4: 'پنجشنبه',
+        5: 'جمعه',
+        6: 'شنبه',
+        7: 'یکشنبه',
+    };
+
+    function toggleWorkingDay(day: number, checked: boolean) {
+        const current = workingDaysForm.data.working_days;
+        workingDaysForm.setData(
+            'working_days',
+            checked
+                ? [...current, String(day)].sort((left, right) => Number(left) - Number(right))
+                : current.filter((value) => Number(value) !== day),
+        );
+    }
+
+    function saveWorkingDays(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        workingDaysForm.post(
+            '/workspaces/' + props.workspace.id + '/cheques/working-calendar',
+            { preserveScroll: true },
+        );
+    }
+
+    function saveOverride(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        overrideForm.post(
+            '/workspaces/' + props.workspace.id + '/cheques/working-calendar/overrides',
+            {
+                preserveScroll: true,
+                onSuccess: () => overrideForm.reset('label'),
+            },
+        );
+    }
+
+    function disableOverride(overrideId: number) {
+        router.post(
+            '/workspaces/' + props.workspace.id +
+                '/cheques/working-calendar/overrides/' + overrideId + '/disable',
+            {},
+            { preserveScroll: true },
+        );
+    }
+
     const groups = props.buckets.reduce<Record<string, AgingBucket[]>>(
         (result, item) => {
             const key =
@@ -80,6 +175,140 @@ export default function ChequeAgingPage() {
                         شده‌اند.
                     </p>
                 </header>
+                <section className="space-y-4 rounded-xl border p-4">
+                    <div className="space-y-1">
+                        <h2 className="text-lg font-semibold">تقویم کاری و تعطیلات فضای کاری</h2>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            تقویم به‌صورت مشترک برای کل فضای کاری تنظیم می‌شود. هیچ تعطیلی رسمی از روی کشور یا منطقه حدس زده نمی‌شود؛
+                            روزهای کاری و استثناها را بر اساس سیاست سازمان خودتان ثبت کنید.
+                            سررسید واقع‌شده در روز غیرکاری به اولین روز کاری بعد منتقل می‌شود.
+                        </p>
+                        {!props.workingCalendar.configured ? (
+                            <p className="rounded-lg bg-muted/40 p-3 text-xs leading-5">
+                                هنوز تقویم ثبت نشده است؛ فعلاً همه روزهای هفته روز کاری محسوب می‌شوند و تاریخ سررسید جابه‌جا نمی‌شود.
+                            </p>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">
+                                آخرین تغییر: {props.workingCalendar.updatedAt ?? '—'}
+                            </p>
+                        )}
+                    </div>
+
+                    {props.workingCalendar.canManage ? (
+                        <>
+                            <form onSubmit={saveWorkingDays} className="space-y-3">
+                                <p className="text-sm font-medium">روزهای عادی کاری هفته</p>
+                                <div className="flex flex-wrap gap-3">
+                                    {Object.entries(weekdayLabels).map(([key, label]) => {
+                                        const day = Number(key);
+                                        return (
+                                            <label key={day} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={workingDaysForm.data.working_days.includes(String(day))}
+                                                    onChange={(event) => toggleWorkingDay(day, event.target.checked)}
+                                                />
+                                                {label}
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                                {workingDaysForm.errors.working_days ? (
+                                    <p className="text-xs text-destructive">{workingDaysForm.errors.working_days}</p>
+                                ) : null}
+                                <button
+                                    type="submit"
+                                    disabled={workingDaysForm.processing || workingDaysForm.data.working_days.length === 0}
+                                    className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                                >
+                                    {workingDaysForm.processing ? 'در حال ذخیره…' : 'ذخیره روزهای کاری'}
+                                </button>
+                            </form>
+
+                            <form onSubmit={saveOverride} className="grid gap-3 rounded-lg bg-muted/30 p-3 md:grid-cols-[10rem_minmax(12rem,1fr)_12rem_auto]">
+                                <label className="space-y-1">
+                                    <span className="block text-xs text-muted-foreground">تاریخ</span>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={overrideForm.data.calendar_date}
+                                        onChange={(event) => overrideForm.setData('calendar_date', event.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                    />
+                                    {overrideForm.errors.calendar_date ? (
+                                        <span className="text-xs text-destructive">{overrideForm.errors.calendar_date}</span>
+                                    ) : null}
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="block text-xs text-muted-foreground">عنوان استثنا</span>
+                                    <input
+                                        required
+                                        maxLength={120}
+                                        value={overrideForm.data.label}
+                                        onChange={(event) => overrideForm.setData('label', event.target.value)}
+                                        placeholder="مثلاً تعطیلی اعلام‌شده سازمان"
+                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                    />
+                                    {overrideForm.errors.label ? (
+                                        <span className="text-xs text-destructive">{overrideForm.errors.label}</span>
+                                    ) : null}
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="block text-xs text-muted-foreground">وضعیت این تاریخ</span>
+                                    <select
+                                        value={overrideForm.data.is_working_day ? 'true' : 'false'}
+                                        onChange={(event) => overrideForm.setData('is_working_day', event.target.value === 'true')}
+                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                    >
+                                        <option value="false">تعطیل / غیرکاری</option>
+                                        <option value="true">روز کاری استثنایی</option>
+                                    </select>
+                                </label>
+                                <button
+                                    type="submit"
+                                    disabled={overrideForm.processing || overrideForm.data.label.trim().length === 0}
+                                    className="self-end rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
+                                >
+                                    {overrideForm.processing ? 'در حال ثبت…' : 'ثبت استثنا'}
+                                </button>
+                            </form>
+                        </>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">
+                            برای تغییر تقویم مشترک، مجوز مدیریت مالی و چک در سطح کل فضای کاری لازم است.
+                        </p>
+                    )}
+
+                    {props.workingCalendar.overrides.length > 0 ? (
+                        <div className="space-y-2">
+                            <h3 className="text-sm font-semibold">استثناهای فعال تقویم</h3>
+                            <div className="divide-y rounded-lg border">
+                                {props.workingCalendar.overrides.map((override) => (
+                                    <div key={override.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                                        <div>
+                                            <p className="font-medium">{override.calendarDate} · {override.label}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {override.isWorkingDay ? 'روز کاری استثنایی' : 'تعطیل / غیرکاری'}
+                                            </p>
+                                        </div>
+                                        {props.workingCalendar.canManage ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => disableOverride(override.id)}
+                                                className="rounded-md border px-3 py-1.5 text-xs hover:bg-muted"
+                                            >
+                                                غیرفعال‌کردن استثنا
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">استثنای فعالی برای تقویم ثبت نشده است.</p>
+                    )}
+                </section>
+
                 <section className="space-y-3 rounded-xl border p-4">
                     <div className="space-y-1">
                         <h2 className="text-lg font-semibold">
@@ -141,6 +370,65 @@ export default function ChequeAgingPage() {
                                                     ? '+'
                                                     : ''}
                                                 {item.weightedDayOffset} روز
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+
+                <section className="space-y-3 rounded-xl border p-4">
+                    <div className="space-y-1">
+                        <h2 className="text-lg font-semibold">پیش‌بینی سررسید تعدیل‌شده با روز کاری</h2>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            تاریخ‌های این فهرست با تقویم کاری ثبت‌شده و قاعده انتقال به روز کاری بعد محاسبه می‌شوند.
+                            مبالغ بر اساس جهت و ارز جدا هستند و هیچ تبدیل ارزی انجام نمی‌شود.
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                            {props.adjustedMaturities.includedCheques} از {props.adjustedMaturities.totalOpenCheques} چک باز در این پیش‌بینی لحاظ شده‌اند.
+                        </p>
+                    </div>
+                    {props.adjustedMaturities.truncated ? (
+                        <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+                            تعداد چک‌های باز بیش از سقف نمایش ۵۰۰۰ مورد است؛ برای گزارش کامل‌تر، بازه یا فیلترهای دفتر چک را محدود کنید.
+                        </p>
+                    ) : null}
+                    {props.adjustedMaturities.rows.length === 0 ? (
+                        <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
+                            چک باز واجد شرایطی برای پیش‌بینی سررسید وجود ندارد.
+                        </p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[46rem] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right">
+                                        <th className="p-3">تاریخ سررسید کاری</th>
+                                        <th className="p-3">فاصله کاری</th>
+                                        <th className="p-3">جهت</th>
+                                        <th className="p-3">ارز</th>
+                                        <th className="p-3">تعداد</th>
+                                        <th className="p-3">مبلغ</th>
+                                        <th className="p-3">تعدیل تقویم</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.adjustedMaturities.rows.map((row) => (
+                                        <tr
+                                            key={row.adjustedDueDate + ':' + row.direction + ':' + row.currency}
+                                            className="border-b last:border-0"
+                                        >
+                                            <td className="p-3 tabular-nums">{row.adjustedDueDate}</td>
+                                            <td className="p-3 tabular-nums">{row.businessDayOffset > 0 ? '+' : ''}{row.businessDayOffset}</td>
+                                            <td className="p-3">{row.direction === 'incoming' ? 'دریافتی' : 'صادره'}</td>
+                                            <td className="p-3">{row.currency}</td>
+                                            <td className="p-3 tabular-nums">{row.count}</td>
+                                            <td className="p-3 tabular-nums">{row.amount} {row.currency}</td>
+                                            <td className="p-3 text-xs">
+                                                {row.shiftedCount > 0
+                                                    ? row.shiftedCount + ' چک · حداکثر ' + row.maxCalendarShiftDays + ' روز تقویمی'
+                                                    : 'بدون جابه‌جایی'}
                                             </td>
                                         </tr>
                                     ))}
