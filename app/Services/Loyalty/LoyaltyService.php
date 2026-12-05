@@ -26,7 +26,7 @@ final class LoyaltyService
         private readonly WorkspaceWideAccess $workspaceWideAccess,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = false): array
+    private function context(int $workspaceId, User $actor, bool $write = false, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
@@ -55,17 +55,22 @@ final class LoyaltyService
         }
 
         $role = (string) $membership->role;
-        $this->permissions->assert(
-            $role,
-            $write ? 'operations.manage' : 'operations.view',
-            (int) $workspace->getKey(),
-        );
-        $this->workspaceWideAccess->assert(
-            (int) $tenant->getKey(),
-            (int) $workspace->getKey(),
-            (int) $actor->getKey(),
-            $role,
-        );
+        // Trusted internal events run only after the originating operation has
+        // authorized the actor (including its branch scope). Keep normal HTTP
+        // access checks mandatory for all user-facing loyalty operations.
+        if (! $trustedOperation) {
+            $this->permissions->assert(
+                $role,
+                $write ? 'operations.manage' : 'operations.view',
+                (int) $workspace->getKey(),
+            );
+            $this->workspaceWideAccess->assert(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                $role,
+            );
+        }
 
         return [$tenant, $workspace];
     }
@@ -535,10 +540,10 @@ final class LoyaltyService
         ];
     }
 
-    public function awardForPostedSale(int $workspaceId, int $saleOrderId, User $actor): void
+    public function awardForPostedSale(int $workspaceId, int $saleOrderId, User $actor, bool $trustedOperation = false): void
     {
-        DB::transaction(function () use ($workspaceId, $saleOrderId, $actor): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        DB::transaction(function () use ($workspaceId, $saleOrderId, $actor, $trustedOperation): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $trustedOperation);
             $order = DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1343,10 +1348,10 @@ final class LoyaltyService
         return $expiredCount;
     }
 
-    public function reverseForSaleReturn(int $workspaceId, int $saleOrderId, int $returnId, string $returnAmount, User $actor): void
+    public function reverseForSaleReturn(int $workspaceId, int $saleOrderId, int $returnId, string $returnAmount, User $actor, bool $trustedOperation = false): void
     {
-        DB::transaction(function () use ($workspaceId, $saleOrderId, $returnId, $returnAmount, $actor): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        DB::transaction(function () use ($workspaceId, $saleOrderId, $returnId, $returnAmount, $actor, $trustedOperation): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $trustedOperation);
             $order = DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
