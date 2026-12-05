@@ -1642,7 +1642,13 @@ class FinancialDocumentService
                 ->where('journal_entry_id', $journalEntryId)
                 ->exists();
 
-            if ($alreadyAllocated || $alreadyChequeReconciled) {
+            $alreadyInChequeSettlement = DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $journalEntryId)
+                ->exists();
+
+            if ($alreadyAllocated || $alreadyChequeReconciled || $alreadyInChequeSettlement) {
                 throw ValidationException::withMessages([
                     'journal_entry_id' => 'این سند دفترکل قبلاً در تخصیص بانکی یا تطبیق تسویه چک استفاده شده است.',
                 ]);
@@ -1916,7 +1922,13 @@ class FinancialDocumentService
                     ->where('journal_entry_id', $journalEntryId)
                     ->exists();
 
-                if ($alreadyDirectlyMatched || $alreadyAllocated || $alreadyChequeReconciled) {
+                $alreadyInChequeSettlement = DB::table('financial_cheque_settlement_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->exists();
+
+                if ($alreadyDirectlyMatched || $alreadyAllocated || $alreadyChequeReconciled || $alreadyInChequeSettlement) {
                     throw ValidationException::withMessages([
                         "allocations.{$index}.ledger_entry_id" => 'این سند دفترکل قبلاً با تراکنش بانکی یا تسویه چک دیگری تطبیق داده شده است.',
                     ]);
