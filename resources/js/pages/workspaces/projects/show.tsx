@@ -2338,32 +2338,47 @@ export default function ProjectShow() {
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <Badge
                                                         variant={
-                                                            revision.status === 'approved'
+                                                            revision.status ===
+                                                            'approved'
                                                                 ? 'default'
-                                                                : revision.status === 'cancelled'
+                                                                : revision.status ===
+                                                                    'cancelled'
                                                                   ? 'destructive'
                                                                   : 'secondary'
                                                         }
                                                     >
-                                                        {statusLabels[revision.status] ?? revision.status}
+                                                        {statusLabels[
+                                                            revision.status
+                                                        ] ?? revision.status}
                                                     </Badge>
-                                                    {props.canManage && revision.status === 'draft' && (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="ghost"
-                                                            onClick={() => {
-                                                                if (window.confirm('این پیش‌نویس WBS لغو شود؟ مراحل و تاریخچه برای حسابرسی حفظ می‌شوند.')) {
-                                                                    router.post(
-                                                                        base + '/wbs-revisions/' + revision.id + '/cancel',
-                                                                        {},
-                                                                        { preserveScroll: true },
-                                                                    );
-                                                                }
-                                                            }}
-                                                        >
-                                                            لغو پیش‌نویس
-                                                        </Button>
-                                                    )}
+                                                    {props.canManage &&
+                                                        revision.status ===
+                                                            'draft' && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="ghost"
+                                                                onClick={() => {
+                                                                    if (
+                                                                        window.confirm(
+                                                                            'این پیش‌نویس WBS لغو شود؟ مراحل و تاریخچه برای حسابرسی حفظ می‌شوند.',
+                                                                        )
+                                                                    ) {
+                                                                        router.post(
+                                                                            base +
+                                                                                '/wbs-revisions/' +
+                                                                                revision.id +
+                                                                                '/cancel',
+                                                                            {},
+                                                                            {
+                                                                                preserveScroll: true,
+                                                                            },
+                                                                        );
+                                                                    }
+                                                                }}
+                                                            >
+                                                                لغو پیش‌نویس
+                                                            </Button>
+                                                        )}
                                                 </div>
                                             </div>
                                         ))}
