@@ -88,6 +88,10 @@ final class ChequeManagementService
         }
 
         return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
             'cheques' => $query->orderByDesc('due_date')->orderByDesc('id')->limit(200)->get()->map(
                 static fn (object $cheque): array => (array) $cheque,
             )->all(),
