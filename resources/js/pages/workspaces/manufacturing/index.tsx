@@ -2446,7 +2446,8 @@ export default function ManufacturingIndex() {
                                                                 maximumFractionDigits: 1,
                                                             },
                                                         )}{' '}
-                                                        ساعت · برآورد بار به روز کاری{' '}
+                                                        ساعت · برآورد بار به روز
+                                                        کاری{' '}
                                                         {center.estimated_capacity_days?.toLocaleString(
                                                             'fa-IR',
                                                         ) ?? '—'}{' '}
@@ -2454,9 +2455,15 @@ export default function ManufacturingIndex() {
                                                     </p>
                                                 </div>
                                                 <Badge
-                                                    variant={center.calendar_configured_at ? 'default' : 'destructive'}
+                                                    variant={
+                                                        center.calendar_configured_at
+                                                            ? 'default'
+                                                            : 'destructive'
+                                                    }
                                                 >
-                                                    {center.calendar_configured_at ? 'تقویم تأیید شده' : 'تقویم نیازمند تأیید'}
+                                                    {center.calendar_configured_at
+                                                        ? 'تقویم تأیید شده'
+                                                        : 'تقویم نیازمند تأیید'}
                                                 </Badge>
                                                 <Badge variant="outline">
                                                     {props.workStations
@@ -2491,7 +2498,12 @@ export default function ManufacturingIndex() {
                                                                 role="status"
                                                                 className="text-xs text-amber-700 dark:text-amber-300"
                                                             >
-                                                                مقادیر اولیه فقط پیش‌فرض هستند؛ با ذخیره صریح این تقویم، مرکز برای زمان‌بندی سفارش‌ها فعال می‌شود.
+                                                                مقادیر اولیه فقط
+                                                                پیش‌فرض هستند؛ با
+                                                                ذخیره صریح این
+                                                                تقویم، مرکز برای
+                                                                زمان‌بندی سفارش‌ها
+                                                                فعال می‌شود.
                                                             </p>
                                                         )}
                                                         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
