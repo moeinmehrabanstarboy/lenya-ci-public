@@ -282,10 +282,15 @@ final class ManufacturingService
             ->groupBy('order_operations.work_center_id')
             ->pluck(DB::raw('SUM(order_operations.planned_minutes)'), 'order_operations.work_center_id');
 
-        $centers->transform(static function (object $center) use ($workCenterLoads): object {
+        $centers->transform(static function (object $center) use ($workCenterLoads, $weeklyCalendars): object {
             $backlogMinutes = (string) ($workCenterLoads[$center->id] ?? '0');
-            $dailyCapacity = (int) $center->minutes_per_shift * (int) $center->shifts_per_day;
+            $workingDays = $weeklyCalendars
+                ->filter(static fn (object $day): bool => (int) $day->work_center_id === (int) $center->id && (bool) $day->is_working_day);
+            $workingDayCount = $workingDays->count();
+            $weeklyCapacity = (int) $workingDays->sum(static fn (object $day): int => (int) $day->capacity_minutes);
+            $dailyCapacity = $workingDayCount > 0 ? (int) ceil($weeklyCapacity / $workingDayCount) : 0;
             $center->planned_backlog_minutes = $backlogMinutes;
+            $center->weekly_capacity_minutes = $weeklyCapacity;
             $center->daily_capacity_minutes = $dailyCapacity;
             $center->estimated_capacity_days = $dailyCapacity > 0
                 ? (int) ceil(((float) $backlogMinutes) / $dailyCapacity)
