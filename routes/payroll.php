@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Workspaces\WorkspacePayrollController;
+use App\Http\Controllers\Workspaces\WorkspacePayrollReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
@@ -8,6 +9,10 @@ Route::middleware($dashboardMiddleware)
     ->group(function (): void {
         Route::get('/', [WorkspacePayrollController::class, 'index'])
             ->name('workspaces.payroll.index');
+
+        Route::get('/reports', WorkspacePayrollReportController::class)
+            ->middleware('throttle:30,1')
+            ->name('workspaces.payroll.reports.index');
 
         Route::post('/employees', [WorkspacePayrollController::class, 'storeEmployee'])
             ->middleware('throttle:20,1')
