@@ -105,6 +105,7 @@ const statusLabels: Record<string, string> = {
     accepted: 'پذیرفته‌شده',
     rejected_by_provider: 'ردشده توسط سامانه',
     failed: 'ناموفق',
+    cancelled: 'لغوشده پیش از ارسال خارجی',
 };
 
 export default function WorkspaceTaxInvoicesPage(props: Props) {
