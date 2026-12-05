@@ -6,6 +6,7 @@ type Event = {
     fromStatus: string | null;
     toStatus: string;
     responseCode: string | null;
+    responseSummary: string | null;
     actorUserId: number | null;
     occurredAt: string;
 };
@@ -25,12 +26,16 @@ type Submission = {
     createdAt: string;
     submittedAt: string | null;
     confirmedAt: string | null;
+    cancelledAt: string | null;
+    cancelledBy: number | null;
+    cancelReason: string | null;
 };
 
 type Props = {
     workspace: { id: number; name: string };
     submission: Submission;
     events: Event[];
+    canDownloadSnapshot: boolean;
 };
 
 const labels: Record<string, string> = {
@@ -40,6 +45,7 @@ const labels: Record<string, string> = {
     accepted: 'پذیرفته‌شده',
     rejected_by_provider: 'ردشده توسط سامانه',
     failed: 'ناموفق',
+    cancelled: 'لغوشده پیش از ارسال خارجی',
 };
 
 export default function TaxInvoiceSubmissionHistoryPage() {
@@ -59,6 +65,20 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                     </Link>
                     <h1 className="text-2xl font-bold md:text-3xl">تاریخچه صورتحساب #{item.id}</h1>
                     <p className="text-sm text-muted-foreground">{props.workspace.name}</p>
+                    {props.canDownloadSnapshot ? (
+                        <a
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/tax-invoices/submissions/' +
+                                item.id +
+                                '/internal-snapshot'
+                            }
+                            className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                        >
+                            دریافت Snapshot داخلی JSON
+                        </a>
+                    ) : null}
                 </header>
 
                 <section className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
@@ -75,10 +95,19 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">محدودیت فعلی اتصال</h2>
                     <p className="text-muted-foreground">
-                        جزئیات Snapshot و محتوای صورتحساب در این صفحه نمایش داده نمی‌شود.
-                        Provider این رکورد هنوز پیکربندی نشده؛ بنابراین این وضعیت به معنی ارسال یا تأیید
-                        در سامانه مودیان نیست.
+                        جزئیات Snapshot در این صفحه نمایش داده نمی‌شود. کاربران دارای دسترسی مدیریت مالیاتی
+                        می‌توانند نسخه داخلی رمزگشایی‌شده را برای بایگانی دریافت کنند؛ فایل خروجی قالب رسمی تأییدشده نیست.
+                        Provider این رکورد هنوز پیکربندی نشده؛ بنابراین وضعیت فعلی به معنی ارسال یا تأیید
+                        در سامانه مؤدیان نیست.
                     </p>
+                    {item.cancelledAt ? (
+                        <section className="rounded-xl border p-4 text-sm">
+                            <h2 className="font-semibold">لغو Snapshot داخلی</h2>
+                            <p className="mt-1 text-xs text-muted-foreground">زمان لغو: {item.cancelledAt}</p>
+                            {item.cancelledBy ? <p className="mt-1 text-xs text-muted-foreground">ثبت‌کننده: #{item.cancelledBy}</p> : null}
+                            {item.cancelReason ? <p className="mt-2 whitespace-pre-wrap rounded-lg bg-muted/40 p-3">{item.cancelReason}</p> : null}
+                        </section>
+                    ) : null}
                 </section>
 
                 <section className="space-y-3">
@@ -97,6 +126,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         {event.fromStatus ?? 'شروع'} <span aria-hidden="true">←</span> {labels[event.toStatus] ?? event.toStatus}
                                     </p>
                                     {event.responseCode ? <p className="mt-1 text-xs text-muted-foreground">کد پاسخ: {event.responseCode}</p> : null}
+                                    {event.responseSummary ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{event.responseSummary}</p> : null}
                                     {event.actorUserId ? <p className="mt-1 text-xs text-muted-foreground">کاربر: #{event.actorUserId}</p> : null}
                                 </li>
                             ))}
