@@ -773,6 +773,17 @@ class ProjectAccountingWorkflowTest extends TestCase
             'Retrying the same correction draft must return the original correction.',
         );
 
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $correctionId,
+            'gross_amount' => '8.0000',
+            'advance_recovery' => '0.8000',
+            'retention_amount' => '0.4000',
+            'deductions_amount' => '0.0000',
+            'net_amount' => '6.8000',
+        ]);
+
         try {
             $projects->createValuation(
                 $workspace->getKey(),
