@@ -876,8 +876,9 @@ final class ManufacturingService
             $shiftsPerDay = filter_var($data['shifts_per_day'] ?? 1, FILTER_VALIDATE_INT);
 
             if ($minutesPerShift === false || $minutesPerShift < 1 || $minutesPerShift > 1440
-                || $shiftsPerDay === false || $shiftsPerDay < 1 || $shiftsPerDay > 4) {
-                throw ValidationException::withMessages(['capacity' => 'ظرفیت هر شیفت باید بین ۱ تا ۱۴۴۰ دقیقه و تعداد شیفت بین ۱ تا ۴ باشد.']);
+                || $shiftsPerDay === false || $shiftsPerDay < 1 || $shiftsPerDay > 4
+                || ($minutesPerShift !== false && $shiftsPerDay !== false && ($minutesPerShift * $shiftsPerDay) > 1440)) {
+                throw ValidationException::withMessages(['capacity' => 'ظرفیت شیفت‌ها باید معتبر باشد و مجموع ظرفیت روزانه از ۱۴۴۰ دقیقه بیشتر نشود.']);
             }
 
             if ($code === '' || $name === '' || mb_strlen($code) > 64 || mb_strlen($name) > 160) {
@@ -1219,7 +1220,7 @@ final class ManufacturingService
                 : null;
             $effectiveShiftWindows = $shiftWindows ?? $this->decodeShiftWindows(
                 $weeklyForDate->shift_windows,
-                (bool) $weeklyForDate->is_working_day,
+                $isWorking,
             );
             $this->assertShiftWindowsPreserveAllocations(
                 (int) $tenant->getKey(),
