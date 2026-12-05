@@ -52,6 +52,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/bank-reconciliation/{transaction}/match', [AdvancedFinancialController::class, 'matchBankTransaction'])
             ->whereNumber('transaction')->middleware('throttle:30,1')
             ->name('workspaces.bank-reconciliation.match');
+        Route::post('/bank-reconciliation/{transaction}/match-cheque', [AdvancedFinancialController::class, 'matchBankCheque'])
+            ->whereNumber('transaction')->middleware('throttle:20,1')
+            ->name('workspaces.bank-reconciliation.match-cheque');
 
         Route::get('/financial-balances', [AdvancedFinancialController::class, 'balances'])
             ->name('workspaces.financial-balances.index');
