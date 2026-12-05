@@ -2736,10 +2736,12 @@ final class ProjectAccountingService
 
             $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
-            $receivedAt = filled($data['received_at'] ?? null)
+            $receivedAtWasProvided = filled($data['received_at'] ?? null);
+            $receivedAt = $receivedAtWasProvided
                 ? Carbon::parse((string) $data['received_at'])
                 : now();
-            $receivedAtPayload = $receivedAt->toISOString();
+            // The server-generated timestamp is not part of the idempotency payload.
+            $receivedAtPayload = $receivedAtWasProvided ? $receivedAt->toISOString() : null;
             $hash = hash('sha256', json_encode([
                 'valuation_id' => $valuationId,
                 'financial_account_id' => $financialAccountId,
