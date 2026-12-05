@@ -40,6 +40,12 @@ final class WeightMeasurement
             ]);
         }
 
+        if (! in_array($unit, ['g', 'kg'], true) || ! in_array($targetUnit, ['g', 'kg'], true)) {
+            throw ValidationException::withMessages([
+                'weight_unit' => 'ثبت وزن فقط برای کالاهایی با واحد پایه گرم یا کیلوگرم مجاز است.',
+            ]);
+        }
+
         if ($method === 'gross_tare') {
             $gross = (string) ($line['gross_weight'] ?? '');
             $tare = (string) ($line['tare_weight'] ?? '');
