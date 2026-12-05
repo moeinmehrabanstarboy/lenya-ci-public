@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Financial\ChequeManagementService;
+use App\Services\Financial\FinancialDocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -74,6 +75,18 @@ final class WorkspaceChequeController extends Controller
         $cheques->register((int) $workspace->getKey(), $request->user(), $data);
 
         return back()->with('success', 'چک در دفتر چک‌ها ثبت شد.');
+    }
+
+    public function settle(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques, FinancialDocumentService $documents): RedirectResponse
+    {
+        $cheques->settle(
+            (int) $workspace->getKey(),
+            $cheque,
+            $request->user(),
+            $documents,
+        );
+
+        return back()->with('success', 'تسویه چک از مسیر سند مالی و دفترکل ثبت شد.');
     }
 
     public function transition(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques): RedirectResponse
