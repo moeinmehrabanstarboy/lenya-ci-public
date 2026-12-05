@@ -118,4 +118,53 @@ final class PublicApiTokenAccessTest extends TestCase
 
         $this->assertDatabaseCount('api_tokens', 0);
     }
+    public function test_expired_api_tokens_and_revoked_workspace_memberships_are_rejected(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API token lifecycle workspace'],
+            ['name' => 'API token lifecycle organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $expired = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Expires immediately',
+            ['parties:read'],
+            now()->addDay()->toDateTimeString(),
+        );
+        DB::table('api_tokens')
+            ->where('id', $expired['record_id'])
+            ->update(['expires_at' => now()->subMinute()]);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$expired['token']],
+        )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
+
+        app(CurrentTenant::class)->set($tenant);
+        $revokedMembership = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Membership revocation',
+            ['parties:read'],
+            null,
+        );
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$revokedMembership['token']],
+        )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
+    }
+
 }
