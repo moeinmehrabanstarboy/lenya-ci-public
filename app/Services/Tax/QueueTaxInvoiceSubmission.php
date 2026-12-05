@@ -142,6 +142,32 @@ final class QueueTaxInvoiceSubmission
                 ]);
             }
 
+            $profile = $branchId === null
+                ? DB::table('tax_invoice_profiles')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('scope_key', 'workspace')
+                    ->where('status', 'draft')
+                    ->first(['id'])
+                : DB::table('tax_invoice_profiles')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('scope_key', 'branch:'.$branchId)
+                    ->where('status', 'draft')
+                    ->first(['id'])
+                    ?? DB::table('tax_invoice_profiles')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('scope_key', 'workspace')
+                        ->where('status', 'draft')
+                        ->first(['id']);
+
+            if (! $profile) {
+                throw ValidationException::withMessages([
+                    'tax_profile' => 'پروفایل پیش‌نویس مؤدی برای این شعبه یا کل فضای کاری ثبت نشده است.',
+                ]);
+            }
+
             $existingByKey = DB::table('tax_invoice_outbox')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
