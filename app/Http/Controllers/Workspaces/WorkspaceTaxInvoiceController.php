@@ -413,4 +413,107 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         return back()->with('success', 'پروفایل مالیاتی در وضعیت پیش‌نویس ذخیره شد؛ ارسال واقعی فعال نشده است.');
     }
+
+    public function submitProfile(
+        Workspace $workspace,
+        int $profile,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+        EntitlementService $entitlements,
+        RecordAuditEvent $audit,
+    ): RedirectResponse {
+        $tenant = $currentTenant->require();
+
+        DB::transaction(function () use (
+            $workspace,
+            $profile,
+            $request,
+            $permissions,
+            $entitlements,
+            $audit,
+            $tenant,
+        ): void {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
+
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->first(['role']);
+
+            abort_unless($membership, 403);
+            $role = (string) $membership->role;
+            $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+
+            $taxProfile = DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $profile)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($taxProfile, 404);
+
+            $branchId = $taxProfile->branch_id === null ? null : (int) $taxProfile->branch_id;
+            if (! in_array($role, ['owner', 'admin'], true)) {
+                $allowed = $branchId !== null && DB::table('branch_memberships')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('branch_id', $branchId)
+                    ->where('user_id', $request->user()->getKey())
+                    ->where('status', 'active')
+                    ->exists();
+
+                abort_unless($allowed, 403, 'برای ارسال پروفایل جهت بررسی، دسترسی شعبه الزامی است.');
+            }
+
+            if ($taxProfile->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'profile' => 'فقط پروفایل پیش‌نویس قابل ارسال برای بررسی است.',
+                ]);
+            }
+
+            if (! filled($taxProfile->seller_legal_name)
+                || ! filled($taxProfile->taxpayer_identifier)
+                || ! filled($taxProfile->terminal_id)) {
+                throw ValidationException::withMessages([
+                    'profile' => 'اطلاعات هویتی و شناسه پایانه برای ارسال به بررسی کامل نیست.',
+                ]);
+            }
+
+            DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $profile)
+                ->update([
+                    'status' => 'pending_review',
+                    'updated_by' => $request->user()->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            $audit->execute(
+                $tenant,
+                $lockedWorkspace,
+                $request->user(),
+                'tax_invoice.profile.submitted',
+                $profile,
+                [
+                    'branch_id' => $branchId,
+                    'environment' => 'sandbox',
+                ],
+            );
+        });
+
+        return back()->with('success', 'پروفایل برای بررسی داخلی ارسال شد؛ اتصال و ارسال واقعی همچنان غیرفعال است.');
+    }
+
 }
