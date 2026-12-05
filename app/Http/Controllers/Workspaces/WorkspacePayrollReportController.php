@@ -109,12 +109,12 @@ final class WorkspacePayrollReportController extends Controller
             ->addSelect('slips.currency')
             ->selectRaw('COUNT(*) as slip_count')
             ->selectRaw('COUNT(DISTINCT slips.employee_id) as employee_count')
-            ->selectRaw('SUM(slips.gross_amount) as gross_total')
-            ->selectRaw('SUM(slips.deduction_amount) as deduction_total')
-            ->selectRaw('SUM(slips.tax_amount) as tax_total')
-            ->selectRaw('SUM(slips.employee_insurance_amount) as employee_insurance_total')
-            ->selectRaw('SUM(slips.employer_insurance_amount) as employer_insurance_total')
-            ->selectRaw('SUM(slips.net_amount) as net_total')
+            ->selectRaw('SUM(slips.gross_amount + COALESCE(correction_impacts.gross_delta, 0)) as gross_total')
+            ->selectRaw('SUM(slips.deduction_amount + COALESCE(correction_impacts.deduction_delta, 0)) as deduction_total')
+            ->selectRaw('SUM(slips.tax_amount + COALESCE(correction_impacts.tax_delta, 0)) as tax_total')
+            ->selectRaw('SUM(slips.employee_insurance_amount + COALESCE(correction_impacts.employee_insurance_delta, 0)) as employee_insurance_total')
+            ->selectRaw('SUM(slips.employer_insurance_amount + COALESCE(correction_impacts.employer_insurance_delta, 0)) as employer_insurance_total')
+            ->selectRaw('SUM(slips.net_amount + COALESCE(correction_impacts.net_delta, 0)) as net_total')
             ->orderBy('slips.currency')
             ->orderBy('dimension_name')
             ->get()
@@ -179,6 +179,7 @@ final class WorkspacePayrollReportController extends Controller
             'rows' => $rows,
             'currencyTotals' => $currencyTotals,
             'finalizedOnly' => true,
+            'postedCorrectionsIncluded' => true,
         ]);
     }
 
@@ -202,6 +203,11 @@ final class WorkspacePayrollReportController extends Controller
                     ->on('periods.tenant_id', '=', 'runs.tenant_id')
                     ->on('periods.workspace_id', '=', 'runs.workspace_id');
             })
+            ->leftJoinSub(
+                $this->postedCorrectionImpacts($tenant, $workspace),
+                'correction_impacts',
+                fn ($join) => $join->on('correction_impacts.slip_id', '=', 'slips.id'),
+            )
             ->where('slips.tenant_id', $tenant->getKey())
             ->where('slips.workspace_id', $workspace->getKey())
             ->where('slips.status', 'issued')
@@ -221,6 +227,39 @@ final class WorkspacePayrollReportController extends Controller
             ->when(isset($filters['to']), fn ($query) => $query->whereDate('periods.starts_on', '<=', $filters['to']))
             ->when(isset($filters['branch_id']), fn ($query) => $query->where('slips.branch_id', (int) $filters['branch_id']))
             ->when(isset($filters['cost_center_id']), fn ($query) => $query->where('slips.cost_center_id', (int) $filters['cost_center_id']));
+    }
+
+    /**
+     * Aggregate only posted payroll corrections, with one result row per
+     * original slip so report totals do not multiply their base payslip rows.
+     */
+    private function postedCorrectionImpacts(Tenant $tenant, Workspace $workspace): Builder
+    {
+        return DB::table('payroll_run_correction_lines as lines')
+            ->join('payroll_run_corrections as corrections', function ($join): void {
+                $join->on('corrections.id', '=', 'lines.correction_id')
+                    ->on('corrections.tenant_id', '=', 'lines.tenant_id')
+                    ->on('corrections.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('corrections.tenant_id', $tenant->getKey())
+            ->where('corrections.workspace_id', $workspace->getKey())
+            ->where('corrections.status', 'posted')
+            ->groupBy('lines.original_slip_id')
+            ->select('lines.original_slip_id as slip_id')
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'earning' THEN lines.amount_delta ELSE 0 END) as gross_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'deduction' THEN lines.amount_delta ELSE 0 END) as deduction_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'tax' THEN lines.amount_delta ELSE 0 END) as tax_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'insurance' THEN lines.amount_delta ELSE 0 END) as employee_insurance_delta")
+            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'employer_insurance' THEN lines.amount_delta ELSE 0 END) as employer_insurance_delta")
+            ->selectRaw("
+                SUM(
+                    CASE
+                        WHEN lines.correction_type = 'earning' THEN lines.amount_delta
+                        WHEN lines.correction_type IN ('deduction', 'tax', 'insurance') THEN -lines.amount_delta
+                        ELSE 0
+                    END
+                ) as net_delta
+            ");
     }
 
     private function normalizeAggregateAmount(mixed $value): string
