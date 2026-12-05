@@ -377,6 +377,8 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
         $manufacturing->approveBom($workspace->getKey(), $owner, $semiBomId);
 
+        $manufacturing->approveBom($workspace->getKey(), $owner, $semiBomId);
+
         $finishedBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
             'product_id' => $finishedProductId,
             'output_quantity' => '1.0000',
@@ -767,8 +769,6 @@ class ManufacturingWorkflowTest extends TestCase
             ]],
             'idempotency_key' => 'nested-semi-bom-000001',
         ]);
-        $manufacturing->approveBom($workspace->getKey(), $owner, $semiBomId);
-
         $nestedItem = DB::table('manufacturing_bom_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
