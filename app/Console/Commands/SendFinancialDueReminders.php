@@ -39,14 +39,21 @@ final class SendFinancialDueReminders extends Command
 
         foreach ($workspaces as $scope) {
             $tenant = Tenant::query()->find((int) $scope->tenant_id);
-            $workspace = Workspace::query()
-                ->where('tenant_id', (int) $scope->tenant_id)
-                ->whereKey((int) $scope->id)
-                ->first();
-
-            if (! $tenant || ! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            if (! $tenant) {
                 continue;
             }
+
+            $this->currentTenant->set($tenant);
+
+            try {
+                $workspace = Workspace::query()
+                    ->where('tenant_id', (int) $scope->tenant_id)
+                    ->whereKey((int) $scope->id)
+                    ->first();
+
+                if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                    continue;
+                }
 
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
@@ -79,9 +86,6 @@ final class SendFinancialDueReminders extends Command
                 continue;
             }
 
-            $this->currentTenant->set($tenant);
-
-            try {
                 $today = now($timezone)->toDateString();
 
                 $receivables = DB::table('financial_receivables')
