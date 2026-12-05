@@ -218,6 +218,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'events.from_status',
                 'events.to_status',
                 'events.summary',
+                'events.review_note',
                 'users.name as actor_name',
                 'events.occurred_at',
             ])
@@ -229,6 +230,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'fromStatus' => $event->from_status,
                 'toStatus' => (string) $event->to_status,
                 'summary' => $event->summary,
+                'reviewNote' => $canManageWorkspaceProfile ? $event->review_note : null,
                 'actorName' => $event->actor_name,
                 'occurredAt' => $event->occurred_at,
             ]);
