@@ -2946,8 +2946,22 @@ final class ProjectAccountingService
                 $currencyPrecision,
                 $roundingMode,
             );
+            $contractCapAmount = (string) $revision->contract_amount;
+            if ($correctionId !== null) {
+                $currentRevisionAmount = DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contractId)
+                    ->where('status', 'approved')
+                    ->orderByDesc('revision_number')
+                    ->value('contract_amount');
+
+                if ($currentRevisionAmount !== null) {
+                    $contractCapAmount = (string) $currentRevisionAmount;
+                }
+            }
             $contractCap = $this->currencyPolicy->normalize(
-                (string) $revision->contract_amount,
+                $contractCapAmount,
                 $currencyPrecision,
                 $roundingMode,
             );
