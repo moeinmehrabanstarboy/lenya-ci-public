@@ -43,6 +43,10 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'proj_guarantees_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'proj_guarantees_idem_unique');
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'issuer_name', 'reference_number'],
+                'proj_guarantees_reference_unique',
+            );
             $table->index(['tenant_id', 'workspace_id', 'contract_revision_id', 'status'], 'proj_guarantees_revision_status_index');
             $table->index(['tenant_id', 'workspace_id', 'contract_id', 'expires_on'], 'proj_guarantees_contract_expiry_index');
         });
