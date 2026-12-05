@@ -233,11 +233,36 @@ Commitها:
 - Routeهای موجود در `routes/api.php` از نظر Path و HTTP Method با OpenAPI تطبیق داده شدند؛ endpoint پیش‌نمایش Import نیز به مستندات افزوده شده است.
 - هنوز بررسی نهایی Schema فیلدها، مثال پاسخ‌ها، Scope و کدهای خطا لازم است؛ تطبیق Path/Method به‌تنهایی تضمین قرارداد کامل نیست.
 
+### 8.7 Fencing token برای پردازش Import/Export
+
+- Migration جدید `processing_token` با ۶۴ کاراکتر تصادفی برای هر Claim ایجاد می‌کند؛ timestamp به‌تنهایی دیگر معیار مالکیت نیست.
+- Worker اعتبارسنجی Import فقط batchهایی را ثبت می‌کند که token فعلی را در قفل ردیف تأیید کنند؛ تکمیل و پاک‌سازی Lease نیز با همان token شرطی شده است.
+- Worker اجرای Import پیش از هر ردیف والد Import را قفل می‌کند، token را کنترل می‌کند و فقط در صورت حفظ مالکیت، رکورد عملیاتی و ردیف Import را در یک تراکنش تغییر می‌دهد.
+- Worker Export در هر ۵۰۰ ردیف heartbeat می‌زند؛ ذخیره فایل نهایی، ثبت خطا و تغییر وضعیت همگی با token فعلی fence شده‌اند.
+- Recovery، token قدیمی را پیش از صف‌بندی مجدد حذف می‌کند؛ failure hookهای Queue فقط رکورد فاقد Lease را Fail می‌کنند.
+- timeout Jobهای Prepare/Process Import با مهلت یک‌ساعته Lease همسو شده است.
+
+### 8.8 جلوگیری از گم‌شدن callback پیامک
+
+- گزارش امضاشدهٔ Provider ابتدا در جدول `sms_delivery_reports` با unique provider message ID ثبت می‌شود؛ بنابراین callback زودرس قبل از ذخیره شناسه در پیام گم نمی‌شود.
+- پس از ثبت شناسه Provider، گزارش pending فوراً اعمال می‌شود؛ Job صفی و فرمان recovery هر دو مسیر تلاش مجدد هستند.
+- callbackهای تکراری با `insertOrIgnore` و قفل ردیف idempotent شده‌اند؛ وضعیت delivered با failure دیررس تنزل نمی‌یابد.
+- فرمان `sms:prune-delivery-reports` روزانه گزارش‌های قدیمی‌تر از ۹۰ روز را پاک می‌کند.
+- Controller مدیریت Webhook عمومی نیز برای توکن‌های branch-scoped پیش از هر عملیات، پاسخ 403 با کد `branch_scope_unsupported` می‌دهد.
+
+### 8.9 هم‌زمانی و حفاظت Provider
+
+- Import و Export هنگام بررسی و درج Idempotency، ردیف Workspace را قفل می‌کنند تا درخواست‌های موازی با کلید یا فایل یکسان دو رکورد نسازند.
+- Import با کلید تکراری و فایل همسان، رکورد قبلی را بازمی‌گرداند؛ فایل موقت درخواست تکراری پاک می‌شود. کلید یکسان برای محتوای متفاوت خطای اعتبارسنجی می‌دهد.
+- Provider پیامک علاوه بر HTTPS/allowlist، به IPv4 عمومی resolve و با `CURLOPT_RESOLVE` pin می‌شود؛ Redirect، IP و دامنه‌های داخلی رد می‌شوند.
+- نگاشت Import در تراکنش قفل‌شده و در محدوده tenant/workspace به‌روزرسانی می‌شود؛ Leaseهای قبلی پاک می‌شوند.
+- heartbeat با بررسی token مالکیت تأیید می‌شود و صفر بودن affected rows به علت دقت timestamp به‌اشتباه به‌عنوان از دست‌رفتن Lease تفسیر نمی‌شود.
+
 ## 9. NEXT ACTION — ادامه الزامی
 
-1. بازبینی دقیق حجم بالا و بازیابی Import/Export پس از توقف Worker، از جمله هم‌زمانی Claim و heartbeat.
-2. بازبینی رقابت callback پیامک و تحویل Webhook، idempotency و ثبت audit روی MySQL 8.4.
-3. تطبیق نهایی schema/response/Scope و کدهای خطا در OpenAPI و مستندکردن تنظیمات Provider پیامک.
-4. در مرحله پایانی، تست کامل SQLite/MySQL، Build/Frontend، Static Analysis، Security Audit و GitHub Actions؛ سپس گزارش برای تأیید کاربر. این شاخه به‌صورت خودکار Merge نمی‌شود و `main` دست‌نخورده می‌ماند.
+1. بازبینی نهایی رفتارهای لبه‌ای در workerهای هم‌زمان و callbackها، و تکمیل آزمون‌های رگرسیون متناظر.
+2. تطبیق Schema، مثال پاسخ‌ها، Scope و کدهای خطا در OpenAPI با تمام مسیرهای جاری.
+3. ثبت قرارداد واقعی Provider پیامک پس از انتخاب سرویس‌دهندهٔ تجاری؛ در حال حاضر فقط Adapter عمومی HTTP قابل تنظیم است.
+4. اجرای پایانی تست SQLite/MySQL 8.4، Build/TypeScript، Static Analysis، Security Audit و GitHub Actions؛ گزارش نتایج و سپس انتظار برای تست محلی و تأیید کاربر. این شاخه به‌صورت خودکار Merge نمی‌شود و `main` دست‌نخورده می‌ماند.
 
 **آخرین کار تکمیل‌شده در این نوبت:** اصلاح Tenant Scope در Jobها و فرمان‌های زمان‌بندی‌شده، هدف‌گیری و ایمنی کمپین وفاداری، بازیابی Lease، محدودسازی Provider پیامک و سخت‌سازی Import/Export. تستی اجرا نشده است.
