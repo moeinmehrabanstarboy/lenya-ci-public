@@ -13,6 +13,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -357,7 +358,7 @@ final class DataImportService
         DB::table('data_import_rows')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('import_id', $importId)->delete();
 
         fwrite(STDERR, '[import-debug] before-dispatch'.PHP_EOL); fflush(STDERR);
-        PrepareDataImportJob::dispatch($importId);
+        Bus::dispatch(new PrepareDataImportJob($importId));
         fwrite(STDERR, '[import-debug] after-dispatch'.PHP_EOL); fflush(STDERR);
         fwrite(STDERR, '[import-debug] before-audit'.PHP_EOL); fflush(STDERR);
         $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.mapping_saved', $importId, [
@@ -507,7 +508,7 @@ final class DataImportService
                 'updated_at' => now(),
             ]);
 
-            ProcessDataImportJob::dispatch($importId);
+            Bus::dispatch(new ProcessDataImportJob($importId));
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.confirmed', $importId);
         });
     }
