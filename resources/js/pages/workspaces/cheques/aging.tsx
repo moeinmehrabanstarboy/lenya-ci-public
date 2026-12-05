@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 type AgingBucket = {
     direction: 'incoming' | 'outgoing';
     currency: string;
+    status: 'registered' | 'deposited' | 'issued' | 'returned';
     bucket: 'overdue' | 'due_today' | 'due_7_days' | 'due_30_days' | 'later';
     count: number;
     amount: string;
@@ -12,6 +13,13 @@ type Props = {
     workspace: { id: number; name: string };
     asOf: string;
     buckets: AgingBucket[];
+};
+
+const statusLabels: Record<AgingBucket['status'], string> = {
+    registered: 'ثبت‌شده',
+    deposited: 'واگذار به بانک',
+    issued: 'صادرشده',
+    returned: 'برگشتی و تعیین‌تکلیف‌نشده',
 };
 
 const labels: Record<AgingBucket['bucket'], string> = {
@@ -25,7 +33,7 @@ const labels: Record<AgingBucket['bucket'], string> = {
 export default function ChequeAgingPage() {
     const props = usePage().props as unknown as Props;
     const groups = props.buckets.reduce<Record<string, AgingBucket[]>>((result, item) => {
-        const key = item.direction + ':' + item.currency;
+        const key = item.direction + ':' + item.currency + ':' + item.status;
         (result[key] ??= []).push(item);
         return result;
     }, {});
@@ -50,7 +58,7 @@ export default function ChequeAgingPage() {
                 ) : Object.entries(groups).map(([key, rows]) => (
                     <section key={key} className="space-y-3 rounded-xl border p-4">
                         <h2 className="font-semibold">
-                            {rows[0].direction === 'incoming' ? 'چک‌های دریافتی' : 'چک‌های صادره'} · {rows[0].currency}
+                            {rows[0].direction === 'incoming' ? 'چک‌های دریافتی' : 'چک‌های صادره'} · {rows[0].currency} · {statusLabels[rows[0].status]}
                         </h2>
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[32rem] text-sm">
