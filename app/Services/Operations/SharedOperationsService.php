@@ -730,6 +730,10 @@ class SharedOperationsService
 
             abort_unless($party, 404);
 
+            if ($party->status === $status) {
+                return;
+            }
+
             DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1381,6 +1385,11 @@ class SharedOperationsService
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
             $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->lockForUpdate()->first();
             abort_unless($product, 404);
+
+            if ($product->status === $status) {
+                return;
+            }
+
             DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->update(['status' => $status, 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.status_changed', 'operations_product', $productId, ['before' => $product->status, 'after' => $status]);
         });
