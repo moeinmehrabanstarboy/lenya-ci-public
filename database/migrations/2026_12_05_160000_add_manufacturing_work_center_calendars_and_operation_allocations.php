@@ -67,6 +67,8 @@ return new class extends Migration
             $table->decimal('planned_minutes', 12, 4);
             $table->string('idempotency_key', 100);
             $table->char('payload_hash', 64);
+            $table->string('request_idempotency_key', 100);
+            $table->char('request_payload_hash', 64);
             $table->timestamps();
 
             $table->foreign(['tenant_id', 'workspace_id', 'production_order_id'], 'mfg_capacity_alloc_order_fk')
@@ -86,6 +88,10 @@ return new class extends Migration
                 'mfg_capacity_alloc_operation_day_unique',
             );
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'mfg_capacity_alloc_idem_unique');
+            $table->index(
+                ['tenant_id', 'workspace_id', 'production_order_id', 'request_idempotency_key'],
+                'mfg_capacity_alloc_request_key_index',
+            );
             $table->index(
                 ['tenant_id', 'workspace_id', 'work_center_id', 'allocation_date', 'schedule_revision'],
                 'mfg_capacity_alloc_center_day_index',
