@@ -4348,19 +4348,50 @@ export default function ProjectShow() {
                                             )
                                         }
                                         options={props.valuations
-                                            .filter((valuation) =>
-                                                [
-                                                    'approved',
-                                                    'partially_paid',
-                                                ].includes(valuation.status),
-                                            )
-                                            .map((valuation) => ({
-                                                value: String(valuation.id),
-                                                label:
-                                                    valuation.valuation_number +
-                                                    ' · مانده ' +
-                                                    valuation.net_amount,
-                                            }))}
+                                            .filter((valuation) => {
+                                                if (
+                                                    ![
+                                                        'approved',
+                                                        'partially_paid',
+                                                    ].includes(valuation.status)
+                                                ) {
+                                                    return false;
+                                                }
+
+                                                const payableTotal =
+                                                    Number(valuation.net_amount) +
+                                                    (valuation.retention_released_at
+                                                        ? Number(valuation.retention_amount)
+                                                        : 0);
+
+                                                return (
+                                                    payableTotal -
+                                                        Number(valuation.received_amount) >
+                                                    0.0000001
+                                                );
+                                            })
+                                            .map((valuation) => {
+                                                const payableTotal =
+                                                    Number(valuation.net_amount) +
+                                                    (valuation.retention_released_at
+                                                        ? Number(valuation.retention_amount)
+                                                        : 0);
+                                                const remaining = Math.max(
+                                                    0,
+                                                    payableTotal -
+                                                        Number(valuation.received_amount),
+                                                );
+
+                                                return {
+                                                    value: String(valuation.id),
+                                                    label:
+                                                        valuation.valuation_number +
+                                                        ' · مانده قابل پرداخت ' +
+                                                        remaining.toLocaleString('fa-IR') +
+                                                        ' ' +
+                                                        valuation.currency,
+                                                };
+                                            })}
                                     />
                                     <Field
                                         label="مبلغ پرداخت"
