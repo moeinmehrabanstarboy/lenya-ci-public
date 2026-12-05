@@ -80,6 +80,10 @@ type Props = {
     analytics: {
         pointsOutstanding: number;
         membersInDebt: number;
+        tierDistribution: {
+            tier_name: string;
+            members_count: number;
+        }[];
         topMembers: {
             id: number;
             name: string;
@@ -350,6 +354,21 @@ export default function LoyaltyIndex({
                                 </div>
                             ) : (
                                 <p className="rounded-lg border p-3 text-sm text-muted-foreground">هنوز داده‌ای برای رتبه‌بندی وجود ندارد.</p>
+                            )}
+                        </div>
+                        <div>
+                            <h3 className="mb-2 text-sm font-semibold">ترکیب اعضا بر اساس سطح</h3>
+                            {analytics.tierDistribution.length ? (
+                                <div className="divide-y rounded-lg border">
+                                    {analytics.tierDistribution.map((tier) => (
+                                        <div key={tier.tier_name} className="flex items-center justify-between gap-3 p-3 text-sm">
+                                            <span>{tier.tier_name}</span>
+                                            <span className="text-muted-foreground">{tier.members_count.toLocaleString('fa-IR')} عضو</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">هنوز عضوی برای دسته‌بندی وجود ندارد.</p>
                             )}
                         </div>
                         <div>
