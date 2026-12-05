@@ -4,7 +4,7 @@ namespace App\Services\Integrations;
 
 use Illuminate\Validation\ValidationException;
 
-final class WebhookUrlPolicy
+class WebhookUrlPolicy
 {
     /**
      * @return array{url:string,host:string,ip:string,port:int}
