@@ -1317,6 +1317,169 @@ final class ProjectAccountingService
         });
     }
 
+    public function updateStage(int $workspaceId, int $projectId, int $stageId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $projectId, $stageId, $actor, $data): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+
+            $stage = DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $stageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $stage) {
+                abort(404);
+            }
+
+            $revision = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $stage->wbs_revision_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $revision || $revision->status !== 'draft' || $stage->status !== 'draft') {
+                throw ValidationException::withMessages(['stage' => 'فقط مراحل نسخه پیش‌نویس قابل ویرایش هستند.']);
+            }
+
+            $code = strtoupper(trim((string) ($data['code'] ?? '')));
+            $title = trim((string) ($data['title'] ?? ''));
+            if ($code === '' || mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
+                throw ValidationException::withMessages(['title' => 'کد و عنوان مرحله پروژه الزامی است.']);
+            }
+
+            $parentId = isset($data['parent_stage_id']) && $data['parent_stage_id'] !== ''
+                ? (int) $data['parent_stage_id']
+                : null;
+            if ($parentId === $stageId) {
+                throw ValidationException::withMessages(['parent_stage_id' => 'مرحله نمی‌تواند والد خودش باشد.']);
+            }
+            if ($parentId !== null) {
+                $parent = DB::table('project_accounting_stages')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('wbs_revision_id', $revision->id)
+                    ->where('id', $parentId)
+                    ->where('status', 'draft')
+                    ->first(['id', 'parent_stage_id']);
+
+                if (! $parent) {
+                    throw ValidationException::withMessages(['parent_stage_id' => 'مرحله والد باید در همین نسخه پیش‌نویس باشد.']);
+                }
+
+                $cursor = $parent;
+                $visited = [];
+                for ($depth = 0; $cursor !== null; $depth++) {
+                    if ($depth >= 100 || isset($visited[(int) $cursor->id])) {
+                        throw ValidationException::withMessages(['parent_stage_id' => 'ساختار والدین دارای چرخه یا عمق غیرمجاز است.']);
+                    }
+                    if ((int) $cursor->id === $stageId) {
+                        throw ValidationException::withMessages(['parent_stage_id' => 'انتقال مرحله به یکی از زیرمجموعه‌های خودش مجاز نیست.']);
+                    }
+                    $visited[(int) $cursor->id] = true;
+                    $cursor = $cursor->parent_stage_id === null ? null : DB::table('project_accounting_stages')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('project_id', $projectId)
+                        ->where('wbs_revision_id', $revision->id)
+                        ->where('id', $cursor->parent_stage_id)
+                        ->where('status', 'draft')
+                        ->first(['id', 'parent_stage_id']);
+                }
+            }
+
+            $weight = $this->percent($data['weight_percent'] ?? null, 'weight_percent');
+            $budget = $this->decimal($data['budget_amount'] ?? '0', 'budget_amount');
+            if (Decimal::compare($budget, '0') > 0 && ! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
+                throw new AuthorizationException('برای ثبت بودجه مرحله پروژه مجوز مدیریت مالی لازم است.');
+            }
+            $startsOn = $data['planned_start_on'] ?? null;
+            $finishOn = $data['planned_finish_on'] ?? null;
+            if ($startsOn && $finishOn && $finishOn < $startsOn) {
+                throw ValidationException::withMessages(['planned_finish_on' => 'پایان مرحله قبل از شروع آن است.']);
+            }
+
+            $previous = [
+                'parent_stage_id' => $stage->parent_stage_id === null ? null : (int) $stage->parent_stage_id,
+                'code' => (string) $stage->code,
+                'title' => (string) $stage->title,
+                'weight_percent' => (string) $stage->weight_percent,
+                'budget_amount' => (string) $stage->budget_amount,
+                'planned_start_on' => $stage->planned_start_on,
+                'planned_finish_on' => $stage->planned_finish_on,
+                'sort_order' => (int) $stage->sort_order,
+            ];
+            $next = [
+                'parent_stage_id' => $parentId,
+                'code' => $code,
+                'title' => $title,
+                'weight_percent' => $weight,
+                'budget_amount' => $budget,
+                'planned_start_on' => $startsOn,
+                'planned_finish_on' => $finishOn,
+                'sort_order' => (int) ($data['sort_order'] ?? $stage->sort_order),
+            ];
+            $hash = hash('sha256', json_encode([
+                'project_id' => $projectId,
+                'revision_id' => (int) $revision->id,
+                'stage_id' => $stageId,
+                'previous' => $previous,
+                'next' => $next,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_wbs_stage_changes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای تغییر دیگری در ساختار شکست استفاده شده است.']);
+                }
+
+                return;
+            }
+
+            DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('wbs_revision_id', $revision->id)
+                ->where('id', $stageId)
+                ->update([...$next, 'updated_at' => now()]);
+
+            DB::table('project_accounting_wbs_stage_changes')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'wbs_revision_id' => $revision->id,
+                'stage_id' => $stageId,
+                'changed_by' => $actor->getKey(),
+                'previous_values' => json_encode($previous, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'new_values' => json_encode($next, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.stage.updated', $stageId, [
+                'revision_id' => (int) $revision->id,
+                'previous_values' => $previous,
+                'new_values' => $next,
+            ]);
+        });
+    }
+
     public function approveStageWeights(int $workspaceId, int $projectId, User $actor, ?int $revisionId = null): void
     {
         DB::transaction(function () use ($workspaceId, $projectId, $actor, $revisionId): void {
