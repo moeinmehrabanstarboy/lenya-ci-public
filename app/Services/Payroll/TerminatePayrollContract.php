@@ -93,6 +93,14 @@ final class TerminatePayrollContract
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($employee->employment_status === 'terminated') {
+                throw ValidationException::withMessages([
+                    'employee_id' => 'وضعیت این پرسنل قبلاً خاتمه‌یافته است.',
+                ]);
+            }
+
+            $employeeBefore = $this->employeeSnapshot($employee);
+
             $alreadyTerminated = PayrollContractTermination::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -136,6 +144,27 @@ final class TerminatePayrollContract
 
             $after = $this->snapshot($contract->refresh());
 
+            $hasContinuingContract = PayrollContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('employee_id', $employee->getKey())
+                ->whereKeyNot($contract->getKey())
+                ->where('status', 'active')
+                ->where(function ($query) use ($lastWorkingDay): void {
+                    $query->whereNull('ends_on')
+                        ->orWhereDate('ends_on', '>=', $lastWorkingDay->toDateString());
+                })
+                ->exists();
+
+            if (! $hasContinuingContract) {
+                $employee->forceFill([
+                    'employment_status' => 'terminated',
+                    'terminated_at' => $lastWorkingDay->toDateString(),
+                ])->save();
+            }
+
+            $employeeAfter = $this->employeeSnapshot($employee->refresh());
+
             $termination = PayrollContractTermination::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
@@ -145,6 +174,8 @@ final class TerminatePayrollContract
                 'reason' => trim($validated['reason']),
                 'before_snapshot' => $before,
                 'after_snapshot' => $after,
+                'employee_before_snapshot' => $employeeBefore,
+                'employee_after_snapshot' => $employeeAfter,
                 'created_by' => $actor->getKey(),
             ]);
 
@@ -164,6 +195,20 @@ final class TerminatePayrollContract
 
             return $termination->refresh();
         });
+    }
+
+    /**
+     * @return array<string, int|string|null>
+     */
+    private function employeeSnapshot(PayrollEmployee $employee): array
+    {
+        return [
+            'employment_status' => (string) $employee->employment_status,
+            'hired_at' => $employee->hired_at?->toDateString(),
+            'terminated_at' => $employee->terminated_at?->toDateString(),
+            'branch_id' => $employee->branch_id === null ? null : (int) $employee->branch_id,
+            'cost_center_id' => $employee->cost_center_id === null ? null : (int) $employee->cost_center_id,
+        ];
     }
 
     /**
