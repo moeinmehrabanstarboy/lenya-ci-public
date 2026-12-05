@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 type Account = { id: number; name: string; currency: string; is_active: boolean };
-type Transaction = { id: number; accountId: number; accountName: string; date: string; amount: string; currency: string; description: string | null; reference: string | null; status: string; matchedEntryId: number | null };
+type Transaction = { id: number; accountId: number; accountName: string; date: string; amount: string; currency: string; description: string | null; reference: string | null; status: string; matchedEntryId: number | null; chequeMatchable: boolean };
 type Paginator = { data: Transaction[]; links: { url: string | null; label: string; active: boolean }[]; current_page: number; last_page: number };
 type Props = { workspace: { id: number; name: string }; canManage: boolean; accounts: Account[]; transactions: Paginator; filters: { account_id: string | number; status: string }; errors?: Record<string, string>; flash?: { success?: string } };
 
@@ -33,6 +33,17 @@ export default function BankReconciliationPage() {
         });
     }
 
+    function matchCheque(item: Transaction) {
+        if (!item.chequeMatchable || busy !== null) { return; }
+        setBusy(item.id);
+        router.post('/workspaces/' + props.workspace.id + '/bank-reconciliation/' + item.id + '/match-cheque', {}, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('تراکنش بانکی با پرداخت چک تطبیق داده شد.'),
+            onError: () => setNotice('تطبیق خودکار چک انجام نشد؛ مرجع، حساب، مبلغ، ارز و تاریخ پرداخت را بررسی کنید.'),
+            onFinish: () => setBusy(null),
+        });
+    }
+
     return (
         <>
             <Head title={'تطبیق بانکی ـ ' + props.workspace.name} />
@@ -55,7 +66,11 @@ export default function BankReconciliationPage() {
                     {props.transactions.data.length === 0 && <div className="rounded-xl border p-8 text-center text-muted-foreground">تراکنشی برای نمایش وجود ندارد.</div>}
                     {props.transactions.data.map((item) => <article key={item.id} className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-center md:justify-between">
                         <div><p className="font-semibold">{item.accountName} · <span className="tabular-nums">{item.amount} {item.currency}</span></p><p className="text-sm text-muted-foreground">{item.date} · {item.description ?? 'بدون شرح'} · {item.reference ?? 'بدون مرجع'}</p><p className="text-xs text-muted-foreground">{item.status === 'matched' ? 'تطبیق‌شده با سند #' + item.matchedEntryId : item.status === 'ignored' ? 'نادیده‌گرفته‌شده' : 'در انتظار تطبیق'}</p></div>
-                        {props.canManage && item.status === 'unmatched' && <div className="flex gap-2"><input aria-label="شناسه ثبت دفترکل" inputMode="numeric" placeholder="شناسه سند دفترکل" className="h-10 w-40 rounded-md border bg-background px-3 text-sm" value={entryIds[item.id] ?? ''} onChange={(e) => setEntryIds((v) => ({ ...v, [item.id]: e.target.value }))} /><button disabled={busy !== null} onClick={() => match(item)} className="rounded-md border px-3 text-sm disabled:opacity-50">{busy === item.id ? '…' : 'تطبیق'}</button></div>}
+                        {props.canManage && item.status === 'unmatched' && <div className="flex flex-wrap gap-2">
+                            {item.chequeMatchable && <button disabled={busy !== null} onClick={() => matchCheque(item)} className="rounded-md border px-3 text-sm disabled:opacity-50">{busy === item.id ? '…' : 'تطبیق با چک'}</button>}
+                            <input aria-label="شناسه ثبت دفترکل" inputMode="numeric" placeholder="شناسه سند دفترکل" className="h-10 w-40 rounded-md border bg-background px-3 text-sm" value={entryIds[item.id] ?? ''} onChange={(e) => setEntryIds((v) => ({ ...v, [item.id]: e.target.value }))} />
+                            <button disabled={busy !== null} onClick={() => match(item)} className="rounded-md border px-3 text-sm disabled:opacity-50">{busy === item.id ? '…' : 'تطبیق دفترکل'}</button>
+                        </div>}
                     </article>)}
                 </section>
                 <nav aria-label="صفحه‌بندی" className="flex flex-wrap gap-2">{props.transactions.links.map((link, index) => <button key={index} disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })} className={'rounded-md border px-3 py-2 text-sm ' + (link.active ? 'bg-muted font-semibold' : '')}>{link.label.replace(/<[^>]*>/g, '').replaceAll('&laquo;', '«').replaceAll('&raquo;', '»')}</button>)}</nav>
