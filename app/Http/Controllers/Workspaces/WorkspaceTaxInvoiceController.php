@@ -774,6 +774,7 @@ final class WorkspaceTaxInvoiceController extends Controller
         string $toStatus,
         int $actorUserId,
         ?string $summary,
+        ?string $reviewNote = null,
     ): void {
         DB::table('tax_invoice_profile_events')->insert([
             'tenant_id' => $tenantId,
@@ -783,11 +784,124 @@ final class WorkspaceTaxInvoiceController extends Controller
             'from_status' => $fromStatus,
             'to_status' => $toStatus,
             'summary' => $summary,
+            'review_note' => $reviewNote,
             'actor_user_id' => $actorUserId,
             'occurred_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
     }
+
+
+    public function rejectProfile(
+        Workspace $workspace,
+        int $profile,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+        EntitlementService $entitlements,
+        RecordAuditEvent $audit,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $tenant = $currentTenant->require();
+        DB::transaction(function () use ($workspace, $profile, $request, $permissions, $entitlements, $audit, $tenant, $data): void {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
+
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->first(['role']);
+
+            abort_unless($membership, 403);
+            $role = (string) $membership->role;
+            $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+            abort_unless(in_array($role, ['owner', 'admin'], true), 403);
+
+            $taxProfile = DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $profile)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($taxProfile, 404);
+            if ($taxProfile->status !== 'pending_review') {
+                throw ValidationException::withMessages([
+                    'profile' => 'فقط پروفایل در انتظار بررسی داخلی قابل رد است.',
+                ]);
+            }
+
+            $latestSubmission = DB::table('tax_invoice_profile_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('profile_id', $profile)
+                ->where('event_key', 'submitted')
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->first(['actor_user_id']);
+
+            if (! $latestSubmission
+                || $latestSubmission->actor_user_id === null
+                || (int) $latestSubmission->actor_user_id === (int) $request->user()->getKey()) {
+                throw ValidationException::withMessages([
+                    'profile' => 'برای تفکیک وظایف، بررسی‌کننده باید با ارسال‌کننده پروفایل متفاوت باشد.',
+                ]);
+            }
+
+            $branchId = $taxProfile->branch_id === null ? null : (int) $taxProfile->branch_id;
+            $reason = trim($data['reason']);
+
+            DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $profile)
+                ->update([
+                    'status' => 'rejected',
+                    'reviewed_at' => now(),
+                    'reviewed_by' => $request->user()->getKey(),
+                    'updated_by' => $request->user()->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordProfileEvent(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $profile,
+                'rejected',
+                'pending_review',
+                'rejected',
+                (int) $request->user()->getKey(),
+                'internal_review_rejected',
+                $reason,
+            );
+
+            $audit->execute(
+                $tenant,
+                $lockedWorkspace,
+                $request->user(),
+                'tax_invoice.profile.rejected',
+                $profile,
+                [
+                    'branch_id' => $branchId,
+                    'environment' => 'sandbox',
+                ],
+            );
+        });
+
+        return back()->with('success', 'پروفایل در بررسی داخلی رد شد؛ دلیل و سابقه آن ثبت شد.');
+    }
+
 
 }
