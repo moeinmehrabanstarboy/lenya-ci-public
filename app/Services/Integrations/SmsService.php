@@ -660,6 +660,9 @@ final class SmsService
 
             $providerMessageId = $response['provider_message_id'] ?? null;
             if (is_string($providerMessageId) && $providerMessageId !== '') {
+                // Apply immediately after the provider ID is durable; the queued
+                // job is a retry path for transient failures.
+                $this->applyDeliveryReport($providerMessageId);
                 ApplySmsDeliveryReportJob::dispatch($providerMessageId);
             }
 
@@ -784,6 +787,10 @@ final class SmsService
         });
 
         if ($dispatch) {
+            // Callback may arrive before the send response persists its provider
+            // ID. Applying here handles already-sent messages; deliver() applies
+            // it again after the ID is saved when this was an early callback.
+            $this->applyDeliveryReport($providerMessageId);
             ApplySmsDeliveryReportJob::dispatch($providerMessageId);
         }
     }
