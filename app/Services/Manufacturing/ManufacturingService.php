@@ -77,11 +77,21 @@ final class ManufacturingService
         return [$tenant, $workspace, $membership];
     }
 
-    private function assertBranchAccess(int $tenantId, int $workspaceId, int $actorId, string $role, ?int $branchId): void
-    {
+    private function assertBranchAccess(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        string $role,
+        ?int $branchId,
+        bool $write = false,
+    ): void {
         if ($branchId === null || in_array($role, ['owner', 'admin', 'manager'], true)) {
             return;
         }
+
+        $branchRoles = $write
+            ? ['organization_manager', 'branch_manager', 'supervisor', 'employee', 'operator']
+            : ['organization_manager', 'branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
 
         $allowed = DB::table('branch_memberships')
             ->where('tenant_id', $tenantId)
@@ -89,7 +99,7 @@ final class ManufacturingService
             ->where('branch_id', $branchId)
             ->where('user_id', $actorId)
             ->where('status', 'active')
-            ->whereIn('role', ['branch_manager', 'organization_manager', 'operator'])
+            ->whereIn('role', $branchRoles)
             ->exists();
 
         if (! $allowed) {
@@ -412,7 +422,7 @@ final class ManufacturingService
                 if (! $branchExists) {
                     throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر یا فعال نیست.']);
                 }
-                $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId);
+                $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId, true);
             }
 
             $hash = hash('sha256', json_encode([
@@ -492,6 +502,7 @@ final class ManufacturingService
                 (int) $actor->getKey(),
                 (string) $membership->role,
                 $center->branch_id !== null ? (int) $center->branch_id : null,
+                true,
             );
 
             $hash = hash('sha256', json_encode([
@@ -861,6 +872,7 @@ final class ManufacturingService
                 (int) $actor->getKey(),
                 (string) $membership->role,
                 $center->branch_id !== null ? (int) $center->branch_id : null,
+                true,
             );
 
             $stationId = isset($data['work_station_id']) && $data['work_station_id'] !== ''
@@ -1118,7 +1130,7 @@ final class ManufacturingService
             }
 
             $branchId = $warehouse->branch_id !== null ? (int) $warehouse->branch_id : null;
-            $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId);
+            $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId, true);
             $centerId = isset($data['work_center_id']) && $data['work_center_id'] !== '' ? (int) $data['work_center_id'] : null;
             if ($centerId !== null) {
                 $center = DB::table('manufacturing_work_centers')
@@ -1211,12 +1223,20 @@ final class ManufacturingService
                 ]);
             }
 
-            $bomOperations = DB::table('manufacturing_bom_operations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('bom_id', $bomId)
-                ->orderBy('sequence')
-                ->get();
+            $bomOperations = DB::table('manufacturing_bom_operations as operations')
+                ->join('manufacturing_work_centers as centers', function ($join): void {
+                    $join->on('centers.id', '=', 'operations.work_center_id')
+                        ->on('centers.tenant_id', '=', 'operations.tenant_id')
+                        ->on('centers.workspace_id', '=', 'operations.workspace_id');
+                })
+                ->where('operations.tenant_id', $tenant->getKey())
+                ->where('operations.workspace_id', $workspace->getKey())
+                ->where('operations.bom_id', $bomId)
+                ->where(function ($query) use ($branchId): void {
+                    $query->whereNull('centers.branch_id')->orWhere('centers.branch_id', $branchId);
+                })
+                ->orderBy('operations.sequence')
+                ->get('operations.*');
 
             foreach ($bomOperations as $operation) {
                 DB::table('manufacturing_production_order_operations')->insert([
@@ -1290,7 +1310,7 @@ final class ManufacturingService
     public function reserveMaterials(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $order = DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1298,6 +1318,10 @@ final class ManufacturingService
             if (! $order) {
                 abort(404);
             }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
+            );
 
             $materials = DB::table('manufacturing_production_order_materials')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1371,7 +1395,7 @@ final class ManufacturingService
     public function transitionOrder(int $workspaceId, int $orderId, User $actor, string $action, array $data = []): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $action, $data): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $order = DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1379,6 +1403,10 @@ final class ManufacturingService
             if (! $order) {
                 abort(404);
             }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
+            );
 
             $transitions = [
                 'start' => ['reserved', 'in_progress'],
@@ -1495,7 +1523,7 @@ final class ManufacturingService
     public function consumeMaterial(int $workspaceId, int $orderId, int $materialId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $orderId, $materialId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $quantity = $this->positiveQuantity($data['quantity'] ?? null);
             $scrap = $this->nonNegativeQuantity($data['scrap_quantity'] ?? '0', 'scrap_quantity');
@@ -1514,6 +1542,10 @@ final class ManufacturingService
             if (! $order || ! $material) {
                 throw ValidationException::withMessages(['order' => 'سفارش یا ردیف ماده اولیه یافت نشد.']);
             }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
+            );
 
             $existing = DB::table('manufacturing_material_issues')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1599,7 +1631,7 @@ final class ManufacturingService
     public function recordOutput(int $workspaceId, int $orderId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $quantity = $this->positiveQuantity($data['quantity'] ?? null);
             $scrap = $this->nonNegativeQuantity($data['scrap_quantity'] ?? '0', 'scrap_quantity');
@@ -1613,6 +1645,10 @@ final class ManufacturingService
             if (! $order) {
                 abort(404);
             }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
+            );
             $hash = hash('sha256', json_encode([$orderId, $quantity, $scrap], JSON_THROW_ON_ERROR));
             $existing = DB::table('manufacturing_production_outputs')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1676,7 +1712,7 @@ final class ManufacturingService
     public function updateOperationStatus(int $workspaceId, int $orderId, int $operationId, User $actor, string $action, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $operationId, $actor, $action, $data): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $order = DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())
@@ -1695,6 +1731,10 @@ final class ManufacturingService
             if (! $order || ! $operation) {
                 throw ValidationException::withMessages(['operation' => 'سفارش یا مرحله تولید یافت نشد.']);
             }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
+            );
 
             if ($this->hasRecordedOrderEvent(
                 $tenant,
@@ -1743,8 +1783,14 @@ final class ManufacturingService
     public function recordOperationTime(int $workspaceId, int $orderId, int $operationId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $orderId, $operationId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
             $operation = DB::table('manufacturing_production_order_operations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1753,7 +1799,14 @@ final class ManufacturingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $operation || ! in_array($operation->status, ['in_progress', 'completed'], true)) {
+            if (! $order || ! $operation) {
+                throw ValidationException::withMessages(['operation_id' => 'سفارش یا مرحله تولید یافت نشد.']);
+            }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
+            );
+            if (! in_array($operation->status, ['in_progress', 'completed'], true)) {
                 throw ValidationException::withMessages(['operation_id' => 'برای این مرحله، ثبت زمان مجاز نیست.']);
             }
 
@@ -1771,6 +1824,17 @@ final class ManufacturingService
 
             if (! $operatorAllowed) {
                 throw ValidationException::withMessages(['operator_user_id' => 'اپراتور باید عضو فعال همین فضای کاری باشد.']);
+            }
+            if ($order->branch_id !== null && ! DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $order->branch_id)
+                ->where('user_id', $operatorId)
+                ->where('status', 'active')
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'operator_user_id' => 'اپراتور باید عضو فعال همان شعبه سفارش تولید باشد.',
+                ]);
             }
 
             try {
@@ -1857,6 +1921,10 @@ final class ManufacturingService
             if (! $order || in_array($order->status, ['cancelled'], true)) {
                 throw ValidationException::withMessages(['order' => 'سفارش تولید برای ثبت هزینه معتبر نیست.']);
             }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
+            );
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $costType = (string) ($data['cost_type'] ?? '');
             if (! in_array($costType, ['labor', 'overhead', 'operation', 'scrap', 'other'], true)) {
