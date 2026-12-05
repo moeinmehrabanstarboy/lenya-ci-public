@@ -2134,7 +2134,7 @@ class FinancialDocumentService
                 ? 'incoming'
                 : 'outgoing';
 
-            $cheque = DB::table('financial_cheques')
+            $matchingCheques = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('cheque_number', trim((string) $bank->external_reference))
@@ -2142,14 +2142,25 @@ class FinancialDocumentService
                 ->where('financial_account_id', $bank->financial_account_id)
                 ->where('currency', $bank->currency)
                 ->where('status', 'cleared')
+                ->when($account->branch_id !== null, fn ($query) => $query->where('branch_id', $account->branch_id))
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->first();
+                ->limit(2)
+                ->get();
 
-            if (! $cheque) {
+            if ($matchingCheques->isEmpty()) {
                 throw ValidationException::withMessages([
                     'cheque' => 'چک تسویه‌شده‌ای با شماره مرجع، حساب بانکی و ارز این تراکنش پیدا نشد.',
                 ]);
             }
+
+            if ($matchingCheques->count() !== 1) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'شماره مرجع چک یکتا نیست؛ برای جلوگیری از تطبیق اشتباه، یک چک مشخص را با شناسه دفترکل به‌صورت دستی تطبیق دهید.',
+                ]);
+            }
+
+            $cheque = $matchingCheques->first();
 
             $bankAmount = (string) $bank->amount;
             $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
