@@ -222,7 +222,7 @@ final class ChequeManagementService
 
     public function register(int $workspaceId, User $actor, array $data): int
     {
-        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
             $direction = (string) $data['direction'];
@@ -380,7 +380,7 @@ final class ChequeManagementService
     {
         [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
 
-        DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $nextStatus, $note): void {
+        DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $nextStatus, $note, $branchScope): void {
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -389,6 +389,7 @@ final class ChequeManagementService
                 ->first();
 
             abort_unless($cheque, 404);
+            $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
             $direction = (string) $cheque->direction;
             $allowed = self::TRANSITIONS[$direction][$cheque->status] ?? [];
             if (! in_array($nextStatus, $allowed, true)) {
@@ -417,7 +418,7 @@ final class ChequeManagementService
     {
         [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
 
-        return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents): int {
+        return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents, $branchScope): int {
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -426,6 +427,7 @@ final class ChequeManagementService
                 ->first();
 
             abort_unless($cheque, 404);
+            $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
             $expectedStatus = $cheque->direction === 'incoming' ? 'deposited' : 'issued';
             if ($cheque->status === 'cleared') {
                 throw ValidationException::withMessages(['cheque' => 'این چک قبلاً تسویه و در دفترکل ثبت شده است.']);
