@@ -2704,8 +2704,23 @@ final class ProjectAccountingService
         $netIncome = Decimal::subtract($income, $reversedIncome);
         $netExpenses = Decimal::subtract($expenses, $reversedExpenses);
 
+        $progressTrend = DB::table('project_accounting_progress_reports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('status', 'approved')
+            ->orderBy('period_end')
+            ->orderBy('id')
+            ->limit(24)
+            ->get([
+                'id', 'report_number', 'period_start', 'period_end',
+                'weighted_physical_progress',
+                DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
+            ]);
+
         return [
             'project' => $visibleProject,
+            'progressTrend' => $progressTrend,
             'progress' => $latestProgress ? [
                 'physical' => (string) $latestProgress->weighted_physical_progress,
                 'financial' => $canViewFinance ? (string) $latestProgress->weighted_financial_progress : null,
