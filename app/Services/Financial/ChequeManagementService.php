@@ -2,6 +2,7 @@
 
 namespace App\Services\Financial;
 
+use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\CurrencyPolicy;
@@ -37,6 +38,7 @@ final class ChequeManagementService
         private readonly FinancialAccountAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ReverseFinancialTransaction $financialReversals,
     ) {}
 
     private function scope(int $workspaceId, User $actor, bool $write = false): array
@@ -705,7 +707,8 @@ final class ChequeManagementService
                 throw ValidationException::withMessages(['status' => 'چک باید ابتدا به بانک واگذار یا صادر شده باشد.']);
             }
 
-            $key = 'cheque.settlement:'.$chequeId.':v1';
+            $settlementSequence = ((int) ($cheque->settlement_revision ?? 0)) + 1;
+            $key = 'cheque.settlement:'.$chequeId.':v'.$settlementSequence;
             $paymentData = [
                 'amount' => (string) $cheque->amount,
                 'financial_account_id' => (int) $cheque->financial_account_id,
@@ -740,7 +743,11 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $chequeId)
-                ->update(['status' => 'cleared', 'updated_at' => now()]);
+                ->update([
+                    'status' => 'cleared',
+                    'settlement_revision' => $settlementSequence,
+                    'updated_at' => now(),
+                ]);
 
             $this->event(
                 (int) $tenant->getKey(),
@@ -768,6 +775,248 @@ final class ChequeManagementService
             );
 
             return $paymentId;
+        });
+    }
+
+    public function reverseSettlement(
+        int $workspaceId,
+        int $chequeId,
+        User $actor,
+        string $reason,
+    ): int {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت تسویه باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $branchScope,
+            $chequeId,
+            $actor,
+            $reason,
+        ): int {
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($cheque, 404);
+            $this->assertBranchScope(
+                $cheque->branch_id === null ? null : (int) $cheque->branch_id,
+                $branchScope,
+            );
+
+            if ($cheque->status !== 'cleared') {
+                throw ValidationException::withMessages([
+                    'cheque' => 'فقط چک تسویه‌شده قابل برگشت حسابداری است.',
+                ]);
+            }
+
+            $settlementSequence = (int) ($cheque->settlement_revision ?? 0);
+            if ($settlementSequence < 1) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'نسخه تسویه این چک معتبر نیست؛ امکان برگشت امن وجود ندارد.',
+                ]);
+            }
+
+            $alreadyReversed = DB::table('financial_cheque_settlement_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('cheque_id', $chequeId)
+                ->where('settlement_sequence', $settlementSequence)
+                ->exists();
+
+            if ($alreadyReversed) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'این نسخه از تسویه قبلاً برگشت داده شده است.',
+                ]);
+            }
+
+            $settlementEvent = DB::table('financial_cheque_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('cheque_id', $chequeId)
+                ->where('event_key', 'settled')
+                ->orderByDesc('id')
+                ->first(['note']);
+
+            if (! $settlementEvent
+                || ! is_string($settlementEvent->note)
+                || preg_match('/^payment_id:([1-9][0-9]*)$/', $settlementEvent->note, $matches) !== 1) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'مرجع پرداخت تسویه در تاریخچه چک معتبر نیست.',
+                ]);
+            }
+
+            $paymentId = (int) $matches[1];
+            $isOutgoing = $cheque->direction === 'outgoing';
+            $paymentTable = $isOutgoing
+                ? 'financial_payable_payments'
+                : 'financial_receivable_payments';
+            $documentTable = $isOutgoing
+                ? 'financial_payables'
+                : 'financial_receivables';
+            $documentForeignKey = $isOutgoing ? 'payable_id' : 'receivable_id';
+
+            $payment = DB::table($paymentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payment
+                || $payment->reversed_at !== null
+                || $payment->reversal_journal_entry_id !== null
+                || (int) $payment->financial_account_id !== (int) $cheque->financial_account_id
+                || strtoupper((string) $payment->currency) !== strtoupper((string) $cheque->currency)
+                || \App\Support\Operations\Decimal::compare((string) $payment->amount, (string) $cheque->amount) !== 0
+                || $payment->journal_entry_id === null) {
+                throw ValidationException::withMessages([
+                    'payment' => 'پرداخت مرتبط با چک قابل برگشت امن نیست یا قبلاً برگشت داده شده است.',
+                ]);
+            }
+
+            $documentId = (int) ($payment->{$documentForeignKey} ?? 0);
+            if ($documentId < 1
+                || (int) ($isOutgoing ? $cheque->payable_id : $cheque->receivable_id) !== $documentId) {
+                throw ValidationException::withMessages([
+                    'payment' => 'سند مالی پرداخت با مرجع چک مطابقت ندارد.',
+                ]);
+            }
+
+            $document = DB::table($documentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $documentId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $document
+                || (int) ($document->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'document' => 'سند مالی مرتبط با چک در همان محدوده شعبه پیدا نشد.',
+                ]);
+            }
+
+            $balanceColumn = $isOutgoing ? 'paid_amount' : 'received_amount';
+            $currentBalance = (string) $document->{$balanceColumn};
+            $newBalance = \App\Support\Operations\Decimal::subtract(
+                $currentBalance,
+                (string) $payment->amount,
+            );
+
+            if (\App\Support\Operations\Decimal::compare($newBalance, '0') < 0) {
+                throw ValidationException::withMessages([
+                    'document' => 'مانده سند با مبلغ پرداخت قابل برگشت سازگار نیست.',
+                ]);
+            }
+
+            $entry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey((int) $payment->journal_entry_id)
+                ->firstOrFail();
+
+            if ((int) ($entry->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'journal_entry_id' => 'شعبه ثبت دفترکل با شعبه چک یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $workspace,
+                $entry,
+                $actor,
+                $reason,
+            );
+
+            DB::table($paymentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->update([
+                    'reversed_at' => now(),
+                    'reversal_journal_entry_id' => $reversal->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            $newStatus = \App\Support\Operations\Decimal::compare($newBalance, '0') === 0
+                ? 'open'
+                : 'partially_paid';
+
+            DB::table($documentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $documentId)
+                ->update([
+                    $balanceColumn => $newBalance,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            $reversalId = (int) DB::table('financial_cheque_settlement_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $cheque->branch_id,
+                'cheque_id' => $chequeId,
+                'settlement_sequence' => $settlementSequence,
+                'direction' => (string) $cheque->direction,
+                'payment_id' => $paymentId,
+                'original_journal_entry_id' => $entry->getKey(),
+                'reversal_journal_entry_id' => $reversal->getKey(),
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->update([
+                    'status' => 'returned',
+                    'updated_at' => now(),
+                ]);
+
+            $this->event(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $chequeId,
+                'cleared',
+                'returned',
+                'settlement_reversed',
+                (int) $actor->getKey(),
+                'reversal_id:'.$reversalId,
+            );
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.cheque.settlement_reversed',
+                'financial_cheque',
+                $chequeId,
+                [
+                    'settlement_sequence' => $settlementSequence,
+                    'payment_id' => $paymentId,
+                    'original_journal_entry_id' => (int) $entry->getKey(),
+                    'reversal_journal_entry_id' => (int) $reversal->getKey(),
+                    'reversal_id' => $reversalId,
+                    'reason_length' => mb_strlen($reason),
+                ],
+            );
+
+            return $reversalId;
         });
     }
 
