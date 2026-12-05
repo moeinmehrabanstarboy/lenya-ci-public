@@ -381,16 +381,29 @@ final class ManufacturingService
                 ->whereIn('costs.cost_type', ['labor', 'overhead', 'operation'])
                 ->get(['costs.cost_type', 'costs.amount']);
 
-            $actualConversion = '0.0000';
+            $actualLabor = '0.0000';
+            $actualOverhead = '0.0000';
+            $actualOperation = '0.0000';
             foreach ($actualConversionRows as $cost) {
-                $actualConversion = Decimal::add($actualConversion, (string) $cost->amount);
+                $costType = (string) $cost->cost_type;
+                if ($costType === 'labor') {
+                    $actualLabor = Decimal::add($actualLabor, (string) $cost->amount);
+                } elseif ($costType === 'overhead') {
+                    $actualOverhead = Decimal::add($actualOverhead, (string) $cost->amount);
+                } else {
+                    $actualOperation = Decimal::add($actualOperation, (string) $cost->amount);
+                }
             }
+            $actualConversion = Decimal::add(Decimal::add($actualLabor, $actualOverhead), $actualOperation);
             $plannedConversion = Decimal::add($plannedLabor, $plannedOverhead);
             $conversionCostSummary = [
                 'currency' => $organizationCurrency,
                 'planned_labor' => $plannedLabor,
                 'planned_overhead' => $plannedOverhead,
                 'planned_total' => $plannedConversion,
+                'actual_labor' => $actualLabor,
+                'actual_overhead' => $actualOverhead,
+                'actual_operation' => $actualOperation,
                 'actual_total' => $actualConversion,
                 'variance' => Decimal::add($actualConversion, '-'.$plannedConversion),
             ];
