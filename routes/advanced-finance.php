@@ -9,6 +9,8 @@ Route::middleware($dashboardMiddleware)
     ->group(function (): void {
         Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
             ->name('workspaces.cheques.index');
+        Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
+            ->name('workspaces.cheques.aging');
         Route::post('/cheque-books', [WorkspaceChequeController::class, 'storeBook'])
             ->middleware('throttle:10,1')
             ->name('workspaces.cheque-books.store');
