@@ -43,6 +43,7 @@ type Termination = {
     employeeName: string | null;
     contractNumber: string | null;
     jobTitle: string | null;
+    employeeStatusAfter: string | null;
     lastWorkingDay: string;
     reason: string;
     createdBy: string | null;
@@ -506,6 +507,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                         <th className="p-3">پرسنل</th>
                                         <th className="p-3">قرارداد</th>
                                         <th className="p-3">آخرین روز همکاری</th>
+                                        <th className="p-3">وضعیت پرسنل</th>
                                         <th className="p-3">دلیل</th>
                                         <th className="p-3">ثبت‌کننده</th>
                                     </tr>
@@ -522,6 +524,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                                 <span className="block text-xs text-muted-foreground">{termination.jobTitle}</span>
                                             </td>
                                             <td className="p-3 tabular-nums">{termination.lastWorkingDay}</td>
+                                            <td className="p-3">{termination.employeeStatusAfter === 'terminated' ? 'خاتمه‌یافته' : 'دارای قرارداد دیگر'}</td>
                                             <td className="max-w-xs whitespace-normal p-3">{termination.reason}</td>
                                             <td className="p-3">{termination.createdBy ?? '—'}</td>
                                         </tr>
