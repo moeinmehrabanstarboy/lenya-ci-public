@@ -776,6 +776,18 @@ final class LoyaltyService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $programActive = DB::table('loyalty_programs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->exists();
+
+            if (! $programActive) {
+                throw ValidationException::withMessages([
+                    'campaign' => 'برای ساخت کمپین، ابتدا برنامه وفاداری را فعال کنید.',
+                ]);
+            }
+
             $audience = is_array($data['audience'] ?? null) ? $data['audience'] : [];
             $tierIds = array_values(array_unique(array_map('intval', $audience['tier_ids'] ?? [])));
 
@@ -844,6 +856,18 @@ final class LoyaltyService
                 throw ValidationException::withMessages(['campaign' => 'زمان پایان کمپین گذشته است.']);
             }
 
+            $programActive = DB::table('loyalty_programs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->exists();
+
+            if (! $programActive) {
+                throw ValidationException::withMessages([
+                    'campaign' => 'برای فعال‌سازی کمپین، برنامه وفاداری باید فعال باشد.',
+                ]);
+            }
+
             DB::table('loyalty_campaigns')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -896,7 +920,23 @@ final class LoyaltyService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->first();
-        $expiryDays = $program?->points_expire_days;
+
+        if (! $program || ! $program->is_active) {
+            DB::table('loyalty_campaigns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $campaignId)
+                ->where('status', 'active')
+                ->update(['status' => 'failed', 'updated_at' => now()]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), null, 'loyalty.campaign.failed', 'loyalty_campaign', $campaignId, [
+                'reason' => 'loyalty_program_inactive',
+            ]);
+
+            return;
+        }
+
+        $expiryDays = $program->points_expire_days;
         $audienceFilters = is_array($campaign->audience_filters)
             ? $campaign->audience_filters
             : (json_decode((string) $campaign->audience_filters, true) ?: []);
