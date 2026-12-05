@@ -230,6 +230,16 @@ final class ManufacturingService
         $applyBranchScope($centerQuery);
         $centers = $centerQuery->orderBy('name')->get();
         $centerIds = $centers->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $weeklyCalendars = $centerIds === [] ? collect() : $scope(DB::table('manufacturing_work_center_weekly_calendars'))
+            ->whereIn('work_center_id', $centerIds)
+            ->orderBy('work_center_id')
+            ->orderBy('weekday')
+            ->get();
+        $capacityOverrides = $centerIds === [] ? collect() : $scope(DB::table('manufacturing_work_center_date_overrides'))
+            ->whereIn('work_center_id', $centerIds)
+            ->whereBetween('calendar_date', [today()->toDateString(), today()->addDays(30)->toDateString()])
+            ->orderBy('calendar_date')
+            ->get();
 
         $stations = $scope(DB::table('manufacturing_work_stations'))
             ->where('status', 'active')
@@ -517,6 +527,8 @@ final class ManufacturingService
             'warehouses' => $warehouses,
             'workCenters' => $centers,
             'workStations' => $stations,
+            'workCenterCalendars' => $weeklyCalendars,
+            'workCenterDateOverrides' => $capacityOverrides,
             'boms' => $boms,
             'bomItems' => $bomItems,
             'bomAlternatives' => $bomAlternatives,
@@ -608,9 +620,430 @@ final class ManufacturingService
                 throw $exception;
             }
 
-            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.created', $id, ['branch_scoped' => $branchId !== null]);
+            $capacityMinutes = $minutesPerShift * $shiftsPerDay;
+            $calendarRows = [];
+            for ($weekday = 1; $weekday <= 7; $weekday++) {
+                $calendarRows[] = [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'work_center_id' => $id,
+                    'weekday' => $weekday,
+                    'is_working_day' => true,
+                    'capacity_minutes' => $capacityMinutes,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+            DB::table('manufacturing_work_center_weekly_calendars')->insert($calendarRows);
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.created', $id, [
+                'branch_scoped' => $branchId !== null,
+                'minutes_per_shift' => $minutesPerShift,
+                'shifts_per_day' => $shiftsPerDay,
+            ]);
 
             return $id;
+        });
+    }
+
+    public function updateWorkCenterWeeklyCalendar(int $workspaceId, int $centerId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $centerId, $actor, $data): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $center = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $centerId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $center) {
+                abort(404);
+            }
+
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $center->branch_id !== null ? (int) $center->branch_id : null,
+                true,
+            );
+
+            $days = $data['days'] ?? null;
+            if (! is_array($days) || count($days) !== 7) {
+                throw ValidationException::withMessages(['days' => 'تقویم هفتگی باید دقیقاً هفت روز داشته باشد.']);
+            }
+
+            $normalized = [];
+            foreach ($days as $index => $day) {
+                $weekday = filter_var($day['weekday'] ?? null, FILTER_VALIDATE_INT);
+                $isWorking = filter_var($day['is_working_day'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                $capacity = filter_var($day['capacity_minutes'] ?? null, FILTER_VALIDATE_INT);
+
+                if ($weekday === false || $weekday < 1 || $weekday > 7 || isset($normalized[$weekday])) {
+                    throw ValidationException::withMessages(['days.'.$index.'.weekday' => 'روز هفته تکراری یا نامعتبر است.']);
+                }
+                if ($isWorking === null || $capacity === false || $capacity < 0 || $capacity > 5760
+                    || ($isWorking && $capacity < 1) || (! $isWorking && $capacity !== 0)) {
+                    throw ValidationException::withMessages(['days.'.$index.'.capacity_minutes' => 'روز کاری باید ظرفیت مثبت و روز تعطیل باید ظرفیت صفر داشته باشد.']);
+                }
+
+                $normalized[$weekday] = [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'work_center_id' => $centerId,
+                    'weekday' => $weekday,
+                    'is_working_day' => $isWorking,
+                    'capacity_minutes' => $capacity,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+
+            if (count($normalized) !== 7) {
+                throw ValidationException::withMessages(['days' => 'هر یک از روزهای هفته باید دقیقاً یک‌بار ارسال شود.']);
+            }
+
+            ksort($normalized);
+            DB::table('manufacturing_work_center_weekly_calendars')->upsert(
+                array_values($normalized),
+                ['tenant_id', 'workspace_id', 'work_center_id', 'weekday'],
+                ['is_working_day', 'capacity_minutes', 'updated_at'],
+            );
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.weekly_calendar_updated', $centerId, [
+                'working_days' => collect($normalized)->where('is_working_day', true)->count(),
+            ]);
+        });
+    }
+
+    public function setWorkCenterDateOverride(int $workspaceId, int $centerId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $centerId, $actor, $data): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $center = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $centerId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $center) {
+                abort(404);
+            }
+
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $center->branch_id !== null ? (int) $center->branch_id : null,
+                true,
+            );
+
+            $date = trim((string) ($data['calendar_date'] ?? ''));
+            $isWorking = filter_var($data['is_working_day'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            $capacity = filter_var($data['capacity_minutes'] ?? null, FILTER_VALIDATE_INT);
+            if ($date === '' || $isWorking === null || $capacity === false || $capacity < 0 || $capacity > 5760
+                || ($isWorking && $capacity < 1) || (! $isWorking && $capacity !== 0)) {
+                throw ValidationException::withMessages(['calendar_date' => 'تاریخ و ظرفیت روز استثنا معتبر نیست؛ تعطیلی باید ظرفیت صفر داشته باشد.']);
+            }
+
+            try {
+                $normalizedDate = (new \\DateTimeImmutable($date))->format('Y-m-d');
+            } catch (\\Exception) {
+                throw ValidationException::withMessages(['calendar_date' => 'تاریخ استثنا معتبر نیست.']);
+            }
+            if ($normalizedDate !== $date) {
+                throw ValidationException::withMessages(['calendar_date' => 'تاریخ باید به قالب استاندارد سال-ماه-روز باشد.']);
+            }
+
+            DB::table('manufacturing_work_center_date_overrides')->updateOrInsert(
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'work_center_id' => $centerId,
+                    'calendar_date' => $normalizedDate,
+                ],
+                [
+                    'is_working_day' => $isWorking,
+                    'capacity_minutes' => $capacity,
+                    'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+                    'created_by' => $actor->getKey(),
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ],
+            );
+
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.date_override_set', $centerId, [
+                'calendar_date' => $normalizedDate,
+                'is_working_day' => $isWorking,
+                'capacity_minutes' => $capacity,
+            ]);
+        });
+    }
+
+    public function planOrderSchedule(int $workspaceId, int $orderId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order) {
+                abort(404);
+            }
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $order->branch_id !== null ? (int) $order->branch_id : null,
+                true,
+            );
+
+            if (! in_array($order->status, ['planned', 'reserved'], true)) {
+                throw ValidationException::withMessages(['order' => 'زمان‌بندی فقط قبل از شروع تولید قابل ایجاد یا بازبرنامه‌ریزی است.']);
+            }
+
+            $startOn = trim((string) ($data['start_on'] ?? $order->planned_start_on ?? today()->toDateString()));
+            try {
+                $startDate = new \\DateTimeImmutable($startOn);
+            } catch (\\Exception) {
+                throw ValidationException::withMessages(['start_on' => 'تاریخ شروع برنامه معتبر نیست.']);
+            }
+            if ($startDate->format('Y-m-d') !== $startOn) {
+                throw ValidationException::withMessages(['start_on' => 'تاریخ شروع باید به قالب استاندارد سال-ماه-روز باشد.']);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'order_id' => $orderId,
+                'start_on' => $startOn,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            if ($order->schedule_idempotency_key !== null
+                && hash_equals((string) $order->schedule_idempotency_key, $key)) {
+                if (! hash_equals((string) $order->schedule_payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای زمان‌بندی متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $order->schedule_revision;
+            }
+
+            $operations = DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->orderBy('sequence')
+                ->lockForUpdate()
+                ->get();
+
+            if ($operations->isEmpty()) {
+                throw ValidationException::withMessages(['operations' => 'برای سفارش عملیات قابل زمان‌بندی تعریف نشده است.']);
+            }
+            if ($operations->contains(static fn (object $operation): bool => $operation->status !== 'planned')) {
+                throw ValidationException::withMessages(['operations' => 'پس از شروع یا تکمیل هر عملیات، بازبرنامه‌ریزی کامل مجاز نیست.']);
+            }
+
+            $centerIds = $operations->pluck('work_center_id')->map(static fn ($id): int => (int) $id)->unique()->sort()->values()->all();
+            $centers = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $centerIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($centers->count() !== count($centerIds)) {
+                throw ValidationException::withMessages(['work_center_id' => 'یکی از مراکز عملیات دیگر فعال یا در دسترس نیست.']);
+            }
+            foreach ($centers as $center) {
+                if ($center->status !== 'active'
+                    || ($center->branch_id !== null && (int) $center->branch_id !== (int) $order->branch_id)) {
+                    throw ValidationException::withMessages(['work_center_id' => 'مرکز هر عملیات باید فعال و متعلق به محدوده شعب سفارش باشد.']);
+                }
+            }
+
+            $horizonEnd = $startDate->modify('+730 days')->format('Y-m-d');
+            $weeklyRows = DB::table('manufacturing_work_center_weekly_calendars')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('work_center_id', $centerIds)
+                ->get()
+                ->groupBy('work_center_id');
+            $overrideRows = DB::table('manufacturing_work_center_date_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('work_center_id', $centerIds)
+                ->whereBetween('calendar_date', [$startOn, $horizonEnd])
+                ->get()
+                ->groupBy('work_center_id');
+
+            $weeklyMap = [];
+            foreach ($weeklyRows as $centerId => $rows) {
+                foreach ($rows as $row) {
+                    $weeklyMap[(int) $centerId][(int) $row->weekday] = $row;
+                }
+            }
+            $overrideMap = [];
+            foreach ($overrideRows as $centerId => $rows) {
+                foreach ($rows as $row) {
+                    $overrideMap[(int) $centerId][(string) $row->calendar_date] = $row;
+                }
+            }
+
+            $usageRows = DB::table('manufacturing_operation_capacity_allocations as allocations')
+                ->join('manufacturing_production_orders as allocated_orders', function ($join): void {
+                    $join->on('allocated_orders.id', '=', 'allocations.production_order_id')
+                        ->on('allocated_orders.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('allocated_orders.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->whereIn('allocations.work_center_id', $centerIds)
+                ->whereBetween('allocations.allocation_date', [$startOn, $horizonEnd])
+                ->where('allocations.production_order_id', '<>', $orderId)
+                ->whereColumn('allocations.schedule_revision', 'allocated_orders.schedule_revision')
+                ->groupBy('allocations.work_center_id', 'allocations.allocation_date')
+                ->get([
+                    'allocations.work_center_id',
+                    'allocations.allocation_date',
+                    DB::raw('SUM(allocations.planned_minutes) as used_minutes'),
+                ]);
+
+            $usedByCenterDate = [];
+            foreach ($usageRows as $usage) {
+                $usedByCenterDate[(int) $usage->work_center_id][(string) $usage->allocation_date] = (string) $usage->used_minutes;
+            }
+
+            $newRevision = (int) $order->schedule_revision + 1;
+            $plannedAllocations = [];
+            $lastFinishOn = $startOn;
+            $nextOperationStart = $startDate;
+
+            foreach ($operations as $operation) {
+                $remaining = Decimal::add((string) $operation->planned_minutes, '0');
+                if (Decimal::compare($remaining, '0') <= 0) {
+                    continue;
+                }
+
+                $centerId = (int) $operation->work_center_id;
+                $allocatedOn = null;
+                for ($offset = 0; $offset <= 730 && Decimal::compare($remaining, '0') > 0; $offset++) {
+                    $date = $nextOperationStart->modify('+'.$offset.' days');
+                    $dateString = $date->format('Y-m-d');
+                    $override = $overrideMap[$centerId][$dateString] ?? null;
+                    if ($override !== null) {
+                        $isWorking = (bool) $override->is_working_day;
+                        $capacity = (string) $override->capacity_minutes;
+                    } else {
+                        $weekday = (int) $date->format('N');
+                        $weekly = $weeklyMap[$centerId][$weekday] ?? null;
+                        $isWorking = $weekly !== null ? (bool) $weekly->is_working_day : true;
+                        $capacity = $weekly !== null
+                            ? (string) $weekly->capacity_minutes
+                            : (string) ((int) $centers[$centerId]->minutes_per_shift * (int) $centers[$centerId]->shifts_per_day);
+                    }
+
+                    if (! $isWorking || Decimal::compare($capacity, '0') <= 0) {
+                        continue;
+                    }
+
+                    $used = $usedByCenterDate[$centerId][$dateString] ?? '0.0000';
+                    $available = Decimal::subtract($capacity, $used);
+                    if (Decimal::compare($available, '0') <= 0) {
+                        continue;
+                    }
+
+                    $allocationMinutes = Decimal::compare($remaining, $available) <= 0
+                        ? $remaining
+                        : $available;
+                    $allocationKey = 'mfg-cap-'.substr(hash('sha256', $key.':'.$operation->id.':'.$dateString.':'.$newRevision), 0, 48);
+                    $allocationPayload = [
+                        'order_id' => $orderId,
+                        'operation_id' => (int) $operation->id,
+                        'work_center_id' => $centerId,
+                        'allocation_date' => $dateString,
+                        'schedule_revision' => $newRevision,
+                        'planned_minutes' => $allocationMinutes,
+                    ];
+                    $plannedAllocations[] = [
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'production_order_id' => $orderId,
+                        'operation_id' => (int) $operation->id,
+                        'work_center_id' => $centerId,
+                        'schedule_revision' => $newRevision,
+                        'allocation_date' => $dateString,
+                        'planned_minutes' => $allocationMinutes,
+                        'idempotency_key' => $allocationKey,
+                        'payload_hash' => hash('sha256', json_encode($allocationPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+
+                    $usedByCenterDate[$centerId][$dateString] = Decimal::add($used, $allocationMinutes);
+                    $remaining = Decimal::subtract($remaining, $allocationMinutes);
+                    $allocatedOn = $dateString;
+                }
+
+                if (Decimal::compare($remaining, '0') > 0 || $allocatedOn === null) {
+                    throw ValidationException::withMessages([
+                        'schedule' => 'ظرفیت آزاد مراکز برای تکمیل برنامه عملیات در بازه دو ساله کافی نیست.',
+                    ]);
+                }
+
+                if ($allocatedOn > $lastFinishOn) {
+                    $lastFinishOn = $allocatedOn;
+                }
+                $nextOperationStart = new \\DateTimeImmutable($allocatedOn);
+            }
+
+            foreach (array_chunk($plannedAllocations, 500) as $allocationChunk) {
+                DB::table('manufacturing_operation_capacity_allocations')->insert($allocationChunk);
+            }
+
+            DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->update([
+                    'planned_start_on' => $startOn,
+                    'planned_finish_on' => $lastFinishOn,
+                    'schedule_revision' => $newRevision,
+                    'schedule_planned_at' => now(),
+                    'schedule_idempotency_key' => $key,
+                    'schedule_payload_hash' => $payloadHash,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordOrderEvent(
+                $tenant,
+                $workspace,
+                $actor,
+                $orderId,
+                'schedule_planned',
+                null,
+                null,
+                $key,
+                ['revision' => $newRevision, 'start_on' => $startOn, 'finish_on' => $lastFinishOn, 'allocation_count' => count($plannedAllocations)],
+            );
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.schedule_planned', $orderId, [
+                'revision' => $newRevision,
+                'start_on' => $startOn,
+                'finish_on' => $lastFinishOn,
+                'allocation_count' => count($plannedAllocations),
+            ]);
+
+            return $newRevision;
         });
     }
 
