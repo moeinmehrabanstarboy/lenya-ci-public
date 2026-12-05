@@ -150,6 +150,15 @@ Reuse existing \`CurrentTenant\`, Workspace membership/permissions, \`Decimal\`,
 
 Never write directly to Ledger entry/line tables. Posted journal entries are immutable; corrections require reversal/replacement. Amounts must remain decimal strings and currency groups must not be added together. No cheque feature may imply direct bank connectivity unless an approved bank API is actually integrated.
 
+## Payroll contract revisions: implemented
+
+The branch includes a future-effective contract revision workflow:
+
+- `database/migrations/2026_12_05_100000_create_payroll_contract_revisions.php` and `app/Models/PayrollContractRevision.php` store immutable before/after snapshots, effective date, required reason and creator.
+- `app/Services/Payroll/RevisePayrollContract.php` validates active contract/employee scope, requires both payroll management and compensation visibility, blocks retroactive changes, creates a replacement contract, closes the previous contract at the day before the new effective date, and rejects changes affecting an already-calculated/finalized payslip for that employee and contract.
+- The controller, route and `resources/js/pages/workspaces/payroll/contract-revisions.tsx` expose the revision history and data-entry workflow.
+- Contract termination and retroactive payroll correction remain outstanding; no closed-period payslip or Ledger entry is overwritten.
+
 ## Tax Administration integration gate
 
 No live Tax Administration integration is implemented. Before production integration:
@@ -205,9 +214,16 @@ Not yet implemented: full multi-step transfer UX and chain reports, partial sett
 
 The service accepts a server-built invoice snapshot only, enforces Tenant/Workspace/Branch membership and `tax_invoices.manage`, requires a matching branch/workspace taxpayer profile, encrypts the snapshot at rest, stores a SHA-256 integrity hash, and binds idempotency to invoice UUID, source reference and branch. Profile drafts store taxpayer/terminal identifiers and only a reference to a runtime-managed credential; no certificate, key or token is stored. Lifecycle events are append-only and Audit metadata contains only identifiers and the hash, never the invoice payload. New submissions remain `awaiting_provider` with provider `unconfigured`; there is deliberately no network dispatch or false `accepted` state. This is a secured persistence and tracking foundation, not a live Tax Administration integration.
 
+## Cheque reminders and in-app inbox: implemented first slice
+
+- `database/migrations/2026_12_05_230000_create_financial_cheque_reminders.php` stores dated reminders, immutable reminder events and recipient-scoped inbox items.
+- `app/Console/Commands/DeliverChequeReminders.php` creates inbox notifications every 30 minutes for active workspace members with `cheques.view` on the exact branch (workspace-wide reminders are delivered only to owner/admin roles). Settled or voided cheques are cancelled rather than notified.
+- `routes/console.php` schedules `cheques:deliver-reminders`; the reminders page supports scheduling, completion, cancellation and marking inbox items read.
+- This is an in-app notification only. No SMS/email delivery is claimed or configured.
+
 ## Weighted maturity: implemented first slice
 
-The aging query calculates weighted maturity separately by direction and currency from the report's as-of date. It uses calendar-day offsets and half-up rounding to a whole day, and excludes cleared, returned and voided cheques from the open-instrument calculation. The RTL page exposes count, amount, weighted date and day offset. The current report does not yet model partial cheque allocations or holiday-adjusted business-day calendars; no cross-currency aggregation is performed.
+The aging query calculates weighted maturity separately by direction and currency from the report's as-of date. It uses calendar-day offsets and half-up rounding to a whole day, and excludes cleared, returned and voided cheques from the open-instrument calculation. The RTL page exposes count, amount, weighted date and day offset, with CSV export. The current report does not yet model partial cheque allocations or holiday-adjusted business-day calendars; no cross-currency aggregation is performed.
 
 ## Validation and CI checkpoint
 
@@ -294,6 +310,6 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 
 1. Integrate approved attendance/leave/overtime entries with payroll calculation only after the working-day, paid-leave, overtime-rate and proration policies are explicitly approved; then support weekly/daily/hourly contracts.
 2. Add immutable contract revisions/termination and retroactive payroll corrections with required reason, before/after Audit, reversal/replacement Ledger entries and idempotent reprocessing.
-3. Verify current official Iranian tax/insurance documents and effective values with an independent reviewer; do not activate sample rates. Then implement the versioned Tax Administration adapter and deterministic Mock/outbox without committing secrets.
-4. Extend the cheque module with endorsements/transfers, holder custody, reversal/return accounting, reminders, aging reports and configurable print layouts; add tests for invoice allocation and cheque settlement edge cases.
-5. Add cheque due-date reminders, aging pagination and configurable print templates; design settlement reversal/return accounting and multi-document allocation before exposing those workflows.
+3. Verify the current official Iranian tax/insurance rules and Tax Administration technical contract with an independent reviewer. Do not activate sample statutory rates or enable dispatch before an authorized sandbox and provider contract are verified.
+4. Extend cheque lifecycle with settlement reversal/return accounting, partial multi-document allocations, complete transfer-chain UX and general bank-statement reconciliation.
+5. Add cheque aging pagination, configurable print templates and holiday-adjusted liquidity forecasting after the lifecycle accounting rules are approved.
