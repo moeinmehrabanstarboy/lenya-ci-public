@@ -36,10 +36,6 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])
                 ->on('project_accounting_projects')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'project_id', 'based_on_revision_id'], 'proj_wbs_revisions_parent_fk')
-                ->references(['tenant_id', 'workspace_id', 'project_id', 'id'])
-                ->on('project_accounting_wbs_revisions')
-                ->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
             $table->foreign('approved_by')->references('id')->on('users')->nullOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'proj_wbs_revisions_scope_id_unique');
@@ -47,6 +43,14 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'project_id', 'revision_number'], 'proj_wbs_revisions_number_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'proj_wbs_revisions_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'project_id', 'status', 'revision_number'], 'proj_wbs_revisions_status_index');
+        });
+
+        // MySQL cannot resolve a self-referencing composite FK until the referenced unique key exists.
+        Schema::table('project_accounting_wbs_revisions', function (Blueprint $table): void {
+            $table->foreign(['tenant_id', 'workspace_id', 'project_id', 'based_on_revision_id'], 'proj_wbs_revisions_parent_fk')
+                ->references(['tenant_id', 'workspace_id', 'project_id', 'id'])
+                ->on('project_accounting_wbs_revisions')
+                ->restrictOnDelete();
         });
 
         Schema::table('project_accounting_stages', function (Blueprint $table): void {
@@ -177,6 +181,14 @@ return new class extends Migration
         }
 
         $sqlite = Schema::getConnection()->getDriverName() === 'sqlite';
+
+        Schema::table('project_accounting_wbs_revisions', function (Blueprint $table) use ($sqlite): void {
+            if ($sqlite) {
+                $table->dropForeign(['tenant_id', 'workspace_id', 'project_id', 'based_on_revision_id']);
+            } else {
+                $table->dropForeign('proj_wbs_revisions_parent_fk');
+            }
+        });
 
         Schema::table('project_accounting_progress_reports', function (Blueprint $table) use ($sqlite): void {
             if ($sqlite) {
