@@ -99,6 +99,15 @@ final class DataExportService
         return [$tenant, $workspace, $role, $allowedBranchIds];
     }
 
+    private function assertResourceScope(string $resourceKey, ?array $allowedBranchIds): void
+    {
+        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'workspace_bundle'], true)) {
+            throw new AuthorizationException(
+                'خروجی این منبع شامل داده‌های سطح کل فضای کاری است و برای اعضای محدود به شعبه در دسترس نیست.'
+            );
+        }
+    }
+
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $exportId, array $metadata = []): void
     {
         AuditEvent::query()->create([
@@ -188,6 +197,7 @@ final class DataExportService
         $adapter = $resourceKey === 'workspace_bundle' ? null : $this->adapters->get($resourceKey);
         $permission = $adapter?->permission() ?? 'finance.view';
         [$tenant, $workspace, , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        $this->assertResourceScope($resourceKey, $allowedBranchIds);
 
         $filters = array_filter([
             'from' => $filters['from'] ?? null,
@@ -341,6 +351,7 @@ final class DataExportService
                 ? 'finance.view'
                 : $this->adapters->get($resourceKey)->permission();
             [, , , $allowedBranchIds] = $this->context((int) $workspace->getKey(), $actor, $permission);
+            $this->assertResourceScope($resourceKey, $allowedBranchIds);
             $adapters = $resourceKey === 'workspace_bundle'
                 ? $this->adapters->all()
                 : [$this->adapters->get($resourceKey)];
@@ -419,6 +430,12 @@ final class DataExportService
                 Storage::disk('local')->delete($relative);
             }
 
+            if ($exception instanceof AuthorizationException) {
+                $this->markFailed($exportId);
+
+                return;
+            }
+
             DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -467,7 +484,8 @@ final class DataExportService
         $permission = $export->resource_key === 'workspace_bundle'
             ? 'finance.view'
             : $this->adapters->get((string) $export->resource_key)->permission();
-        $this->context($workspaceId, $actor, $permission);
+        [, , , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
 
         return ['data' => [
             'id' => (int) $export->id,
@@ -508,7 +526,8 @@ final class DataExportService
         $permission = $export->resource_key === 'workspace_bundle'
             ? 'finance.view'
             : $this->adapters->get((string) $export->resource_key)->permission();
-        $this->context($workspaceId, $actor, $permission);
+        [, , , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
 
         $path = Storage::disk($export->disk)->path($export->file_path);
         if (! is_file($path)) {
