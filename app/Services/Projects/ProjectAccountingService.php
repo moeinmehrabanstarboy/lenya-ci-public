@@ -835,6 +835,20 @@ final class ProjectAccountingService
             $documentId = isset($data['document_id']) && $data['document_id'] !== ''
                 ? (int) $data['document_id']
                 : null;
+            $milestoneId = isset($data['contract_milestone_id']) && $data['contract_milestone_id'] !== ''
+                ? (int) $data['contract_milestone_id']
+                : null;
+
+            if ($milestoneId !== null && ! DB::table('project_accounting_contract_milestones')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_revision_id', $revisionId)
+                ->where('id', $milestoneId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'contract_milestone_id' => 'مرحله انتخاب‌شده باید متعلق به همان نسخه قرارداد باشد.',
+                ]);
+            }
 
             if ($documentId !== null) {
                 $document = DB::table('project_accounting_documents')
@@ -865,6 +879,7 @@ final class ProjectAccountingService
                 'contract_id' => $contractId,
                 'revision_id' => $revisionId,
                 'document_id' => $documentId,
+                'contract_milestone_id' => $milestoneId,
                 'guarantee_type' => $guaranteeType,
                 'instrument_type' => $instrumentType,
                 'reference_number' => $referenceNumber,
@@ -949,6 +964,7 @@ final class ProjectAccountingService
                 'contract_id' => $contractId,
                 'contract_revision_id' => $revisionId,
                 'document_id' => $documentId,
+                'contract_milestone_id' => $milestoneId,
                 'guarantee_type' => $guaranteeType,
                 'instrument_type' => $instrumentType,
                 'reference_number' => $referenceNumber,
@@ -970,6 +986,7 @@ final class ProjectAccountingService
                 'guarantee_id' => $id,
                 'contract_id' => $contractId,
                 'contract_revision_id' => $revisionId,
+                'contract_milestone_id' => $milestoneId,
                 'guarantee_type' => $guaranteeType,
                 'amount' => $amount,
                 'currency' => strtoupper((string) $revision->currency),
@@ -978,6 +995,7 @@ final class ProjectAccountingService
             $this->audit($tenant, $workspace, $actor, 'projects.contract.guarantee.issued', $id, [
                 'contract_id' => $contractId,
                 'contract_revision_id' => $revisionId,
+                'contract_milestone_id' => $milestoneId,
                 'guarantee_type' => $guaranteeType,
                 'amount' => $amount,
                 'currency' => strtoupper((string) $revision->currency),
