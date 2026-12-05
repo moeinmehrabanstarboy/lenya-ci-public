@@ -514,7 +514,7 @@ class ProjectAccountingWorkflowTest extends TestCase
                 'idempotency_key' => 'project-guarantee-issue-02',
             ]);
             $this->fail('Active guarantees must not exceed the approved revision guarantee amount.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('amount', $exception->errors());
         }
 
