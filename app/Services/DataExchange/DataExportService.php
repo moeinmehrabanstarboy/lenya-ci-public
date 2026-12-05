@@ -339,16 +339,19 @@ final class DataExportService
 
     private function touchExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
     {
-        return DB::table('data_exports')
+        $query = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $exportId)
             ->where('status', 'processing')
-            ->where('processing_token', $processingToken)
-            ->update([
-                'processing_at' => now(),
-                'updated_at' => now(),
-            ]) === 1;
+            ->where('processing_token', $processingToken);
+
+        $query->update([
+            'processing_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $query->exists();
     }
 
     public function build(int $exportId): void
