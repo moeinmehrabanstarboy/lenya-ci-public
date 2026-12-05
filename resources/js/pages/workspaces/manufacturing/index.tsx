@@ -126,6 +126,7 @@ export default function ManufacturingIndex() {
     function submitAlternative(event: FormEvent<HTMLFormElement>, bomItemId: number) {
         event.preventDefault();
         const formElement = event.currentTarget;
+        // Keep one stable request key until the server confirms the alternative was saved.
         const productId = formElement.querySelector<HTMLSelectElement>('select[name="product_id"]')?.value ?? '';
         const quantityFactor = formElement.querySelector<HTMLInputElement>('input[name="quantity_factor"]')?.value ?? '1';
         const notes = formElement.querySelector<HTMLInputElement>('input[name="notes"]')?.value ?? '';
