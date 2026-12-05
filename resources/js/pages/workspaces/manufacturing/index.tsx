@@ -34,6 +34,11 @@ type WorkCenter = {
     code: string;
     name: string;
     branch_id: number | null;
+    minutes_per_shift: number;
+    shifts_per_day: number;
+    daily_capacity_minutes: number;
+    planned_backlog_minutes: string;
+    estimated_capacity_days: number | null;
 };
 type WorkStation = {
     id: number;
@@ -165,6 +170,8 @@ type CenterForm = {
     code: string;
     name: string;
     branch_id: string;
+    minutes_per_shift: string;
+    shifts_per_day: string;
     idempotency_key: string;
 };
 type BomForm = {
@@ -399,6 +406,8 @@ export default function ManufacturingIndex() {
         code: '',
         name: '',
         branch_id: '',
+        minutes_per_shift: '480',
+        shifts_per_day: '1',
         idempotency_key: key('mfg-center'),
     });
     const stationForm = useForm({
@@ -500,7 +509,15 @@ export default function ManufacturingIndex() {
         centerForm.post(base + '/work-centers', {
             preserveScroll: true,
             onSuccess: () => {
-                centerForm.reset('code', 'name', 'branch_id');
+                centerForm.reset(
+                    'code',
+                    'name',
+                    'branch_id',
+                    'minutes_per_shift',
+                    'shifts_per_day',
+                );
+                centerForm.setData('minutes_per_shift', '480');
+                centerForm.setData('shifts_per_day', '1');
                 centerForm.setData('idempotency_key', key('mfg-center'));
             },
         });
@@ -2144,7 +2161,7 @@ export default function ManufacturingIndex() {
                                 <CardContent>
                                     <form
                                         onSubmit={submitCenter}
-                                        className="grid gap-4 sm:grid-cols-3"
+                                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
                                     >
                                         <Field
                                             label="کد خط"
@@ -2159,6 +2176,28 @@ export default function ManufacturingIndex() {
                                             value={centerForm.data.name}
                                             onChange={(v) =>
                                                 centerForm.setData('name', v)
+                                            }
+                                            required
+                                        />
+                                        <Field
+                                            label="دقیقه هر شیفت"
+                                            type="number"
+                                            min="1"
+                                            max="1440"
+                                            value={centerForm.data.minutes_per_shift}
+                                            onChange={(v) =>
+                                                centerForm.setData('minutes_per_shift', v)
+                                            }
+                                            required
+                                        />
+                                        <Field
+                                            label="تعداد شیفت روزانه"
+                                            type="number"
+                                            min="1"
+                                            max="4"
+                                            value={centerForm.data.shifts_per_day}
+                                            onChange={(v) =>
+                                                centerForm.setData('shifts_per_day', v)
                                             }
                                             required
                                         />
@@ -2203,6 +2242,13 @@ export default function ManufacturingIndex() {
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
                                                         کد {center.code}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        ظرفیت روزانه {(
+                                                            center.daily_capacity_minutes / 60
+                                                        ).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} ساعت · بار برنامه‌ریزی‌شده {(
+                                                            Number(center.planned_backlog_minutes) / 60
+                                                        ).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} ساعت · برآورد بار {center.estimated_capacity_days?.toLocaleString('fa-IR') ?? '—'} روز
                                                     </p>
                                                 </div>
                                                 <Badge variant="outline">
