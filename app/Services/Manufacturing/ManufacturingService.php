@@ -775,7 +775,7 @@ final class ManufacturingService
                     continue;
                 }
 
-                $weekday = (int) (new \\DateTimeImmutable($date))->format('N');
+                $weekday = (int) (new \DateTimeImmutable($date))->format('N');
                 $newDay = $normalized[$weekday];
                 if (! $newDay['is_working_day'] || Decimal::compare((string) $newDay['capacity_minutes'], $usedMinutes) < 0) {
                     throw ValidationException::withMessages([
@@ -942,7 +942,7 @@ final class ManufacturingService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('work_center_id', $centerId)
-                    ->where('weekday', (int) (new \\DateTimeImmutable($normalizedDate))->format('N'))
+                    ->where('weekday', (int) (new \DateTimeImmutable($normalizedDate))->format('N'))
                     ->first(['is_working_day', 'capacity_minutes']);
                 $fallbackWorking = $weekly !== null
                     ? (bool) $weekly->is_working_day
