@@ -416,9 +416,6 @@ export default function ManufacturingIndex() {
         idempotency_key: key('mfg-order'),
     });
 
-    const selectedBomItems = props.bomItems.filter(
-        (item) => item.bom_id === Number(orderForm.data.bom_id),
-    );
     const approvedBoms = useMemo(
         () => props.boms.filter((bom) => bom.status === 'approved'),
         [props.boms],
