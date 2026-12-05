@@ -58,6 +58,8 @@ void test('manufacturing page creates versioned BOMs and exposes only same-unit 
     assert.match(page, /valid_from/);
     assert.match(page, /valid_until/);
     assert.match(page, /bomAlternatives/);
+    assert.match(page, /selectableBomItems/);
+    assert.match(page, /visitBom/);
     assert.match(page, /product\.unit_id\s*===\s*item\.unit_id/);
     assert.match(page, /alternatives:\s*\{\}/);
     assert.match(page, /\/boms/);
@@ -68,6 +70,8 @@ void test('manufacturing page creates versioned BOMs and exposes only same-unit 
     assert.match(service, /quantity_factor/);
     assert.match(service, /selectedAlternativeId/);
     assert.match(service, /alternativeFactor/);
+    assert.match(service, /expandableBomItemIds/);
+    assert.match(service, /eligibleBomItemIds/);
     assert.match(service, /assertBomHasNoCycle/);
     assert.match(controller, /'alternatives'\s*=>\s*\['nullable', 'array'/);
     assert.match(
