@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Integrations;
 
-use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WebhookService;
@@ -12,7 +11,6 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -155,7 +153,6 @@ final class WebhookDeliveryQueueTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        Queue::fake();
         $webhooks = app(WebhookService::class);
 
         for ($attempt = 1; $attempt <= 3; $attempt++) {
@@ -186,6 +183,11 @@ final class WebhookDeliveryQueueTest extends TestCase
         $this->assertSame(3, DB::table('api_webhook_deliveries')
             ->where('id', $deliveryId)
             ->value('manual_retry_count'));
-        Queue::assertPushed(SendWebhookDeliveryJob::class, 3);
+        $this->assertSame(3, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'webhook.delivery.retry_requested')
+            ->where('subject_id', $deliveryId)
+            ->count());
     }
 }
