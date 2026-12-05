@@ -47,6 +47,9 @@ type Material = {
     consumed_quantity: string;
     scrap_quantity: string;
     bom_level: number;
+    supply_mode: 'stock' | 'manufacture';
+    child_order_number: string | null;
+    child_order_status: string | null;
 };
 type Operation = {
     id: number;
@@ -577,6 +580,7 @@ export default function ManufacturingOrderPage() {
                                         <tr>
                                             {[
                                                 'ماده',
+                                                'روش تأمین / سفارش فرزند',
                                                 'سطح BOM',
                                                 'موردنیاز',
                                                 'رزروشده',
@@ -602,6 +606,19 @@ export default function ManufacturingOrderPage() {
                                                     <span className="mr-2 text-xs text-muted-foreground">
                                                         {material.sku}
                                                     </span>
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    {material.supply_mode === 'manufacture' ? (
+                                                        <div className="space-y-1">
+                                                            <Badge variant="outline">ساخت داخل</Badge>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {material.child_order_number ?? 'سفارش فرزند ثبت نشده'}
+                                                                {material.child_order_status ? ` · ${statusLabels[material.child_order_status] ?? material.child_order_status}` : ''}
+                                                            </p>
+                                                        </div>
+                                                    ) : (
+                                                        <Badge variant="secondary">تأمین از انبار</Badge>
+                                                    )}
                                                 </td>
                                                 <td className="px-3 py-3">
                                                     {material.bom_level.toLocaleString(
