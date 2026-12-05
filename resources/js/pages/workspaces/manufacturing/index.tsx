@@ -2729,7 +2729,7 @@ export default function ManufacturingIndex() {
                                                                         <Input
                                                                             type="number"
                                                                             min="0"
-                                                                            max="5760"
+                                                                            max="1440"
                                                                             disabled={
                                                                                 !day.is_working_day
                                                                             }
