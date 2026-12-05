@@ -338,6 +338,7 @@ class ManufacturingWorkflowTest extends TestCase
             'reserved_quantity' => '0.0000',
         ]);
 
+        $manufacturing = $service;
         $activeChildParentId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
             'product_id' => $finishedProductId,
             'bom_id' => $finishedBomId,
