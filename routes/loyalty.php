@@ -13,5 +13,6 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/loyalty
     Route::patch('/rewards/{reward}/status', [LoyaltyController::class, 'setRewardStatus'])->middleware('throttle:20,1')->name('workspaces.loyalty.rewards.status');
     Route::post('/campaigns', [LoyaltyController::class, 'storeCampaign'])->middleware('throttle:10,1')->name('workspaces.loyalty.campaigns.store');
     Route::post('/campaigns/{campaign}/activate', [LoyaltyController::class, 'activateCampaign'])->middleware('throttle:5,1')->name('workspaces.loyalty.campaigns.activate');
+    Route::post('/campaigns/{campaign}/cancel', [LoyaltyController::class, 'cancelCampaign'])->middleware('throttle:5,1')->name('workspaces.loyalty.campaigns.cancel');
     Route::post('/sales/{sale}/rewards/redeem', [LoyaltyController::class, 'redeemReward'])->middleware('throttle:10,1')->name('workspaces.loyalty.sales.rewards.redeem');
 });
