@@ -392,14 +392,16 @@ final class DataExportService
                 ->first();
         });
 
-        if (! $export) {
+        if (! $export || ! is_string($export->processing_token) || $export->processing_token === '') {
             return;
         }
+
+        $processingToken = $export->processing_token;
 
         try {
             [$tenant, $workspace, $actor] = $this->jobContext($export);
         } catch (Throwable) {
-            $this->markFailed($exportId);
+            $this->markFailed($exportId, $processingToken);
 
             return;
         }
@@ -441,12 +443,16 @@ final class DataExportService
             if ($resourceKey === 'workspace_bundle') {
                 $sheets = [];
                 foreach ($adapters as $adapter) {
-                    $rows = $this->mappedRows($adapter->rows(
-                        (int) $tenant->getKey(),
-                        (int) $workspace->getKey(),
-                        $filters,
-                        $allowedBranchIds,
-                    ), array_keys($adapter->columns()));
+                    $rows = $this->mappedRows(
+                        $adapter->rows(
+                            (int) $tenant->getKey(),
+                            (int) $workspace->getKey(),
+                            $filters,
+                            $allowedBranchIds,
+                        ),
+                        array_keys($adapter->columns()),
+                        fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken),
+                    );
                     $sheets[] = [
                         'name' => $adapter->key(),
                         'headers' => array_values($adapter->columns()),
@@ -458,12 +464,16 @@ final class DataExportService
                 $adapter = $adapters[0];
                 $selected = $columns === [] ? array_keys($adapter->columns()) : $columns;
                 $headers = array_map(fn (string $key): string => $adapter->columns()[$key], $selected);
-                $rows = $this->mappedRows($adapter->rows(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    $filters,
-                    $allowedBranchIds,
-                ), $selected);
+                $rows = $this->mappedRows(
+                    $adapter->rows(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $filters,
+                        $allowedBranchIds,
+                    ),
+                    $selected,
+                    fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken),
+                );
 
                 $rowCount = $export->format === 'csv'
                     ? $this->writer->writeCsv($headers, $rows, $absolute)
@@ -474,16 +484,29 @@ final class DataExportService
                     ]], $absolute);
             }
 
-            DB::table('data_exports')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('id', $exportId)->update([
-                'file_path' => $relative,
-                'status' => 'completed',
-                'rows_exported' => $rowCount,
-                'completed_at' => now(),
-                'processing_at' => null,
-                'download_expires_at' => now()->addHours(24),
-                'error_message' => null,
-                'updated_at' => now(),
-            ]);
+            $updated = DB::table('data_exports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $exportId)
+                ->where('status', 'processing')
+                ->where('processing_token', $processingToken)
+                ->update([
+                    'file_path' => $relative,
+                    'status' => 'completed',
+                    'rows_exported' => $rowCount,
+                    'completed_at' => now(),
+                    'processing_at' => null,
+                    'processing_token' => null,
+                    'download_expires_at' => now()->addHours(24),
+                    'error_message' => null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                Storage::disk('local')->delete($relative);
+
+                return;
+            }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.completed', $exportId, [
                 'rows_exported' => $rowCount,
@@ -494,8 +517,13 @@ final class DataExportService
                 Storage::disk('local')->delete($relative);
             }
 
+            $ownsLease = $this->hasExportLease($tenant, $workspace, $exportId, $processingToken);
+            if (! $ownsLease) {
+                return;
+            }
+
             if ($exception instanceof AuthorizationException) {
-                $this->markFailed($exportId);
+                $this->markFailed($exportId, $processingToken);
 
                 return;
             }
@@ -505,9 +533,11 @@ final class DataExportService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $exportId)
                 ->where('status', 'processing')
+                ->where('processing_token', $processingToken)
                 ->update([
                     'status' => 'queued',
                     'processing_at' => null,
+                    'processing_token' => null,
                     'error_message' => 'ساخت خروجی در تلاش جاری با خطا متوقف شد؛ سیستم تلاش مجدد را انجام می‌دهد.',
                     'updated_at' => now(),
                 ]);
