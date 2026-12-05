@@ -305,6 +305,18 @@ export default function LoyaltyIndex({
         );
     }
 
+    function cancelCampaign(campaignId: number) {
+        router.post(
+            '/workspaces/' +
+                workspace.id +
+                '/loyalty/campaigns/' +
+                campaignId +
+                '/cancel',
+            {},
+            { preserveScroll: true },
+        );
+    }
+
     return (
         <>
             <Head title={'باشگاه مشتریان ـ ' + workspace.name} />
@@ -1019,6 +1031,16 @@ export default function LoyaltyIndex({
                                             }
                                         >
                                             فعال‌سازی / اجرای مجدد
+                                        </Button>
+                                    ) : null}
+                                    {campaign.status === 'active' ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="destructive"
+                                            onClick={() => cancelCampaign(campaign.id)}
+                                        >
+                                            لغو کمپین
                                         </Button>
                                     ) : null}
                                 </div>
