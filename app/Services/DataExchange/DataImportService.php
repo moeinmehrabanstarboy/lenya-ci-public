@@ -948,7 +948,7 @@ final class DataImportService
                 $rejected = (clone $scope)->whereIn('status', ['invalid', 'rejected'])->count();
                 $skipped = (clone $scope)->where('status', 'skipped')->count();
 
-                DB::table('data_imports')
+                $completed = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $importId)
@@ -964,6 +964,10 @@ final class DataImportService
                         'processing_token' => null,
                         'updated_at' => now(),
                     ]);
+
+                if ($completed !== 1) {
+                    return;
+                }
 
                 $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.completed', $importId, [
                     'rows_imported' => $imported,
