@@ -807,7 +807,6 @@ export default function WorkspaceChequesPage() {
                                         direction={item.direction}
                                         chequeAmount={item.amount}
                                         currency={item.currency}
-                                        branchId={item.branch_id}
                                         initialDocumentId={item.direction === 'incoming' ? item.receivable_id : item.payable_id}
                                         documents={(item.direction === 'incoming' ? props.allocatableReceivables : props.allocatablePayables)
                                             .filter((document) =>
@@ -896,7 +895,6 @@ function ChequeSettlementAllocationForm({
     direction,
     chequeAmount,
     currency,
-    branchId,
     initialDocumentId,
     documents,
 }: {
@@ -906,7 +904,6 @@ function ChequeSettlementAllocationForm({
     direction: 'incoming' | 'outgoing';
     chequeAmount: string;
     currency: string;
-    branchId: number | null;
     initialDocumentId: number | null;
     documents: AllocationDocument[];
 }) {
