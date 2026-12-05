@@ -21,6 +21,10 @@ Route::middleware($dashboardMiddleware)
         Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
             ->whereNumber('submission')
             ->name('workspaces.tax-invoices.submissions.show');
+        Route::get('/tax-invoices/submissions/{submission}/internal-snapshot', [WorkspaceTaxInvoiceController::class, 'downloadInternalSnapshot'])
+            ->whereNumber('submission')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.submissions.internal-snapshot');
         Route::post('/tax-invoices/submissions/{submission}/cancel', [WorkspaceTaxInvoiceController::class, 'cancelSubmission'])
             ->whereNumber('submission')
             ->middleware('throttle:5,1')
