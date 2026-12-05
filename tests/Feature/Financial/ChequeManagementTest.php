@@ -428,6 +428,14 @@ class ChequeManagementTest extends TestCase
                 ->where('canManage', true)
             );
 
+        $this->actingAs($manager)
+            ->get(route('workspaces.cheques.aging', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/cheques/aging')
+                ->has('buckets', 0)
+            );
+
         try {
             app(ChequeManagementService::class)->transition(
                 (int) $workspace->getKey(),
