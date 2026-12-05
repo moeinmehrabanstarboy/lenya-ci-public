@@ -2999,8 +2999,8 @@ class FinancialDocumentService
         foreach ($mismatchedPayables as $mismatch) {
             $issues[] = [
                 'type' => 'payable_link_mismatch',
-                'documentNumber' => (string) $mismatch->document_number,
-                'message' => 'چک '.$mismatch->cheque_number.' از نظر ارز یا شعبه با سند پرداختنی هم‌خوان نیست؛ هیچ پوششی از مانده سند کسر نشد.',
+                'documentNumber' => (string) $mismatch->cheque_number,
+                'message' => 'چک مرتبط به دلیل ناسازگاری ارز یا شعبه با سند پرداختنی از پوشش کسر نشد؛ مبلغ سند و چک جداگانه محاسبه شده‌اند.',
                 'currency' => (string) $mismatch->document_currency,
             ];
         }
@@ -3032,8 +3032,8 @@ class FinancialDocumentService
         foreach ($mismatchedReceivables as $mismatch) {
             $issues[] = [
                 'type' => 'receivable_link_mismatch',
-                'documentNumber' => (string) $mismatch->document_number,
-                'message' => 'چک '.$mismatch->cheque_number.' از نظر ارز یا شعبه با سند دریافتنی هم‌خوان نیست؛ هیچ پوششی از مانده سند کسر نشد.',
+                'documentNumber' => (string) $mismatch->cheque_number,
+                'message' => 'چک مرتبط به دلیل ناسازگاری ارز یا شعبه با سند دریافتنی از پوشش کسر نشد؛ مبلغ سند و چک جداگانه محاسبه شده‌اند.',
                 'currency' => (string) $mismatch->document_currency,
             ];
         }
