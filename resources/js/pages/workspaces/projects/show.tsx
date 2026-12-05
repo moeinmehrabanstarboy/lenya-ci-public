@@ -228,6 +228,7 @@ type Props = {
     canManage: boolean;
     canManageFinance: boolean;
     canViewFinance: boolean;
+    canViewPartnerDirectory: boolean;
     parties: Party[];
     financialAccounts: Account[];
     financialCategories: Category[];
@@ -1221,6 +1222,13 @@ export default function ProjectShow() {
                                             },
                                         ]}
                                     />
+                                    {!props.canViewPartnerDirectory && (
+                                        <p className="text-xs text-muted-foreground sm:col-span-2">
+                                            فقط طرف‌حساب‌های مرتبط و فعال همین پروژه
+                                            نمایش داده می‌شوند. برای افزودن طرف‌حساب جدید،
+                                            مدیر فضای کاری باید آن را ثبت و به پروژه متصل کند.
+                                        </p>
+                                    )}
                                     <SelectField
                                         label="طرف قرارداد"
                                         required
