@@ -15,6 +15,10 @@ Route::middleware(['auth', 'tenant.current'])
         Route::post('/{project}/contracts', [ProjectAccountingController::class, 'createContract'])->whereNumber('project')->name('contracts.store');
         Route::post('/contracts/{contract}/revisions', [ProjectAccountingController::class, 'createContractRevision'])->whereNumber('contract')->name('contracts.revisions.store');
         Route::post('/contract-revisions/{revision}/approve', [ProjectAccountingController::class, 'approveContractRevision'])->whereNumber('revision')->name('contracts.revisions.approve');
+        Route::post('/contracts/{contract}/guarantees', [ProjectAccountingController::class, 'issueContractGuarantee'])
+            ->whereNumber('contract')->name('contracts.guarantees.store');
+        Route::post('/guarantees/{guarantee}/release', [ProjectAccountingController::class, 'releaseContractGuarantee'])
+            ->whereNumber('guarantee')->name('guarantees.release');
 
         Route::post('/{project}/stages', [ProjectAccountingController::class, 'createStage'])->whereNumber('project')->name('stages.store');
         Route::post('/{project}/stages/approve-weights', [ProjectAccountingController::class, 'approveStageWeights'])->whereNumber('project')->name('stages.approve-weights');
