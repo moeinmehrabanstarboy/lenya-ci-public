@@ -9,9 +9,9 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
 - Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: `86bfeb05738c0406f0317147b08c704dfebd7185`
-- Last branch comparison: 193 commits ahead and 1 behind development
-- Latest implementation head: `86bfeb05738c0406f0317147b08c704dfebd7185`; standard CI must be rerun on a subsequent normal push after formatter output was committed by GitHub Actions.
+- Last compared branch head: `3a380021e2974bf1f1803e78c4abf9f3e52de22e`
+- Last branch comparison: 245 commits ahead and 1 behind development
+- Latest implementation head: `3a380021e2974bf1f1803e78c4abf9f3e52de22e`; all standard CI workflows passed on this exact head.
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -91,7 +91,7 @@ Important legal gate: an allowlisted HTTPS hostname and recorded reviewer are no
 
 Payroll periods reject duplicate codes and overlapping date ranges. Runs are scoped by branch/currency, use per-scope revisions and idempotency, and snapshot the rule-set IDs used. Calculation selects active employees with one active contract covering the entire period, enforces one currency and rejects a rule-set change within a period. It stores payslip and payslip-line snapshots. An identical replay returns the prior calculated run; different inputs cannot silently overwrite it.
 
-The current complete calculation path is restricted to monthly periods and monthly contracts. Weekly/daily/hourly contracts and attendance/leave proration fail closed until their rules and persisted input models exist.
+The current complete calculation path is restricted to monthly periods and monthly contracts. Persisted attendance/leave/overtime inputs now exist, but weekly/daily/hourly contracts and salary proration still fail closed until their statutory and contractual calculation rules are explicitly verified.
 
 A workspace-wide run and branch-scoped runs are now mutually exclusive for the same Tenant, Workspace, period and currency. This prevents a workspace-wide calculation (which includes all branches) from overlapping branch-level calculations and generating duplicate payslips. Separate branch-scoped runs remain allowed. Both creation orders have feature regression coverage.
 
@@ -105,6 +105,27 @@ Approval requires a fully calculated run and all expected payslips. Ledger posti
 - \`resources/js/pages/workspaces/payroll/slips/show.tsx\`
 
 The RTL Inertia pages cover personnel/contracts, periods/runs, rule sets, approval, Ledger mapping, slip detail, browser printing and finalized payroll reports. Data returned to the page is filtered by the actor's branch scope; sensitive employee identity fields are omitted. Contract salary and run totals are returned as null to users without the compensation permission and rendered as «محرمانه». Detailed payslip access requires payroll.compensation.view. Payroll report pages have been formatted with the repository's locked vp fmt formatter.
+
+### Reusable payroll component catalogue
+
+- `database/migrations/2026_12_05_000000_create_payroll_components.php`
+- `app/Models/PayrollComponent.php`
+- `app/Http/Controllers/Workspaces/WorkspacePayrollComponentController.php`
+- `resources/js/pages/workspaces/payroll/components.tsx`
+
+The workspace-scoped catalogue stores unique component codes, earning/deduction type, optional default amount, taxable/insurable flags, active state and optional branch scope. Catalogue changes are permission-checked and audited. Payroll calculation resolves the component by trusted server-side catalogue data; taxable and insurable flags are not accepted from browser input. Branch-specific components are resolved against the employee's branch, while workspace-wide components can be shared. Variable pay components that are not in the active catalogue are rejected.
+
+### Attendance, leave and overtime inputs
+
+- `database/migrations/2026_12_04_120000_create_payroll_time_entries.php`
+- `app/Services/Payroll/PayrollTimeEntryService.php`
+- `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `tests/Feature/Payroll/PayrollTimeEntryTest.php`
+
+The RTL page records daily attendance minutes, paid/unpaid leave type and overtime minutes against an active employee and a draft payroll period. Entries are scoped by Tenant/Workspace/Branch, idempotent, unique per employee/date/type, and require explicit approval. The service locks period and employee rows during creation, rejects entries outside the period and refuses writes to locked periods. Creation and approval are audited. A manager with no assigned branch receives no employees or write controls.
+
+Time entries are currently a reviewed source ledger, not an automatic salary adjustment. No overtime multiplier, leave proration, absence deduction or hourly/daily contract formula is invented. Integrating approved time entries into payroll amounts remains blocked on verified legal and contractual policies.
 
 ### HTTP authorization and privacy regression tests
 
@@ -173,18 +194,18 @@ No weighted-maturity calculator or liquidity report is implemented yet. It must 
 
 ## Validation and CI checkpoint
 
-Latest code head after payroll component and time-entry work: `86bfeb05738c0406f0317147b08c704dfebd7185`. The earlier validated code head was `4eec22e8276fb89b8822f296299515c964188250`; fresh CI is pending for the latest changes.
+Exact validated code head: `3a380021e2974bf1f1803e78c4abf9f3e52de22e`.
 
 All four required pull-request workflows completed successfully on this exact head:
 
-- `tests` run `47479787932`: completed successfully; SQLite regressions, migration rollback/reapply, PHP/TypeScript formatting and static checks, frontend contract tests and frontend build all passed.
-- `operations-mysql` run `47479787996`: completed successfully; MySQL 8.4 migrations and the complete Laravel suite passed with 566 tests, 1 skipped and 4,125 assertions; both cheque migrations rolled back and reapplied successfully.
-- `security-audit` run `47479787930`: Composer and npm dependency audits passed.
-- `payment-gateway` run `47479787881`: payment-gateway checks passed.
+- `tests` run `47481490246`: SQLite purchase-receipt/workflow regressions and migration rollback/reapply passed; PHP Pint, TypeScript/Oxfmt, frontend contract tests and frontend Build all passed.
+- `operations-mysql` run `47481490318`: MySQL 8.4 migrations passed; the full Laravel suite passed with 572 tests, 1 skipped and 4,167 assertions; the latest migrations rolled back and reapplied successfully.
+- `security-audit` run `47481490258`: Composer and npm dependency audits passed.
+- `payment-gateway` run `47481490242`: payment migrations, Vandar tests and formatting passed.
 
-The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed on the Payroll report path before the final matrix. Cheque schema, status-history triggers and transfer-history triggers passed SQLite and MySQL migration/rollback validation.
+The latest MySQL run includes regression coverage for cheque partial settlement and append-only endorsement history, payroll component schema and trusted catalogue validation, and attendance/leave/overtime time-entry creation, approval, idempotency, period boundaries, branch scope and the Inertia page.
 
-Temporary formatter workflows were used only to run the repository-pinned `vp fmt` and Pint tools on the changed cheque UI/PHP files. They were removed after formatting; no temporary formatter workflow remains on the branch.
+Temporary formatter workflows were used only to run repository-pinned `vp fmt` and Pint on changed files. They were removed after formatting; no temporary formatter workflow remains on the branch.
 
 Local PHP/MySQL execution against the user's WAMP installation is not available in this session. GitHub Actions results are reported separately; no local execution is claimed.
 
