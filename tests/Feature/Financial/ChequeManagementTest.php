@@ -192,6 +192,12 @@ class ChequeManagementTest extends TestCase
             'current_holder_name' => 'دارنده بعدی چک',
             'current_holder_reference' => 'HOLDER-0001',
         ]);
+        $this->assertDatabaseHas('financial_cheque_events', [
+            'cheque_id' => $chequeId,
+            'event_key' => 'endorsed',
+            'from_status' => 'registered',
+            'to_status' => 'registered',
+        ]);
 
         app(ChequeManagementService::class)->transition(
             $workspace->getKey(),
