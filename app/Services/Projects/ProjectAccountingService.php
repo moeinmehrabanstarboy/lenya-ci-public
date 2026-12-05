@@ -2206,22 +2206,51 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['contract_id' => 'قرارداد فعال همین پروژه انتخاب کنید.']);
             }
 
-            $revisionId = isset($data['contract_revision_id'])
-                ? (int) $data['contract_revision_id']
-                : (int) DB::table('project_accounting_contract_revisions')
+            $correctionId = isset($data['correction_of_id']) && $data['correction_of_id'] !== ''
+                ? (int) $data['correction_of_id']
+                : null;
+            $originalCorrection = null;
+
+            if ($correctionId !== null) {
+                $originalCorrection = DB::table('project_accounting_valuations')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
                     ->where('contract_id', $contractId)
+                    ->where('id', $correctionId)
                     ->where('status', 'approved')
-                    ->orderByDesc('revision_number')
-                    ->value('id');
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $originalCorrection
+                    || $originalCorrection->correction_of_id !== null
+                    || Decimal::compare((string) $originalCorrection->received_amount, '0') > 0
+                    || ! $originalCorrection->journal_entry_id) {
+                    throw ValidationException::withMessages(['correction_of_id' => 'اصلاح فقط برای صورت‌وضعیت اصلیِ تأییدشده و تسویه‌نشده مجاز است.']);
+                }
+
+                $revisionId = (int) $originalCorrection->contract_revision_id;
+                if (isset($data['contract_revision_id']) && (int) $data['contract_revision_id'] !== $revisionId) {
+                    throw ValidationException::withMessages(['contract_revision_id' => 'صورت‌وضعیت اصلاحی باید به همان نسخه قرارداد اصلی متصل بماند.']);
+                }
+            } else {
+                $revisionId = isset($data['contract_revision_id'])
+                    ? (int) $data['contract_revision_id']
+                    : (int) DB::table('project_accounting_contract_revisions')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('contract_id', $contractId)
+                        ->where('status', 'approved')
+                        ->orderByDesc('revision_number')
+                        ->value('id');
+            }
 
             $revision = DB::table('project_accounting_contract_revisions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('contract_id', $contractId)
                 ->where('id', $revisionId)
-                ->where('status', 'approved')
+                ->whereIn('status', ['approved', 'superseded'])
                 ->lockForUpdate()
                 ->first();
 
@@ -2322,26 +2351,6 @@ final class ProjectAccountingService
             }
             $net = Decimal::subtract($gross, $deductionsTotal);
 
-            $correctionId = isset($data['correction_of_id']) && $data['correction_of_id'] !== ''
-                ? (int) $data['correction_of_id']
-                : null;
-            if ($correctionId !== null) {
-                $original = DB::table('project_accounting_valuations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('project_id', $projectId)
-                    ->where('contract_id', $contractId)
-                    ->where('id', $correctionId)
-                    ->where('status', 'approved')
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $original || Decimal::compare((string) $original->received_amount, '0') > 0
-                    || ! $original->journal_entry_id) {
-                    throw ValidationException::withMessages(['correction_of_id' => 'اصلاح فقط برای صورت‌وضعیت تأییدشده و تسویه‌نشده مجاز است.']);
-                }
-            }
-
             $hash = hash('sha256', json_encode([
                 'project_id' => $projectId, 'contract_id' => $contractId,
                 'revision_id' => $revisionId, 'type' => $type,
@@ -2364,6 +2373,22 @@ final class ProjectAccountingService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if ($correctionId === null) {
+                $latestApprovedRevisionId = (int) DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contractId)
+                    ->where('status', 'approved')
+                    ->orderByDesc('revision_number')
+                    ->value('id');
+
+                if ($revision->status !== 'approved' || $latestApprovedRevisionId !== $revisionId) {
+                    throw ValidationException::withMessages([
+                        'contract_revision_id' => 'صورت‌وضعیت جدید باید بر اساس آخرین نسخه مصوب قرارداد ثبت شود.',
+                    ]);
+                }
             }
 
             if ($correctionId !== null && DB::table('project_accounting_valuations')
