@@ -451,7 +451,25 @@ final class LoyaltyService
             'program' => $program,
             'tiers' => $scope(DB::table('loyalty_tiers'))->orderBy('sort_order')->get(),
             'rewards' => $scope(DB::table('loyalty_rewards'))->orderBy('name')->get(),
-            'campaigns' => $scope(DB::table('loyalty_campaigns'))->orderByDesc('id')->limit(50)->get(),
+            'campaigns' => $scope(DB::table('loyalty_campaigns'))
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get()
+                ->map(static function (object $campaign): array {
+                    $values = (array) $campaign;
+                    $filters = is_array($campaign->audience_filters)
+                        ? $campaign->audience_filters
+                        : (json_decode((string) $campaign->audience_filters, true) ?: []);
+                    $values['audience_filters'] = [
+                        'tier_ids' => array_values(array_map('intval', $filters['tier_ids'] ?? [])),
+                        'minimum_lifetime_spend' => $filters['minimum_lifetime_spend'] ?? null,
+                        'minimum_points_balance' => isset($filters['minimum_points_balance'])
+                            ? (int) $filters['minimum_points_balance']
+                            : null,
+                    ];
+
+                    return $values;
+                }),
             'members' => $members,
             'summary' => [
                 'members' => $scope(DB::table('loyalty_memberships'))->where('status', 'active')->count(),
@@ -758,12 +776,41 @@ final class LoyaltyService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $audience = is_array($data['audience'] ?? null) ? $data['audience'] : [];
+            $tierIds = array_values(array_unique(array_map('intval', $audience['tier_ids'] ?? [])));
+
+            if ($tierIds !== []) {
+                $activeTierCount = DB::table('loyalty_tiers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('is_active', true)
+                    ->whereIn('id', $tierIds)
+                    ->count();
+
+                if ($activeTierCount !== count($tierIds)) {
+                    throw ValidationException::withMessages([
+                        'audience.tier_ids' => 'یکی از سطح‌های انتخاب‌شده وجود ندارد یا غیرفعال است.',
+                    ]);
+                }
+            }
+
+            $audienceFilters = array_filter([
+                'tier_ids' => $tierIds,
+                'minimum_lifetime_spend' => filled($audience['minimum_lifetime_spend'] ?? null)
+                    ? (string) $audience['minimum_lifetime_spend']
+                    : null,
+                'minimum_points_balance' => filled($audience['minimum_points_balance'] ?? null)
+                    ? (int) $audience['minimum_points_balance']
+                    : null,
+            ], static fn (mixed $value): bool => $value !== null && $value !== []);
+
             $id = (int) DB::table('loyalty_campaigns')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'name' => trim($data['name']),
                 'description' => $data['description'] ?? null,
                 'bonus_points' => (int) $data['bonus_points'],
+                'audience_filters' => json_encode($audienceFilters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'starts_at' => $data['starts_at'] ?? null,
                 'ends_at' => $data['ends_at'] ?? null,
                 'status' => 'draft',
@@ -850,12 +897,36 @@ final class LoyaltyService
             ->where('workspace_id', $workspace->getKey())
             ->first();
         $expiryDays = $program?->points_expire_days;
+        $audienceFilters = is_array($campaign->audience_filters)
+            ? $campaign->audience_filters
+            : (json_decode((string) $campaign->audience_filters, true) ?: []);
+        $tierIds = array_values(array_unique(array_filter(
+            array_map('intval', $audienceFilters['tier_ids'] ?? []),
+            static fn (int $id): bool => $id > 0,
+        )));
+        $minimumSpend = filled($audienceFilters['minimum_lifetime_spend'] ?? null)
+            ? (string) $audienceFilters['minimum_lifetime_spend']
+            : null;
+        $minimumPoints = isset($audienceFilters['minimum_points_balance'])
+            ? (int) $audienceFilters['minimum_points_balance']
+            : null;
 
-        DB::table('loyalty_memberships')
+        $membersQuery = DB::table('loyalty_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('status', 'active')
-            ->orderBy('id')
+            ->where('status', 'active');
+
+        if ($tierIds !== []) {
+            $membersQuery->whereIn('tier_id', $tierIds);
+        }
+        if ($minimumSpend !== null) {
+            $membersQuery->where('lifetime_spend', '>=', $minimumSpend);
+        }
+        if ($minimumPoints !== null) {
+            $membersQuery->where('points_balance', '>=', $minimumPoints);
+        }
+
+        $membersQuery->orderBy('id')
             ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays): void {
                 foreach ($memberships as $membership) {
                     DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership): void {
