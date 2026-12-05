@@ -257,6 +257,23 @@ final class ManufacturingService
             ->where('orders.tenant_id', $tenant->getKey())
             ->where('orders.workspace_id', $workspace->getKey());
         $applyBranchScope($orderQuery, 'orders.branch_id');
+        $activeOrderStatuses = ['planned', 'reserved', 'in_progress', 'paused'];
+        $scheduleSummary = [
+            'active' => (clone $orderQuery)->whereIn('orders.status', $activeOrderStatuses)->count(),
+            'overdue' => (clone $orderQuery)->whereIn('orders.status', $activeOrderStatuses)
+                ->whereNotNull('orders.planned_finish_on')
+                ->whereDate('orders.planned_finish_on', '<', today()->toDateString())->count(),
+            'due_soon' => (clone $orderQuery)->whereIn('orders.status', $activeOrderStatuses)
+                ->whereBetween('orders.planned_finish_on', [today()->toDateString(), today()->addDays(7)->toDateString()])->count(),
+            'completed_late' => (clone $orderQuery)->where('orders.status', 'completed')
+                ->whereNotNull('orders.planned_finish_on')
+                ->whereNotNull('orders.completed_at')
+                ->whereRaw('DATE(orders.completed_at) > orders.planned_finish_on')->count(),
+            'completed_on_time' => (clone $orderQuery)->where('orders.status', 'completed')
+                ->whereNotNull('orders.planned_finish_on')
+                ->whereNotNull('orders.completed_at')
+                ->whereRaw('DATE(orders.completed_at) <= orders.planned_finish_on')->count(),
+        ];
         $visibleBomIds = $boms->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $bomItems = $visibleBomIds === [] ? collect() : DB::table('manufacturing_bom_items as items')
             ->where('items.tenant_id', $tenant->getKey())
@@ -423,6 +440,7 @@ final class ManufacturingService
             'bomAlternatives' => $bomAlternatives,
             'bomOperations' => $bomOperations,
             'orders' => $orders,
+            'scheduleSummary' => $scheduleSummary,
             'costingPolicy' => $policy ?? (object) ['inventory_valuation_method' => 'unselected', 'selected_at' => null],
             'costingNotice' => 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب روش ارزش‌گذاری موجودی، قابل محاسبه و ثبت قطعی نیست.',
         ];
