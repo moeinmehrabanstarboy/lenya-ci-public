@@ -16,6 +16,7 @@ return new class extends Migration
             $table->timestamp('received_at');
             $table->timestamp('applied_at')->nullable();
             $table->timestamps();
+            $table->index('received_at', 'sms_delivery_reports_received_index');
         });
     }
 
