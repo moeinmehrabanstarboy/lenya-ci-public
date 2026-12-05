@@ -116,6 +116,26 @@ final class CreateSalesTaxInvoiceSnapshot
                 ]);
             }
 
+            $idempotencyKey = 'tax-sale-order:'.$saleOrderId.':snapshot:v1';
+            $existingSubmission = DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'source_type', 'source_id', 'branch_id']);
+
+            if ($existingSubmission) {
+                if ((string) $existingSubmission->source_type !== 'sale_order'
+                    || (int) $existingSubmission->source_id !== $saleOrderId
+                    || (int) ($existingSubmission->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این فروش قبلاً با مرجع دیگری در صف صورتحساب ثبت شده است.',
+                    ]);
+                }
+
+                return (int) $existingSubmission->id;
+            }
+
             $items = DB::table('operations_sales_order_items as items')
                 ->join('operations_products as products', function ($join): void {
                     $join->on('products.id', '=', 'items.product_id')
@@ -227,7 +247,6 @@ final class CreateSalesTaxInvoiceSnapshot
             }
 
             $invoiceUid = (string) Str::uuid();
-            $idempotencyKey = 'tax-sale-order:'.$saleOrderId.':snapshot:v1';
             $payload = [
                 'snapshot_schema' => 'lenya.tax_invoice_snapshot.v1',
                 'official_provider_schema' => false,
