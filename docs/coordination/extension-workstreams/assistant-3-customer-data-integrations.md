@@ -13,7 +13,7 @@
 
 - `development`: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864`
-- آخرین مقایسه زنده پیش از Commitهای این نوبت: شاخه کاری ۶۲۳ Commit جلوتر و صفر Commit عقب‌تر از `development` بود؛ `development` و `main` تغییر داده نشده‌اند.
+- آخرین مقایسه زنده: شاخه کاری ۶۳۰ Commit جلوتر و صفر Commit عقب‌تر از `development` است؛ `development` و `main` تغییر داده نشده‌اند.
 - PR #63 باز، Mergeable و عمداً Draft است؛ هیچ Merge به development یا main انجام نشده است.
 
 تغییر توسعه‌ای همگام‌شده شامل امکان ساخت اولین کالای فروشگاه با تعریف مستقیم واحد اندازه‌گیری، تست رگرسیون آن و پوشش آن در SQLite CI است.
@@ -539,6 +539,14 @@ Commit:
 - `4f4eddea25cfa5d162ae4a16ca57546b765b87c8` — مستندسازی وضعیت‌های چرخه عمر و سیاست نگهداری Import در OpenAPI
 
 این قابلیت هنوز تست و Build نشده است؛ اعتبارسنجی اجرایی به فاز پایانی موکول شده است.
+
+
+## 8.31 قرارداد اجرایی Provider پیامک
+
+- راهنمای اتصال Provider عمومی HTTP، تنظیمات Environment، محدودیت HTTPS/میزبان مجاز/DNS pinning، قالب درخواست و پاسخ، کلید Idempotency و قرارداد Callback گزارش تحویل ثبت شد.
+- امضای Callback دقیقاً HMAC-SHA256 روی `timestamp + "." + raw_request_body` است؛ پنجره اعتبار Timestamp پنج دقیقه و شناسه پیام Provider باید در پاسخ و Callback یکسان باشد.
+- فایل راهنما: `docs/integrations/sms-provider-contract.md`.
+- اتصال اختصاصی و تأیید Sandbox همچنان به انتخاب Provider تجاری وابسته است؛ Provider خاصی بدون تصمیم محصول فرض نشده است.
 
 ## 9. NEXT ACTION — ادامه الزامی
 
