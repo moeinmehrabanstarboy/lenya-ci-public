@@ -222,12 +222,15 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Audit subject/metadata allowlists include WBS and guarantee milestone identifiers. WBS audit snapshots redact budget values for users without `finance.view`.
 - Work-center creation no longer attempts to insert the weekly calendar twice; the duplicate insert violated the unique weekday constraint.
 - Project retention is released through a dedicated finance-managed action with a mandatory reason and audit event; payment beyond the net due is rejected until release. The migration preserves pre-existing settlements that had already crossed the net amount.
+- The retention-release event is registered in the strict audit subject/metadata allowlists and validates currency, amount, valuation reference and release reason before commit.
+- Advance recovery is cumulative against the advance cap of each contract revision. New valuations reserve only the remaining balance, correction drafts replace the source valuation in the cap calculation, and combined advance/retention percentages cannot exceed 100%.
+- Settlement notes are persisted, included in retry payload hashes and exposed in the finance-gated payment history with the linked financial account and ledger entry.
 - PR #64 remains open and Draft. No merge to `development` or change to `main` was performed.
 
 ## 10. Remaining work and explicit dependencies
 
 1. Add exact intraday shift windows, time-of-day operation allocation and conflict-aware allocation inside a shift if required beyond current daily capacity buckets.
-2. Complete multi-stage valuation correction and advance-recovery reconciliation refinements; retention release is now a separate audited step after the net amount is received.
+2. Complete multi-stage correction flows and cross-revision carry-forward of outstanding advances when contract amendments supersede an earlier revision; the cap is currently cumulative within each revision.
 3. Finish remaining UX refinements discovered during feature review, then freeze implementation scope.
 4. Run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply matrix on the exact final SHA.
 5. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
