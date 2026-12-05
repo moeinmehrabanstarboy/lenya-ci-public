@@ -124,17 +124,28 @@ type Stage = {
     planned_finish_on: string | null;
     sort_order: number;
 };
+type ProgressReportItem = {
+    stage_id: number;
+    stage_code: string;
+    stage_title: string;
+    physical_progress_percent: string;
+    financial_progress_percent: string | null;
+    notes: string | null;
+};
 type ProgressReport = {
     id: number;
     report_number: string;
+    wbs_revision_id: number;
     period_start: string;
     period_end: string;
+    summary: string | null;
     status: string;
     weighted_physical_progress: string | null;
     weighted_financial_progress: string | null;
     rejection_reason?: string | null;
     rejected_at?: string | null;
     rejected_by?: number | null;
+    items: ProgressReportItem[];
     planned_physical_progress?: string | null;
     physical_schedule_variance?: string | null;
 };
@@ -833,6 +844,38 @@ export default function ProjectShow() {
             },
         });
     }
+    function cloneRejectedProgressReport(report: ProgressReport) {
+        const correctedItems = leafStages.map((stage) => {
+            const previous = report.items.find(
+                (item) => item.stage_code === stage.code,
+            );
+
+            return {
+                stage_id: String(stage.id),
+                physical_progress_percent:
+                    previous?.physical_progress_percent ?? '0',
+                financial_progress_percent:
+                    previous?.financial_progress_percent ?? '0',
+                notes: previous?.notes ?? '',
+            };
+        });
+
+        progressForm.setData('period_start', report.period_start);
+        progressForm.setData('period_end', report.period_end);
+        progressForm.setData(
+            'summary',
+            'اصلاح گزارش ' + report.report_number +
+                (report.summary ? ': ' + report.summary : ''),
+        );
+        progressForm.setData('items', correctedItems);
+        progressForm.setData('idempotency_key', key('project-progress'));
+
+        document.getElementById('progress-report-form')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+        });
+    }
+
     function submitDaily(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         dailyForm.post(projectBase + '/daily-logs', {
@@ -2898,6 +2941,7 @@ export default function ProjectShow() {
                         <CardContent className="space-y-4">
                             {props.canManage && leafStages.length > 0 && (
                                 <form
+                                    id="progress-report-form"
                                     onSubmit={submitProgress}
                                     className="space-y-3"
                                 >
@@ -3195,15 +3239,36 @@ export default function ProjectShow() {
                                                     {report.weighted_financial_progress ??
                                                         '—'}
                                                 </p>
-                                                {report.status === 'rejected' &&
-                                                    report.rejection_reason && (
-                                                        <p className="mt-1 text-xs text-destructive">
-                                                            دلیل برگشت:{' '}
-                                                            {
-                                                                report.rejection_reason
-                                                            }
-                                                        </p>
-                                                    )}
+                                                <details className="mt-2 text-xs">
+                                                    <summary className="cursor-pointer font-medium text-muted-foreground">
+                                                        مشاهده اقلام گزارش ({report.items.length.toLocaleString('fa-IR')})
+                                                    </summary>
+                                                    <div className="mt-2 space-y-1 rounded-md bg-muted/30 p-2">
+                                                        {report.items.map((item) => (
+                                                            <div key={item.stage_id} className="grid gap-1 border-b py-2 last:border-b-0 sm:grid-cols-[1fr_auto_auto] sm:items-center">
+                                                                <span className="font-medium">
+                                                                    {item.stage_code} · {item.stage_title}
+                                                                </span>
+                                                                <span className="tabular-nums text-muted-foreground">
+                                                                    فیزیکی {item.physical_progress_percent}٪
+                                                                </span>
+                                                                {item.financial_progress_percent !== null && (
+                                                                    <span className="tabular-nums text-muted-foreground">
+                                                                        مالی {item.financial_progress_percent}٪
+                                                                    </span>
+                                                                )}
+                                                                {item.notes && (
+                                                                    <p className="text-muted-foreground sm:col-span-3">{item.notes}</p>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </details>
+                                                {report.status === 'rejected' && report.rejection_reason && (
+                                                    <p className="mt-1 text-xs text-destructive">
+                                                        دلیل برگشت: {report.rejection_reason}
+                                                    </p>
+                                                )}
                                             </div>
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Badge
@@ -3221,6 +3286,16 @@ export default function ProjectShow() {
                                                         report.status
                                                     ] ?? report.status}
                                                 </Badge>
+                                                {props.canManage && report.status === 'rejected' && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => cloneRejectedProgressReport(report)}
+                                                        disabled={leafStages.length === 0}
+                                                    >
+                                                        تهیه گزارش اصلاحی
+                                                    </Button>
+                                                )}
                                                 {props.canManage &&
                                                     report.status ===
                                                         'submitted' && (
