@@ -13,6 +13,13 @@ return new class extends Migration
         });
 
         Schema::table('project_accounting_progress_reports', function (Blueprint $table): void {
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'project_id', 'id'],
+                'proj_progress_project_identity_unique',
+            );
+        });
+
+        Schema::table('project_accounting_progress_reports', function (Blueprint $table): void {
             $table->foreign(
                 ['tenant_id', 'workspace_id', 'project_id', 'correction_of_id'],
                 'proj_progress_correction_source_fk',
@@ -45,6 +52,7 @@ return new class extends Migration
             }
 
             $table->dropUnique('proj_progress_correction_source_unique');
+            $table->dropUnique('proj_progress_project_identity_unique');
             $table->dropColumn('correction_of_id');
         });
     }
