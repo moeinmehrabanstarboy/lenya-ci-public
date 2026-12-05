@@ -723,7 +723,7 @@ final class ProjectAccountingService
             }
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
 
-            if ($revision->status === 'approved') {
+            if (in_array($revision->status, ['approved', 'superseded'], true)) {
                 return;
             }
             if ($revision->status !== 'draft') {
@@ -1576,7 +1576,7 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['wbs_revision_id' => 'نسخه پیش‌نویس قابل تصویب پیدا نشد.']);
             }
 
-            if ($revision->status === 'approved') {
+            if (in_array($revision->status, ['approved', 'superseded'], true)) {
                 return;
             }
             if ($revision->status !== 'draft') {
