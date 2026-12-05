@@ -404,7 +404,7 @@ final class CalculatePayrollRun
                         $roundingMode,
                     );
                 } elseif ($contract->pay_frequency === 'weekly') {
-                    $periodDays = $period->starts_on->diffInDays($period->ends_on) + 1;
+                    $periodDays = (int) $period->starts_on->diffInDays($period->ends_on) + 1;
                     if ($periodDays !== 7) {
                         throw ValidationException::withMessages([
                             'period' => 'دوره هفتگی باید دقیقاً هفت روز تقویمی باشد؛ تسهیم دوره ناقص تا تعریف سیاست معتبر غیرفعال است.',
