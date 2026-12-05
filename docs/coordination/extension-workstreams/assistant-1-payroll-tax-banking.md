@@ -8,10 +8,10 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Working branch: \`assistant-1-payroll-tax-banking\`
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
-- Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: `439d906773ad47eac61259dcee96ae69e1fdf2ac`
-- Last branch comparison before this documentation refresh: 263 commits ahead and 1 behind development
-- Latest fully validated checkpoint before cheque aging: `e30b96d43225635d217b04291cfb0c3553bd2ba2` (all four standard CI workflows passed). Cheque aging implementation is committed through `439d906773ad47eac61259dcee96ae69e1fdf2ac`; its latest-head CI is pending.
+- Latest observed development base for PR #62: `7eb2e93f94b959acce905d9d2f8a082d5eddf240`
+- Current branch head at this checkpoint: `341680c75ab26606def6ea75b77758aa3baa1b2e`
+- Current PR #62 head is 284 commits ahead and 1 behind development; the development-only commit is intentionally not imported into this specialist branch.
+- Weighted maturity/aging implementation is committed. The four workflows for the newest branch head were queued/in progress at the last observation; no success is claimed until all finish.
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -23,9 +23,9 @@ Progress is an implementation estimate, not a claim that the module is productio
 |---|---:|---|
 | Payroll, tax and insurance | 68% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs, finalized reports, persisted attendance/leave/overtime with approval, and a branch-scoped reusable payroll component catalogue are implemented. Variable pay flags are resolved from the trusted catalogue, not browser input. Time entries are not yet automatically prorated into salary; non-monthly proration, official statutory-rule verification, contract revisions/termination and immutable retroactive corrections remain outstanding. |
 | Tax Administration electronic invoices | 0% | No invoice aggregate, taxpayer/branch profile, official adapter, outbox, sandbox implementation or delivery lifecycle is committed yet. |
-| Cheques and cheque books | 60% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status and transfer history, explicit transitions, incoming-cheque endorsement/custody transfer, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture, RTL register and a branch-scoped currency/direction/status-separated aging report are implemented. Outgoing endorsements, full transfer-chain UX, reminders, print layouts, multi-document allocation and reversal/return accounting remain outstanding. |
-| Weighted maturity and liquidity | 0% | No rasing calculator or liquidity report is committed yet. |
-| Overall mission | 32% | Equal weighting across the four requested workstreams; payroll foundations and cheque operations are progressing, while the Tax Administration connector and weighted maturity remain unimplemented. This is an implementation estimate, not production readiness. |
+| Cheques and cheque books | 65% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status and transfer history, explicit transitions, incoming endorsement/custody transfer, outgoing endorsement after issuance, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture, RTL register and branch-scoped aging/weighted-maturity reports are implemented. Multi-document allocation, reversal/return accounting, full transfer-chain UX, reminders and print layouts remain outstanding. |
+| Weighted maturity and liquidity | 100% | Calendar-day weighted maturity is implemented separately by cheque direction and currency, with explicit half-up whole-day rounding and an as-of date; the RTL aging page displays the weighted date and day offset. Liquidity forecasting and holiday-adjusted maturity remain outside the current scope. |
+| Overall mission | 58% | Equal weighting across payroll (68%), tax invoices (0%), cheque operations (65%) and weighted maturity (100%). This is an implementation estimate, not production readiness; the official tax connector and several cheque lifecycle capabilities remain incomplete. |
 
 ## Payroll: committed implementation
 
@@ -187,11 +187,11 @@ The first slice provides:
 - Settlement posts through the existing `FinancialDocumentService` payable/receivable payment paths. This reuses their idempotency, partial invoice balance updates and balanced Ledger journal; the cheque module does not write a second cash Ledger entry. The cheque itself is settled as one instrument; allocating one cheque across multiple invoices is not implemented.
 - RTL Inertia register for books and cheques, with state transitions and a settlement action.
 
-Not yet implemented: outgoing cheque endorsements, full multi-step transfer UX and chain reports, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, due-date reminders, search/pagination, configurable print layouts, bank-file reconciliation for cheques, and weighted-maturity/liquidity analytics. The aging report groups open and returned cheques by direction, currency, status and due-date bucket, and enforces the actor's branch scope. The module is a first working slice, not production-complete banking functionality.
+Not yet implemented: full multi-step transfer UX and chain reports, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, due-date reminders, search/pagination, configurable print layouts and bank-file reconciliation for cheques. The aging report groups open and returned cheques by direction, currency, status and due-date bucket, and enforces the actor's branch scope. The module is a first working slice, not production-complete banking functionality.
 
-## Weighted maturity: not started
+## Weighted maturity: implemented first slice
 
-No weighted-maturity calculator or liquidity report is implemented yet. It must calculate separately by cheque direction and currency from a declared base date. For outstanding cheque amounts \\(a_i\\) and day offsets \\(d_i\\), the provisional formula is \\(D = D_0 + \\operatorname{round}(\\sum a_i d_i / \\sum a_i)\\). The final implementation must document day-count and rounding policy, exclude settled/void/returned amounts appropriately, account for partial settlements, and must not apply holidays or calendar adjustments without a product decision.
+The aging query calculates weighted maturity separately by direction and currency from the report's as-of date. It uses calendar-day offsets and half-up rounding to a whole day, and excludes cleared, returned and voided cheques from the open-instrument calculation. The RTL page exposes count, amount, weighted date and day offset. The current report does not yet model partial cheque allocations or holiday-adjusted business-day calendars; no cross-currency aggregation is performed.
 
 ## Validation and CI checkpoint
 
@@ -280,4 +280,4 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 2. Add immutable contract revisions/termination and retroactive payroll corrections with required reason, before/after Audit, reversal/replacement Ledger entries and idempotent reprocessing.
 3. Verify current official Iranian tax/insurance documents and effective values with an independent reviewer; do not activate sample rates. Then implement the versioned Tax Administration adapter and deterministic Mock/outbox without committing secrets.
 4. Extend the cheque module with endorsements/transfers, holder custody, reversal/return accounting, reminders, aging reports and configurable print layouts; add tests for invoice allocation and cheque settlement edge cases.
-5. Implement currency- and direction-separated weighted maturity and liquidity reports using the documented formula and an explicit base-date/day-count/rounding policy.\n6. Add cheque due-date reminders, aging/pagination and configurable print templates; design and test settlement reversal/return accounting and multi-document allocation before exposing those workflows.
+5. Add cheque due-date reminders, aging pagination and configurable print templates; design settlement reversal/return accounting and multi-document allocation before exposing those workflows.
