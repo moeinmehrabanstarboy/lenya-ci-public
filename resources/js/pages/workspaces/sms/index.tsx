@@ -227,7 +227,8 @@ export default function SmsIndex({
                     <div>
                         <h2 className="font-semibold">گزارش تحویل پیامک</h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            تفکیک پیام‌های ثبت‌شده بر اساس نوع و آخرین وضعیت تحویل Provider
+                            تفکیک پیام‌های ثبت‌شده بر اساس نوع و آخرین وضعیت تحویل
+                            Provider
                         </p>
                     </div>
                     {analytics.deliveryByCategory.length > 0 ? (
@@ -246,19 +247,39 @@ export default function SmsIndex({
                                     {analytics.deliveryByCategory.map((row) => (
                                         <tr key={row.category}>
                                             <td className="px-3 py-2">
-                                                {row.category === 'marketing' ? 'بازاریابی' : 'تراکنشی'}
+                                                {row.category === 'marketing'
+                                                    ? 'بازاریابی'
+                                                    : 'تراکنشی'}
                                             </td>
-                                            <td className="px-3 py-2 tabular-nums">{Number(row.total).toLocaleString('fa-IR')}</td>
-                                            <td className="px-3 py-2 tabular-nums">{Number(row.delivered).toLocaleString('fa-IR')}</td>
-                                            <td className="px-3 py-2 tabular-nums">{Number(row.failed).toLocaleString('fa-IR')}</td>
-                                            <td className="px-3 py-2 tabular-nums">{Number(row.pending).toLocaleString('fa-IR')}</td>
+                                            <td className="px-3 py-2 tabular-nums">
+                                                {Number(row.total).toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-2 tabular-nums">
+                                                {Number(row.delivered).toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-2 tabular-nums">
+                                                {Number(row.failed).toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-2 tabular-nums">
+                                                {Number(row.pending).toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
                     ) : (
-                        <p className="text-sm text-muted-foreground">هنوز پیامی برای گزارش ثبت نشده است.</p>
+                        <p className="text-sm text-muted-foreground">
+                            هنوز پیامی برای گزارش ثبت نشده است.
+                        </p>
                     )}
                 </section>
                 <div className="grid gap-5 xl:grid-cols-2">
