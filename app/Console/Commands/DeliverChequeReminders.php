@@ -44,6 +44,7 @@ final class DeliverChequeReminders extends Command
                 'cheques.amount',
                 'cheques.currency',
                 'cheques.due_date',
+                'cheques.status as cheque_status',
             ]);
 
         $delivered = 0;
@@ -70,6 +71,37 @@ final class DeliverChequeReminders extends Command
                     ->first(['id', 'status', 'notified_at', 'branch_id']);
 
                 if (! $locked || $locked->status !== 'pending' || $locked->notified_at !== null) {
+                    return;
+                }
+
+                $chequeStatus = DB::table('financial_cheques')
+                    ->where('tenant_id', $reminder->tenant_id)
+                    ->where('workspace_id', $reminder->workspace_id)
+                    ->where('id', $reminder->cheque_id)
+                    ->lockForUpdate()
+                    ->value('status');
+
+                if (! in_array($chequeStatus, ['registered', 'deposited', 'issued', 'returned'], true)) {
+                    DB::table('financial_cheque_reminders')
+                        ->where('tenant_id', $reminder->tenant_id)
+                        ->where('workspace_id', $reminder->workspace_id)
+                        ->where('id', $reminder->id)
+                        ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+                    DB::table('financial_cheque_reminder_events')->insert([
+                        'tenant_id' => $reminder->tenant_id,
+                        'workspace_id' => $reminder->workspace_id,
+                        'reminder_id' => $reminder->id,
+                        'event_key' => 'cancelled',
+                        'from_status' => 'pending',
+                        'to_status' => 'cancelled',
+                        'summary' => 'cheque_no_longer_open',
+                        'actor_user_id' => null,
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
                     return;
                 }
 
