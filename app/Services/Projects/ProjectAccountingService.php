@@ -720,6 +720,28 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['revision' => 'فقط نسخه پیش‌نویس قرارداد قابل تأیید است.']);
             }
 
+            $previousRevisions = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contract->id)
+                ->where('status', 'approved')
+                ->where('id', '<>', $revisionId)
+                ->orderBy('revision_number')
+                ->lockForUpdate()
+                ->get(['id', 'revision_number']);
+
+            foreach ($previousRevisions as $previousRevision) {
+                DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $previousRevision->id)
+                    ->update(['status' => 'superseded', 'updated_at' => now()]);
+                $this->audit($tenant, $workspace, $actor, 'projects.contract.revision.superseded', (int) $previousRevision->id, [
+                    'superseded_by_revision_id' => $revisionId,
+                    'revision_number' => (int) $previousRevision->revision_number,
+                ]);
+            }
+
             DB::table('project_accounting_contract_revisions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -774,7 +796,7 @@ final class ProjectAccountingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('contract_id', $contractId)
                 ->where('id', $revisionId)
-                ->where('status', 'approved')
+                ->whereIn('status', ['approved', 'superseded'])
                 ->lockForUpdate()
                 ->first();
 
@@ -856,6 +878,20 @@ final class ProjectAccountingService
                 return (int) $existing->id;
             }
 
+            $latestApprovedRevisionId = (int) DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contractId)
+                ->where('status', 'approved')
+                ->orderByDesc('revision_number')
+                ->value('id');
+
+            if ($revision->status !== 'approved' || $latestApprovedRevisionId !== $revisionId) {
+                throw ValidationException::withMessages([
+                    'contract_revision_id' => 'ضمانت جدید باید بر اساس آخرین نسخه مصوب قرارداد صادر شود.',
+                ]);
+            }
+
             $duplicateReference = DB::table('project_accounting_contract_guarantees')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -876,7 +912,7 @@ final class ProjectAccountingService
             $outstanding = DB::table('project_accounting_contract_guarantees')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('contract_revision_id', $revisionId)
+                ->where('contract_id', $contractId)
                 ->where('status', 'active')
                 ->whereDate('expires_on', '>=', today()->toDateString())
                 ->lockForUpdate()
@@ -886,7 +922,9 @@ final class ProjectAccountingService
                     '0.0000',
                 );
 
-            $available = Decimal::subtract((string) $revision->guarantee_amount, $outstanding);
+            $available = Decimal::compare($outstanding, (string) $revision->guarantee_amount) >= 0
+                ? '0.0000'
+                : Decimal::subtract((string) $revision->guarantee_amount, $outstanding);
             if (Decimal::compare($amount, $available) > 0) {
                 throw ValidationException::withMessages([
                     'amount' => 'مبلغ ضمانت از سقف تضمین باقی‌مانده در نسخه مصوب قرارداد بیشتر است.',
