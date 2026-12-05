@@ -35,6 +35,7 @@ final class WebhookService
         'hospitality.stay.checked_out',
         'hospitality.folio.payment_recorded',
         'loyalty.member.enrolled',
+        'loyalty.member.reactivated',
         'loyalty.points.earned',
         'loyalty.points.redeemed',
         'loyalty.return.adjusted',
