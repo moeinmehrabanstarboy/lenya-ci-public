@@ -18,6 +18,10 @@ Route::middleware($dashboardMiddleware)
         Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
             ->whereNumber('submission')
             ->name('workspaces.tax-invoices.submissions.show');
+        Route::post('/tax-invoices/submissions/{submission}/cancel', [WorkspaceTaxInvoiceController::class, 'cancelSubmission'])
+            ->whereNumber('submission')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.submissions.cancel');
         Route::post('/tax-invoices/sales-orders/{saleOrder}/snapshot', [WorkspaceTaxInvoiceController::class, 'createSaleSnapshot'])
             ->whereNumber('saleOrder')
             ->middleware('throttle:10,1')
