@@ -226,6 +226,7 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Advance recovery is cumulative against the advance cap of each contract revision. New valuations reserve only the remaining balance, correction drafts replace the source valuation in the cap calculation, and combined advance/retention percentages cannot exceed 100%.
 - Settlement notes are persisted, included in retry payload hashes and exposed in the finance-gated payment history with the linked financial account and ledger entry.
 - Valuation corrections can now form a linear revision chain: each approved, unreceived correction can itself be corrected; each new approval reverses its direct predecessor journal, and the dashboard identifies the predecessor valuation.
+- The project dashboard now derives remaining payable balances and retention-release eligibility server-side with exact decimal arithmetic. Payment selectors hide valuations with no currently payable balance instead of approximating money in the browser.
 - PR #64 remains open and Draft. No merge to `development` or change to `main` was performed.
 
 ## 10. Remaining work and explicit dependencies
