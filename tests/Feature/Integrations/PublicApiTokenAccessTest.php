@@ -118,6 +118,7 @@ final class PublicApiTokenAccessTest extends TestCase
 
         $this->assertDatabaseCount('api_tokens', 0);
     }
+
     public function test_expired_api_tokens_and_revoked_workspace_memberships_are_rejected(): void
     {
         $owner = User::factory()->create();
