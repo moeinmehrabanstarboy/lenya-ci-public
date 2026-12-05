@@ -274,6 +274,63 @@ final class ManufacturingService
                 ->whereNotNull('orders.completed_at')
                 ->whereRaw('DATE(orders.completed_at) <= orders.planned_finish_on')->count(),
         ];
+
+        $conversionCostSummary = null;
+        if ($canViewFinance) {
+            $plannedConversionRows = DB::table('manufacturing_production_order_operations as order_operations')
+                ->leftJoin('manufacturing_bom_operations as bom_operations', function ($join): void {
+                    $join->on('bom_operations.id', '=', 'order_operations.bom_operation_id')
+                        ->on('bom_operations.tenant_id', '=', 'order_operations.tenant_id')
+                        ->on('bom_operations.workspace_id', '=', 'order_operations.workspace_id');
+                })
+                ->where('order_operations.tenant_id', $tenant->getKey())
+                ->where('order_operations.workspace_id', $workspace->getKey())
+                ->whereIn('order_operations.production_order_id', (clone $orderQuery)->select('orders.id'))
+                ->get([
+                    'order_operations.planned_minutes',
+                    'bom_operations.labor_rate',
+                    'bom_operations.overhead_rate',
+                ]);
+
+            $plannedLabor = '0.0000';
+            $plannedOverhead = '0.0000';
+            foreach ($plannedConversionRows as $operation) {
+                $plannedLabor = Decimal::add($plannedLabor, Decimal::multiply(
+                    (string) ($operation->labor_rate ?? '0'),
+                    (string) $operation->planned_minutes,
+                ));
+                $plannedOverhead = Decimal::add($plannedOverhead, Decimal::multiply(
+                    (string) ($operation->overhead_rate ?? '0'),
+                    (string) $operation->planned_minutes,
+                ));
+            }
+
+            $actualConversionRows = DB::table('manufacturing_production_cost_entries as costs')
+                ->join('manufacturing_production_orders as orders', function ($join): void {
+                    $join->on('orders.id', '=', 'costs.production_order_id')
+                        ->on('orders.tenant_id', '=', 'costs.tenant_id')
+                        ->on('orders.workspace_id', '=', 'costs.workspace_id');
+                })
+                ->where('costs.tenant_id', $tenant->getKey())
+                ->where('costs.workspace_id', $workspace->getKey())
+                ->whereIn('orders.id', (clone $orderQuery)->select('orders.id'))
+                ->whereIn('costs.cost_type', ['labor', 'overhead', 'operation'])
+                ->get(['costs.cost_type', 'costs.amount']);
+
+            $actualConversion = '0.0000';
+            foreach ($actualConversionRows as $cost) {
+                $actualConversion = Decimal::add($actualConversion, (string) $cost->amount);
+            }
+            $plannedConversion = Decimal::add($plannedLabor, $plannedOverhead);
+            $conversionCostSummary = [
+                'planned_labor' => $plannedLabor,
+                'planned_overhead' => $plannedOverhead,
+                'planned_total' => $plannedConversion,
+                'actual_total' => $actualConversion,
+                'variance' => Decimal::add($actualConversion, '-'.$plannedConversion),
+            ];
+        }
+
         $visibleBomIds = $boms->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $bomItems = $visibleBomIds === [] ? collect() : DB::table('manufacturing_bom_items as items')
             ->where('items.tenant_id', $tenant->getKey())
@@ -441,6 +498,7 @@ final class ManufacturingService
             'bomOperations' => $bomOperations,
             'orders' => $orders,
             'scheduleSummary' => $scheduleSummary,
+            'conversionCostSummary' => $conversionCostSummary,
             'costingPolicy' => $policy ?? (object) ['inventory_valuation_method' => 'unselected', 'selected_at' => null],
             'costingNotice' => 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب روش ارزش‌گذاری موجودی، قابل محاسبه و ثبت قطعی نیست.',
         ];
