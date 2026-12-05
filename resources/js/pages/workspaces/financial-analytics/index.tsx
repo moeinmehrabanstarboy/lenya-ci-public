@@ -19,6 +19,51 @@ type Aging = {
     dueDate: string;
     daysOverdue: number;
 };
+
+type CashFlowRow = {
+    date: string;
+    currency: string;
+    incoming: string;
+    outgoing: string;
+    net: string;
+    sourceCount: number;
+    documentCount: number;
+    chequeCount: number;
+    overdueCount: number;
+    sources: { type: string; number: string; amount: string }[];
+};
+
+type CashFlowForecast = {
+    asOf: string;
+    horizonDays: number;
+    rows: CashFlowRow[];
+    currencyTotals: {
+        currency: string;
+        incoming: string;
+        outgoing: string;
+        net: string;
+        sourceCount: number;
+    }[];
+    issues: {
+        type: string;
+        documentNumber: string;
+        message: string;
+        currency: string;
+    }[];
+    counts: {
+        payables: number;
+        receivables: number;
+        cheques: number;
+        includedPayables: number;
+        includedReceivables: number;
+        includedCheques: number;
+        truncated: boolean;
+    };
+    calendarConfigured: boolean;
+    datePolicy: string;
+    currencyPolicy: string;
+    coveragePolicy: string;
+};
 type Props = {
     workspace: { id: number; name: string };
     policy: {
@@ -64,6 +109,7 @@ type Props = {
         currency: string;
         balance: string;
     }[];
+    cashFlowForecast: CashFlowForecast;
 };
 
 export default function FinancialAnalyticsPage() {
@@ -375,6 +421,138 @@ export default function FinancialAnalyticsPage() {
                         )}
                     </div>
                 </section>
+                <section className="space-y-4 rounded-xl border p-4">
+                    <div className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-lg font-semibold">پیش‌بینی جریان نقدی تا ۱۸۰ روز آینده</h2>
+                            <Link
+                                href={'/workspaces/' + props.workspace.id + '/cheques/aging'}
+                                className="text-xs text-muted-foreground underline"
+                            >
+                                تنظیم تقویم کاری و مشاهده سررسید چک‌ها
+                            </Link>
+                        </div>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            پیش‌بینی بر پایه مانده اسناد دریافتنی و پرداختنی باز و چک‌های فعال است.
+                            چک‌های متصل از مانده سند کسر می‌شوند تا دو بار شمرده نشوند.
+                            مبالغ هر ارز جدا هستند و هیچ نرخ تبدیل فرضی استفاده نمی‌شود.
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                            تاریخ مبنا: {props.cashFlowForecast.asOf} ·
+                            {' '}تقویم کاری {props.cashFlowForecast.calendarConfigured ? 'تنظیم‌شده' : 'تنظیم‌نشده؛ همه روزها کاری فرض شده‌اند'}
+                            {' '}· {props.cashFlowForecast.counts.includedPayables} از {props.cashFlowForecast.counts.payables} پرداختنی،
+                            {' '}{props.cashFlowForecast.counts.includedReceivables} از {props.cashFlowForecast.counts.receivables} دریافتنی و
+                            {' '}{props.cashFlowForecast.counts.includedCheques} از {props.cashFlowForecast.counts.cheques} چک
+                        </p>
+                    </div>
+
+                    {props.cashFlowForecast.counts.truncated ? (
+                        <p className="rounded-lg bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">
+                            برای حفظ کارایی، تعداد اسناد در هر دسته محدود شده است. این پیش‌بینی ممکن است همه اسناد باز را پوشش ندهد؛
+                            قبل از تصمیم مالی، فیلترها و فهرست کامل اسناد را بررسی کنید.
+                        </p>
+                    ) : null}
+
+                    {props.cashFlowForecast.currencyTotals.length > 0 ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[36rem] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right">
+                                        <th className="p-2">ارز</th>
+                                        <th className="p-2">ورودی مورد انتظار</th>
+                                        <th className="p-2">خروجی مورد انتظار</th>
+                                        <th className="p-2">خالص حرکت</th>
+                                        <th className="p-2">تعداد منابع</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.cashFlowForecast.currencyTotals.map((total) => (
+                                        <tr key={total.currency} className="border-b last:border-0">
+                                            <td className="p-2 font-semibold">{total.currency}</td>
+                                            <td className="p-2 tabular-nums">{money(total.incoming, total.currency)}</td>
+                                            <td className="p-2 tabular-nums">{money(total.outgoing, total.currency)}</td>
+                                            <td className="p-2 tabular-nums font-semibold">{money(total.net, total.currency)}</td>
+                                            <td className="p-2 tabular-nums">{total.sourceCount}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
+                            سند باز یا چک فعالی در افق پیش‌بینی پیدا نشد.
+                        </p>
+                    )}
+
+                    {props.cashFlowForecast.rows.length > 0 ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[46rem] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right">
+                                        <th className="p-2">تاریخ کاری</th>
+                                        <th className="p-2">ارز</th>
+                                        <th className="p-2">ورودی</th>
+                                        <th className="p-2">خروجی</th>
+                                        <th className="p-2">خالص</th>
+                                        <th className="p-2">اسناد / چک‌ها</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.cashFlowForecast.rows.map((row) => (
+                                        <tr key={row.date + ':' + row.currency} className="border-b last:border-0">
+                                            <td className="p-2 tabular-nums">
+                                                {row.date}
+                                                {row.overdueCount > 0 ? (
+                                                    <span className="mr-2 text-xs text-amber-700 dark:text-amber-400">
+                                                        {row.overdueCount} مورد معوق
+                                                    </span>
+                                                ) : null}
+                                            </td>
+                                            <td className="p-2">{row.currency}</td>
+                                            <td className="p-2 tabular-nums">{row.incoming}</td>
+                                            <td className="p-2 tabular-nums">{row.outgoing}</td>
+                                            <td className="p-2 tabular-nums font-medium">{row.net}</td>
+                                            <td className="p-2 text-xs">
+                                                {row.documentCount} سند · {row.chequeCount} چک
+                                                {row.sources.length > 0 ? (
+                                                    <details className="mt-1">
+                                                        <summary className="cursor-pointer underline">جزئیات</summary>
+                                                        <ul className="mt-1 space-y-1">
+                                                            {row.sources.map((source, index) => (
+                                                                <li key={source.type + ':' + source.number + ':' + index}>
+                                                                    {source.type === 'payable'
+                                                                        ? 'پرداختنی'
+                                                                        : source.type === 'receivable'
+                                                                          ? 'دریافتنی'
+                                                                          : source.type === 'incoming_cheque'
+                                                                            ? 'چک دریافتی'
+                                                                            : 'چک صادره'}
+                                                                    {' '}· {source.number} · {source.amount} {row.currency}
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </details>
+                                                ) : null}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : null}
+
+                    {props.cashFlowForecast.issues.length > 0 ? (
+                        <div className="space-y-2 rounded-lg border border-amber-500/30 p-3">
+                            <h3 className="text-sm font-semibold">موارد نیازمند بررسی پوشش چک و سند</h3>
+                            {props.cashFlowForecast.issues.map((issue, index) => (
+                                <p key={issue.type + ':' + issue.documentNumber + ':' + index} className="text-xs leading-5 text-muted-foreground">
+                                    {issue.documentNumber} · {issue.currency} · {issue.message}
+                                </p>
+                            ))}
+                        </div>
+                    ) : null}
+                </section>
+
                 <section className="space-y-3 rounded-xl border p-4">
                     <h2 className="font-semibold">
                         مانده حساب‌های نقدی و بانکی
