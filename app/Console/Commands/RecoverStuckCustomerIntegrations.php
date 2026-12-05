@@ -255,6 +255,4 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         return $recovered;
     }
-
-
 }
