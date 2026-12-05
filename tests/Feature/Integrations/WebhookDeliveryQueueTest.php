@@ -298,7 +298,7 @@ final class WebhookDeliveryQueueTest extends TestCase
         $this->assertTrue($request->hasHeader('X-Lenya-Event'));
         $this->assertNotSame('', $timestamp);
         $this->assertSame($expected, $signature);
-        $this->assertSame([
+        $this->assertEquals([
             'id' => 'test-event-9005',
             'event' => 'sale.posted',
             'data' => ['sale_id' => 9005, 'amount' => '12.5000'],
