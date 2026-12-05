@@ -57,6 +57,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('contract')
             ->middleware('throttle:5,1')
             ->name('workspaces.payroll.contracts.revise');
+        Route::post('/contracts/{contract}/terminate', [WorkspacePayrollController::class, 'terminateContract'])
+            ->whereNumber('contract')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.contracts.terminate');
 
         Route::post('/rule-sets', [WorkspacePayrollController::class, 'storeRuleSet'])
             ->middleware('throttle:10,1')
