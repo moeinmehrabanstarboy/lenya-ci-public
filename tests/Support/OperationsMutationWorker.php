@@ -78,12 +78,14 @@ try {
             $actor,
             $payload,
         ),
-        'manufacturing-reserve' => app(ManufacturingService::class)->reserveMaterials(
-            (int) $workspaceId,
-            (int) $payload['order_id'],
-            $actor,
-            ['idempotency_key' => $payload['idempotency_key']],
-        ),
+        'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor): void {
+            app(ManufacturingService::class)->reserveMaterials(
+                (int) $workspaceId,
+                (int) $payload['order_id'],
+                $actor,
+                ['idempotency_key' => $payload['idempotency_key']],
+            );
+        })(),
         'wbs-revision' => app(ProjectAccountingService::class)->createWbsRevision(
             (int) $workspaceId,
             (int) $payload['project_id'],
