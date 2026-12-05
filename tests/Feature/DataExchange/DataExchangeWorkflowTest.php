@@ -142,6 +142,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'subject_id' => $importId,
         ]);
 
+        app(CurrentTenant::class)->set($tenant);
         $this->expectException(ValidationException::class);
         $imports->confirm($workspaceId, $importId, $owner);
     }
