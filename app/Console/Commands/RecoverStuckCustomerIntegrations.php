@@ -74,14 +74,14 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $didRecover = DB::transaction(function () use ($id, $staleBefore): bool {
+            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
                 $message = DB::table('sms_messages')
                     ->where('id', $id)
                     ->lockForUpdate()
                     ->first();
 
                 if (! $message) {
-                    return false;
+                    return null;
                 }
 
                 $staleSending = $message->status === 'sending'
@@ -91,14 +91,15 @@ final class RecoverStuckCustomerIntegrations extends Command
                     && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
 
                 if (! $staleSending && ! $staleRetrying) {
-                    return false;
+                    return null;
                 }
 
-                DB::table('sms_messages')
+                $updated = DB::table('sms_messages')
                     ->where('tenant_id', $message->tenant_id)
                     ->where('workspace_id', $message->workspace_id)
                     ->where('id', $message->id)
                     ->where('status', $message->status)
+                    ->where('attempts', (int) $message->attempts)
                     ->update([
                         'status' => 'retrying',
                         'sending_at' => null,
@@ -106,12 +107,11 @@ final class RecoverStuckCustomerIntegrations extends Command
                         'updated_at' => now(),
                     ]);
 
-                Bus::dispatch(new SendSmsJob((int) $message->id));
-
-                return true;
+                return $updated === 1 ? (int) $message->id : null;
             });
 
-            if ($didRecover) {
+            if ($recoveredId !== null) {
+                Bus::dispatch(new SendSmsJob($recoveredId));
                 $recovered++;
             }
         }
@@ -144,14 +144,14 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $didRecover = DB::transaction(function () use ($id, $staleBefore): bool {
+            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
                 $delivery = DB::table('api_webhook_deliveries')
                     ->where('id', $id)
                     ->lockForUpdate()
                     ->first();
 
                 if (! $delivery) {
-                    return false;
+                    return null;
                 }
 
                 $staleSending = $delivery->status === 'sending'
@@ -163,10 +163,10 @@ final class RecoverStuckCustomerIntegrations extends Command
                     && Carbon::parse($delivery->updated_at)->lessThanOrEqualTo($staleBefore);
 
                 if (! $staleSending && ! $retryDue && ! $staleQueued) {
-                    return false;
+                    return null;
                 }
 
-                DB::table('api_webhook_deliveries')
+                $updated = DB::table('api_webhook_deliveries')
                     ->where('tenant_id', $delivery->tenant_id)
                     ->where('workspace_id', $delivery->workspace_id)
                     ->where('id', $delivery->id)
@@ -180,12 +180,11 @@ final class RecoverStuckCustomerIntegrations extends Command
                         'updated_at' => now(),
                     ]);
 
-                Bus::dispatch(new SendWebhookDeliveryJob((int) $delivery->id));
-
-                return true;
+                return $updated === 1 ? (int) $delivery->id : null;
             });
 
-            if ($didRecover) {
+            if ($recoveredId !== null) {
+                Bus::dispatch(new SendWebhookDeliveryJob($recoveredId));
                 $recovered++;
             }
         }
@@ -212,7 +211,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $didRecover = DB::transaction(function () use ($id, $staleBefore): ?string {
+            $status = DB::transaction(function () use ($id, $staleBefore): ?string {
                 $import = DB::table('data_imports')
                     ->where('id', $id)
                     ->lockForUpdate()
@@ -230,31 +229,32 @@ final class RecoverStuckCustomerIntegrations extends Command
                     return null;
                 }
 
-                DB::table('data_imports')
+                $updated = DB::table('data_imports')
                     ->where('tenant_id', $import->tenant_id)
                     ->where('workspace_id', $import->workspace_id)
                     ->where('id', $import->id)
-                    ->whereIn('status', ['validating', 'processing'])
+                    ->where('status', $import->status)
+                    ->where('processing_token', $import->processing_token)
                     ->update([
                         'processing_at' => null,
                         'processing_token' => null,
                         'updated_at' => now(),
                     ]);
 
-                if ($import->status === 'validating') {
-                    Bus::dispatch(new PrepareDataImportJob((int) $import->id));
-                } else {
-                    Bus::dispatch(new ProcessDataImportJob((int) $import->id));
-                }
-
-                return true;
+                return $updated === 1 ? (string) $import->status : null;
             });
 
-            if ($didRecover) {
+            if ($status === 'validating') {
+                Bus::dispatch(new PrepareDataImportJob((int) $id));
+                $recovered++;
+            } elseif ($status === 'processing') {
+                Bus::dispatch(new ProcessDataImportJob((int) $id));
                 $recovered++;
             }
         }
 
         return $recovered;
     }
+
+
 }
