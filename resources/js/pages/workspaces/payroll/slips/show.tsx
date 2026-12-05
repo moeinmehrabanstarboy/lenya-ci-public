@@ -150,7 +150,8 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                 <tr>
                                     <th className="p-3">شرح</th>
                                     <th className="p-3">نوع</th>
-                                    <th className="p-3">تعداد</th>
+                                    <th className="p-3">تعداد / ساعت</th>
+                                    <th className="p-3">نرخ واحد</th>
                                     <th className="p-3">مبلغ</th>
                                 </tr>
                             </thead>
@@ -172,8 +173,11 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                                     ? 'مزایا'
                                                     : line.type}
                                         </td>
-                                        <td className="p-3">{line.quantity}</td>
-                                        <td className="p-3">
+                                        <td className="p-3 tabular-nums">{line.quantity}</td>
+                                        <td className="p-3 tabular-nums">
+                                            {amount(line.unitRate)}
+                                        </td>
+                                        <td className="p-3 tabular-nums">
                                             {amount(line.amount)}
                                         </td>
                                     </tr>
