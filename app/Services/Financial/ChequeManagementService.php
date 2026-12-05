@@ -403,7 +403,7 @@ final class ChequeManagementService
             $paymentData = [
                 'amount' => (string) $cheque->amount,
                 'financial_account_id' => (int) $cheque->financial_account_id,
-                'exchange_rate' => null,
+                'exchange_rate' => $cheque->exchange_rate,
                 'note' => 'تسویه چک '.$cheque->cheque_number,
                 'idempotency_key' => $key,
             ];
