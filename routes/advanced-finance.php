@@ -10,6 +10,9 @@ Route::middleware($dashboardMiddleware)
     ->group(function (): void {
         Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
             ->name('workspaces.cheques.index');
+        Route::get('/cheques/{cheque}/print', [WorkspaceChequeController::class, 'print'])
+            ->whereNumber('cheque')
+            ->name('workspaces.cheques.print');
         Route::get('/tax-invoices', [WorkspaceTaxInvoiceController::class, 'index'])
             ->name('workspaces.tax-invoices.index');
         Route::post('/tax-invoices/profiles', [WorkspaceTaxInvoiceController::class, 'saveProfile'])
