@@ -1706,8 +1706,13 @@ final class ManufacturingService
                             }
 
                             $gapSeconds = $gapEnd->getTimestamp() - $candidate->getTimestamp();
-                            $gapUnits = (int) floor(($gapSeconds * 10000) / 60);
-                            $gapMinutes = number_format($gapUnits / 10000, 4, '.', '');
+                            $gapUnits = intdiv($gapSeconds * 10000, 60);
+                            $gapMinutes = intdiv($gapUnits, 10000).'.'.str_pad(
+                                (string) ($gapUnits % 10000),
+                                4,
+                                '0',
+                                STR_PAD_LEFT,
+                            );
                             $allocationMinutes = $remaining;
                             if (Decimal::compare($available, $allocationMinutes) < 0) {
                                 $allocationMinutes = $available;
@@ -1719,7 +1724,14 @@ final class ManufacturingService
                                 break;
                             }
 
-                            $allocationSeconds = (int) ceil((float) $allocationMinutes * 60);
+                            [$allocationWholeMinutes, $allocationFraction] = array_pad(
+                                explode('.', $allocationMinutes, 2),
+                                2,
+                                '0',
+                            );
+                            $allocationMinuteUnits = ((int) $allocationWholeMinutes * 10000)
+                                + (int) str_pad(substr($allocationFraction, 0, 4), 4, '0');
+                            $allocationSeconds = intdiv(($allocationMinuteUnits * 60) + 9999, 10000);
                             $allocationEnd = $candidate->modify('+'.$allocationSeconds.' seconds');
                             if ($allocationEnd > $gapEnd) {
                                 break;
