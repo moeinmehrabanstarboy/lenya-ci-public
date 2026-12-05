@@ -137,10 +137,10 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('room_id', $rooms['101']->id)
             ->firstOrFail();
 
-        $this->assertSame('200.0500', $reservation->subtotal_amount);
-        $this->assertSame('20.0100', $reservation->tax_amount);
-        $this->assertSame('220.0600', $reservation->total_amount);
-        $this->assertSame('50.0000', $reservation->deposit_amount);
+        $this->assertDecimalSame('200.0500', $reservation->subtotal_amount);
+        $this->assertDecimalSame('20.0100', $reservation->tax_amount);
+        $this->assertDecimalSame('220.0600', $reservation->total_amount);
+        $this->assertDecimalSame('50.0000', $reservation->deposit_amount);
 
         $cashChartId = (int) DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
@@ -216,10 +216,10 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('stay_id', $stay->id)
             ->firstOrFail();
 
-        $this->assertSame('220.0700', $folio->subtotal_amount);
-        $this->assertSame('21.0100', $folio->tax_amount);
-        $this->assertSame('241.0800', $folio->total_amount);
-        $this->assertSame('50.0000', $folio->paid_amount);
+        $this->assertDecimalSame('220.0700', $folio->subtotal_amount);
+        $this->assertDecimalSame('21.0100', $folio->tax_amount);
+        $this->assertDecimalSame('241.0800', $folio->total_amount);
+        $this->assertDecimalSame('50.0000', $folio->paid_amount);
         $this->assertSame('partial', $folio->status);
         $this->assertNotNull($folio->recognition_ledger_entry_id);
 
@@ -371,8 +371,8 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->count();
 
         $this->assertSame(1, $penaltyReceivableLines);
-        $this->assertSame('60.0000', $cancelledReservation->penalty_amount);
-        $this->assertSame('0.0000', $cancelledReservation->deposit_refundable_amount);
+        $this->assertDecimalSame('60.0000', $cancelledReservation->penalty_amount);
+        $this->assertDecimalSame('0.0000', $cancelledReservation->deposit_refundable_amount);
         $this->assertSame('cancelled', $cancelledReservation->status);
 
         $this->actingAs($owner)->withSession($session)
