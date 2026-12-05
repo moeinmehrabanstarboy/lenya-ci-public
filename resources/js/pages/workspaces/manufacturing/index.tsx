@@ -2425,7 +2425,7 @@ export default function ManufacturingIndex() {
                                                         کد {center.code}
                                                     </p>
                                                     <p className="mt-1 text-xs text-muted-foreground">
-                                                        ظرفیت روزانه{' '}
+                                                        ظرفیت متوسط روز کاری{' '}
                                                         {(
                                                             center.daily_capacity_minutes /
                                                             60
@@ -2446,7 +2446,7 @@ export default function ManufacturingIndex() {
                                                                 maximumFractionDigits: 1,
                                                             },
                                                         )}{' '}
-                                                        ساعت · برآورد بار{' '}
+                                                        ساعت · برآورد بار به روز کاری{' '}
                                                         {center.estimated_capacity_days?.toLocaleString(
                                                             'fa-IR',
                                                         ) ?? '—'}{' '}
