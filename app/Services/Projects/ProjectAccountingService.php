@@ -1323,6 +1323,57 @@ final class ProjectAccountingService
         });
     }
 
+    public function cancelWbsRevision(int $workspaceId, int $revisionId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $revisionId, $actor): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $revision = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revisionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $revision) {
+                abort(404);
+            }
+
+            $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $revision->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            if ($revision->status === 'cancelled') {
+                return;
+            }
+            if ($revision->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'revision' => 'فقط پیش‌نویس نسخه ساختار شکست قابل لغو است؛ نسخه مصوب یا تاریخی تغییر نمی‌کند.',
+                ]);
+            }
+
+            DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revisionId)
+                ->update([
+                    'status' => 'cancelled',
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.wbs.revision.cancelled', $revisionId, [
+                'project_id' => (int) $revision->project_id,
+                'revision_number' => (int) $revision->revision_number,
+                'change_reason' => $revision->change_reason,
+            ]);
+        });
+    }
+
     public function createStage(int $workspaceId, int $projectId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
