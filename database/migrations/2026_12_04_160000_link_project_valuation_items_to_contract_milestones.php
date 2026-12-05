@@ -26,7 +26,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('project_accounting_valuation_items', function (Blueprint $table): void {
-            $table->dropForeign('proj_valuation_items_milestone_fk');
+            $table->dropForeign(['tenant_id', 'workspace_id', 'contract_milestone_id']);
             $table->dropIndex('proj_valuation_items_milestone_index');
             $table->dropColumn('contract_milestone_id');
         });
