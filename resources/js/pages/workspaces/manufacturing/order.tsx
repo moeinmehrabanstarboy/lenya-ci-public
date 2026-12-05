@@ -49,6 +49,8 @@ type Order = {
 type ScheduleAllocation = {
     id: number;
     allocation_date: string;
+    allocation_start_at: string | null;
+    allocation_end_at: string | null;
     planned_minutes: string;
     sequence: number;
     operation_name: string;
@@ -59,6 +61,8 @@ type ScheduleRevision = {
     action: 'planned' | 'cleared';
     planned_start_on: string | null;
     planned_finish_on: string | null;
+    first_start_at: string | null;
+    last_end_at: string | null;
     created_at: string;
     total_planned_minutes: string;
     allocation_count: number;
@@ -258,6 +262,7 @@ export default function ManufacturingOrderPage() {
     });
     const scheduleForm = useForm({
         start_on: order.planned_start_on ?? '',
+        start_time: '08:00',
         idempotency_key: key('mfg-schedule'),
     });
     const clearScheduleForm = useForm<KeyForm>({
@@ -616,6 +621,19 @@ export default function ManufacturingOrderPage() {
                                             }
                                         />
                                     </div>
+                                    <div className="w-full max-w-[10rem]">
+                                        <Field
+                                            label="ساعت شروع"
+                                            type="time"
+                                            value={scheduleForm.data.start_time}
+                                            onChange={(value) =>
+                                                scheduleForm.setData(
+                                                    'start_time',
+                                                    value,
+                                                )
+                                            }
+                                        />
+                                    </div>
                                     <Button
                                         disabled={
                                             scheduleForm.processing ||
@@ -631,6 +649,7 @@ export default function ManufacturingOrderPage() {
                                     <InputError
                                         message={
                                             scheduleForm.errors.start_on ||
+                                            scheduleForm.errors.start_time ||
                                             scheduleForm.errors.schedule ||
                                             scheduleForm.errors.operations ||
                                             scheduleForm.errors.idempotency_key
@@ -691,9 +710,14 @@ export default function ManufacturingOrderPage() {
                                             (allocation) => (
                                                 <tr key={allocation.id}>
                                                     <td className="px-3 py-2 tabular-nums">
-                                                        {
-                                                            allocation.allocation_date
-                                                        }
+                                                        <span>{allocation.allocation_date}</span>
+                                                        {allocation.allocation_start_at && allocation.allocation_end_at && (
+                                                            <span className="block text-xs text-muted-foreground" dir="ltr">
+                                                                {allocation.allocation_start_at.slice(11, 16)}
+                                                                {' – '}
+                                                                {allocation.allocation_end_at.slice(11, 16)}
+                                                            </span>
+                                                        )}
                                                     </td>
                                                     <td className="px-3 py-2">
                                                         {allocation.sequence.toLocaleString(
@@ -760,6 +784,13 @@ export default function ManufacturingOrderPage() {
                                                           ' تا ' +
                                                           (revision.planned_finish_on ??
                                                               '—')}
+                                                    {revision.first_start_at && revision.last_end_at && (
+                                                        <span className="block pt-1 text-[11px] text-muted-foreground" dir="ltr">
+                                                            {revision.first_start_at.slice(11, 16)}
+                                                            {' – '}
+                                                            {revision.last_end_at.slice(11, 16)}
+                                                        </span>
+                                                    )}
                                                 </span>
                                                 <span className="text-muted-foreground tabular-nums">
                                                     {Number(
