@@ -180,6 +180,83 @@ final class PublicApiController extends Controller
         return response()->json($result['body'], $result['status']);
     }
 
+    public function updateParty(
+        Request $request,
+        int $workspace,
+        int $party,
+        SharedOperationsService $operations,
+    ): JsonResponse {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:180'],
+            'code' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'type' => ['required', Rule::in(['customer', 'supplier', 'both'])],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:190'],
+        ]);
+
+        $operations->updateParty($workspace, $party, $request->user(), $data);
+
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $updated = DB::table('operations_parties')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->where('id', $party)
+            ->first(['id', 'code', 'name', 'type', 'phone', 'email', 'status', 'created_at', 'updated_at']);
+
+        abort_unless($updated, 404);
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $updated->id,
+                'code' => $updated->code,
+                'name' => $updated->name,
+                'type' => $updated->type,
+                'phone' => $updated->phone,
+                'email' => $updated->email,
+                'status' => $updated->status,
+                'created_at' => $updated->created_at,
+                'updated_at' => $updated->updated_at,
+            ],
+        ]);
+    }
+
+    public function setPartyStatus(
+        Request $request,
+        int $workspace,
+        int $party,
+        SharedOperationsService $operations,
+    ): JsonResponse {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $operations->setPartyStatus($workspace, $party, $request->user(), $data['status']);
+
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $updated = DB::table('operations_parties')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->where('id', $party)
+            ->first(['id', 'status']);
+
+        abort_unless($updated, 404);
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $updated->id,
+                'status' => (string) $updated->status,
+            ],
+        ]);
+    }
+
     public function products(Request $request, int $workspace): JsonResponse
     {
         if ($denied = $this->branchScopeUnavailable($request)) {
