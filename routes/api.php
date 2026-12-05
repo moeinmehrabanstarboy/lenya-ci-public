@@ -15,6 +15,11 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
     Route::get('/workspaces/{workspace}/sales', [PublicApiController::class, 'sales'])
         ->middleware('api.scope:sales:read');
 
+    Route::get('/workspaces/{workspace}/loyalty/members', [PublicApiController::class, 'loyaltyMembers'])
+        ->middleware('api.scope:loyalty:read');
+    Route::get('/workspaces/{workspace}/loyalty/members/{membership}/ledger', [PublicApiController::class, 'loyaltyMemberLedger'])
+        ->middleware('api.scope:loyalty:read');
+
     Route::post('/workspaces/{workspace}/imports', [PublicApiController::class, 'createImport'])
         ->middleware('api.scope:imports:write');
     Route::get('/workspaces/{workspace}/imports/{import}/preview', [PublicApiController::class, 'importPreview'])
