@@ -18,6 +18,17 @@ type ChequeTransfer = {
     transferredAt: string;
 };
 
+type SettlementAllocation = {
+    settlementSequence: number;
+    documentType: 'payable' | 'receivable';
+    documentNumber: string | null;
+    amount: string;
+    currency: string;
+    paymentId: number;
+    journalEntryId: number;
+    settledAt: string;
+};
+
 type PrintProps = {
     workspace: { id: number; name: string };
     cheque: {
@@ -49,6 +60,7 @@ type PrintProps = {
     };
     events: ChequeEvent[];
     transfers: ChequeTransfer[];
+    allocations: SettlementAllocation[];
 };
 
 const statusLabels: Record<string, string> = {
@@ -161,6 +173,40 @@ export default function ChequePrintPage() {
                         ) : null}
                     </section>
 
+                    {props.allocations.length > 0 ? (
+                        <section className="space-y-3">
+                            <h2 className="font-semibold">تخصیص‌های تسویه و اسناد دفترکل</h2>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[36rem] text-xs">
+                                    <thead>
+                                        <tr className="border-b text-right">
+                                            <th className="p-2">نسخه تسویه</th>
+                                            <th className="p-2">نوع سند</th>
+                                            <th className="p-2">شماره سند</th>
+                                            <th className="p-2">مبلغ</th>
+                                            <th className="p-2">شناسه پرداخت</th>
+                                            <th className="p-2">سند دفترکل</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {props.allocations.map((allocation, index) => (
+                                            <tr key={allocation.paymentId + ':' + index} className="border-b last:border-0">
+                                                <td className="p-2 tabular-nums">{allocation.settlementSequence}</td>
+                                                <td className="p-2">{allocation.documentType === 'payable' ? 'پرداختنی' : 'دریافتنی'}</td>
+                                                <td className="p-2">{allocation.documentNumber ?? '—'}</td>
+                                                <td className="p-2 tabular-nums">{allocation.amount} {allocation.currency}</td>
+                                                <td className="p-2 tabular-nums">#{allocation.paymentId}</td>
+                                                <td className="p-2 tabular-nums">#{allocation.journalEntryId}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                هر تخصیص دارای ثبت پرداخت و سند دفترکل مستقل است. برگشت تسویه، هر تخصیص را به‌صورت جداگانه و با سند معکوس برمی‌گرداند.
+                            </p>
+                        </section>
+                    ) : null}
                     <section className="space-y-3">
                         <h2 className="font-semibold">گردش وضعیت</h2>
                         {props.events.length === 0 ? (
