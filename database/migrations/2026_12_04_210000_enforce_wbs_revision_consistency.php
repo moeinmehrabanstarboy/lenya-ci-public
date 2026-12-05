@@ -102,6 +102,10 @@ return new class extends Migration
                 ['tenant_id', 'workspace_id', 'project_id', 'wbs_revision_id', 'progress_report_id'],
                 'proj_progress_items_revision_index',
             );
+            $table->index(
+                ['tenant_id', 'workspace_id', 'project_id', 'wbs_revision_id', 'stage_id'],
+                'proj_progress_items_stage_revision_index',
+            );
         });
     }
 
@@ -118,6 +122,7 @@ return new class extends Migration
                 $table->dropForeign('proj_progress_items_stage_revision_fk');
             }
             $table->dropIndex('proj_progress_items_revision_index');
+            $table->dropIndex('proj_progress_items_stage_revision_index');
             $table->dropColumn(['project_id', 'wbs_revision_id']);
         });
 
