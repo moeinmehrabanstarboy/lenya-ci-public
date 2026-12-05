@@ -210,6 +210,7 @@ class VandarCheckoutTest extends TestCase
             'billing_interval' => 'month',
         ]);
 
+        Http::preventStrayRequests();
         Http::fake([
             'ipg.vandar.io/api/v3/transaction' => Http::response([
                 'status' => 1,
@@ -225,6 +226,7 @@ class VandarCheckoutTest extends TestCase
         } catch (ValidationException) {
             $this->assertSame('pending', $payment->fresh()->status);
             $this->assertSame('personal', $tenant->subscription()->firstOrFail()->plan->code);
+            Http::assertSentCount(1);
         }
     }
 
