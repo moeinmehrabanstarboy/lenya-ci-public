@@ -42,6 +42,19 @@ type ChartAccount = {
     side: 'debit' | 'credit';
 };
 
+type SlipSnapshot = {
+    slip_id: number;
+    employee_id: number;
+    branch_id: number | null;
+    currency: string;
+    gross: string;
+    deductions: string;
+    tax: string;
+    employee_insurance: string;
+    employer_insurance: string;
+    net: string;
+};
+
 type Correction = {
     id: number;
     runId: number;
@@ -62,11 +75,17 @@ type Correction = {
     submittedAt: string | null;
     reviewedAt: string | null;
     postedAt: string | null;
+    slipTotals: {
+        before: SlipSnapshot[];
+        preview: SlipSnapshot[];
+        posted: SlipSnapshot[];
+    };
 };
 
 type CorrectionLine = {
     id: number;
     correctionId: number;
+    originalSlipId: number;
     type: string;
     componentCode: string;
     description: string;
@@ -511,6 +530,11 @@ export default function PayrollCorrectionsIndex(props: Props) {
                             {props.corrections.map((correction) => {
                                 const lines = props.correctionLines.filter((line) => line.correctionId === correction.id);
                                 const events = props.events.filter((event) => event.correctionId === correction.id);
+                                const beforeTotals = new Map(correction.slipTotals.before.map((slip) => [slip.slip_id, slip]));
+                                const effectiveSlipTotals = correction.status === 'posted'
+                                    ? correction.slipTotals.posted
+                                    : correction.slipTotals.preview;
+                                const lineBySlipId = new Map(lines.map((line) => [line.originalSlipId, line]));
                                 const mayReview =
                                     props.canManage &&
                                     correction.status === 'pending_review' &&
@@ -565,6 +589,46 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                         ))}
                                                     </tbody>
                                                 </table>
+                                            </div>
+                                        ) : null}
+
+                                        {effectiveSlipTotals.length > 0 ? (
+                                            <div className="space-y-2">
+                                                <h3 className="text-sm font-semibold">مقایسه فیش‌های متأثر از اصلاحیه</h3>
+                                                <div className="overflow-x-auto rounded-lg border">
+                                                    <table className="w-full min-w-[42rem] text-xs">
+                                                        <thead className="bg-muted/40 text-right">
+                                                            <tr>
+                                                                <th className="p-2">پرسنل</th>
+                                                                <th className="p-2">ناخالص قبل</th>
+                                                                <th className="p-2">ناخالص بعد</th>
+                                                                <th className="p-2">خالص قبل</th>
+                                                                <th className="p-2">خالص بعد</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {effectiveSlipTotals.map((after) => {
+                                                                const before = beforeTotals.get(after.slip_id);
+                                                                const employee = lineBySlipId.get(after.slip_id);
+
+                                                                return (
+                                                                    <tr key={after.slip_id} className="border-t">
+                                                                        <td className="p-2">{employee?.employeeName ?? 'پرسنل'} · {employee?.employeeCode ?? after.employee_id}</td>
+                                                                        <td className="p-2 tabular-nums">{before ? amount(formatUnits(parseUnits(before.gross, scale) ?? 0n, scale), correction.currency) : '—'}</td>
+                                                                        <td className="p-2 tabular-nums">{amount(after.gross, correction.currency)}</td>
+                                                                        <td className="p-2 tabular-nums">{before ? amount(before.net, correction.currency) : '—'}</td>
+                                                                        <td className="p-2 tabular-nums font-semibold">{amount(after.net, correction.currency)}</td>
+                                                                    </tr>
+                                                                );
+                                                            })}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                <p className="text-xs leading-5 text-muted-foreground">
+                                                    {correction.status === 'posted'
+                                                        ? 'این ارقام از Snapshot نهایی پس از ثبت دفترکل خوانده شده‌اند.'
+                                                        : 'این ارقام پیش‌نمایش رمزنگاری‌شده قبل از ثبت هستند؛ مبلغ نهایی در زمان تأیید مجدد محاسبه می‌شود.'}
+                                                </p>
                                             </div>
                                         ) : null}
 
