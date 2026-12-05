@@ -62,7 +62,6 @@ export default function WorkspacePayrollReportsIndex({
     costCenters,
     rows,
     currencyTotals,
-    finalizedOnly,
 }: Props) {
     const reportUrl = '/workspaces/' + workspace.id + '/payroll/reports';
 
