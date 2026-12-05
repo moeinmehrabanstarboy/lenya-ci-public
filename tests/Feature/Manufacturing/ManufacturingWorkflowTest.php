@@ -403,20 +403,50 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'multi-raw-receipt-0001',
         ]);
 
-        // Produce ten semi-finished units first (three raw units each).
-        $semiOrderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
-            'product_id' => $semiFinishedProductId,
-            'bom_id' => $semiBomId,
+        // Creating the finished order automatically creates its semi-finished child order.
+        $finishedOrderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $finishedBomId,
             'warehouse_id' => $warehouseId,
-            'planned_quantity' => '10.0000',
-            'idempotency_key' => 'multi-semi-order-0001',
+            'planned_quantity' => '5.0000',
+            'idempotency_key' => 'multi-finished-order-0001',
         ]);
+        $finishedMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $finishedOrderId)
+            ->firstOrFail();
+
+        $this->assertSame($semiFinishedProductId, (int) $finishedMaterial->product_id);
+        $this->assertSame('manufacture', $finishedMaterial->supply_mode);
+        $this->assertNotNull($finishedMaterial->child_production_order_id);
+
+        $semiOrderId = (int) $finishedMaterial->child_production_order_id;
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $semiOrderId,
+            'parent_production_order_id' => $finishedOrderId,
+            'product_id' => $semiFinishedProductId,
+            'planned_quantity' => '10.0000',
+            'status' => 'planned',
+        ]);
+
         $semiMaterial = DB::table('manufacturing_production_order_materials')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $semiOrderId)
             ->firstOrFail();
         $this->assertSame(0, Decimal::compare((string) $semiMaterial->required_quantity, '30.0000'));
+
+        try {
+            $manufacturing->reserveMaterials($workspace->getKey(), $finishedOrderId, $owner, [
+                'idempotency_key' => 'multi-parent-reserve-before-child',
+            ]);
+            $this->fail('A parent order must wait until its manufactured child order is completed.');
+        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+            $this->assertArrayHasKey('materials', $exception->errors());
+        }
 
         $manufacturing->reserveMaterials($workspace->getKey(), $semiOrderId, $owner, [
             'idempotency_key' => 'multi-semi-reserve-001',
@@ -447,21 +477,7 @@ class ManufacturingWorkflowTest extends TestCase
             'reserved_quantity' => '0.0000',
         ]);
 
-        // The final order consumes the previously produced semi-finished stock.
-        $finishedOrderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
-            'product_id' => $finishedProductId,
-            'bom_id' => $finishedBomId,
-            'warehouse_id' => $warehouseId,
-            'planned_quantity' => '5.0000',
-            'idempotency_key' => 'multi-finished-order-0001',
-        ]);
-        $finishedMaterial = DB::table('manufacturing_production_order_materials')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('production_order_id', $finishedOrderId)
-            ->firstOrFail();
-
-        $this->assertSame($semiFinishedProductId, (int) $finishedMaterial->product_id);
+        // The parent order can now reserve the semi-finished output produced by its child.
         $this->assertSame(0, Decimal::compare((string) $finishedMaterial->required_quantity, '10.0000'));
         $this->assertSame(1, (int) $finishedMaterial->bom_level);
 
