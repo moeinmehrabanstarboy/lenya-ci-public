@@ -96,6 +96,32 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'updatedAt' => $profile->updated_at,
             ]);
 
+        $latestProfileSubmissions = DB::table('tax_invoice_profile_events as events')
+            ->leftJoin('users', 'users.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $lockedWorkspace->getKey())
+            ->where('events.event_key', 'submitted')
+            ->whereIn('events.profile_id', $profiles->pluck('id')->all())
+            ->orderByDesc('events.id')
+            ->get([
+                'events.profile_id',
+                'events.actor_user_id',
+                'users.name as actor_name',
+            ])
+            ->unique('profile_id')
+            ->keyBy('profile_id');
+
+        $profiles = $profiles->map(static function (array $profile) use ($latestProfileSubmissions): array {
+            $submission = $latestProfileSubmissions->get($profile['id']);
+
+            return array_merge($profile, [
+                'submittedById' => $submission?->actor_user_id === null
+                    ? null
+                    : (int) $submission->actor_user_id,
+                'submittedBy' => $submission?->actor_name,
+            ]);
+        });
+
         $submissions = DB::table('tax_invoice_outbox')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
@@ -242,6 +268,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             ],
             'canManage' => $canManage,
             'canManageWorkspaceProfile' => $canManageWorkspaceProfile,
+            'currentUserId' => (int) $request->user()->getKey(),
             'profiles' => $profiles,
             'submissions' => $submissions,
             'salesOrders' => $salesOrders,
