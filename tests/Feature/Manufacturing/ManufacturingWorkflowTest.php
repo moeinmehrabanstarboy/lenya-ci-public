@@ -444,7 +444,7 @@ class ManufacturingWorkflowTest extends TestCase
                 'idempotency_key' => 'multi-parent-reserve-before-child',
             ]);
             $this->fail('A parent order must wait until its manufactured child order is completed.');
-        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+        } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->assertArrayHasKey('materials', $exception->errors());
         }
 
