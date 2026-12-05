@@ -21,7 +21,7 @@ use JsonException;
 
 final class PayrollRunCorrectionService
 {
-    private const CORRECTION_TYPES = ['earning', 'deduction', 'tax', 'insurance', 'other'];
+    private const CORRECTION_TYPES = ['earning', 'deduction', 'tax', 'insurance', 'employer_insurance', 'other'];
 
     public function __construct(
         private readonly CurrentTenant $currentTenant,
@@ -164,10 +164,27 @@ final class PayrollRunCorrectionService
                 ]);
             }
 
+            $chartAccountIds = array_keys($accountBalances);
+            $chartAccounts = DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $chartAccountIds)
+                ->where('is_active', true)
+                ->get(['id', 'account_type'])
+                ->keyBy('id');
+
+            if ($chartAccounts->count() !== count($chartAccountIds)) {
+                throw ValidationException::withMessages([
+                    'run_id' => 'حساب‌های معین سند اصلی باید فعال و متعلق به همین فضای کاری باشند.',
+                ]);
+            }
+
             $normalizedLines = [];
             $debitDelta = '0.0000';
             $creditDelta = '0.0000';
             $accountDeltas = [];
+            $slipDeltas = [];
+            $uniqueLineKeys = [];
 
             foreach ($validated['lines'] as $index => $line) {
                 $slipId = (int) $line['original_slip_id'];
@@ -200,10 +217,43 @@ final class PayrollRunCorrectionService
                 }
 
                 $side = $accountBalances[$accountId]['side'];
+                $correctionType = (string) $line['correction_type'];
+                $componentCode = strtoupper((string) $line['component_code']);
+                $uniqueLineKey = $slipId.'|'.$correctionType.'|'.$componentCode;
+
+                if (isset($uniqueLineKeys[$uniqueLineKey])) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.component_code" => 'برای هر فیش، نوع اصلاح و کد مولفه باید یکتا باشد.',
+                    ]);
+                }
+                $uniqueLineKeys[$uniqueLineKey] = true;
+
+                $accountType = (string) $chartAccounts[$accountId]->account_type;
+                $validAccount = match ($correctionType) {
+                    'earning', 'employer_insurance' => $side === 'debit' && $accountType === 'expense',
+                    'deduction' => $side === 'credit' && in_array($accountType, ['asset', 'liability'], true),
+                    'tax', 'insurance' => $side === 'credit' && $accountType === 'liability',
+                    default => true,
+                };
+
+                if (! $validAccount) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.chart_account_id" => 'نوع حساب و سمت بدهکار/بستانکار با نوع اصلاح انتخاب‌شده سازگار نیست.',
+                    ]);
+                }
+
                 if ($side === 'debit') {
                     $debitDelta = Decimal::add($debitDelta, $amount);
+                    $slipDeltas[$slipId]['debit'] = Decimal::add(
+                        $slipDeltas[$slipId]['debit'] ?? '0.0000',
+                        $amount,
+                    );
                 } else {
                     $creditDelta = Decimal::add($creditDelta, $amount);
+                    $slipDeltas[$slipId]['credit'] = Decimal::add(
+                        $slipDeltas[$slipId]['credit'] ?? '0.0000',
+                        $amount,
+                    );
                 }
 
                 $accountDeltas[$accountId] = Decimal::add(
@@ -214,9 +264,9 @@ final class PayrollRunCorrectionService
                 $normalizedLines[] = [
                     'original_slip_id' => $slipId,
                     'employee_id' => (int) $slip->employee_id,
-                    'correction_type' => (string) $line['correction_type'],
-                    'component_code' => strtoupper((string) $line['component_code']),
-                    'description' => trim((string) $line['description']),
+                    'correction_type' => $correctionType,
+                    'component_code' => $componentCode,
+                    'description' => trim($line['description']),
                     'amount_delta' => $amount,
                     'chart_account_id' => $accountId,
                 ];
@@ -228,6 +278,14 @@ final class PayrollRunCorrectionService
                 ]);
             }
 
+            foreach ($slipDeltas as $slipId => $delta) {
+                if (Decimal::compare($delta['debit'] ?? '0.0000', $delta['credit'] ?? '0.0000') !== 0) {
+                    throw ValidationException::withMessages([
+                        'lines' => 'تغییرات حسابداری هر فیش باید مستقل از سایر پرسنل متوازن باشد.',
+                    ]);
+                }
+            }
+
             $replacementLines = $this->applyDeltas($accountBalances, $accountDeltas);
             if (count($replacementLines) < 2 || count($replacementLines) > 40) {
                 throw ValidationException::withMessages([
@@ -235,19 +293,16 @@ final class PayrollRunCorrectionService
                 ]);
             }
 
-            $accountIds = array_keys($accountDeltas);
-            $activeAccounts = DB::table('financial_chart_accounts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->whereIn('id', $accountIds)
-                ->where('is_active', true)
-                ->count();
-
-            if ($activeAccounts !== count($accountIds)) {
-                throw ValidationException::withMessages([
-                    'lines' => 'حساب‌های انتخاب‌شده باید فعال و متعلق به همین فضای کاری باشند.',
-                ]);
-            }
+            $priorPostedLines = $this->postedCorrectionLines(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $run->getKey(),
+            );
+            $effectiveSlipsBefore = $this->correctedSlipSnapshots($slips, $priorPostedLines);
+            $effectiveSlipsAfterPreview = $this->correctedSlipSnapshots(
+                $slips,
+                array_merge($priorPostedLines->all(), $normalizedLines),
+            );
 
             $beforeSnapshot = [
                 'schema' => 'lenya.payroll_run_correction.v1',
@@ -276,6 +331,8 @@ final class PayrollRunCorrectionService
                     'net' => (string) $slip->net_amount,
                     'currency' => (string) $slip->currency,
                 ])->all(),
+                'effective_slips_before' => $effectiveSlipsBefore,
+                'effective_slips_after_preview' => $effectiveSlipsAfterPreview,
                 'draft_lines' => $normalizedLines,
             ];
 
@@ -650,6 +707,34 @@ final class PayrollRunCorrectionService
                 'اصلاحیه حقوق و دستمزد #'.$correction->getKey().' — '.$correction->reason,
             );
 
+            $runSlips = DB::table('payroll_slips')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('run_id', $run->getKey())
+                ->orderBy('id')
+                ->get([
+                    'id', 'employee_id', 'branch_id', 'gross_amount',
+                    'deduction_amount', 'tax_amount',
+                    'employee_insurance_amount', 'employer_insurance_amount',
+                    'net_amount', 'currency',
+                ]);
+
+            if ($runSlips->isEmpty() || $runSlips->count() !== (int) $run->employee_count) {
+                throw ValidationException::withMessages([
+                    'run_id' => 'فیش‌های اجرای اصلی کامل نیستند؛ ثبت اصلاحیه متوقف شد.',
+                ]);
+            }
+
+            $priorPostedLines = $this->postedCorrectionLines(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $run->getKey(),
+            );
+            $effectiveSlips = $this->correctedSlipSnapshots(
+                $runSlips,
+                array_merge($priorPostedLines->all(), $correction->lines->all()),
+            );
+
             $replacementEntryId = $this->journal->execute($lockedWorkspace, $actor, [
                 'currency' => (string) $entry->currency,
                 'branch_id' => $entry->branch_id === null ? null : (int) $entry->branch_id,
@@ -668,6 +753,7 @@ final class PayrollRunCorrectionService
                 'reversal_journal_entry_id' => (int) $reversal->getKey(),
                 'replacement_journal_entry_id' => $replacementEntryId,
                 'replacement_lines' => $replacementLines,
+                'effective_slips_after' => $effectiveSlips,
                 'posted_at' => now()->toIso8601String(),
             ];
 
@@ -717,6 +803,126 @@ final class PayrollRunCorrectionService
 
             return $correction->refresh();
         });
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function postedCorrectionLines(int $tenantId, int $workspaceId, int $runId): \Illuminate\Support\Collection
+    {
+        return DB::table('payroll_run_correction_lines as lines')
+            ->join('payroll_run_corrections as corrections', function ($join): void {
+                $join->on('corrections.id', '=', 'lines.correction_id')
+                    ->on('corrections.tenant_id', '=', 'lines.tenant_id')
+                    ->on('corrections.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('corrections.tenant_id', $tenantId)
+            ->where('corrections.workspace_id', $workspaceId)
+            ->where('corrections.original_run_id', $runId)
+            ->where('corrections.status', 'posted')
+            ->orderBy('lines.id')
+            ->get([
+                'lines.original_slip_id',
+                'lines.correction_type',
+                'lines.amount_delta',
+            ]);
+    }
+
+    /**
+     * Apply payroll-affecting correction lines to immutable original slips.
+     * "other" lines are accounting counterpart lines and do not change slip totals.
+     *
+     * @param iterable<object> $slips
+     * @param iterable<object|array<string, mixed>> $correctionLines
+     * @return array<int, array<string, int|string|null>>
+     */
+    private function correctedSlipSnapshots(iterable $slips, iterable $correctionLines): array
+    {
+        $snapshots = [];
+
+        foreach ($slips as $slip) {
+            $id = (int) $slip->id;
+            $snapshots[$id] = [
+                'slip_id' => $id,
+                'employee_id' => (int) $slip->employee_id,
+                'branch_id' => $slip->branch_id === null ? null : (int) $slip->branch_id,
+                'currency' => (string) $slip->currency,
+                'gross' => (string) $slip->gross_amount,
+                'deductions' => (string) $slip->deduction_amount,
+                'tax' => (string) $slip->tax_amount,
+                'employee_insurance' => (string) $slip->employee_insurance_amount,
+                'employer_insurance' => (string) $slip->employer_insurance_amount,
+                'net' => (string) $slip->net_amount,
+            ];
+        }
+
+        foreach ($correctionLines as $line) {
+            $slipId = (int) data_get($line, 'original_slip_id');
+            if (! isset($snapshots[$slipId])) {
+                throw ValidationException::withMessages([
+                    'correction' => 'یکی از اصلاحات به فیشی خارج از اجرای حقوق متصل است.',
+                ]);
+            }
+
+            $amount = (string) data_get($line, 'amount_delta');
+            $type = (string) data_get($line, 'correction_type');
+
+            switch ($type) {
+                case 'earning':
+                    $snapshots[$slipId]['gross'] = Decimal::add($snapshots[$slipId]['gross'], $amount);
+                    $snapshots[$slipId]['net'] = Decimal::add($snapshots[$slipId]['net'], $amount);
+                    break;
+                case 'deduction':
+                    $snapshots[$slipId]['deductions'] = Decimal::add($snapshots[$slipId]['deductions'], $amount);
+                    $snapshots[$slipId]['net'] = Decimal::subtract($snapshots[$slipId]['net'], $amount);
+                    break;
+                case 'tax':
+                    $snapshots[$slipId]['tax'] = Decimal::add($snapshots[$slipId]['tax'], $amount);
+                    $snapshots[$slipId]['net'] = Decimal::subtract($snapshots[$slipId]['net'], $amount);
+                    break;
+                case 'insurance':
+                    $snapshots[$slipId]['employee_insurance'] = Decimal::add($snapshots[$slipId]['employee_insurance'], $amount);
+                    $snapshots[$slipId]['net'] = Decimal::subtract($snapshots[$slipId]['net'], $amount);
+                    break;
+                case 'employer_insurance':
+                    $snapshots[$slipId]['employer_insurance'] = Decimal::add($snapshots[$slipId]['employer_insurance'], $amount);
+                    break;
+                case 'other':
+                    break;
+                default:
+                    throw ValidationException::withMessages([
+                        'correction' => 'نوع یکی از اقلام اصلاحیه معتبر نیست.',
+                    ]);
+            }
+        }
+
+        foreach ($snapshots as $snapshot) {
+            foreach (['gross', 'deductions', 'tax', 'employee_insurance', 'employer_insurance', 'net'] as $field) {
+                if (Decimal::compare((string) $snapshot[$field], '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'correction' => 'اصلاحیه نمی‌تواند مبلغ ناخالص، کسور یا خالص فیش را منفی کند.',
+                    ]);
+                }
+            }
+
+            $expectedNet = Decimal::subtract(
+                Decimal::subtract(
+                    Decimal::subtract((string) $snapshot['gross'], (string) $snapshot['deductions']),
+                    (string) $snapshot['tax'],
+                ),
+                (string) $snapshot['employee_insurance'],
+            );
+
+            if (Decimal::compare($expectedNet, (string) $snapshot['net']) !== 0) {
+                throw ValidationException::withMessages([
+                    'correction' => 'اثر اصلاحیه روی خالص فیش با اجزای ناخالص، کسور، مالیات و بیمه کارمند سازگار نیست.',
+                ]);
+            }
+        }
+
+        ksort($snapshots);
+
+        return array_values($snapshots);
     }
 
     /**
