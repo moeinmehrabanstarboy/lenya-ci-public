@@ -516,4 +516,91 @@ final class WorkspaceTaxInvoiceController extends Controller
         return back()->with('success', 'پروفایل برای بررسی داخلی ارسال شد؛ اتصال و ارسال واقعی همچنان غیرفعال است.');
     }
 
+
+    public function approveProfileForSandbox(
+        Workspace $workspace,
+        int $profile,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+        EntitlementService $entitlements,
+        RecordAuditEvent $audit,
+    ): RedirectResponse {
+        $tenant = $currentTenant->require();
+
+        DB::transaction(function () use (
+            $workspace,
+            $profile,
+            $request,
+            $permissions,
+            $entitlements,
+            $audit,
+            $tenant,
+        ): void {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
+
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->first(['role']);
+
+            abort_unless($membership, 403);
+            $role = (string) $membership->role;
+            $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+            abort_unless(in_array($role, ['owner', 'admin'], true), 403);
+
+            $taxProfile = DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $profile)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($taxProfile, 404);
+
+            if ($taxProfile->status !== 'pending_review') {
+                throw ValidationException::withMessages([
+                    'profile' => 'فقط پروفایل در انتظار بررسی قابل تأیید داخلی است.',
+                ]);
+            }
+
+            $branchId = $taxProfile->branch_id === null ? null : (int) $taxProfile->branch_id;
+
+            DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $profile)
+                ->update([
+                    'status' => 'ready_for_sandbox',
+                    'reviewed_at' => now(),
+                    'reviewed_by' => $request->user()->getKey(),
+                    'updated_by' => $request->user()->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            $audit->execute(
+                $tenant,
+                $lockedWorkspace,
+                $request->user(),
+                'tax_invoice.profile.approved_for_sandbox',
+                $profile,
+                [
+                    'branch_id' => $branchId,
+                    'environment' => 'sandbox',
+                ],
+            );
+        });
+
+        return back()->with('success', 'پروفایل پس از بررسی داخلی برای آزمون Sandbox آماده شد؛ این وضعیت تأیید سازمان امور مالیاتی نیست.');
+    }
+
 }
