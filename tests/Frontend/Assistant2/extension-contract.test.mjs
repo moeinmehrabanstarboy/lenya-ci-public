@@ -338,6 +338,11 @@ void test('manufacturing orders automatically orchestrate tenant-scoped semi-fin
     assert.match(page, /ساخت داخل/);
     assert.match(feature, /parent_production_order_id/);
     assert.match(feature, /multi-parent-reserve-before-child/);
+    assert.match(service, /cancelUnstartedManufacturedChildren/);
+    assert.match(service, /لغو سفارش فرزند باید از طریق سفارش والد/);
+    assert.match(service, /لغو سفارش والد مجاز نیست/);
+    assert.match(feature, /multi-cancel-parent-request-01/);
+    assert.match(feature, /multi-active-parent-cancel-denied/);
 });
 
 void test('manufacturing order conversion cost variance is finance-gated and excludes inventory valuation', () => {
