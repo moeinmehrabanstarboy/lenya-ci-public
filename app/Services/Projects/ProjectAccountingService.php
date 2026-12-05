@@ -1866,7 +1866,7 @@ final class ProjectAccountingService
                 ->where('items.project_id', $report->project_id)
                 ->where('items.wbs_revision_id', $report->wbs_revision_id)
                 ->whereIn('stages.status', ['approved', 'superseded'])
-                ->whereNotExists(function ($query): void {
+                ->whereNotExists(function ($query) use ($report): void {
                     $query->selectRaw('1')
                         ->from('project_accounting_stages as children')
                         ->whereColumn('children.parent_stage_id', 'stages.id')
@@ -1889,7 +1889,7 @@ final class ProjectAccountingService
                 ->where('stages.project_id', $report->project_id)
                 ->where('stages.wbs_revision_id', $report->wbs_revision_id)
                 ->whereIn('stages.status', ['approved', 'superseded'])
-                ->whereNotExists(function ($query): void {
+                ->whereNotExists(function ($query) use ($report): void {
                     $query->selectRaw('1')
                         ->from('project_accounting_stages as children')
                         ->whereColumn('children.parent_stage_id', 'stages.id')
