@@ -4359,27 +4359,39 @@ export default function ProjectShow() {
                                                 }
 
                                                 const payableTotal =
-                                                    Number(valuation.net_amount) +
+                                                    Number(
+                                                        valuation.net_amount,
+                                                    ) +
                                                     (valuation.retention_released_at
-                                                        ? Number(valuation.retention_amount)
+                                                        ? Number(
+                                                              valuation.retention_amount,
+                                                          )
                                                         : 0);
 
                                                 return (
                                                     payableTotal -
-                                                        Number(valuation.received_amount) >
+                                                        Number(
+                                                            valuation.received_amount,
+                                                        ) >
                                                     0.0000001
                                                 );
                                             })
                                             .map((valuation) => {
                                                 const payableTotal =
-                                                    Number(valuation.net_amount) +
+                                                    Number(
+                                                        valuation.net_amount,
+                                                    ) +
                                                     (valuation.retention_released_at
-                                                        ? Number(valuation.retention_amount)
+                                                        ? Number(
+                                                              valuation.retention_amount,
+                                                          )
                                                         : 0);
                                                 const remaining = Math.max(
                                                     0,
                                                     payableTotal -
-                                                        Number(valuation.received_amount),
+                                                        Number(
+                                                            valuation.received_amount,
+                                                        ),
                                                 );
 
                                                 return {
@@ -4387,7 +4399,9 @@ export default function ProjectShow() {
                                                     label:
                                                         valuation.valuation_number +
                                                         ' · مانده قابل پرداخت ' +
-                                                        remaining.toLocaleString('fa-IR') +
+                                                        remaining.toLocaleString(
+                                                            'fa-IR',
+                                                        ) +
                                                         ' ' +
                                                         valuation.currency,
                                                 };
@@ -4510,7 +4524,10 @@ export default function ProjectShow() {
                                         {valuation.correction_of_id &&
                                             valuation.correction_of_valuation_number && (
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    اصلاحیه برای {valuation.correction_of_valuation_number}
+                                                    اصلاحیه برای{' '}
+                                                    {
+                                                        valuation.correction_of_valuation_number
+                                                    }
                                                 </p>
                                             )}
                                         {Number(valuation.retention_amount) >
