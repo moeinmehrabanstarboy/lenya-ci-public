@@ -62,7 +62,7 @@ type Correction = {
     revision: number;
     branchName: string | null;
     currency: string;
-    status: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'posted';
+    status: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'posted' | 'cancelled';
     reason: string;
     createdBy: number;
     submittedBy: number | null;
@@ -75,6 +75,10 @@ type Correction = {
     submittedAt: string | null;
     reviewedAt: string | null;
     postedAt: string | null;
+    cancelledBy: number | null;
+    cancellerName: string | null;
+    cancelReason: string | null;
+    cancelledAt: string | null;
     slipTotals: {
         before: SlipSnapshot[];
         preview: SlipSnapshot[];
@@ -137,6 +141,7 @@ const statusLabels: Record<Correction['status'], string> = {
     approved: 'تأییدشده برای ثبت',
     rejected: 'ردشده',
     posted: 'ثبت‌شده در دفترکل',
+    cancelled: 'لغوشده توسط سازنده',
 };
 
 const typeLabels: Record<string, string> = {
@@ -153,6 +158,7 @@ const eventLabels: Record<string, string> = {
     submitted: 'ارسال برای بررسی',
     approved: 'تأیید مستقل',
     rejected: 'رد اصلاحیه',
+    cancelled: 'لغو پیش‌نویس توسط سازنده',
     posted: 'برگشت و ثبت سند جایگزین',
 };
 
@@ -193,7 +199,9 @@ function formatUnits(value: bigint, precision: number): string {
 export default function PayrollCorrectionsIndex(props: Props) {
     const [message, setMessage] = useState('');
     const [rejectingId, setRejectingId] = useState<number | null>(null);
+    const [cancellingId, setCancellingId] = useState<number | null>(null);
     const rejectForm = useForm({ reason: '' });
+    const cancelForm = useForm({ reason: '' });
 
     const emptyLine: DraftLine = {
         original_slip_id: '',
@@ -563,7 +571,17 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                             <p>بررسی‌کننده: {correction.reviewerName ?? '—'}</p>
                                             <p>ایجاد: {formatDate(correction.createdAt)}</p>
                                             <p>ثبت: {formatDate(correction.postedAt)}</p>
+                                            {correction.cancelledAt ? (
+                                                <p className="sm:col-span-2">
+                                                    لغو توسط: {correction.cancellerName ?? 'کاربر حذف‌شده'} · {formatDate(correction.cancelledAt)}
+                                                </p>
+                                            ) : null}
                                         </div>
+                                        {correction.cancelReason ? (
+                                            <p className="rounded-lg bg-muted/40 p-3 text-xs leading-5">
+                                                دلیل لغو: {correction.cancelReason}
+                                            </p>
+                                        ) : null}
 
                                         {lines.length > 0 ? (
                                             <div className="overflow-x-auto rounded-lg border">
@@ -641,9 +659,22 @@ export default function PayrollCorrectionsIndex(props: Props) {
 
                                         <div className="flex flex-wrap gap-2">
                                             {props.canManage && correction.status === 'draft' && correction.createdBy === props.currentUserId ? (
-                                                <Button size="sm" onClick={() => postAction(correction.id, 'submit')}>
-                                                    ارسال برای بررسی مستقل
-                                                </Button>
+                                                <>
+                                                    <Button size="sm" onClick={() => postAction(correction.id, 'submit')}>
+                                                        ارسال برای بررسی مستقل
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => {
+                                                            setCancellingId(cancellingId === correction.id ? null : correction.id);
+                                                            cancelForm.reset();
+                                                            cancelForm.clearErrors();
+                                                        }}
+                                                    >
+                                                        لغو پیش‌نویس
+                                                    </Button>
+                                                </>
                                             ) : null}
 
                                             {mayReview ? (
@@ -675,6 +706,60 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                 </Button>
                                             ) : null}
                                         </div>
+
+                                        {cancellingId === correction.id &&
+                                        props.canManage &&
+                                        correction.status === 'draft' &&
+                                        correction.createdBy === props.currentUserId ? (
+                                            <form
+                                                onSubmit={(event) => {
+                                                    event.preventDefault();
+                                                    cancelForm.post(
+                                                        '/workspaces/' + props.workspace.id + '/payroll/corrections/' + correction.id + '/cancel',
+                                                        {
+                                                            preserveScroll: true,
+                                                            onSuccess: () => {
+                                                                setCancellingId(null);
+                                                                cancelForm.reset();
+                                                                setMessage('پیش‌نویس لغو شد؛ خطوط و دلیل آن برای سابقه باقی ماند.');
+                                                            },
+                                                            onError: () => setMessage('لغو پیش‌نویس انجام نشد. فقط سازنده می‌تواند پیش‌نویس لغونشده را لغو کند.'),
+                                                        },
+                                                    );
+                                                }}
+                                                className="space-y-2 rounded-lg border p-3"
+                                            >
+                                                <Label>دلیل لغو پیش‌نویس</Label>
+                                                <textarea
+                                                    required
+                                                    minLength={5}
+                                                    maxLength={500}
+                                                    rows={2}
+                                                    value={cancelForm.data.reason}
+                                                    onChange={(event) => cancelForm.setData('reason', event.target.value)}
+                                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                    placeholder="چرا پیش‌نویس نباید برای بررسی ارسال شود؟"
+                                                />
+                                                <InputError message={cancelForm.errors.reason} />
+                                                <div className="flex flex-wrap gap-2">
+                                                    <Button type="submit" size="sm" disabled={cancelForm.processing}>
+                                                        {cancelForm.processing ? 'در حال لغو…' : 'ثبت لغو و دلیل'}
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => {
+                                                            setCancellingId(null);
+                                                            cancelForm.reset();
+                                                            cancelForm.clearErrors();
+                                                        }}
+                                                    >
+                                                        انصراف
+                                                    </Button>
+                                                </div>
+                                            </form>
+                                        ) : null}
 
                                         {rejectingId === correction.id && mayReview ? (
                                             <form
