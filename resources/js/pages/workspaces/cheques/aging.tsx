@@ -76,11 +76,14 @@ export default function ChequeAgingPage() {
                 </header>
                 <section className="space-y-3 rounded-xl border p-4">
                     <div className="space-y-1">
-                        <h2 className="text-lg font-semibold">راس‌گیری وزنی سررسید چک‌های باز</h2>
+                        <h2 className="text-lg font-semibold">
+                            راس‌گیری وزنی سررسید چک‌های باز
+                        </h2>
                         <p className="text-sm text-muted-foreground">
-                            مبنا: روز تقویمی از {props.asOf} · گردکردن فاصله روزها: نیم به بالا ·
-                            چک‌های تسویه‌شده، برگشتی و باطل‌شده در راس‌گیری منظور نمی‌شوند.
-                            هر جهت و ارز مستقل محاسبه می‌شود و تبدیل ارزی انجام نمی‌گیرد.
+                            مبنا: روز تقویمی از {props.asOf} · گردکردن فاصله
+                            روزها: نیم به بالا · چک‌های تسویه‌شده، برگشتی و باطل‌شده
+                            در راس‌گیری منظور نمی‌شوند. هر جهت و ارز مستقل محاسبه
+                            می‌شود و تبدیل ارزی انجام نمی‌گیرد.
                         </p>
                     </div>
                     {props.weightedMaturities.length === 0 ? (
@@ -102,16 +105,36 @@ export default function ChequeAgingPage() {
                                 </thead>
                                 <tbody>
                                     {props.weightedMaturities.map((item) => (
-                                        <tr key={item.direction + ':' + item.currency} className="border-b last:border-0">
+                                        <tr
+                                            key={
+                                                item.direction +
+                                                ':' +
+                                                item.currency
+                                            }
+                                            className="border-b last:border-0"
+                                        >
                                             <td className="p-3">
-                                                {item.direction === 'incoming' ? 'دریافتی' : 'صادره'}
+                                                {item.direction === 'incoming'
+                                                    ? 'دریافتی'
+                                                    : 'صادره'}
                                             </td>
-                                            <td className="p-3">{item.currency}</td>
-                                            <td className="p-3 tabular-nums">{item.count}</td>
-                                            <td className="p-3 tabular-nums">{item.amount}</td>
-                                            <td className="p-3 tabular-nums">{item.weightedDate}</td>
+                                            <td className="p-3">
+                                                {item.currency}
+                                            </td>
                                             <td className="p-3 tabular-nums">
-                                                {item.weightedDayOffset > 0 ? '+' : ''}{item.weightedDayOffset} روز
+                                                {item.count}
+                                            </td>
+                                            <td className="p-3 tabular-nums">
+                                                {item.amount}
+                                            </td>
+                                            <td className="p-3 tabular-nums">
+                                                {item.weightedDate}
+                                            </td>
+                                            <td className="p-3 tabular-nums">
+                                                {item.weightedDayOffset > 0
+                                                    ? '+'
+                                                    : ''}
+                                                {item.weightedDayOffset} روز
                                             </td>
                                         </tr>
                                     ))}
