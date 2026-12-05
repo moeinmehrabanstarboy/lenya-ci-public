@@ -183,6 +183,8 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Added a Feature test proving document upload cleanup after audit failure.
 - Made milestone and guarantee-document FK migrations rollback-safe on both SQLite and MySQL.
 - Integrated the latest `development` store catalog fix into this work branch through a merge commit; `development` itself was not changed.
+- Fixed a duplicate weekly-calendar insert in work-center creation that conflicted with the unique center/weekday key and rolled back new center registration.
+- Added explicit audited retention release: the regular net amount must be fully received first, a mandatory reason is stored, and settlement cannot consume retained amounts until release is recorded. Historical valuations that had already received amounts above net are backfilled as previously released.
 - Draft PR #64 remains unmerged.
 
 ## 9. Latest work and validation status
@@ -218,12 +220,14 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Valuations, deductions, settlements and journal lines are normalized to the organization currency precision/rounding mode before posting so the journal remains balanced under zero-decimal currencies.
 - Added MySQL parallel-process concurrency tests for duplicate production reservation and WBS revision retries. The expected behavior is one stock reservation and one WBS revision with both requests resolving successfully.
 - Audit subject/metadata allowlists include WBS and guarantee milestone identifiers. WBS audit snapshots redact budget values for users without `finance.view`.
+- Work-center creation no longer attempts to insert the weekly calendar twice; the duplicate insert violated the unique weekday constraint.
+- Project retention is released through a dedicated finance-managed action with a mandatory reason and audit event; payment beyond the net due is rejected until release. The migration preserves pre-existing settlements that had already crossed the net amount.
 - PR #64 remains open and Draft. No merge to `development` or change to `main` was performed.
 
 ## 10. Remaining work and explicit dependencies
 
 1. Add exact intraday shift windows, time-of-day operation allocation and conflict-aware allocation inside a shift if required beyond current daily capacity buckets.
-2. Complete remaining contract amendment and mixed correction/retention/advance reconciliation workflow refinements.
+2. Complete multi-stage valuation correction and advance-recovery reconciliation refinements; retention release is now a separate audited step after the net amount is received.
 3. Finish remaining UX refinements discovered during feature review, then freeze implementation scope.
 4. Run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply matrix on the exact final SHA.
 5. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
