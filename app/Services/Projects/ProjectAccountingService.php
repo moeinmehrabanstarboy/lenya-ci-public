@@ -2302,13 +2302,6 @@ final class ProjectAccountingService
                     || ! $original->journal_entry_id) {
                     throw ValidationException::withMessages(['correction_of_id' => 'اصلاح فقط برای صورت‌وضعیت تأییدشده و تسویه‌نشده مجاز است.']);
                 }
-                if (DB::table('project_accounting_valuations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('correction_of_id', $correctionId)
-                    ->exists()) {
-                    throw ValidationException::withMessages(['correction_of_id' => 'برای این صورت‌وضعیت قبلاً سند اصلاحی ثبت شده است.']);
-                }
             }
 
             $hash = hash('sha256', json_encode([
@@ -2333,6 +2326,14 @@ final class ProjectAccountingService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if ($correctionId !== null && DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('correction_of_id', $correctionId)
+                ->exists()) {
+                throw ValidationException::withMessages(['correction_of_id' => 'برای این صورت‌وضعیت قبلاً سند اصلاحی ثبت شده است.']);
             }
 
             foreach ($milestoneTotals as $milestoneId => $newAmount) {
