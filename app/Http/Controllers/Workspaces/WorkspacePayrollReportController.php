@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use UnexpectedValueException;
 
 final class WorkspacePayrollReportController extends Controller
 {
@@ -227,12 +228,12 @@ final class WorkspacePayrollReportController extends Controller
         $raw = trim((string) ($value ?? '0'));
 
         if (preg_match('/^(-?)([0-9]+)(?:\\.([0-9]+))?$/D', $raw, $matches) !== 1) {
-            throw new \\UnexpectedValueException('The payroll aggregate is not a plain decimal value.');
+            throw new UnexpectedValueException('The payroll aggregate is not a plain decimal value.');
         }
 
         $fraction = $matches[3] ?? '';
         if (strlen($fraction) > 4 && trim(substr($fraction, 4), '0') !== '') {
-            throw new \\UnexpectedValueException('The payroll aggregate exceeds the stored currency precision.');
+            throw new UnexpectedValueException('The payroll aggregate exceeds the stored currency precision.');
         }
 
         return ($matches[1] ?? '').$matches[2].'.'.str_pad(substr($fraction, 0, 4), 4, '0');
