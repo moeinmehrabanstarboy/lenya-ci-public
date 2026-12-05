@@ -60,6 +60,9 @@ class RecordAuditEvent
         'payroll.contract.revised' => 'payroll_contract_revision',
         'payroll.contract.terminated' => 'payroll_contract_termination',
         'tax_invoice.profile.saved' => 'tax_invoice_profile',
+        'tax_invoice.profile.review_requested' => 'tax_invoice_profile',
+        'tax_invoice.profile.reviewed' => 'tax_invoice_profile',
+        'tax_invoice.profile.rejected' => 'tax_invoice_profile',
         'tax_invoice.profile.submitted' => 'tax_invoice_profile',
         'tax_invoice.profile.approved_for_sandbox' => 'tax_invoice_profile',
         'payroll.period.created' => 'payroll_period',
@@ -162,7 +165,10 @@ class RecordAuditEvent
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
         'payroll.contract.revised' => ['previous_contract_id', 'replacement_contract_id', 'effective_on', 'reason_length'],
         'payroll.contract.terminated' => ['contract_id', 'employee_id', 'last_working_day', 'reason_length'],
-        'tax_invoice.profile.saved' => ['branch_id', 'environment'], 
+        'tax_invoice.profile.saved' => ['branch_id', 'environment'],
+        'tax_invoice.profile.review_requested' => ['branch_id', 'environment'],
+        'tax_invoice.profile.reviewed' => ['branch_id', 'environment'],
+        'tax_invoice.profile.rejected' => ['branch_id', 'environment'], 
         'tax_invoice.profile.submitted' => ['branch_id', 'environment'],
         'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
@@ -938,7 +944,7 @@ class RecordAuditEvent
             ];
         }
 
-        if ($eventKey === 'tax_invoice.profile.saved') {
+        if (str_starts_with($eventKey, 'tax_invoice.profile.')) {
             $branchId = $metadata['branch_id'] ?? null;
             $environment = $metadata['environment'] ?? null;
 
