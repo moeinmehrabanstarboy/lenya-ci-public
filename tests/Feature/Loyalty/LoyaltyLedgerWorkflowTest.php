@@ -220,4 +220,129 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->count(),
         );
     }
+    public function test_partial_returns_restore_redeemed_points_and_reverse_newly_earned_points_proportionally(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Loyalty redemption return workflow');
+        $workspaceId = (int) $workspace->getKey();
+        $partyId = $this->customer($owner, $workspaceId);
+        $loyalty = app(LoyaltyService::class);
+        $this->configureProgram($workspaceId, $owner);
+
+        $loyalty->enroll($workspaceId, $partyId, $owner);
+        $this->postedSale($owner, $workspaceId, $partyId, 'loyalty-redemption-source');
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'loyalty-redemption-product',
+            'sku' => 'LOYALTY-REDEMPTION-SKU',
+            'name' => 'Loyalty redemption product',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'code' => 'LOYALTY-REDEMPTION-WH',
+            'name' => 'Loyalty redemption warehouse',
+        ]);
+        $operations->adjustInventory($workspaceId, $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'idempotency_key' => 'loyalty-redemption-stock',
+        ]);
+
+        $saleId = $operations->createSale($workspaceId, $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'loyalty-redemption-sale',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '2.0000',
+                'unit_price' => '3.0000',
+            ]],
+        ]);
+        $operations->postSale($workspaceId, $saleId, $owner, [
+            'loyalty_points_redeemed' => 20,
+        ]);
+
+        $membershipId = (int) DB::table('loyalty_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('party_id', $partyId)
+            ->value('id');
+
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => 80,
+            'lifetime_points_earned' => 100,
+            'lifetime_points_redeemed' => 20,
+            'lifetime_spend' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('loyalty_redemptions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'sale_order_id' => $saleId,
+            'points_cost' => 20,
+            'discount_amount' => '2.0000',
+        ]);
+
+        $itemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+
+        $operations->returnSale($workspaceId, $saleId, $owner, [
+            'idempotency_key' => 'loyalty-redemption-return-1',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $firstAdjustment = DB::table('loyalty_return_adjustments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('sale_order_id', $saleId)
+            ->first();
+
+        $this->assertNotNull($firstAdjustment);
+        $this->assertSame(20, (int) $firstAdjustment->points_reversed);
+        $this->assertSame(10, (int) $firstAdjustment->points_restored);
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => 70,
+            'lifetime_points_redeemed' => 10,
+            'lifetime_spend' => '8.0000',
+        ]);
+
+        $operations->returnSale($workspaceId, $saleId, $owner, [
+            'idempotency_key' => 'loyalty-redemption-return-2',
+            'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
+        ]);
+
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => 60,
+            'lifetime_points_earned' => 100,
+            'lifetime_points_redeemed' => 0,
+            'lifetime_spend' => '6.0000',
+        ]);
+        $this->assertSame(
+            40,
+            (int) DB::table('loyalty_return_adjustments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('sale_order_id', $saleId)
+                ->sum('points_reversed'),
+        );
+        $this->assertSame(
+            20,
+            (int) DB::table('loyalty_return_adjustments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('sale_order_id', $saleId)
+                ->sum('points_restored'),
+        );
+    }
+
 }
