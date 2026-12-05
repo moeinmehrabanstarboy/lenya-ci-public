@@ -35,9 +35,19 @@ const scopeLabels: Record<string, string> = {
     'webhooks:manage': 'مدیریت Webhook',
 };
 
-export default function ApiTokensIndex({ workspace, tokens, availableScopes, createdToken, flash }: Props) {
+export default function ApiTokensIndex({
+    workspace,
+    tokens,
+    availableScopes,
+    createdToken,
+    flash,
+}: Props) {
     const [revealedToken] = useState(createdToken);
-    const form = useForm({ name: '', scopes: ['parties:read'], expires_at: '' });
+    const form = useForm({
+        name: '',
+        scopes: ['parties:read'],
+        expires_at: '',
+    });
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -53,15 +63,43 @@ export default function ApiTokensIndex({ workspace, tokens, availableScopes, cre
             <main dir="rtl" className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
                 <header>
                     <h1 className="text-2xl font-bold">مدیریت API Token</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">هر توکن فقط به همین Workspace متصل است و به Scopeهای انتخاب‌شده محدود می‌شود.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        هر توکن فقط به همین Workspace متصل است و به Scopeهای
+                        انتخاب‌شده محدود می‌شود.
+                    </p>
                 </header>
-                {flash?.success ? <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">{flash.success}</p> : null}
+                {flash?.success ? (
+                    <p
+                        role="status"
+                        className="rounded-lg border bg-muted/40 p-3 text-sm"
+                    >
+                        {flash.success}
+                    </p>
+                ) : null}
                 {revealedToken ? (
                     <section className="space-y-2 rounded-xl border p-4">
-                        <h2 className="font-semibold">توکن جدید؛ فقط همین یک‌بار نمایش داده می‌شود</h2>
-                        <code dir="ltr" className="block overflow-x-auto rounded bg-muted p-3 text-sm">{revealedToken}</code>
-                        <p className="text-xs text-muted-foreground">این مقدار را در Secret Store نرم‌افزار متصل ذخیره کنید. پس از خروج از این صفحه قابل بازیابی نیست.</p>
-                        <Button type="button" variant="outline" onClick={() => navigator.clipboard.writeText(revealedToken)}>کپی توکن</Button>
+                        <h2 className="font-semibold">
+                            توکن جدید؛ فقط همین یک‌بار نمایش داده می‌شود
+                        </h2>
+                        <code
+                            dir="ltr"
+                            className="block overflow-x-auto rounded bg-muted p-3 text-sm"
+                        >
+                            {revealedToken}
+                        </code>
+                        <p className="text-xs text-muted-foreground">
+                            این مقدار را در Secret Store نرم‌افزار متصل ذخیره
+                            کنید. پس از خروج از این صفحه قابل بازیابی نیست.
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                                navigator.clipboard.writeText(revealedToken)
+                            }
+                        >
+                            کپی توکن
+                        </Button>
                     </section>
                 ) : null}
                 <section className="rounded-xl border p-5">
@@ -69,51 +107,157 @@ export default function ApiTokensIndex({ workspace, tokens, availableScopes, cre
                     <form onSubmit={submit} className="mt-4 space-y-4">
                         <div>
                             <Label htmlFor="token-name">نام اتصال</Label>
-                            <Input id="token-name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} required maxLength={100} />
-                            {form.errors.name ? <p className="mt-1 text-sm text-destructive">{form.errors.name}</p> : null}
+                            <Input
+                                id="token-name"
+                                value={form.data.name}
+                                onChange={(e) =>
+                                    form.setData('name', e.target.value)
+                                }
+                                required
+                                maxLength={100}
+                            />
+                            {form.errors.name ? (
+                                <p className="mt-1 text-sm text-destructive">
+                                    {form.errors.name}
+                                </p>
+                            ) : null}
                         </div>
                         <div>
-                            <Label htmlFor="token-expiry">انقضا (اختیاری)</Label>
-                            <Input id="token-expiry" type="datetime-local" value={form.data.expires_at} onChange={(e) => form.setData('expires_at', e.target.value)} />
-                            {form.errors.expires_at ? <p className="mt-1 text-sm text-destructive">{form.errors.expires_at}</p> : null}
+                            <Label htmlFor="token-expiry">
+                                انقضا (اختیاری)
+                            </Label>
+                            <Input
+                                id="token-expiry"
+                                type="datetime-local"
+                                value={form.data.expires_at}
+                                onChange={(e) =>
+                                    form.setData('expires_at', e.target.value)
+                                }
+                            />
+                            {form.errors.expires_at ? (
+                                <p className="mt-1 text-sm text-destructive">
+                                    {form.errors.expires_at}
+                                </p>
+                            ) : null}
                         </div>
                         <fieldset className="grid gap-3 sm:grid-cols-2">
-                            <legend className="mb-2 text-sm font-medium">مجوزهای توکن</legend>
+                            <legend className="mb-2 text-sm font-medium">
+                                مجوزهای توکن
+                            </legend>
                             {availableScopes.map((scope) => (
-                                <label key={scope} className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+                                <label
+                                    key={scope}
+                                    className="flex items-center gap-2 rounded-lg border p-3 text-sm"
+                                >
                                     <input
                                         type="checkbox"
-                                        checked={form.data.scopes.includes(scope)}
-                                        onChange={(e) => form.setData('scopes', e.target.checked ? [...form.data.scopes, scope] : form.data.scopes.filter((v) => v !== scope))}
+                                        checked={form.data.scopes.includes(
+                                            scope,
+                                        )}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'scopes',
+                                                e.target.checked
+                                                    ? [
+                                                          ...form.data.scopes,
+                                                          scope,
+                                                      ]
+                                                    : form.data.scopes.filter(
+                                                          (v) => v !== scope,
+                                                      ),
+                                            )
+                                        }
                                     />
                                     <span>{scopeLabels[scope] ?? scope}</span>
                                 </label>
                             ))}
                         </fieldset>
-                        {form.errors.scopes ? <p className="text-sm text-destructive">{form.errors.scopes}</p> : null}
-                        <Button type="submit" disabled={form.processing || form.data.scopes.length === 0}>ایجاد توکن</Button>
+                        {form.errors.scopes ? (
+                            <p className="text-sm text-destructive">
+                                {form.errors.scopes}
+                            </p>
+                        ) : null}
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing || form.data.scopes.length === 0
+                            }
+                        >
+                            ایجاد توکن
+                        </Button>
                     </form>
                 </section>
                 <section className="overflow-hidden rounded-xl border">
-                    <div className="border-b p-4"><h2 className="font-semibold">توکن‌های صادرشده</h2></div>
+                    <div className="border-b p-4">
+                        <h2 className="font-semibold">توکن‌های صادرشده</h2>
+                    </div>
                     <div className="divide-y">
                         {tokens.map((token) => (
                             <article key={token.id} className="space-y-2 p-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div><p className="font-medium">{token.name}</p><p dir="ltr" className="text-xs text-muted-foreground">{token.prefix}••••••</p></div>
-                                    <span className="text-xs">{token.revokedAt ? 'لغوشده' : token.expiresAt && new Date(token.expiresAt) <= new Date() ? 'منقضی' : 'فعال'}</span>
+                                    <div>
+                                        <p className="font-medium">
+                                            {token.name}
+                                        </p>
+                                        <p
+                                            dir="ltr"
+                                            className="text-xs text-muted-foreground"
+                                        >
+                                            {token.prefix}••••••
+                                        </p>
+                                    </div>
+                                    <span className="text-xs">
+                                        {token.revokedAt
+                                            ? 'لغوشده'
+                                            : token.expiresAt &&
+                                                new Date(token.expiresAt) <=
+                                                    new Date()
+                                              ? 'منقضی'
+                                              : 'فعال'}
+                                    </span>
                                 </div>
-                                <p className="text-xs text-muted-foreground">Scopeها: {token.scopes.join('، ')}</p>
-                                <p className="text-xs text-muted-foreground">آخرین استفاده: {token.lastUsedAt ?? 'هنوز استفاده نشده'}</p>
-                                <p className="text-xs text-muted-foreground">انقضا: {token.expiresAt ?? 'بدون انقضای زمان‌دار'}</p>
-                                {!token.revokedAt ? <Button type="button" size="sm" variant="outline" onClick={() => {
-                                    if (window.confirm('این توکن لغو شود؟ اتصال‌هایی که از آن استفاده می‌کنند دیگر دسترسی نخواهند داشت.')) {
-                                        router.delete('/workspaces/' + workspace.id + '/api-tokens/' + token.id, { preserveScroll: true });
-                                    }
-                                }}>لغو توکن</Button> : null}
+                                <p className="text-xs text-muted-foreground">
+                                    Scopeها: {token.scopes.join('، ')}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    آخرین استفاده:{' '}
+                                    {token.lastUsedAt ?? 'هنوز استفاده نشده'}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    انقضا:{' '}
+                                    {token.expiresAt ?? 'بدون انقضای زمان‌دار'}
+                                </p>
+                                {!token.revokedAt ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => {
+                                            if (
+                                                window.confirm(
+                                                    'این توکن لغو شود؟ اتصال‌هایی که از آن استفاده می‌کنند دیگر دسترسی نخواهند داشت.',
+                                                )
+                                            ) {
+                                                router.delete(
+                                                    '/workspaces/' +
+                                                        workspace.id +
+                                                        '/api-tokens/' +
+                                                        token.id,
+                                                    { preserveScroll: true },
+                                                );
+                                            }
+                                        }}
+                                    >
+                                        لغو توکن
+                                    </Button>
+                                ) : null}
                             </article>
                         ))}
-                        {!tokens.length ? <p className="p-8 text-center text-sm text-muted-foreground">هنوز توکنی ساخته نشده است.</p> : null}
+                        {!tokens.length ? (
+                            <p className="p-8 text-center text-sm text-muted-foreground">
+                                هنوز توکنی ساخته نشده است.
+                            </p>
+                        ) : null}
                     </div>
                 </section>
             </main>

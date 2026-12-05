@@ -66,8 +66,17 @@ type Props = {
     tiers: Tier[];
     rewards: Reward[];
     campaigns: Campaign[];
-    members: { data: Member[]; links: { url: string | null; label: string; active: boolean }[] };
-    summary: { members: number; pointsEarned: number; pointsSpent: number; activeCampaigns: number; customerLifetimeValue: string };
+    members: {
+        data: Member[];
+        links: { url: string | null; label: string; active: boolean }[];
+    };
+    summary: {
+        members: number;
+        pointsEarned: number;
+        pointsSpent: number;
+        activeCampaigns: number;
+        customerLifetimeValue: string;
+    };
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -88,44 +97,85 @@ function readFormString(data: FormData, key: string, fallback = ''): string {
     return typeof value === 'string' ? value : fallback;
 }
 
-export default function LoyaltyIndex({ workspace, program, tiers, rewards, campaigns, members, summary, errors = {}, flash }: Props) {
-    const rewardForm = useForm({ code: '', name: '', points_cost: '100', discount_amount: '10000', currency: program?.currency ?? 'IRR', usage_limit: '' });
-    const campaignForm = useForm({ name: '', description: '', bonus_points: '50', starts_at: '', ends_at: '' });
+export default function LoyaltyIndex({
+    workspace,
+    program,
+    tiers,
+    rewards,
+    campaigns,
+    members,
+    summary,
+    errors = {},
+    flash,
+}: Props) {
+    const rewardForm = useForm({
+        code: '',
+        name: '',
+        points_cost: '100',
+        discount_amount: '10000',
+        currency: program?.currency ?? 'IRR',
+        usage_limit: '',
+    });
+    const campaignForm = useForm({
+        name: '',
+        description: '',
+        bonus_points: '50',
+        starts_at: '',
+        ends_at: '',
+    });
     const form = useForm<ProgramForm>({
         name: program?.name ?? 'باشگاه مشتریان',
         points_per_base_amount: String(program?.points_per_base_amount ?? 1),
         base_amount: program?.base_amount ?? '100000.0000',
         point_value_amount: program?.point_value_amount ?? '0.0000',
         currency: program?.currency ?? 'IRR',
-        points_expire_days: program?.points_expire_days ? String(program.points_expire_days) : '',
+        points_expire_days: program?.points_expire_days
+            ? String(program.points_expire_days)
+            : '',
         is_active: program?.is_active ?? false,
     });
 
     function submitProgram(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.patch('/workspaces/' + workspace.id + '/loyalty/program', { preserveScroll: true });
+        form.patch('/workspaces/' + workspace.id + '/loyalty/program', {
+            preserveScroll: true,
+        });
     }
 
     function submitTier(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        router.post('/workspaces/' + workspace.id + '/loyalty/tiers', {
-            code: readFormString(data, 'code'),
-            name: readFormString(data, 'name'),
-            minimum_points: Number(readFormString(data, 'minimum_points', '0')),
-            minimum_lifetime_spend: readFormString(data, 'minimum_lifetime_spend', '0'),
-            sort_order: tiers.length,
-            is_active: true,
-        }, { preserveScroll: true });
+        router.post(
+            '/workspaces/' + workspace.id + '/loyalty/tiers',
+            {
+                code: readFormString(data, 'code'),
+                name: readFormString(data, 'name'),
+                minimum_points: Number(
+                    readFormString(data, 'minimum_points', '0'),
+                ),
+                minimum_lifetime_spend: readFormString(
+                    data,
+                    'minimum_lifetime_spend',
+                    '0',
+                ),
+                sort_order: tiers.length,
+                is_active: true,
+            },
+            { preserveScroll: true },
+        );
         event.currentTarget.reset();
     }
 
     function enrollMember(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        router.post('/workspaces/' + workspace.id + '/loyalty/memberships', {
-            party_id: Number(data.get('party_id')),
-        }, { preserveScroll: true });
+        router.post(
+            '/workspaces/' + workspace.id + '/loyalty/memberships',
+            {
+                party_id: Number(data.get('party_id')),
+            },
+            { preserveScroll: true },
+        );
         event.currentTarget.reset();
     }
 
@@ -134,11 +184,19 @@ export default function LoyaltyIndex({ workspace, program, tiers, rewards, campa
         rewardForm.transform((data) => ({
             ...data,
             points_cost: Number(data.points_cost),
-            usage_limit: data.usage_limit === '' ? null : Number(data.usage_limit),
+            usage_limit:
+                data.usage_limit === '' ? null : Number(data.usage_limit),
         }));
         rewardForm.post('/workspaces/' + workspace.id + '/loyalty/rewards', {
             preserveScroll: true,
-            onSuccess: () => rewardForm.reset('code', 'name', 'points_cost', 'discount_amount', 'usage_limit'),
+            onSuccess: () =>
+                rewardForm.reset(
+                    'code',
+                    'name',
+                    'points_cost',
+                    'discount_amount',
+                    'usage_limit',
+                ),
         });
     }
 
@@ -150,14 +208,31 @@ export default function LoyaltyIndex({ workspace, program, tiers, rewards, campa
             starts_at: data.starts_at || null,
             ends_at: data.ends_at || null,
         }));
-        campaignForm.post('/workspaces/' + workspace.id + '/loyalty/campaigns', {
-            preserveScroll: true,
-            onSuccess: () => campaignForm.reset('name', 'description', 'starts_at', 'ends_at'),
-        });
+        campaignForm.post(
+            '/workspaces/' + workspace.id + '/loyalty/campaigns',
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    campaignForm.reset(
+                        'name',
+                        'description',
+                        'starts_at',
+                        'ends_at',
+                    ),
+            },
+        );
     }
 
     function activateCampaign(campaignId: number) {
-        router.post('/workspaces/' + workspace.id + '/loyalty/campaigns/' + campaignId + '/activate', {}, { preserveScroll: true });
+        router.post(
+            '/workspaces/' +
+                workspace.id +
+                '/loyalty/campaigns/' +
+                campaignId +
+                '/activate',
+            {},
+            { preserveScroll: true },
+        );
     }
 
     return (
@@ -165,48 +240,281 @@ export default function LoyaltyIndex({ workspace, program, tiers, rewards, campa
             <Head title={'باشگاه مشتریان ـ ' + workspace.name} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header>
-                    <h1 className="text-2xl font-bold">باشگاه مشتریان و وفاداری</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">{workspace.name}</p>
+                    <h1 className="text-2xl font-bold">
+                        باشگاه مشتریان و وفاداری
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        {workspace.name}
+                    </p>
                 </header>
 
-                {flash?.success ? <p role="status" aria-live="polite" className="rounded-lg border bg-muted/40 p-3 text-sm">{flash.success}</p> : null}
+                {flash?.success ? (
+                    <p
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-lg border bg-muted/40 p-3 text-sm"
+                    >
+                        {flash.success}
+                    </p>
+                ) : null}
 
                 <section className="grid gap-3 sm:grid-cols-3">
-                    <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">اعضای فعال</p><p className="mt-2 text-2xl font-semibold">{summary.members.toLocaleString('fa-IR')}</p></article>
-                    <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">امتیازهای صادرشده</p><p className="mt-2 text-2xl font-semibold">{summary.pointsEarned.toLocaleString('fa-IR')}</p></article>
-                    <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">امتیازهای مصرف یا اصلاح‌شده</p><p className="mt-2 text-2xl font-semibold">{summary.pointsSpent.toLocaleString('fa-IR')}</p></article>
-                    <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">ارزش خرید اعضا</p><p className="mt-2 text-2xl font-semibold">{summary.customerLifetimeValue}</p></article>
-                    <article className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">کمپین‌های فعال</p><p className="mt-2 text-2xl font-semibold">{summary.activeCampaigns.toLocaleString('fa-IR')}</p></article>
+                    <article className="rounded-xl border p-4">
+                        <p className="text-sm text-muted-foreground">
+                            اعضای فعال
+                        </p>
+                        <p className="mt-2 text-2xl font-semibold">
+                            {summary.members.toLocaleString('fa-IR')}
+                        </p>
+                    </article>
+                    <article className="rounded-xl border p-4">
+                        <p className="text-sm text-muted-foreground">
+                            امتیازهای صادرشده
+                        </p>
+                        <p className="mt-2 text-2xl font-semibold">
+                            {summary.pointsEarned.toLocaleString('fa-IR')}
+                        </p>
+                    </article>
+                    <article className="rounded-xl border p-4">
+                        <p className="text-sm text-muted-foreground">
+                            امتیازهای مصرف یا اصلاح‌شده
+                        </p>
+                        <p className="mt-2 text-2xl font-semibold">
+                            {summary.pointsSpent.toLocaleString('fa-IR')}
+                        </p>
+                    </article>
+                    <article className="rounded-xl border p-4">
+                        <p className="text-sm text-muted-foreground">
+                            ارزش خرید اعضا
+                        </p>
+                        <p className="mt-2 text-2xl font-semibold">
+                            {summary.customerLifetimeValue}
+                        </p>
+                    </article>
+                    <article className="rounded-xl border p-4">
+                        <p className="text-sm text-muted-foreground">
+                            کمپین‌های فعال
+                        </p>
+                        <p className="mt-2 text-2xl font-semibold">
+                            {summary.activeCampaigns.toLocaleString('fa-IR')}
+                        </p>
+                    </article>
                 </section>
 
                 <div className="grid gap-5 xl:grid-cols-2">
                     <section className="rounded-xl border p-5">
                         <h2 className="font-semibold">قوانین امتیازدهی</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">امتیاز فقط پس از قطعی‌شدن فروش ثبت می‌شود.</p>
-                        <form onSubmit={submitProgram} className="mt-4 grid gap-3 sm:grid-cols-2">
-                            <div className="sm:col-span-2"><Label htmlFor="loyalty-name">نام برنامه</Label><Input id="loyalty-name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /><InputError message={form.errors.name ?? errors.name} /></div>
-                            <div><Label htmlFor="loyalty-rate">امتیاز برای مبلغ پایه</Label><Input id="loyalty-rate" type="number" min="1" value={form.data.points_per_base_amount} onChange={(e) => form.setData('points_per_base_amount', e.target.value)} /><InputError message={form.errors.points_per_base_amount ?? errors.points_per_base_amount} /></div>
-                            <div><Label htmlFor="loyalty-base">مبلغ پایه</Label><Input id="loyalty-base" inputMode="decimal" value={form.data.base_amount} onChange={(e) => form.setData('base_amount', e.target.value)} /><InputError message={form.errors.base_amount ?? errors.base_amount} /></div>
-                            <div><Label htmlFor="loyalty-point-value">ارزش پولی هر امتیاز</Label><Input id="loyalty-point-value" inputMode="decimal" value={form.data.point_value_amount} onChange={(e) => form.setData('point_value_amount', e.target.value)} /><InputError message={form.errors.point_value_amount ?? errors.point_value_amount} /></div>
-                            <div><Label htmlFor="loyalty-currency">ارز</Label><Input id="loyalty-currency" maxLength={3} value={form.data.currency} onChange={(e) => form.setData('currency', e.target.value.toUpperCase())} /></div>
-                            <div><Label htmlFor="loyalty-expiry">انقضا به روز (اختیاری)</Label><Input id="loyalty-expiry" type="number" min="1" value={form.data.points_expire_days} onChange={(e) => form.setData('points_expire_days', e.target.value)} /></div>
-                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} /> فعال‌سازی برنامه</label>
-                            <div className="sm:col-span-2"><Button type="submit" disabled={form.processing}>ذخیره قوانین</Button></div>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            امتیاز فقط پس از قطعی‌شدن فروش ثبت می‌شود.
+                        </p>
+                        <form
+                            onSubmit={submitProgram}
+                            className="mt-4 grid gap-3 sm:grid-cols-2"
+                        >
+                            <div className="sm:col-span-2">
+                                <Label htmlFor="loyalty-name">نام برنامه</Label>
+                                <Input
+                                    id="loyalty-name"
+                                    value={form.data.name}
+                                    onChange={(e) =>
+                                        form.setData('name', e.target.value)
+                                    }
+                                />
+                                <InputError
+                                    message={form.errors.name ?? errors.name}
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="loyalty-rate">
+                                    امتیاز برای مبلغ پایه
+                                </Label>
+                                <Input
+                                    id="loyalty-rate"
+                                    type="number"
+                                    min="1"
+                                    value={form.data.points_per_base_amount}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'points_per_base_amount',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={
+                                        form.errors.points_per_base_amount ??
+                                        errors.points_per_base_amount
+                                    }
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="loyalty-base">مبلغ پایه</Label>
+                                <Input
+                                    id="loyalty-base"
+                                    inputMode="decimal"
+                                    value={form.data.base_amount}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'base_amount',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={
+                                        form.errors.base_amount ??
+                                        errors.base_amount
+                                    }
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="loyalty-point-value">
+                                    ارزش پولی هر امتیاز
+                                </Label>
+                                <Input
+                                    id="loyalty-point-value"
+                                    inputMode="decimal"
+                                    value={form.data.point_value_amount}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'point_value_amount',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={
+                                        form.errors.point_value_amount ??
+                                        errors.point_value_amount
+                                    }
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="loyalty-currency">ارز</Label>
+                                <Input
+                                    id="loyalty-currency"
+                                    maxLength={3}
+                                    value={form.data.currency}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'currency',
+                                            e.target.value.toUpperCase(),
+                                        )
+                                    }
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="loyalty-expiry">
+                                    انقضا به روز (اختیاری)
+                                </Label>
+                                <Input
+                                    id="loyalty-expiry"
+                                    type="number"
+                                    min="1"
+                                    value={form.data.points_expire_days}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'points_expire_days',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </div>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.is_active}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'is_active',
+                                            event.target.checked,
+                                        )
+                                    }
+                                />{' '}
+                                فعال‌سازی برنامه
+                            </label>
+                            <div className="sm:col-span-2">
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                >
+                                    ذخیره قوانین
+                                </Button>
+                            </div>
                         </form>
                     </section>
 
                     <section className="rounded-xl border p-5">
                         <h2 className="font-semibold">تعریف سطح مشتری</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">سطح با امتیاز و سابقه خرید تعیین می‌شود.</p>
-                        <form onSubmit={submitTier} className="mt-4 grid gap-3 sm:grid-cols-2">
-                            <div><Label htmlFor="tier-code">کد سطح</Label><Input id="tier-code" name="code" required /><InputError message={errors.code} /></div>
-                            <div><Label htmlFor="tier-name">نام سطح</Label><Input id="tier-name" name="name" required /><InputError message={errors.name} /></div>
-                            <div><Label htmlFor="tier-points">حداقل امتیاز</Label><Input id="tier-points" name="minimum_points" type="number" min="0" defaultValue="0" required /></div>
-                            <div><Label htmlFor="tier-spend">حداقل سابقه خرید</Label><Input id="tier-spend" name="minimum_lifetime_spend" inputMode="decimal" defaultValue="0.0000" /></div>
-                            <div className="sm:col-span-2"><Button type="submit">افزودن سطح</Button></div>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            سطح با امتیاز و سابقه خرید تعیین می‌شود.
+                        </p>
+                        <form
+                            onSubmit={submitTier}
+                            className="mt-4 grid gap-3 sm:grid-cols-2"
+                        >
+                            <div>
+                                <Label htmlFor="tier-code">کد سطح</Label>
+                                <Input id="tier-code" name="code" required />
+                                <InputError message={errors.code} />
+                            </div>
+                            <div>
+                                <Label htmlFor="tier-name">نام سطح</Label>
+                                <Input id="tier-name" name="name" required />
+                                <InputError message={errors.name} />
+                            </div>
+                            <div>
+                                <Label htmlFor="tier-points">
+                                    حداقل امتیاز
+                                </Label>
+                                <Input
+                                    id="tier-points"
+                                    name="minimum_points"
+                                    type="number"
+                                    min="0"
+                                    defaultValue="0"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="tier-spend">
+                                    حداقل سابقه خرید
+                                </Label>
+                                <Input
+                                    id="tier-spend"
+                                    name="minimum_lifetime_spend"
+                                    inputMode="decimal"
+                                    defaultValue="0.0000"
+                                />
+                            </div>
+                            <div className="sm:col-span-2">
+                                <Button type="submit">افزودن سطح</Button>
+                            </div>
                         </form>
                         <div className="mt-4 divide-y rounded-lg border">
-                            {tiers.length ? tiers.map((tier) => <div key={tier.id} className="flex items-center justify-between gap-3 p-3 text-sm"><span className="font-medium">{tier.name}</span><span className="text-muted-foreground">{tier.minimum_points.toLocaleString('fa-IR')} امتیاز · {tier.minimum_lifetime_spend}</span></div>) : <p className="p-4 text-sm text-muted-foreground">هنوز سطحی تعریف نشده است.</p>}
+                            {tiers.length ? (
+                                tiers.map((tier) => (
+                                    <div
+                                        key={tier.id}
+                                        className="flex items-center justify-between gap-3 p-3 text-sm"
+                                    >
+                                        <span className="font-medium">
+                                            {tier.name}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {tier.minimum_points.toLocaleString(
+                                                'fa-IR',
+                                            )}{' '}
+                                            امتیاز ·{' '}
+                                            {tier.minimum_lifetime_spend}
+                                        </span>
+                                    </div>
+                                ))
+                            ) : (
+                                <p className="p-4 text-sm text-muted-foreground">
+                                    هنوز سطحی تعریف نشده است.
+                                </p>
+                            )}
                         </div>
                     </section>
                 </div>
@@ -214,67 +522,449 @@ export default function LoyaltyIndex({ workspace, program, tiers, rewards, campa
                 <div className="grid gap-5 xl:grid-cols-2">
                     <section className="rounded-xl border p-5">
                         <h2 className="font-semibold">تعریف پاداش</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">مشتری هنگام ثبت سفارش می‌تواند امتیاز را برای تخفیف پاداش مصرف کند.</p>
-                        <form onSubmit={submitReward} className="mt-4 grid gap-3 sm:grid-cols-2">
-                            <div><Label htmlFor="reward-code">کد پاداش</Label><Input id="reward-code" value={rewardForm.data.code} onChange={(e) => rewardForm.setData('code', e.target.value)} required /></div>
-                            <div><Label htmlFor="reward-name">نام پاداش</Label><Input id="reward-name" value={rewardForm.data.name} onChange={(e) => rewardForm.setData('name', e.target.value)} required /></div>
-                            <div><Label htmlFor="reward-points">امتیاز موردنیاز</Label><Input id="reward-points" type="number" min="1" value={rewardForm.data.points_cost} onChange={(e) => rewardForm.setData('points_cost', e.target.value)} required /></div>
-                            <div><Label htmlFor="reward-discount">مبلغ تخفیف</Label><Input id="reward-discount" inputMode="decimal" value={rewardForm.data.discount_amount} onChange={(e) => rewardForm.setData('discount_amount', e.target.value)} required /></div>
-                            <div><Label htmlFor="reward-currency">ارز</Label><Input id="reward-currency" maxLength={3} value={rewardForm.data.currency} onChange={(e) => rewardForm.setData('currency', e.target.value.toUpperCase())} required /></div>
-                            <div><Label htmlFor="reward-limit">سقف استفاده (اختیاری)</Label><Input id="reward-limit" type="number" min="1" value={rewardForm.data.usage_limit} onChange={(e) => rewardForm.setData('usage_limit', e.target.value)} /></div>
-                            <div className="sm:col-span-2"><Button type="submit" disabled={rewardForm.processing}>ثبت پاداش</Button></div>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            مشتری هنگام ثبت سفارش می‌تواند امتیاز را برای تخفیف
+                            پاداش مصرف کند.
+                        </p>
+                        <form
+                            onSubmit={submitReward}
+                            className="mt-4 grid gap-3 sm:grid-cols-2"
+                        >
+                            <div>
+                                <Label htmlFor="reward-code">کد پاداش</Label>
+                                <Input
+                                    id="reward-code"
+                                    value={rewardForm.data.code}
+                                    onChange={(e) =>
+                                        rewardForm.setData(
+                                            'code',
+                                            e.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="reward-name">نام پاداش</Label>
+                                <Input
+                                    id="reward-name"
+                                    value={rewardForm.data.name}
+                                    onChange={(e) =>
+                                        rewardForm.setData(
+                                            'name',
+                                            e.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="reward-points">
+                                    امتیاز موردنیاز
+                                </Label>
+                                <Input
+                                    id="reward-points"
+                                    type="number"
+                                    min="1"
+                                    value={rewardForm.data.points_cost}
+                                    onChange={(e) =>
+                                        rewardForm.setData(
+                                            'points_cost',
+                                            e.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="reward-discount">
+                                    مبلغ تخفیف
+                                </Label>
+                                <Input
+                                    id="reward-discount"
+                                    inputMode="decimal"
+                                    value={rewardForm.data.discount_amount}
+                                    onChange={(e) =>
+                                        rewardForm.setData(
+                                            'discount_amount',
+                                            e.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="reward-currency">ارز</Label>
+                                <Input
+                                    id="reward-currency"
+                                    maxLength={3}
+                                    value={rewardForm.data.currency}
+                                    onChange={(e) =>
+                                        rewardForm.setData(
+                                            'currency',
+                                            e.target.value.toUpperCase(),
+                                        )
+                                    }
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="reward-limit">
+                                    سقف استفاده (اختیاری)
+                                </Label>
+                                <Input
+                                    id="reward-limit"
+                                    type="number"
+                                    min="1"
+                                    value={rewardForm.data.usage_limit}
+                                    onChange={(e) =>
+                                        rewardForm.setData(
+                                            'usage_limit',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </div>
+                            <div className="sm:col-span-2">
+                                <Button
+                                    type="submit"
+                                    disabled={rewardForm.processing}
+                                >
+                                    ثبت پاداش
+                                </Button>
+                            </div>
                         </form>
                         <div className="mt-4 divide-y rounded-lg border">
-                            {rewards.map((reward) => <div key={reward.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{reward.name}</p><p className="text-xs text-muted-foreground">{reward.code} · {reward.points_cost.toLocaleString('fa-IR')} امتیاز · {reward.discount_amount} {reward.currency}</p></div><span className="text-xs text-muted-foreground">{reward.usage_count.toLocaleString('fa-IR')}{reward.usage_limit ? ' / ' + reward.usage_limit.toLocaleString('fa-IR') : ''} استفاده</span></div>)}
-                            {!rewards.length ? <p className="p-4 text-sm text-muted-foreground">هنوز پاداشی تعریف نشده است.</p> : null}
+                            {rewards.map((reward) => (
+                                <div
+                                    key={reward.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {reward.name}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {reward.code} ·{' '}
+                                            {reward.points_cost.toLocaleString(
+                                                'fa-IR',
+                                            )}{' '}
+                                            امتیاز · {reward.discount_amount}{' '}
+                                            {reward.currency}
+                                        </p>
+                                    </div>
+                                    <span className="text-xs text-muted-foreground">
+                                        {reward.usage_count.toLocaleString(
+                                            'fa-IR',
+                                        )}
+                                        {reward.usage_limit
+                                            ? ' / ' +
+                                              reward.usage_limit.toLocaleString(
+                                                  'fa-IR',
+                                              )
+                                            : ''}{' '}
+                                        استفاده
+                                    </span>
+                                </div>
+                            ))}
+                            {!rewards.length ? (
+                                <p className="p-4 text-sm text-muted-foreground">
+                                    هنوز پاداشی تعریف نشده است.
+                                </p>
+                            ) : null}
                         </div>
                     </section>
                     <section className="rounded-xl border p-5">
                         <h2 className="font-semibold">کمپین امتیازی</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">با فعال‌سازی، امتیاز کمپین برای اعضای فعال در صف صادر می‌شود.</p>
-                        <form onSubmit={submitCampaign} className="mt-4 space-y-3">
-                            <div><Label htmlFor="campaign-name">نام کمپین</Label><Input id="campaign-name" value={campaignForm.data.name} onChange={(e) => campaignForm.setData('name', e.target.value)} required /></div>
-                            <div><Label htmlFor="campaign-description">توضیحات</Label><textarea id="campaign-description" rows={2} value={campaignForm.data.description} onChange={(e) => campaignForm.setData('description', e.target.value)} className="w-full rounded-md border bg-background p-3" /></div>
-                            <div><Label htmlFor="campaign-points">امتیاز هدیه برای هر عضو فعال</Label><Input id="campaign-points" type="number" min="1" value={campaignForm.data.bonus_points} onChange={(e) => campaignForm.setData('bonus_points', e.target.value)} required /></div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <div><Label htmlFor="campaign-start">شروع (اختیاری)</Label><Input id="campaign-start" type="datetime-local" value={campaignForm.data.starts_at} onChange={(e) => campaignForm.setData('starts_at', e.target.value)} /></div>
-                                <div><Label htmlFor="campaign-end">پایان (اختیاری)</Label><Input id="campaign-end" type="datetime-local" value={campaignForm.data.ends_at} onChange={(e) => campaignForm.setData('ends_at', e.target.value)} /></div>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            با فعال‌سازی، امتیاز کمپین برای اعضای فعال در صف صادر
+                            می‌شود.
+                        </p>
+                        <form
+                            onSubmit={submitCampaign}
+                            className="mt-4 space-y-3"
+                        >
+                            <div>
+                                <Label htmlFor="campaign-name">نام کمپین</Label>
+                                <Input
+                                    id="campaign-name"
+                                    value={campaignForm.data.name}
+                                    onChange={(e) =>
+                                        campaignForm.setData(
+                                            'name',
+                                            e.target.value,
+                                        )
+                                    }
+                                    required
+                                />
                             </div>
-                            <Button type="submit" disabled={campaignForm.processing}>ذخیره پیش‌نویس کمپین</Button>
+                            <div>
+                                <Label htmlFor="campaign-description">
+                                    توضیحات
+                                </Label>
+                                <textarea
+                                    id="campaign-description"
+                                    rows={2}
+                                    value={campaignForm.data.description}
+                                    onChange={(e) =>
+                                        campaignForm.setData(
+                                            'description',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="w-full rounded-md border bg-background p-3"
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="campaign-points">
+                                    امتیاز هدیه برای هر عضو فعال
+                                </Label>
+                                <Input
+                                    id="campaign-points"
+                                    type="number"
+                                    min="1"
+                                    value={campaignForm.data.bonus_points}
+                                    onChange={(e) =>
+                                        campaignForm.setData(
+                                            'bonus_points',
+                                            e.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                    <Label htmlFor="campaign-start">
+                                        شروع (اختیاری)
+                                    </Label>
+                                    <Input
+                                        id="campaign-start"
+                                        type="datetime-local"
+                                        value={campaignForm.data.starts_at}
+                                        onChange={(e) =>
+                                            campaignForm.setData(
+                                                'starts_at',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div>
+                                    <Label htmlFor="campaign-end">
+                                        پایان (اختیاری)
+                                    </Label>
+                                    <Input
+                                        id="campaign-end"
+                                        type="datetime-local"
+                                        value={campaignForm.data.ends_at}
+                                        onChange={(e) =>
+                                            campaignForm.setData(
+                                                'ends_at',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                            </div>
+                            <Button
+                                type="submit"
+                                disabled={campaignForm.processing}
+                            >
+                                ذخیره پیش‌نویس کمپین
+                            </Button>
                         </form>
                         <div className="mt-4 divide-y rounded-lg border">
-                            {campaigns.map((campaign) => <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><div><p className="font-medium">{campaign.name}</p><p className="text-xs text-muted-foreground">{campaign.bonus_points.toLocaleString('fa-IR')} امتیاز · {campaign.status}</p></div>{['draft', 'failed'].includes(campaign.status) ? <Button type="button" size="sm" variant="outline" onClick={() => activateCampaign(campaign.id)}>فعال‌سازی / اجرای مجدد</Button> : null}</div>)}
-                            {!campaigns.length ? <p className="p-4 text-sm text-muted-foreground">هنوز کمپینی ساخته نشده است.</p> : null}
+                            {campaigns.map((campaign) => (
+                                <div
+                                    key={campaign.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {campaign.name}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {campaign.bonus_points.toLocaleString(
+                                                'fa-IR',
+                                            )}{' '}
+                                            امتیاز · {campaign.status}
+                                        </p>
+                                    </div>
+                                    {['draft', 'failed'].includes(
+                                        campaign.status,
+                                    ) ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                                activateCampaign(campaign.id)
+                                            }
+                                        >
+                                            فعال‌سازی / اجرای مجدد
+                                        </Button>
+                                    ) : null}
+                                </div>
+                            ))}
+                            {!campaigns.length ? (
+                                <p className="p-4 text-sm text-muted-foreground">
+                                    هنوز کمپینی ساخته نشده است.
+                                </p>
+                            ) : null}
                         </div>
                     </section>
                 </div>
 
                 <section className="rounded-xl border p-5">
                     <h2 className="font-semibold">عضویت مشتری</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">شناسه مشتری را از دفتر طرف‌حساب‌های همین فضای کاری وارد کنید.</p>
-                    <form onSubmit={enrollMember} className="mt-4 flex flex-col gap-3 sm:flex-row">
-                        <div className="min-w-0 flex-1"><Label htmlFor="party-id">شناسه مشتری</Label><Input id="party-id" name="party_id" inputMode="numeric" required /><InputError message={errors.party_id} /></div>
-                        <Button type="submit" className="sm:mt-6">عضویت در باشگاه</Button>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        شناسه مشتری را از دفتر طرف‌حساب‌های همین فضای کاری وارد
+                        کنید.
+                    </p>
+                    <form
+                        onSubmit={enrollMember}
+                        className="mt-4 flex flex-col gap-3 sm:flex-row"
+                    >
+                        <div className="min-w-0 flex-1">
+                            <Label htmlFor="party-id">شناسه مشتری</Label>
+                            <Input
+                                id="party-id"
+                                name="party_id"
+                                inputMode="numeric"
+                                required
+                            />
+                            <InputError message={errors.party_id} />
+                        </div>
+                        <Button type="submit" className="sm:mt-6">
+                            عضویت در باشگاه
+                        </Button>
                     </form>
                 </section>
 
                 <section className="overflow-hidden rounded-xl border">
-                    <div className="border-b p-5"><h2 className="font-semibold">اعضای باشگاه</h2><p className="mt-1 text-sm text-muted-foreground">موجودی امتیاز از دفتر گردش ثبت‌شده و قابل پیگیری به‌دست می‌آید.</p></div>
+                    <div className="border-b p-5">
+                        <h2 className="font-semibold">اعضای باشگاه</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            موجودی امتیاز از دفتر گردش ثبت‌شده و قابل پیگیری
+                            به‌دست می‌آید.
+                        </p>
+                    </div>
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[760px] text-right text-sm">
-                            <thead className="bg-muted/50"><tr>{['مشتری', 'شماره عضویت', 'سطح', 'امتیاز', 'کسب‌شده', 'مصرف‌شده', 'ارزش خرید', 'وضعیت'].map((label) => <th key={label} className="px-3 py-3">{label}</th>)}</tr></thead>
+                            <thead className="bg-muted/50">
+                                <tr>
+                                    {[
+                                        'مشتری',
+                                        'شماره عضویت',
+                                        'سطح',
+                                        'امتیاز',
+                                        'کسب‌شده',
+                                        'مصرف‌شده',
+                                        'ارزش خرید',
+                                        'وضعیت',
+                                    ].map((label) => (
+                                        <th key={label} className="px-3 py-3">
+                                            {label}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
                             <tbody className="divide-y">
-                                {members.data.map((member) => <tr key={member.id}>
-                                    <td className="px-3 py-3"><div className="font-medium">{member.name}</div><div className="text-xs text-muted-foreground">{member.phone ?? member.email ?? 'اطلاعات تماس ثبت نشده'}</div></td>
-                                    <td className="px-3 py-3"><a className="underline underline-offset-4" href={'/workspaces/' + workspace.id + '/loyalty/members/' + member.id}>{member.member_number}</a></td><td className="px-3 py-3">{member.tier_name ?? 'بدون سطح'}</td>
-                                    <td className="px-3 py-3 tabular-nums">{member.points_balance.toLocaleString('fa-IR')}</td><td className="px-3 py-3 tabular-nums">{member.lifetime_points_earned.toLocaleString('fa-IR')}</td>
-                                    <td className="px-3 py-3 tabular-nums">{member.lifetime_points_redeemed.toLocaleString('fa-IR')}</td><td className="px-3 py-3 tabular-nums">{member.lifetime_spend}</td><td className="px-3 py-3">{member.status === 'active' ? 'فعال' : 'غیرفعال'}</td>
-                                </tr>)}
-                                {!members.data.length ? <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">هنوز عضوی ثبت نشده است.</td></tr> : null}
+                                {members.data.map((member) => (
+                                    <tr key={member.id}>
+                                        <td className="px-3 py-3">
+                                            <div className="font-medium">
+                                                {member.name}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground">
+                                                {member.phone ??
+                                                    member.email ??
+                                                    'اطلاعات تماس ثبت نشده'}
+                                            </div>
+                                        </td>
+                                        <td className="px-3 py-3">
+                                            <a
+                                                className="underline underline-offset-4"
+                                                href={
+                                                    '/workspaces/' +
+                                                    workspace.id +
+                                                    '/loyalty/members/' +
+                                                    member.id
+                                                }
+                                            >
+                                                {member.member_number}
+                                            </a>
+                                        </td>
+                                        <td className="px-3 py-3">
+                                            {member.tier_name ?? 'بدون سطح'}
+                                        </td>
+                                        <td className="px-3 py-3 tabular-nums">
+                                            {member.points_balance.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </td>
+                                        <td className="px-3 py-3 tabular-nums">
+                                            {member.lifetime_points_earned.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </td>
+                                        <td className="px-3 py-3 tabular-nums">
+                                            {member.lifetime_points_redeemed.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </td>
+                                        <td className="px-3 py-3 tabular-nums">
+                                            {member.lifetime_spend}
+                                        </td>
+                                        <td className="px-3 py-3">
+                                            {member.status === 'active'
+                                                ? 'فعال'
+                                                : 'غیرفعال'}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {!members.data.length ? (
+                                    <tr>
+                                        <td
+                                            colSpan={8}
+                                            className="p-8 text-center text-muted-foreground"
+                                        >
+                                            هنوز عضوی ثبت نشده است.
+                                        </td>
+                                    </tr>
+                                ) : null}
                             </tbody>
                         </table>
                     </div>
-                    <nav aria-label="صفحه‌بندی اعضا" className="flex flex-wrap gap-2 p-4">{members.links.map((link, index) => link.url ? <a key={index} href={link.url} aria-current={link.active ? 'page' : undefined} className="rounded-md border px-3 py-2 text-xs" dangerouslySetInnerHTML={{ __html: link.label }} /> : <span key={index} className="rounded-md border px-3 py-2 text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: link.label }} />)}</nav>
+                    <nav
+                        aria-label="صفحه‌بندی اعضا"
+                        className="flex flex-wrap gap-2 p-4"
+                    >
+                        {members.links.map((link, index) =>
+                            link.url ? (
+                                <a
+                                    key={index}
+                                    href={link.url}
+                                    aria-current={
+                                        link.active ? 'page' : undefined
+                                    }
+                                    className="rounded-md border px-3 py-2 text-xs"
+                                    dangerouslySetInnerHTML={{
+                                        __html: link.label,
+                                    }}
+                                />
+                            ) : (
+                                <span
+                                    key={index}
+                                    className="rounded-md border px-3 py-2 text-xs text-muted-foreground"
+                                    dangerouslySetInnerHTML={{
+                                        __html: link.label,
+                                    }}
+                                />
+                            ),
+                        )}
+                    </nav>
                 </section>
             </main>
         </>
