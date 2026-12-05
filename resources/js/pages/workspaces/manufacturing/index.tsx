@@ -29,6 +29,16 @@ type Warehouse = {
     name: string;
     branch_id: number | null;
 };
+type WorkCenterCapacityDay = {
+    date: string;
+    weekday: number;
+    is_working_day: boolean;
+    capacity_minutes: string;
+    used_minutes: string;
+    remaining_minutes: string;
+    utilization_percent: number;
+    is_over_capacity: boolean;
+};
 type WorkCenter = {
     id: number;
     code: string;
@@ -40,6 +50,7 @@ type WorkCenter = {
     daily_capacity_minutes: number;
     planned_backlog_minutes: string;
     estimated_capacity_days: number | null;
+    capacity_forecast: WorkCenterCapacityDay[];
 };
 type WorkStation = {
     id: number;
@@ -2514,6 +2525,63 @@ export default function ManufacturingIndex() {
                                                     ایستگاه
                                                 </Badge>
                                             </div>
+                                            <details className="rounded-lg border p-3">
+                                                <summary className="cursor-pointer text-sm font-medium">
+                                                    پیش‌بینی ظرفیت ۱۴ روز آینده
+                                                </summary>
+                                                <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+                                                    {center.capacity_forecast.map((day) => (
+                                                        <div
+                                                            key={day.date}
+                                                            className="min-w-0 rounded-md bg-muted/30 p-2"
+                                                        >
+                                                            <div className="flex items-center justify-between gap-1">
+                                                                <span className="text-xs font-medium">
+                                                                    {weekdayLabels[day.weekday]}
+                                                                </span>
+                                                                <span className="text-[11px] tabular-nums text-muted-foreground">
+                                                                    {day.date.slice(5)}
+                                                                </span>
+                                                            </div>
+                                                            <Badge
+                                                                className="mt-2"
+                                                                variant={
+                                                                    day.is_over_capacity
+                                                                        ? 'destructive'
+                                                                        : !day.is_working_day
+                                                                          ? 'outline'
+                                                                          : day.utilization_percent >= 80
+                                                                            ? 'secondary'
+                                                                            : 'default'
+                                                                }
+                                                            >
+                                                                {day.is_over_capacity
+                                                                    ? 'بیش‌ازظرفیت'
+                                                                    : !day.is_working_day
+                                                                      ? 'تعطیل'
+                                                                      : day.utilization_percent >= 80
+                                                                        ? 'ظرفیت فشرده'
+                                                                        : 'ظرفیت آزاد'}
+                                                            </Badge>
+                                                            <p className="mt-2 text-[11px] tabular-nums text-muted-foreground">
+                                                                مصرف {Number(day.used_minutes).toLocaleString('fa-IR')} از {Number(day.capacity_minutes).toLocaleString('fa-IR')} دقیقه
+                                                            </p>
+                                                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                                                                <div
+                                                                    className={
+                                                                        day.is_over_capacity
+                                                                            ? 'h-full rounded-full bg-destructive'
+                                                                            : 'h-full rounded-full bg-primary'
+                                                                    }
+                                                                    style={{
+                                                                        width: Math.min(100, day.utilization_percent) + '%',
+                                                                    }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </details>
                                             {props.canManage && (
                                                 <div className="space-y-4 rounded-lg bg-muted/30 p-3">
                                                     <form
