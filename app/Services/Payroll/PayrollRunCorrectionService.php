@@ -395,6 +395,89 @@ final class PayrollRunCorrectionService
         });
     }
 
+    public function cancelDraft(
+        Workspace $workspace,
+        User $actor,
+        int $correctionId,
+        string $reason,
+    ): PayrollRunCorrection {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل لغو پیش‌نویس باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use ($workspace, $actor, $correctionId, $reason, $tenant): PayrollRunCorrection {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $correction = $this->lockedCorrection(
+                $lockedWorkspace,
+                $correctionId,
+                (int) $tenant->getKey(),
+            );
+
+            $run = PayrollRun::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($correction->original_run_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorizeCorrection(
+                $lockedWorkspace,
+                $actor,
+                $run->branch_id === null ? null : (int) $run->branch_id,
+            );
+
+            if ($correction->status !== 'draft'
+                || (int) $correction->created_by !== (int) $actor->getKey()) {
+                throw ValidationException::withMessages([
+                    'correction' => 'فقط سازنده می‌تواند پیش‌نویس خودش را لغو کند؛ پس از ارسال، لغو از این مسیر مجاز نیست.',
+                ]);
+            }
+
+            $correction->forceFill([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancelled_by' => $actor->getKey(),
+                'cancel_reason' => $reason,
+            ])->save();
+
+            $this->recordEvent(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $correction->getKey(),
+                'cancelled',
+                'draft',
+                'cancelled',
+                'سازنده، پیش‌نویس اصلاحیه را پیش از ارسال برای بررسی لغو کرد.',
+                $actor,
+                ['reason_length' => mb_strlen($reason)],
+            );
+
+            $this->audit->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'payroll.run.correction.cancelled',
+                (int) $correction->getKey(),
+                [
+                    'original_run_id' => (int) $run->getKey(),
+                    'reason_length' => mb_strlen($reason),
+                ],
+            );
+
+            return $correction->refresh();
+        });
+    }
+
     public function submit(
         Workspace $workspace,
         User $actor,
