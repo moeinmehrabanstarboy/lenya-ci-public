@@ -32,56 +32,84 @@ const labels: Record<AgingBucket['bucket'], string> = {
 
 export default function ChequeAgingPage() {
     const props = usePage().props as unknown as Props;
-    const groups = props.buckets.reduce<Record<string, AgingBucket[]>>((result, item) => {
-        const key = item.direction + ':' + item.currency + ':' + item.status;
-        (result[key] ??= []).push(item);
-        return result;
-    }, {});
+    const groups = props.buckets.reduce<Record<string, AgingBucket[]>>(
+        (result, item) => {
+            const key =
+                item.direction + ':' + item.currency + ':' + item.status;
+            (result[key] ??= []).push(item);
+            return result;
+        },
+        {},
+    );
 
     return (
         <>
             <Head title={'گزارش سررسید چک‌ها ـ ' + props.workspace.name} />
             <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
-                    <Link href={'/workspaces/' + props.workspace.id + '/cheques'} className="text-sm text-muted-foreground hover:underline">
+                    <Link
+                        href={'/workspaces/' + props.workspace.id + '/cheques'}
+                        className="text-sm text-muted-foreground hover:underline"
+                    >
                         بازگشت به دفتر چک‌ها
                     </Link>
-                    <h1 className="text-2xl font-bold">گزارش سررسید و مطالبات چک</h1>
+                    <h1 className="text-2xl font-bold">
+                        گزارش سررسید و مطالبات چک
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        مبنای گزارش: {props.asOf} · مبالغ هر ارز جداگانه محاسبه شده‌اند.
+                        مبنای گزارش: {props.asOf} · مبالغ هر ارز جداگانه محاسبه
+                        شده‌اند.
                     </p>
                 </header>
                 {Object.entries(groups).length === 0 ? (
                     <div className="rounded-xl border p-8 text-center text-muted-foreground">
                         چک باز و مشمول گزارش سررسید وجود ندارد.
                     </div>
-                ) : Object.entries(groups).map(([key, rows]) => (
-                    <section key={key} className="space-y-3 rounded-xl border p-4">
-                        <h2 className="font-semibold">
-                            {rows[0].direction === 'incoming' ? 'چک‌های دریافتی' : 'چک‌های صادره'} · {rows[0].currency} · {statusLabels[rows[0].status]}
-                        </h2>
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[32rem] text-sm">
-                                <thead>
-                                    <tr className="border-b text-right">
-                                        <th className="p-3">بازه سررسید</th>
-                                        <th className="p-3">تعداد</th>
-                                        <th className="p-3">مبلغ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.map((row) => (
-                                        <tr key={row.bucket} className="border-b last:border-0">
-                                            <td className="p-3">{labels[row.bucket]}</td>
-                                            <td className="p-3 tabular-nums">{row.count}</td>
-                                            <td className="p-3 tabular-nums">{row.amount} {row.currency}</td>
+                ) : (
+                    Object.entries(groups).map(([key, rows]) => (
+                        <section
+                            key={key}
+                            className="space-y-3 rounded-xl border p-4"
+                        >
+                            <h2 className="font-semibold">
+                                {rows[0].direction === 'incoming'
+                                    ? 'چک‌های دریافتی'
+                                    : 'چک‌های صادره'}{' '}
+                                · {rows[0].currency} ·{' '}
+                                {statusLabels[rows[0].status]}
+                            </h2>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[32rem] text-sm">
+                                    <thead>
+                                        <tr className="border-b text-right">
+                                            <th className="p-3">بازه سررسید</th>
+                                            <th className="p-3">تعداد</th>
+                                            <th className="p-3">مبلغ</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                ))}
+                                    </thead>
+                                    <tbody>
+                                        {rows.map((row) => (
+                                            <tr
+                                                key={row.bucket}
+                                                className="border-b last:border-0"
+                                            >
+                                                <td className="p-3">
+                                                    {labels[row.bucket]}
+                                                </td>
+                                                <td className="p-3 tabular-nums">
+                                                    {row.count}
+                                                </td>
+                                                <td className="p-3 tabular-nums">
+                                                    {row.amount} {row.currency}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    ))
+                )}
             </main>
         </>
     );

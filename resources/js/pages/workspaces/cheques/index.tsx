@@ -173,7 +173,14 @@ export default function WorkspaceChequesPage() {
                         بازگشت به امور مالی
                     </Link>
                     <h1 className="text-2xl font-bold">چک‌ها و دسته‌چک‌ها</h1>
-                    <Link href={'/workspaces/' + props.workspace.id + '/cheques/aging'} className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted">
+                    <Link
+                        href={
+                            '/workspaces/' +
+                            props.workspace.id +
+                            '/cheques/aging'
+                        }
+                        className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                    >
                         گزارش سررسید و چک‌های معوق
                     </Link>
                     <p className="text-sm text-muted-foreground">
