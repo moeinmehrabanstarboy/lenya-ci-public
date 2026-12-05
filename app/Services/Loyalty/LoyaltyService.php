@@ -424,6 +424,40 @@ final class LoyaltyService
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
 
         $program = $scope(DB::table('loyalty_programs'))->first();
+        $campaignStats = $scope(DB::table('loyalty_points_ledger'))
+            ->where('source_type', 'campaign')
+            ->where('entry_type', 'campaign_bonus')
+            ->whereNotNull('source_id')
+            ->select('source_id')
+            ->selectRaw('COUNT(DISTINCT membership_id) as awarded_members')
+            ->selectRaw('COALESCE(SUM(points_delta), 0) as points_awarded')
+            ->groupBy('source_id')
+            ->get()
+            ->keyBy('source_id');
+
+        $campaigns = $scope(DB::table('loyalty_campaigns'))
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get()
+            ->map(static function (object $campaign) use ($campaignStats): array {
+                $values = (array) $campaign;
+                $filters = is_array($campaign->audience_filters)
+                    ? $campaign->audience_filters
+                    : (json_decode((string) $campaign->audience_filters, true) ?: []);
+                $stats = $campaignStats->get($campaign->id);
+                $values['awarded_members'] = (int) ($stats->awarded_members ?? 0);
+                $values['points_awarded'] = (int) ($stats->points_awarded ?? 0);
+                $values['audience_filters'] = [
+                    'tier_ids' => array_values(array_map('intval', $filters['tier_ids'] ?? [])),
+                    'minimum_lifetime_spend' => $filters['minimum_lifetime_spend'] ?? null,
+                    'minimum_points_balance' => isset($filters['minimum_points_balance'])
+                        ? (int) $filters['minimum_points_balance']
+                        : null,
+                ];
+
+                return $values;
+            });
+
         $members = $scope(DB::table('loyalty_memberships'))
             ->join('operations_parties', function ($join): void {
                 $join->on('operations_parties.id', '=', 'loyalty_memberships.party_id')
@@ -451,25 +485,7 @@ final class LoyaltyService
             'program' => $program,
             'tiers' => $scope(DB::table('loyalty_tiers'))->orderBy('sort_order')->get(),
             'rewards' => $scope(DB::table('loyalty_rewards'))->orderBy('name')->get(),
-            'campaigns' => $scope(DB::table('loyalty_campaigns'))
-                ->orderByDesc('id')
-                ->limit(50)
-                ->get()
-                ->map(static function (object $campaign): array {
-                    $values = (array) $campaign;
-                    $filters = is_array($campaign->audience_filters)
-                        ? $campaign->audience_filters
-                        : (json_decode((string) $campaign->audience_filters, true) ?: []);
-                    $values['audience_filters'] = [
-                        'tier_ids' => array_values(array_map('intval', $filters['tier_ids'] ?? [])),
-                        'minimum_lifetime_spend' => $filters['minimum_lifetime_spend'] ?? null,
-                        'minimum_points_balance' => isset($filters['minimum_points_balance'])
-                            ? (int) $filters['minimum_points_balance']
-                            : null,
-                    ];
-
-                    return $values;
-                }),
+            'campaigns' => $campaigns,
             'members' => $members,
             'summary' => [
                 'members' => $scope(DB::table('loyalty_memberships'))->where('status', 'active')->count(),
