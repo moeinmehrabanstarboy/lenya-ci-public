@@ -1979,6 +1979,85 @@ final class ChequeManagementService
             ])
             ->all();
 
+        $reversals = DB::table('financial_cheque_settlement_reversals as reversals')
+            ->leftJoin('users', 'users.id', '=', 'reversals.created_by')
+            ->where('reversals.tenant_id', $tenant->getKey())
+            ->where('reversals.workspace_id', $workspace->getKey())
+            ->where('reversals.cheque_id', $chequeId)
+            ->orderBy('reversals.settlement_sequence')
+            ->orderBy('reversals.created_at')
+            ->orderBy('reversals.id')
+            ->get([
+                'reversals.id',
+                'reversals.settlement_sequence',
+                'reversals.direction',
+                'reversals.payment_id',
+                'reversals.original_journal_entry_id',
+                'reversals.reversal_journal_entry_id',
+                'reversals.reason',
+                'reversals.created_at',
+                'users.name as creator_name',
+            ])
+            ->map(static fn (object $reversal): array => [
+                'id' => (int) $reversal->id,
+                'settlementSequence' => (int) $reversal->settlement_sequence,
+                'direction' => (string) $reversal->direction,
+                'paymentId' => (int) $reversal->payment_id,
+                'originalJournalEntryId' => (int) $reversal->original_journal_entry_id,
+                'reversalJournalEntryId' => (int) $reversal->reversal_journal_entry_id,
+                'reason' => (string) $reversal->reason,
+                'createdAt' => (string) $reversal->created_at,
+                'createdBy' => $reversal->creator_name,
+            ])
+            ->all();
+
+        $bankReconciliations = DB::table('financial_bank_cheque_reconciliations as reconciliations')
+            ->join('financial_bank_transactions as transactions', function ($join): void {
+                $join->on('transactions.id', '=', 'reconciliations.bank_transaction_id')
+                    ->on('transactions.tenant_id', '=', 'reconciliations.tenant_id')
+                    ->on('transactions.workspace_id', '=', 'reconciliations.workspace_id');
+            })
+            ->leftJoin('users', 'users.id', '=', 'reconciliations.created_by')
+            ->where('reconciliations.tenant_id', $tenant->getKey())
+            ->where('reconciliations.workspace_id', $workspace->getKey())
+            ->where('reconciliations.cheque_id', $chequeId)
+            ->orderBy('reconciliations.settlement_sequence')
+            ->orderBy('reconciliations.matched_at')
+            ->orderBy('reconciliations.id')
+            ->get([
+                'reconciliations.id',
+                'reconciliations.settlement_sequence',
+                'reconciliations.bank_transaction_id',
+                'reconciliations.direction',
+                'reconciliations.allocation_count',
+                'reconciliations.amount',
+                'reconciliations.currency',
+                'reconciliations.matched_at',
+                'transactions.transaction_date',
+                'transactions.external_reference',
+                'transactions.description',
+                'transactions.amount as bank_amount',
+                'transactions.currency as bank_currency',
+                'users.name as reconciled_by',
+            ])
+            ->map(static fn (object $reconciliation): array => [
+                'id' => (int) $reconciliation->id,
+                'settlementSequence' => (int) $reconciliation->settlement_sequence,
+                'bankTransactionId' => (int) $reconciliation->bank_transaction_id,
+                'direction' => (string) $reconciliation->direction,
+                'allocationCount' => (int) $reconciliation->allocation_count,
+                'chequeAmount' => (string) $reconciliation->amount,
+                'chequeCurrency' => (string) $reconciliation->currency,
+                'bankDate' => (string) $reconciliation->transaction_date,
+                'bankReference' => $reconciliation->external_reference,
+                'bankDescription' => $reconciliation->description,
+                'bankAmount' => (string) $reconciliation->bank_amount,
+                'bankCurrency' => (string) $reconciliation->bank_currency,
+                'matchedAt' => (string) $reconciliation->matched_at,
+                'reconciledBy' => $reconciliation->reconciled_by,
+            ])
+            ->all();
+
         return [
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
@@ -2014,6 +2093,8 @@ final class ChequeManagementService
             'events' => $events,
             'transfers' => $transfers,
             'allocations' => $allocations,
+            'reversals' => $reversals,
+            'bankReconciliations' => $bankReconciliations,
         ];
     }
 
