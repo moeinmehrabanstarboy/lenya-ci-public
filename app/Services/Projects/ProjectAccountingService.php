@@ -1103,7 +1103,7 @@ final class ProjectAccountingService
                 ->exists();
 
             if ($draftExists) {
-                throw ValidationException::withMessages(['wbs_revision' => 'یک نسخه پیش‌نویس باز وجود دارد؛ ابتدا آن را تکمیل یا تعیین‌تکلیف کنید.']);
+                throw ValidationException::withMessages(['reason' => 'یک نسخه پیش‌نویس باز وجود دارد؛ ابتدا آن را تکمیل یا تعیین‌تکلیف کنید.']);
             }
 
             $revisionNumber = (int) DB::table('project_accounting_wbs_revisions')
