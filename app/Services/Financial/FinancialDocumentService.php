@@ -2734,6 +2734,360 @@ class FinancialDocumentService
             'payablesAging' => $agingPayables,
             'receivablesAging' => $agingReceivables,
             'bankBalances' => $bankBalances,
+            'cashFlowForecast' => $this->cashFlowForecast(
+                $tenant,
+                $workspace,
+                $branchScope,
+                $organization,
+            ),
+        ];
+    }
+
+
+    /**
+     * Forecast expected receipts and payments by business date and currency.
+     * Outstanding cheques linked to a payable/receivable are deducted from
+     * that document's uncovered balance to prevent double counting.
+     *
+     * @param list<int>|null $branchScope
+     * @return array<string, mixed>
+     */
+    private function cashFlowForecast(
+        object $tenant,
+        Workspace $workspace,
+        ?array $branchScope,
+        object $organization,
+    ): array {
+        $today = CarbonImmutable::now((string) $organization->timezone)->startOfDay();
+        $horizonEnd = $today->addDays(180);
+        $calendar = DB::table('financial_working_calendars')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['working_days']);
+
+        $workingDays = [1, 2, 3, 4, 5, 6, 7];
+        if ($calendar !== null) {
+            $decoded = is_string($calendar->working_days)
+                ? json_decode($calendar->working_days, true)
+                : $calendar->working_days;
+
+            if (is_array($decoded)) {
+                $candidateDays = array_values(array_unique(array_filter(
+                    array_map(static fn ($day): int => (int) $day, $decoded),
+                    static fn (int $day): bool => $day >= 1 && $day <= 7,
+                )));
+                if ($candidateDays !== []) {
+                    $workingDays = $candidateDays;
+                }
+            }
+        }
+
+        $overrides = DB::table('financial_working_calendar_overrides')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_active', true)
+            ->orderBy('calendar_date')
+            ->get(['calendar_date', 'is_working_day'])
+            ->mapWithKeys(static fn (object $row): array => [
+                (string) $row->calendar_date => (bool) $row->is_working_day,
+            ])
+            ->all();
+
+        $isWorkingDay = static function (CarbonImmutable $date) use ($workingDays, $overrides): bool {
+            $key = $date->toDateString();
+            if (array_key_exists($key, $overrides)) {
+                return $overrides[$key];
+            }
+
+            return in_array((int) $date->dayOfWeekIso, $workingDays, true);
+        };
+
+        $adjustedDateCache = [];
+        $adjustDate = static function (string $rawDate) use (
+            $today,
+            $isWorkingDay,
+            &$adjustedDateCache,
+        ): string {
+            if (isset($adjustedDateCache[$rawDate])) {
+                return $adjustedDateCache[$rawDate];
+            }
+
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $rawDate);
+            if ($date === false) {
+                throw ValidationException::withMessages([
+                    'due_date' => 'یکی از تاریخ‌های سررسید سند مالی معتبر نیست.',
+                ]);
+            }
+
+            if ($date->lessThan($today)) {
+                $date = $today;
+            }
+
+            $shift = 0;
+            while (! $isWorkingDay($date) && $shift < 366) {
+                $date = $date->addDay();
+                $shift++;
+            }
+
+            if (! $isWorkingDay($date)) {
+                throw ValidationException::withMessages([
+                    'working_calendar' => 'در تقویم کاری برای یک سررسید تا یک سال روز کاری پیدا نشد.',
+                ]);
+            }
+
+            return $adjustedDateCache[$rawDate] = $date->toDateString();
+        };
+
+        $payablesQuery = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('status', ['open', 'partially_paid'])
+            ->whereDate('due_date', '<=', $horizonEnd->toDateString())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+
+        $receivablesQuery = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('status', ['open', 'partially_paid'])
+            ->whereDate('due_date', '<=', $horizonEnd->toDateString())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+
+        $payableCount = (clone $payablesQuery)->count();
+        $receivableCount = (clone $receivablesQuery)->count();
+
+        $payables = (clone $payablesQuery)
+            ->orderBy('due_date')
+            ->orderBy('id')
+            ->limit(5000)
+            ->get([
+                'id', 'branch_id', 'document_number', 'currency',
+                'total_amount', 'paid_amount', 'due_date',
+            ]);
+
+        $receivables = (clone $receivablesQuery)
+            ->orderBy('due_date')
+            ->orderBy('id')
+            ->limit(5000)
+            ->get([
+                'id', 'branch_id', 'document_number', 'currency',
+                'total_amount', 'received_amount', 'due_date',
+            ]);
+
+        $chequesQuery = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('status', ['registered', 'deposited', 'issued'])
+            ->whereDate('due_date', '<=', $horizonEnd->toDateString())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+
+        $chequeCount = (clone $chequesQuery)->count();
+        $cheques = (clone $chequesQuery)
+            ->orderBy('due_date')
+            ->orderBy('id')
+            ->limit(5000)
+            ->get([
+                'id', 'branch_id', 'direction', 'payable_id', 'receivable_id',
+                'cheque_number', 'currency', 'amount', 'due_date', 'status',
+            ]);
+
+        $coverage = [
+            'payable' => [],
+            'receivable' => [],
+        ];
+        $issues = [];
+
+        foreach ($cheques as $cheque) {
+            $documentType = $cheque->direction === 'outgoing' ? 'payable' : 'receivable';
+            $documentId = (int) ($documentType === 'payable'
+                ? ($cheque->payable_id ?? 0)
+                : ($cheque->receivable_id ?? 0));
+
+            if ($documentId < 1) {
+                continue;
+            }
+
+            $coverage[$documentType][$documentId] ??= '0.0000';
+            $coverage[$documentType][$documentId] = Decimal::add(
+                $coverage[$documentType][$documentId],
+                (string) $cheque->amount,
+            );
+        }
+
+        $groups = [];
+        $addMovement = static function (
+            string $date,
+            string $currency,
+            string $direction,
+            string $amount,
+            string $sourceType,
+            string $sourceNumber,
+            bool $overdue,
+        ) use (&$groups): void {
+            $currency = strtoupper($currency);
+            $key = $date.'|'.$currency;
+            $groups[$key] ??= [
+                'date' => $date,
+                'currency' => $currency,
+                'incoming' => '0.0000',
+                'outgoing' => '0.0000',
+                'net' => '0.0000',
+                'sourceCount' => 0,
+                'documentCount' => 0,
+                'chequeCount' => 0,
+                'overdueCount' => 0,
+                'sources' => [],
+            ];
+
+            if ($direction === 'incoming') {
+                $groups[$key]['incoming'] = Decimal::add($groups[$key]['incoming'], $amount);
+            } else {
+                $groups[$key]['outgoing'] = Decimal::add($groups[$key]['outgoing'], $amount);
+            }
+
+            $groups[$key]['sourceCount']++;
+            if (str_contains($sourceType, 'cheque')) {
+                $groups[$key]['chequeCount']++;
+            } else {
+                $groups[$key]['documentCount']++;
+            }
+            if ($overdue) {
+                $groups[$key]['overdueCount']++;
+            }
+
+            if (count($groups[$key]['sources']) < 10) {
+                $groups[$key]['sources'][] = [
+                    'type' => $sourceType,
+                    'number' => $sourceNumber,
+                    'amount' => $amount,
+                ];
+            }
+        };
+
+        foreach ($payables as $document) {
+            $remaining = Decimal::subtract(
+                (string) $document->total_amount,
+                (string) $document->paid_amount,
+            );
+            $coveredByCheques = $coverage['payable'][(int) $document->id] ?? '0.0000';
+            $uncovered = Decimal::compare($coveredByCheques, $remaining) >= 0
+                ? '0.0000'
+                : Decimal::subtract($remaining, $coveredByCheques);
+
+            if (Decimal::compare($coveredByCheques, $remaining) > 0) {
+                $issues[] = [
+                    'type' => 'payable_overcovered',
+                    'documentNumber' => (string) $document->document_number,
+                    'message' => 'مبلغ چک‌های باز مرتبط از مانده سند پرداختنی بیشتر است.',
+                    'currency' => (string) $document->currency,
+                ];
+            }
+
+            if (Decimal::compare($uncovered, '0') > 0) {
+                $dueDate = (string) $document->due_date;
+                $addMovement(
+                    $adjustDate($dueDate),
+                    (string) $document->currency,
+                    'outgoing',
+                    $uncovered,
+                    'payable',
+                    (string) $document->document_number,
+                    $dueDate < $today->toDateString(),
+                );
+            }
+        }
+
+        foreach ($receivables as $document) {
+            $remaining = Decimal::subtract(
+                (string) $document->total_amount,
+                (string) $document->received_amount,
+            );
+            $coveredByCheques = $coverage['receivable'][(int) $document->id] ?? '0.0000';
+            $uncovered = Decimal::compare($coveredByCheques, $remaining) >= 0
+                ? '0.0000'
+                : Decimal::subtract($remaining, $coveredByCheques);
+
+            if (Decimal::compare($coveredByCheques, $remaining) > 0) {
+                $issues[] = [
+                    'type' => 'receivable_overcovered',
+                    'documentNumber' => (string) $document->document_number,
+                    'message' => 'مبلغ چک‌های باز مرتبط از مانده سند دریافتنی بیشتر است.',
+                    'currency' => (string) $document->currency,
+                ];
+            }
+
+            if (Decimal::compare($uncovered, '0') > 0) {
+                $dueDate = (string) $document->due_date;
+                $addMovement(
+                    $adjustDate($dueDate),
+                    (string) $document->currency,
+                    'incoming',
+                    $uncovered,
+                    'receivable',
+                    (string) $document->document_number,
+                    $dueDate < $today->toDateString(),
+                );
+            }
+        }
+
+        foreach ($cheques as $cheque) {
+            $dueDate = (string) $cheque->due_date;
+            $addMovement(
+                $adjustDate($dueDate),
+                (string) $cheque->currency,
+                (string) $cheque->direction,
+                (string) $cheque->amount,
+                $cheque->direction === 'incoming' ? 'incoming_cheque' : 'outgoing_cheque',
+                (string) $cheque->cheque_number,
+                $dueDate < $today->toDateString(),
+            );
+        }
+
+        $rows = array_values($groups);
+        foreach ($rows as &$row) {
+            $row['net'] = Decimal::subtract($row['incoming'], $row['outgoing']);
+        }
+        unset($row);
+
+        usort($rows, static fn (array $a, array $b): int => [$a['date'], $a['currency']] <=> [$b['date'], $b['currency']]);
+
+        $totals = [];
+        foreach ($rows as $row) {
+            $currency = $row['currency'];
+            $totals[$currency] ??= [
+                'currency' => $currency,
+                'incoming' => '0.0000',
+                'outgoing' => '0.0000',
+                'net' => '0.0000',
+                'sourceCount' => 0,
+            ];
+
+            $totals[$currency]['incoming'] = Decimal::add($totals[$currency]['incoming'], $row['incoming']);
+            $totals[$currency]['outgoing'] = Decimal::add($totals[$currency]['outgoing'], $row['outgoing']);
+            $totals[$currency]['net'] = Decimal::subtract($totals[$currency]['incoming'], $totals[$currency]['outgoing']);
+            $totals[$currency]['sourceCount'] += $row['sourceCount'];
+        }
+
+        return [
+            'asOf' => $today->toDateString(),
+            'horizonDays' => 180,
+            'rows' => $rows,
+            'currencyTotals' => array_values($totals),
+            'issues' => array_slice($issues, 0, 100),
+            'counts' => [
+                'payables' => $payableCount,
+                'receivables' => $receivableCount,
+                'cheques' => $chequeCount,
+                'includedPayables' => $payables->count(),
+                'includedReceivables' => $receivables->count(),
+                'includedCheques' => $cheques->count(),
+                'truncated' => $payableCount > $payables->count()
+                    || $receivableCount > $receivables->count()
+                    || $chequeCount > $cheques->count(),
+            ],
+            'calendarConfigured' => $calendar !== null,
+            'datePolicy' => 'overdue_to_today_then_following_working_day',
+            'currencyPolicy' => 'no_automatic_fx_conversion',
+            'coveragePolicy' => 'active_linked_cheques_reduce_open_document_residual',
         ];
     }
 }
