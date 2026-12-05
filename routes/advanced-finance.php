@@ -31,6 +31,20 @@ Route::middleware($dashboardMiddleware)
             ->name('workspaces.tax-invoices.profiles.approve-sandbox');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
+        Route::get('/cheque-reminders', [WorkspaceChequeController::class, 'reminders'])
+            ->name('workspaces.cheque-reminders.index');
+        Route::post('/cheque-reminders', [WorkspaceChequeController::class, 'storeReminder'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.store');
+        Route::post('/cheque-reminders/{reminder}/complete', [WorkspaceChequeController::class, 'completeReminder'])
+            ->whereNumber('reminder')->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.complete');
+        Route::post('/cheque-reminders/{reminder}/cancel', [WorkspaceChequeController::class, 'cancelReminder'])
+            ->whereNumber('reminder')->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.cancel');
+        Route::post('/cheque-reminder-inbox/{inbox}/read', [WorkspaceChequeController::class, 'markReminderRead'])
+            ->whereNumber('inbox')->middleware('throttle:30,1')
+            ->name('workspaces.cheque-reminder-inbox.read');
         Route::get('/cheques/aging/export', [WorkspaceChequeController::class, 'exportAging'])
             ->middleware('throttle:10,1')
             ->name('workspaces.cheques.aging.export');
