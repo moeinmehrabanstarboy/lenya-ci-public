@@ -636,6 +636,22 @@ final class ManufacturingService
             }
             DB::table('manufacturing_work_center_weekly_calendars')->insert($calendarRows);
 
+            $capacityMinutes = $minutesPerShift * $shiftsPerDay;
+            $weeklyRows = [];
+            for ($weekday = 1; $weekday <= 7; $weekday++) {
+                $weeklyRows[] = [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'work_center_id' => $id,
+                    'weekday' => $weekday,
+                    'is_working_day' => true,
+                    'capacity_minutes' => $capacityMinutes,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+            DB::table('manufacturing_work_center_weekly_calendars')->insert($weeklyRows);
+
             $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.created', $id, [
                 'branch_scoped' => $branchId !== null,
                 'minutes_per_shift' => $minutesPerShift,
@@ -753,7 +769,7 @@ final class ManufacturingService
             }
 
             try {
-                $normalizedDate = (new \\DateTimeImmutable($date))->format('Y-m-d');
+                $normalizedDate = (new \DateTimeImmutable($date))->format('Y-m-d');
             } catch (\\Exception) {
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ استثنا معتبر نیست.']);
             }
@@ -761,22 +777,31 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ باید به قالب استاندارد سال-ماه-روز باشد.']);
             }
 
-            DB::table('manufacturing_work_center_date_overrides')->updateOrInsert(
-                [
+            $overrideQuery = DB::table('manufacturing_work_center_date_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $centerId)
+                ->where('calendar_date', $normalizedDate);
+            $existingOverride = $overrideQuery->lockForUpdate()->first();
+            $overrideValues = [
+                'is_working_day' => $isWorking,
+                'capacity_minutes' => $capacity,
+                'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+                'created_by' => $actor->getKey(),
+                'updated_at' => now(),
+            ];
+            if ($existingOverride) {
+                $overrideQuery->update($overrideValues);
+            } else {
+                DB::table('manufacturing_work_center_date_overrides')->insert([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'work_center_id' => $centerId,
                     'calendar_date' => $normalizedDate,
-                ],
-                [
-                    'is_working_day' => $isWorking,
-                    'capacity_minutes' => $capacity,
-                    'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
-                    'created_by' => $actor->getKey(),
-                    'updated_at' => now(),
+                    ...$overrideValues,
                     'created_at' => now(),
-                ],
-            );
+                ]);
+            }
 
             $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.date_override_set', $centerId, [
                 'calendar_date' => $normalizedDate,
@@ -816,7 +841,7 @@ final class ManufacturingService
 
             $startOn = trim((string) ($data['start_on'] ?? $order->planned_start_on ?? today()->toDateString()));
             try {
-                $startDate = new \\DateTimeImmutable($startOn);
+                $startDate = new \DateTimeImmutable($startOn);
             } catch (\\Exception) {
                 throw ValidationException::withMessages(['start_on' => 'تاریخ شروع برنامه معتبر نیست.']);
             }
@@ -1004,7 +1029,7 @@ final class ManufacturingService
                 if ($allocatedOn > $lastFinishOn) {
                     $lastFinishOn = $allocatedOn;
                 }
-                $nextOperationStart = new \\DateTimeImmutable($allocatedOn);
+                $nextOperationStart = new \DateTimeImmutable($allocatedOn);
             }
 
             foreach (array_chunk($plannedAllocations, 500) as $allocationChunk) {
