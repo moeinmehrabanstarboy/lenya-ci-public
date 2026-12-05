@@ -521,7 +521,7 @@ paths:
                   maxItems: 10
                   items:
                     type: string
-                    enum: [sale.posted, sale.returned, purchase.received, financial.receivable.payment_recorded, financial.payable.payment_recorded, financial.receivable.due_reminder, financial.payable.due_reminder, hospitality.reservation.confirmed, hospitality.reservation.cancelled, hospitality.reservation.updated, hospitality.stay.checked_in, hospitality.stay.checked_out, hospitality.folio.payment_recorded, loyalty.member.enrolled, loyalty.member.reactivated, loyalty.points.earned, loyalty.points.redeemed, loyalty.return.adjusted]
+                    enum: [sale.posted, sale.returned, purchase.received, financial.receivable.payment_recorded, financial.payable.payment_recorded, financial.receivable.due_reminder, financial.payable.due_reminder, hospitality.reservation.confirmed, hospitality.reservation.cancelled, hospitality.reservation.updated, hospitality.stay.checked_in, hospitality.stay.checked_out, hospitality.folio.payment_recorded, loyalty.member.enrolled, loyalty.member.reactivated, loyalty.member.deactivated, loyalty.points.earned, loyalty.points.redeemed, loyalty.return.adjusted]
                 max_attempts:
                   type: integer
                   minimum: 1
