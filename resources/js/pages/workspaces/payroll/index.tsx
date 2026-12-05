@@ -18,6 +18,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
+type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
+type JsonObject = { [key: string]: JsonValue };
 type Branch = { id: number; name: string };
 type CostCenter = { id: number; name: string; branch_id: number | null };
 type Employee = {
@@ -190,7 +192,7 @@ export default function WorkspacePayrollIndex(props: Props) {
         rules_json: taxDefaults,
     });
 
-    const submitPost = (path: string, data: Record<string, unknown> = {}) => {
+    const submitPost = (path: string, data: Record<string, JsonValue> = {}) => {
         setMessage('');
         router.post('/workspaces/' + workspace.id + '/payroll/' + path, data, {
             preserveScroll: true,
@@ -202,11 +204,12 @@ export default function WorkspacePayrollIndex(props: Props) {
 
     const submitRules = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        let rules: unknown;
+        let rules: JsonObject;
         try {
-            rules = JSON.parse(ruleForm.data.rules_json);
-            if (!rules || typeof rules !== 'object' || Array.isArray(rules))
+            const parsedRules: unknown = JSON.parse(ruleForm.data.rules_json);
+            if (!parsedRules || typeof parsedRules !== 'object' || Array.isArray(parsedRules))
                 throw new Error('Invalid rules');
+            rules = parsedRules as JsonObject;
         } catch {
             setMessage('ساختار قواعد باید JSON معتبر باشد.');
             return;
@@ -246,11 +249,12 @@ export default function WorkspacePayrollIndex(props: Props) {
     };
 
     const calculate = (run: Run) => {
-        let employeeInputs: unknown;
+        let employeeInputs: JsonValue[];
         try {
-            employeeInputs = JSON.parse(calcJson);
-            if (!Array.isArray(employeeInputs))
+            const parsedInputs: unknown = JSON.parse(calcJson);
+            if (!Array.isArray(parsedInputs))
                 throw new Error('Expected array');
+            employeeInputs = parsedInputs as JsonValue[];
         } catch {
             setMessage('ورودی متغیر باید آرایه JSON معتبر باشد.');
             return;
@@ -261,15 +265,16 @@ export default function WorkspacePayrollIndex(props: Props) {
     };
 
     const postLedger = (run: Run) => {
-        let deductionAccounts: unknown;
+        let deductionAccounts: JsonObject;
         try {
-            deductionAccounts = JSON.parse(deductionJson);
+            const parsedAccounts: unknown = JSON.parse(deductionJson);
             if (
-                !deductionAccounts ||
-                typeof deductionAccounts !== 'object' ||
-                Array.isArray(deductionAccounts)
+                !parsedAccounts ||
+                typeof parsedAccounts !== 'object' ||
+                Array.isArray(parsedAccounts)
             )
                 throw new Error('Expected object');
+            deductionAccounts = parsedAccounts as JsonObject;
         } catch {
             setMessage('نگاشت کسورات باید شیء JSON معتبر باشد.');
             return;
