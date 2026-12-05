@@ -8,6 +8,7 @@ type ChequeEvent = {
     event: string;
     note: string | null;
     occurredAt: string;
+    actorName: string | null;
 };
 
 type ChequeTransfer = {
@@ -16,6 +17,7 @@ type ChequeTransfer = {
     to: string;
     note: string | null;
     transferredAt: string;
+    actorName: string | null;
 };
 
 type SettlementAllocation = {
@@ -328,6 +330,7 @@ export default function ChequePrintPage() {
                                             <th className="p-2">وضعیت قبل</th>
                                             <th className="p-2">وضعیت بعد</th>
                                             <th className="p-2">زمان</th>
+                                            <th className="p-2">ثبت‌کننده</th>
                                             <th className="p-2">توضیح</th>
                                         </tr>
                                     </thead>
@@ -338,6 +341,7 @@ export default function ChequePrintPage() {
                                                 <td className="p-2">{event.fromStatus ? statusLabels[event.fromStatus] ?? event.fromStatus : '—'}</td>
                                                 <td className="p-2">{statusLabels[event.toStatus] ?? event.toStatus}</td>
                                                 <td className="p-2 tabular-nums">{printableDate(event.occurredAt)}</td>
+                                                <td className="p-2">{event.actorName ?? '—'}</td>
                                                 <td className="p-2">{event.note ?? '—'}</td>
                                             </tr>
                                         ))}
@@ -360,6 +364,7 @@ export default function ChequePrintPage() {
                                             <th className="p-2">از</th>
                                             <th className="p-2">به</th>
                                             <th className="p-2">زمان</th>
+                                            <th className="p-2">ثبت‌کننده</th>
                                             <th className="p-2">توضیح</th>
                                         </tr>
                                     </thead>
@@ -370,6 +375,7 @@ export default function ChequePrintPage() {
                                                 <td className="p-2">{transfer.from}</td>
                                                 <td className="p-2">{transfer.to}</td>
                                                 <td className="p-2 tabular-nums">{printableDate(transfer.transferredAt)}</td>
+                                                <td className="p-2">{transfer.actorName ?? '—'}</td>
                                                 <td className="p-2">{transfer.note ?? '—'}</td>
                                             </tr>
                                         ))}
