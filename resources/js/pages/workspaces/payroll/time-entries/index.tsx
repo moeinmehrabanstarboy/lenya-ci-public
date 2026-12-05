@@ -7,6 +7,7 @@ type Employee = {
     name: string;
     branchId: number | null;
 };
+
 type Period = {
     id: number;
     code: string;
@@ -14,6 +15,7 @@ type Period = {
     startsOn: string;
     endsOn: string;
 };
+
 type Entry = {
     id: number;
     periodId: number;
@@ -32,6 +34,7 @@ type Entry = {
     note: string | null;
     reviewedAt: string | null;
 };
+
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
@@ -40,28 +43,36 @@ type Props = {
     entries: Entry[];
     flash?: { success?: string };
 };
+
 const today = new Date().toISOString().slice(0, 10);
 const key = () =>
     globalThis.crypto?.randomUUID?.() ??
     'time-entry-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
 const typeLabels: Record<string, string> = {
     attendance: 'حضور',
     leave: 'مرخصی',
     overtime: 'اضافه‌کاری',
 };
+
 const statusLabels: Record<string, string> = {
     submitted: 'در انتظار تأیید',
     approved: 'تأییدشده',
     rejected: 'ردشده',
 };
+
 const leaveLabels: Record<string, string> = {
     annual: 'استحقاقی',
     sick: 'استعلاجی',
     unpaid: 'بدون حقوق',
     other: 'سایر',
 };
+
 const minutesLabel = (minutes: number) =>
-    Math.floor(minutes / 60) + ' ساعت و ' + (minutes % 60) + ' دقیقه';
+    Math.floor(minutes / 60) +
+    ' ساعت و ' +
+    (minutes % 60) +
+    ' دقیقه';
 
 export default function WorkspacePayrollTimeEntriesPage() {
     const props = usePage().props as unknown as Props;
@@ -80,7 +91,9 @@ export default function WorkspacePayrollTimeEntriesPage() {
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post(
-            '/workspaces/' + props.workspace.id + '/payroll/time-entries',
+            '/workspaces/' +
+                props.workspace.id +
+                '/payroll/time-entries',
             {
                 preserveScroll: true,
                 onSuccess: () => {
@@ -106,7 +119,10 @@ export default function WorkspacePayrollTimeEntriesPage() {
     return (
         <>
             <Head title={'کارکرد و مرخصی ـ ' + props.workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main
+                dir="rtl"
+                className="mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/payroll'}
@@ -154,10 +170,10 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     required
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.period_id}
-                                    onChange={(e) =>
+                                    onChange={(event) =>
                                         form.setData(
                                             'period_id',
-                                            e.target.value,
+                                            event.target.value,
                                         )
                                     }
                                 >
@@ -178,10 +194,10 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     required
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.employee_id}
-                                    onChange={(e) =>
+                                    onChange={(event) =>
                                         form.setData(
                                             'employee_id',
-                                            e.target.value,
+                                            event.target.value,
                                         )
                                     }
                                 >
@@ -201,10 +217,10 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                 <select
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.entry_type}
-                                    onChange={(e) =>
+                                    onChange={(event) =>
                                         form.setData(
                                             'entry_type',
-                                            e.target.value as
+                                            event.target.value as
                                                 | 'attendance'
                                                 | 'leave'
                                                 | 'overtime',
@@ -223,10 +239,10 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     type="date"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.entry_date}
-                                    onChange={(e) =>
+                                    onChange={(event) =>
                                         form.setData(
                                             'entry_date',
-                                            e.target.value,
+                                            event.target.value,
                                         )
                                     }
                                 />
@@ -244,8 +260,11 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     max={1440}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.minutes}
-                                    onChange={(e) =>
-                                        form.setData('minutes', e.target.value)
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'minutes',
+                                            event.target.value,
+                                        )
                                     }
                                 />
                             </label>
@@ -256,10 +275,10 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                         <select
                                             className="h-10 w-full rounded-md border bg-background px-3"
                                             value={form.data.leave_type}
-                                            onChange={(e) =>
+                                            onChange={(event) =>
                                                 form.setData(
                                                     'leave_type',
-                                                    e.target.value,
+                                                    event.target.value,
                                                 )
                                             }
                                         >
@@ -279,10 +298,10 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                         <input
                                             type="checkbox"
                                             checked={form.data.is_paid}
-                                            onChange={(e) =>
+                                            onChange={(event) =>
                                                 form.setData(
                                                     'is_paid',
-                                                    e.target.checked,
+                                                    event.target.checked,
                                                 )
                                             }
                                         />
@@ -296,8 +315,11 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     maxLength={255}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.note}
-                                    onChange={(e) =>
-                                        form.setData('note', e.target.value)
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'note',
+                                            event.target.value,
+                                        )
                                     }
                                 />
                             </label>
@@ -354,21 +376,20 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                           (entry.isPaid
                                               ? ' · با حقوق'
                                               : ' · بدون حقوق')
-                                        : ''}{' '}
-                                    ·{' '}
+                                        : ''}
+                                    {' · '}
                                     {statusLabels[entry.status] ?? entry.status}
                                     {entry.note ? ' · ' + entry.note : ''}
                                 </p>
                             </div>
-                            {props.canManage &&
-                                entry.status === 'submitted' && (
-                                    <button
-                                        onClick={() => approve(entry)}
-                                        className="rounded-md border px-3 py-2 text-sm"
-                                    >
-                                        تأیید ورودی
-                                    </button>
-                                )}
+                            {props.canManage && entry.status === 'submitted' && (
+                                <button
+                                    onClick={() => approve(entry)}
+                                    className="rounded-md border px-3 py-2 text-sm"
+                                >
+                                    تأیید ورودی
+                                </button>
+                            )}
                         </article>
                     ))}
                 </section>
