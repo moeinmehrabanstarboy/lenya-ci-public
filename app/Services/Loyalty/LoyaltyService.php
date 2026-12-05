@@ -1153,16 +1153,23 @@ final class LoyaltyService
         $expiredCount = 0;
         foreach ($dueMemberships as $scope) {
             $tenant = Tenant::query()->find((int) $scope->tenant_id);
-            $workspace = Workspace::query()
-                ->where('tenant_id', (int) $scope->tenant_id)
-                ->whereKey((int) $scope->workspace_id)
-                ->first();
-
-            if (! $tenant || ! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+            if (! $tenant) {
                 continue;
             }
 
-            $expiredCount += DB::transaction(function () use ($tenant, $workspace, $scope): int {
+            $this->currentTenant->set($tenant);
+
+            try {
+                $workspace = Workspace::query()
+                    ->where('tenant_id', (int) $scope->tenant_id)
+                    ->whereKey((int) $scope->workspace_id)
+                    ->first();
+
+                if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                    continue;
+                }
+
+                $expiredCount += DB::transaction(function () use ($tenant, $workspace, $scope): int {
                 $membership = DB::table('loyalty_memberships')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1300,7 +1307,10 @@ final class LoyaltyService
                 }
 
                 return $expired;
-            });
+                });
+            } finally {
+                $this->currentTenant->set(null);
+            }
         }
 
         return $expiredCount;
