@@ -200,6 +200,29 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           description: Import not found in the bound workspace.
+  /workspaces/{workspace}/imports/{import}/preview:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: import
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: previewImport
+      summary: Preview uploaded rows and available field mappings
+      description: Requires imports:read and workspace-wide access. Returns column headers, sample rows, allowed target fields, required fields and the current mapping. Branch-scoped users are rejected with 403.
+      responses:
+        '200':
+          description: Safe preview of the uploaded file and import mapping metadata.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Import not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /workspaces/{workspace}/imports/{import}/confirm:
     parameters:
       - $ref: '#/components/parameters/Workspace'
