@@ -101,6 +101,42 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'نسخه قرارداد تأیید شد.');
     }
 
+    public function issueContractGuarantee(Request $request, int $workspace, int $contract): RedirectResponse
+    {
+        $data = $request->validate([
+            'contract_revision_id' => ['required', 'integer', 'min:1'],
+            'guarantee_type' => ['required', 'in:advance,performance,retention,other'],
+            'instrument_type' => ['required', 'in:bank_guarantee,cash,check,promissory_note,other'],
+            'reference_number' => ['required', 'string', 'max:100'],
+            'issuer_name' => ['required', 'string', 'max:180'],
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'issued_on' => ['required', 'date'],
+            'expires_on' => ['required', 'date', 'after_or_equal:issued_on'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+
+        $id = $this->projects->issueContractGuarantee($workspace, $contract, $this->actor($request), $data);
+
+        return back()->with('success', 'ضمانت قرارداد ثبت شد.')->with('createdGuaranteeId', $id);
+    }
+
+    public function releaseContractGuarantee(Request $request, int $workspace, int $guarantee): RedirectResponse
+    {
+        $data = $request->validate([
+            'release_note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $this->projects->releaseContractGuarantee(
+            $workspace,
+            $guarantee,
+            $this->actor($request),
+            $data['release_note'] ?? null,
+        );
+
+        return back()->with('success', 'ضمانت قرارداد آزاد شد.');
+    }
+
     public function createStage(Request $request, int $workspace, int $project): RedirectResponse
     {
         $data = $request->validate([
