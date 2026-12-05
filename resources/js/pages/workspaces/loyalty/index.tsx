@@ -825,7 +825,12 @@ export default function LoyaltyIndex({
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            onClick={() => setRewardStatus(reward.id, !reward.is_active)}
+                                            onClick={() =>
+                                                setRewardStatus(
+                                                    reward.id,
+                                                    !reward.is_active,
+                                                )
+                                            }
                                         >
                                             {reward.is_active ? 'غیرفعال‌کردن' : 'فعال‌سازی'}
                                         </Button>
@@ -1013,7 +1018,14 @@ export default function LoyaltyIndex({
                                             امتیاز · {campaign.status}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {campaign.awarded_members.toLocaleString('fa-IR')} عضو دریافت‌کننده · {campaign.points_awarded.toLocaleString('fa-IR')} امتیاز صادرشده
+                                            {campaign.awarded_members.toLocaleString(
+                                                'fa-IR',
+                                            )}{' '}
+                                            عضو دریافت‌کننده ·{' '}
+                                            {campaign.points_awarded.toLocaleString(
+                                                'fa-IR',
+                                            )}{' '}
+                                            امتیاز صادرشده
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {campaignAudienceLabel(campaign, tiers)}
@@ -1038,7 +1050,9 @@ export default function LoyaltyIndex({
                                             type="button"
                                             size="sm"
                                             variant="destructive"
-                                            onClick={() => cancelCampaign(campaign.id)}
+                                            onClick={() =>
+                                                cancelCampaign(campaign.id)
+                                            }
                                         >
                                             لغو کمپین
                                         </Button>
