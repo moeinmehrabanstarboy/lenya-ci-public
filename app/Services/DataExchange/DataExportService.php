@@ -553,9 +553,17 @@ final class DataExportService
      * @param  array<int,string>  $selectedColumns
      * @return \Generator<int,array<int,mixed>>
      */
-    private function mappedRows(iterable $rows, array $selectedColumns): \Generator
+    private function mappedRows(iterable $rows, array $selectedColumns, callable $heartbeat): \Generator
     {
+        $processed = 0;
+
         foreach ($rows as $row) {
+            $processed++;
+
+            if ($processed % 500 === 0 && ! $heartbeat()) {
+                throw new \RuntimeException('مالکیت Lease خروجی به Worker دیگری منتقل شده است.');
+            }
+
             yield array_map(static fn (string $key): mixed => $row[$key] ?? null, $selectedColumns);
         }
     }
