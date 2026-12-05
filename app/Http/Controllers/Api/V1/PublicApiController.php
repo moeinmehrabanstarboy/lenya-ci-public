@@ -373,6 +373,45 @@ final class PublicApiController extends Controller
         return response()->json($result['body'], $result['status']);
     }
 
+    public function setLoyaltyMemberStatus(
+        Request $request,
+        int $workspace,
+        int $membership,
+        LoyaltyService $loyalty,
+    ): JsonResponse {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $loyalty->setMembershipStatus(
+            $workspace,
+            $membership,
+            $request->user(),
+            $data['status'],
+        );
+
+        $member = DB::table('loyalty_memberships')
+            ->where('tenant_id', app(CurrentTenant::class)->require()->getKey())
+            ->where('workspace_id', $workspace)
+            ->where('id', $membership)
+            ->first(['id', 'party_id', 'member_number', 'status']);
+
+        abort_unless($member, 404);
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $member->id,
+                'party_id' => (int) $member->party_id,
+                'member_number' => (string) $member->member_number,
+                'status' => (string) $member->status,
+            ],
+        ]);
+    }
+
     public function loyaltyMembers(Request $request, int $workspace): JsonResponse
     {
         if ($denied = $this->branchScopeUnavailable($request)) {
