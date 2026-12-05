@@ -1057,6 +1057,77 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('تحویل فونداسیون', $linkedGuarantee->contract_milestone_title);
         $this->assertSame(1, (int) $linkedGuarantee->contract_milestone_sequence);
 
+        $otherContractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'GUARANTEE-SUB-01',
+            'contract_type' => 'subcontract',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-guarantee-subcontract-01',
+        ]);
+        $otherRevisionId = $projects->createContractRevision($workspace->getKey(), $otherContractId, $owner, [
+            'contract_amount' => '200.0000',
+            'currency' => $currency,
+            'guarantee_amount' => '100.0000',
+            'milestones' => [
+                [
+                    'sequence' => 1,
+                    'title' => 'تحویل پیمانکار فرعی',
+                    'amount' => '200.0000',
+                    'planned_on' => '2026-07-31',
+                ],
+            ],
+            'idempotency_key' => 'project-guarantee-sub-revision-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $otherRevisionId, $owner);
+        $otherMilestoneId = (int) DB::table('project_accounting_contract_milestones')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('contract_revision_id', $otherRevisionId)
+            ->value('id');
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'contract_milestone_id' => $otherMilestoneId,
+                'reference_number' => 'BG-CROSS-REVISION-MILESTONE',
+                'amount' => '10.0000',
+                'idempotency_key' => 'project-guarantee-cross-revision-milestone',
+            ]);
+            $this->fail('A guarantee cannot reference a milestone from another contract revision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contract_milestone_id', $exception->errors());
+        }
+
+        try {
+            DB::table('project_accounting_contract_guarantees')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'contract_id' => $contractId,
+                'contract_revision_id' => $otherRevisionId,
+                'contract_milestone_id' => $otherMilestoneId,
+                'guarantee_type' => 'performance',
+                'instrument_type' => 'bank_guarantee',
+                'reference_number' => 'BG-DB-CROSS-CONTRACT',
+                'issuer_name' => 'بانک آزمون پایگاه داده',
+                'amount' => '1.0000',
+                'currency' => $currency,
+                'issued_on' => '2026-01-01',
+                'expires_on' => '2027-01-01',
+                'status' => 'active',
+                'idempotency_key' => 'project-guarantee-db-scope-invalid',
+                'payload_hash' => hash('sha256', 'invalid-cross-contract-guarantee'),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('The database must reject a guarantee that mixes a contract with another contract revision.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('project_accounting_contract_guarantees', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reference_number' => 'BG-DB-CROSS-CONTRACT',
+            ]);
+        }
+
         try {
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
                 ...$guaranteeData,
