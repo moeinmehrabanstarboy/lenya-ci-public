@@ -29,6 +29,7 @@ type Cheque = {
     party_name: string;
     amount: string;
     currency: string;
+    currency_precision: number;
     due_date: string;
     status: string;
     branch_id: number | null;
@@ -1030,6 +1031,7 @@ export default function WorkspaceChequesPage() {
                                         direction={item.direction}
                                         chequeAmount={item.amount}
                                         currency={item.currency}
+                                        currencyPrecision={item.currency_precision}
                                         initialDocumentId={item.direction === 'incoming' ? item.receivable_id : item.payable_id}
                                         documents={(item.direction === 'incoming' ? props.allocatableReceivables : props.allocatablePayables)
                                             .filter((document) =>
@@ -1150,6 +1152,7 @@ function ChequeSettlementAllocationForm({
     direction,
     chequeAmount,
     currency,
+    currencyPrecision,
     initialDocumentId,
     documents,
 }: {
@@ -1159,6 +1162,7 @@ function ChequeSettlementAllocationForm({
     direction: 'incoming' | 'outgoing';
     chequeAmount: string;
     currency: string;
+    currencyPrecision: number;
     initialDocumentId: number | null;
     documents: AllocationDocument[];
 }) {
@@ -1169,6 +1173,49 @@ function ChequeSettlementAllocationForm({
     const selectedIds = form.data.allocations
         .map((allocation) => allocation.document_id)
         .filter(Boolean);
+
+    const scale = 10n ** BigInt(currencyPrecision);
+
+    function toUnits(value: string): bigint | null {
+        const match = /^(0|[1-9][0-9]*)(?:\.([0-9]+))?$/.exec(value.trim());
+        if (!match) {
+            return null;
+        }
+
+        const fraction = match[2] ?? '';
+        if (fraction.length > currencyPrecision) {
+            return null;
+        }
+
+        return BigInt(match[1]) * scale
+            + BigInt((fraction + '0'.repeat(currencyPrecision)).slice(0, currencyPrecision) || '0');
+    }
+
+    function formatUnits(value: bigint): string {
+        const whole = value / scale;
+        if (currencyPrecision === 0) {
+            return whole.toString();
+        }
+
+        const fraction = (value % scale).toString().padStart(currencyPrecision, '0');
+        return whole.toString() + '.' + fraction;
+    }
+
+    const chequeUnits = toUnits(chequeAmount) ?? 0n;
+    const parsedAmounts = form.data.allocations.map((allocation) => toUnits(allocation.amount));
+    const allocationsValid = parsedAmounts.every((amount) => amount !== null && amount > 0n);
+    const allocatedUnits = parsedAmounts.reduce(
+        (total, amount) => total + (amount ?? 0n),
+        0n,
+    );
+    const remainingUnits = chequeUnits - allocatedUnits;
+    const exactAllocation = allocationsValid
+        && form.data.allocations.length >= 2
+        && remainingUnits === 0n;
+
+    const amountStep = currencyPrecision === 0
+        ? '1'
+        : '0.' + '0'.repeat(currencyPrecision - 1) + '1';
 
     function updateAllocation(index: number, field: 'document_id' | 'amount', value: string) {
         form.setData('allocations', form.data.allocations.map((allocation, rowIndex) =>
@@ -1196,7 +1243,7 @@ function ChequeSettlementAllocationForm({
                 <p className="text-xs leading-5 text-muted-foreground">
                     چک {chequeNumber} · {direction === 'incoming' ? 'دریافتی' : 'صادره'} ·
                     جمع تمام تخصیص‌ها باید دقیقاً {chequeAmount} {currency} باشد.
-                    هر سند یک پرداخت و ثبت دفترکل جداگانه دریافت می‌کند.
+                    هر سند یک پرداخت و ثبت دفترکل جداگانه دریافت می‌کند. دقت ارز: {currencyPrecision} رقم اعشار.
                 </p>
                 {form.data.allocations.map((allocation, index) => {
                     const options = documents.filter((document) =>
@@ -1230,9 +1277,9 @@ function ChequeSettlementAllocationForm({
                                     required
                                     inputMode="decimal"
                                     type="number"
-                                    min="0.0001"
+                                    min={currencyPrecision === 0 ? '1' : amountStep}
                                     max="9999999999999999"
-                                    step="0.0001"
+                                    step={amountStep}
                                     value={allocation.amount}
                                     onChange={(event) => updateAllocation(index, 'amount', event.target.value)}
                                     className="h-9 w-full rounded-md border bg-background px-2 text-sm"
@@ -1250,6 +1297,11 @@ function ChequeSettlementAllocationForm({
                         </div>
                     );
                 })}
+                <div className="grid gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-3">
+                    <p>جمع تخصیص‌ها: <strong className="tabular-nums">{formatUnits(allocatedUnits)} {currency}</strong></p>
+                    <p>مانده تخصیص: <strong className="tabular-nums">{formatUnits(remainingUnits)} {currency}</strong></p>
+                    <p>{exactAllocation ? 'جمع تخصیص‌ها با مبلغ چک برابر است.' : 'جمع تخصیص‌ها باید دقیقاً با مبلغ چک برابر شود.'}</p>
+                </div>
                 <div className="flex flex-wrap gap-2">
                     <button
                         type="button"
@@ -1261,7 +1313,7 @@ function ChequeSettlementAllocationForm({
                     </button>
                     <button
                         type="submit"
-                        disabled={form.processing || form.data.allocations.length < 2}
+                        disabled={form.processing || !exactAllocation}
                         className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
                     >
                         {form.processing ? 'در حال تسویه…' : 'تسویه چک با تخصیص‌ها'}
