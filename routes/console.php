@@ -15,3 +15,7 @@ Schedule::command('subscriptions:expire')
 Schedule::command('payments:vandar-reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+Schedule::command('cheques:deliver-reminders')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(10);
