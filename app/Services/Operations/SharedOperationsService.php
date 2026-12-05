@@ -2749,6 +2749,23 @@ class SharedOperationsService
                 $actor,
                 true,
             );
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'sale.returned',
+                $returnId,
+                [
+                    'sale_id' => $orderId,
+                    'sale_number' => (string) $order->number,
+                    'return_id' => $returnId,
+                    'customer_id' => $order->party_id ? (int) $order->party_id : null,
+                    'return_amount' => (string) $returnTotal,
+                    'currency' => (string) $order->currency,
+                    'has_financial_entry' => isset($data['refund_amount']),
+                    'returned_at' => now()->toIso8601String(),
+                ],
+                true,
+            );
             if ($order->party_id) {
                 app(SmsService::class)->queueEvent(
                     $workspaceId,
