@@ -34,6 +34,26 @@ class PayrollFoundationSchemaTest extends TestCase
         }
     }
 
+    public function test_payroll_component_catalogue_is_workspace_scoped_and_preserves_tax_flags(): void
+    {
+        $this->assertTrue(Schema::hasTable('payroll_components'));
+        $this->assertTrue(Schema::hasColumns('payroll_components', [
+            'tenant_id',
+            'workspace_id',
+            'branch_id',
+            'code',
+            'line_type',
+            'default_amount',
+            'is_taxable',
+            'is_insurable',
+            'is_active',
+            'created_by',
+        ]));
+
+        $this->assertTrue(Schema::hasIndex('payroll_components', ['tenant_id', 'workspace_id', 'code'], 'unique'));
+        $this->assertTrue(Schema::hasIndex('payroll_components', ['tenant_id', 'workspace_id', 'is_active', 'line_type'], 'index'));
+    }
+
     public function test_employee_personal_fields_are_encrypted_and_hidden_by_default(): void
     {
         $employee = new PayrollEmployee;
