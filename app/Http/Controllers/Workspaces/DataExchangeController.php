@@ -26,7 +26,7 @@ final class DataExchangeController extends Controller
 
         return Inertia::render('workspaces/data-exchange/index', [
             ...$imports,
-            'exportResources' => $this->exports->resourceCatalog(),
+            'exportResources' => $exports['exportResources'],
             'branches' => $exports['branches'],
             'exports' => $exports['exports'],
         ]);
