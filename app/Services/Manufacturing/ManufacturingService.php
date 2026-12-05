@@ -289,7 +289,7 @@ final class ManufacturingService
             ]);
 
         $bomOperations = collect();
-        if ($visibleBomIds !== []) {
+        if ($visibleBomIds !== [] && $centerIds !== []) {
             $operationColumns = [
                 'operations.id',
                 'operations.bom_id',
@@ -323,6 +323,7 @@ final class ManufacturingService
                 ->where('operations.tenant_id', $tenant->getKey())
                 ->where('operations.workspace_id', $workspace->getKey())
                 ->whereIn('operations.bom_id', $visibleBomIds)
+                ->whereIn('operations.work_center_id', $centerIds)
                 ->orderBy('operations.bom_id')
                 ->orderBy('operations.sequence')
                 ->get($operationColumns);
