@@ -3,7 +3,7 @@
 **مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
 **شاخه مجاز:** `assistant-3-customer-data-integrations`  
 **شاخه مبنا در ایجاد:** `development@7eb2e93f94b959acce905d9d2f8a082d5eddf240`  
-**آخرین HEAD کدِ اعتبارسنجی‌شده:** `241f5423b59edefe1ce6b28bd234b93743df4e3d`  
+**آخرین HEAD کدِ اعتبارسنجی‌شده:** `81d514d8d19040fc6818dce84675fdd0f3d6805f`  
 **PR:** #63 — باز و Draft؛ چهار Workflow اصلی روی HEAD کد موفق‌اند  
 **وضعیت:** CI کد فعلی سبز است؛ هنوز تست محلی، بازبینی نهایی و تکمیل سناریوهای باقیمانده لازم است.
 
@@ -24,16 +24,16 @@
 
 | قابلیت | تکمیل پیاده‌سازی | وضعیت و باقی‌مانده |
 |---|---:|---|
-| باشگاه مشتریان و وفاداری | ۷۰٪ | برنامه، سطح‌ها، عضویت، دفتر امتیاز append-only، امتیاز فروش، مصرف/بازگردانی امتیاز، مرجوعی نسبی، پاداش، کمپین و انقضا پیاده شده‌اند؛ تست‌های مرجوعی چندمرحله‌ای، بدهی امتیاز و گزارش‌ها نیازمند تکمیل‌اند. |
+| باشگاه مشتریان و وفاداری | ۷۰٪ | برنامه، سطح‌ها، عضویت، دفتر امتیاز append-only، امتیاز فروش، مصرف/بازگردانی امتیاز، مرجوعی نسبی، پاداش، کمپین و انقضا پیاده شده‌اند؛ تست مرجوعی چندمرحله‌ای با امتیاز مصرف‌شده، ایجاد بدهی منفی و جبران آن با امتیاز فروش بعدی روی MySQL 8.4 موفق است؛ گزارش‌های مالی/تحلیلی و سناریوهای هم‌زمانی دفتر هنوز نیازمند تکمیل‌اند. |
 | پیامک و رضایت | ۷۸٪ | Provider contract و HTTP adapter عمومی، رمزنگاری گیرنده/متن، قالب‌ها، صف، retry، سقف روزانه، رضایت تراکنشی/بازاریابی و callback امضاشده وجود دارد؛ تست رد امضای نامعتبر، callback معتبر و idempotency موفق است؛ Provider اختصاصی هر سرویس ایرانی و همه‌ی رویدادهای کسب‌وکار نیاز به تکمیل دارد. |
 | وزن‌کشی دستی | ۸۵٪ | وزن ناخالص/ظرف/خالص، تبدیل g/kg، ثبت اپراتور/زمان، اثر مقدار واقعی بر سند و snapshot نهایی پیاده شده؛ فرم ویرایش تمام سناریوهای سند پیش‌نویس و تست گردش کامل خرید/فروش نیازمند تکمیل است. |
-| ورود Excel/CSV | ۷۰٪ | Reader محدودشده CSV/XLSX، نگاشت ستون، preview، dry-run، تشخیص تکراری، سیاست skip/update/reject، تأیید صریح، Job و گزارش ردیفی وجود دارد؛ Adapter فعلاً Party و Product است و Adapterهای سایر منابع باید بر اساس نیاز تکمیل شوند. |
-| خروجی Excel/CSV | ۷۵٪ | خروجی صف‌شده، چند Sheet، ستون/فیلتر، Party/Product/Inventory/Sales/Purchase/Ledger، Bundle، دانلود خصوصی و پاک‌سازی فایل منقضی اضافه شده؛ تست حجم بالا، مجوز هر Adapter و بازیابی Worker نیازمند تکمیل است. |
-| API v1 | ۷۸٪ | توکن Bearer هش‌شده، Scope، لغو، انقضا، last-used، Audit و endpointهای Party/Product/Sales و Import/Export پیاده شده؛ تست هش توکن، Scope نامعتبر، Workspace دیگر، لغو فوری، انقضا و لغو عضویت Workspace افزوده شده؛ branch visibility، pagination/idempotency و OpenAPI نهایی هنوز نیازمند پوشش کامل‌اند. |
-| Webhook | ۷۵٪ | HMAC، timestamp، deduplication، صف/retry، retry دستی محدود، HTTPS/443، allowlist دقیق، DNS resolution و pinning، IPv4 عمومی و redirect خاموش پیاده شده؛ تست صف، deduplication، allowlist رویداد و جداسازی Tenant موفق است؛ تست ارسال واقعی، امضای درخواست خروجی و retry دستی هنوز لازم است. |
+| ورود Excel/CSV | ۷۰٪ | Reader محدودشده CSV/XLSX، نگاشت ستون، preview، dry-run، تشخیص تکراری، سیاست skip/update/reject، تأیید صریح، Job و گزارش ردیفی وجود دارد؛ Adapterهای Party و Product پوشش داده شده‌اند؛ تست Feature کامل Dry Run، گزارش ردیفی و Confirm روی SQLite/MySQL موفق است؛ Adapterهای سایر منابع، بارگذاری حجیم و بازیابی Worker Import هنوز نیازمند تکمیل‌اند. |
+| خروجی Excel/CSV | ۷۵٪ | خروجی صف‌شده، چند Sheet، ستون/فیلتر، Party/Product/Inventory/Sales/Purchase/Ledger، Bundle، دانلود خصوصی و پاک‌سازی فایل منقضی اضافه شده؛ تست انقضا، دانلود خصوصی، حذف فایل منقضی و بازیابی Export متوقف‌شده روی SQLite/MySQL موفق است؛ تست حجم بالا، مجوز هر Adapter و بازیابی هم‌زمان چند Worker نیازمند تکمیل است. |
+| API v1 | ۷۸٪ | توکن Bearer هش‌شده، Scope، لغو، انقضا، last-used، Audit و endpointهای Party/Product/Sales و Import/Export پیاده شده؛ تست هش توکن، Scope نامعتبر، Workspace دیگر، لغو فوری، انقضا و لغو عضویت Workspace افزوده شده؛ Pagination و idempotency نوشتن Party با replay پاسخ و رد payload متعارض روی SQLite/MySQL تست شده‌اند؛ branch-level policy و تکمیل انطباق OpenAPI هنوز باقی است. |
+| Webhook | ۷۵٪ | HMAC، timestamp، deduplication، صف/retry، retry دستی محدود، HTTPS/443، allowlist دقیق، DNS resolution و pinning، IPv4 عمومی و redirect خاموش پیاده شده؛ تست HMAC خروجی با بدنه دقیق و timestamp، backoff پاسخ 503، سقف سه retry دستی، deduplication، allowlist رویداد و Tenant isolation روی SQLite/MySQL موفق است؛ تست‌های concurrency، DNS rebinding/redirect و ارسال با Provider واقعی هنوز لازم‌اند. |
 | اتصال رویدادها | ۶۵٪ | فروش/مرجوعی، دریافت خرید، وفاداری، پرداخت دریافتنی/پرداختنی، سررسیدها و رخدادهای اقامت به Webhook وصل شده‌اند؛ SMS تنها با تطبیق یکتای Party و رضایت معتبر تراکنشی ارسال می‌شود. ثبت‌نام/تأیید هویت و رویدادهای دیگر هنوز کامل نیست. |
 
-**برآورد کل توسعه محصول: ۷۲٪.** این درصد، درصد پیاده‌سازی است و نباید با تضمین کیفیت یا آمادگی Production اشتباه گرفته شود.
+**برآورد کل توسعه محصول: ۷۸٪.** این درصد، درصد پیاده‌سازی است و نباید با تضمین کیفیت یا آمادگی Production اشتباه گرفته شود.
 
 ## 3. فایل‌ها و اجزای اصلی
 
@@ -102,49 +102,74 @@ Migration اصلی برای self-FK دفتر امتیاز و مسیر SQLite ک�
 
 ## 5. تست و CI — شواهد تأییدشده
 
-روی کد HEAD `241f5423b59edefe1ce6b28bd234b93743df4e3d` چهار Workflow مربوط به PR #63 موفق شدند:
+روی کد HEAD `81d514d8d19040fc6818dce84675fdd0f3d6805f` هر چهار Workflow مربوط به PR #63 موفق شدند:
 
 - **Tests:** موفق؛ SQLite regression، rollback/reapply، Static Quality، Frontend Contract و Build همگی سبز.
-- **MySQL 8.4:** Migration، اجرای کامل Laravel و rollback/reapply موفق؛ **۵۴۹ تست موفق، ۱ تست Skip، ۳۸۶۰ Assertion**.
+- **MySQL 8.4:** Migration، اجرای کامل Laravel و rollback/reapply موفق؛ **۵۶۰ تست موفق، ۱ تست Skip، ۳۹۴۲ Assertion**.
 - **Security Audit:** موفق برای وابستگی‌های Composer و npm.
 - **Payment Gateway:** Migration، تست‌های Vandar و بررسی قالب‌بندی موفق.
 
-تست‌های جدید که در اجرای کامل MySQL تأیید شدند:
-- API: توکن فقط به Workspace خودش دسترسی دارد؛ Scope نامعتبر رد می‌شود؛ انقضای توکن و تعلیق عضویت Workspace دسترسی را فوراً قطع می‌کند.
-- SMS: رضایت لغوشده ارسال را متوقف می‌کند؛ آخرین رضایت معتبر ملاک است؛ callback با امضای نامعتبر رد و callback معتبر به‌صورت idempotent ثبت می‌شود.
-- Webhook: جلوگیری از ثبت Delivery تکراری، رد Event خارج از allowlist و جلوگیری از ثبت رویداد برای Workspace متعلق به Tenant دیگر.
-- Store: اولین کالا بدون واحد ازپیش‌ساخته‌شده ثبت می‌شود و واحد جدید همراه محصول ایجاد می‌گردد.
+### پوشش جدید Data Exchange
+- چهار تست Feature: CSV Party upload/mapping، Dry Run با شمارنده و گزارش ردیفی، جلوگیری از Confirm پیش از اعتبارسنجی، Confirm و پردازش واقعی ردیف معتبر.
+- Export: ساخت فایل، دانلود مجاز پیش از انقضا، رد دانلود منقضی، حذف فایل خصوصی و ثبت وضعیت expired.
+- بازیابی Export: تشخیص claim قدیمی و قرار دادن Job مجدد در صف.
+- تمام این سناریوها روی SQLite و MySQL 8.4 موفق شدند.
 
-اصلاح Middleware API، Tenant را در هر درخواست از روی توکن معتبر بازیابی و در `finally` پاک‌سازی می‌کند؛ در نتیجه درخواست API مستقل از درخواست قبلی است و Context بین درخواست‌ها نشت نمی‌کند.
+### پوشش جدید وفاداری
+- مرجوعی چندمرحله‌ای، برگشت متناسب امتیاز کسب‌شده و بازگردانی متناسب امتیاز مصرف‌شده.
+- ایجاد مانده منفی پس از مرجوعی خریدی که امتیاز آن قبلاً در خرید دیگر خرج شده بود.
+- تسویه مانده منفی با امتیاز کسب‌شده از فروش بعدی.
+- انقضای امتیاز به‌صورت append-only و جلوگیری از انقضای دوباره.
+- سناریوهای جدید در MySQL 8.4 موفق‌اند.
 
-یک تست آزمایشی سقف retry دستی Webhook باعث خاتمه غیرعادی PHP worker شد؛ آن تست حذف شد و منطق موجود retry تغییر نکرد. تست‌های پایدار Webhook همچنان سبز هستند. محدودیت retry دستی باید با تست مستقل و کنترل‌شده دوباره پوشش داده شود.
+### پوشش جدید Webhook
+- امضای HMAC خروجی با `timestamp.body` و همان بدنه JSON ارسال‌شده.
+- Retry backoff برای پاسخ 503 و کنترل پنجره اول 60 ثانیه.
+- سه retry دستی مجاز و رد تلاش چهارم، همراه با Audit.
+- deduplication، allowlist رویداد و جلوگیری از ثبت Delivery برای Tenant دیگر.
+- شش تست Feature Webhook در SQLite و MySQL 8.4 موفق‌اند.
 
-**شکاف پوشش کشف‌شده در بازبینی زنده:** در شاخه فعلی تست Feature اختصاصی برای مسیرهای Data Import/Export وجود ندارد؛ بنابراین Dry Run/Confirm، انقضای دانلود، پاک‌سازی فایل و بازیابی Export هنوز فقط از روی کد بازبینی شده‌اند و نباید «تست‌شده» تلقی شوند.
+### پوشش جدید API
+- Pagination پایدار با metadata صفحه، تعداد و اندازه صفحه.
+- replay درخواست ایجاد Party با همان Idempotency-Key و بازگرداندن همان شناسه.
+- رد payload متفاوت برای کلید تکراری با پاسخ 409 و عدم ایجاد رکورد دوم.
+- محدودیت Scope، hash توکن، لغو فوری، انقضا و تعلیق عضویت Workspace همچنان تست می‌شوند.
 
-تست محلی در این نشست اجرا نشده؛ checkout محلی در دسترس نبود. شواهد بالا از GitHub Actions روی HEAD کد ذکرشده است.
+### اصلاح‌های واقعی حین تست
+1. import جاافتاده Jobهای Prepare/Process Import و Create Export اضافه شد.
+2. دسترسی به فیلتر `branch_id` در Export بدون مقدار پیش‌فرض اصلاح شد.
+3. تعارض property تکراری `$afterCommit` با Trait لاراول `Queueable` در شش Job برطرف شد؛ تنظیم after-commit اکنون با API خود Trait انجام می‌شود.
+4. dispatch صف Data Exchange به Bus facade منتقل شد تا queued jobها از مسیر قابل آزمون و یکسان عبور کنند.
+
+**شناسه Workflowهای موفق روی کد بالا:**
+- Tests: `47485278746`
+- MySQL 8.4: `47485278709`
+- Payment Gateway: `47485278789`
+- Security Audit: `47485278717`
+
+تست محلی در این نشست اجرا نشده؛ checkout محلی در دسترس نبود. شواهد بالا از GitHub Actions هستند و تأیید نهایی محلی همچنان بر عهده کاربر است.
 
 ## 6. امنیت و ریسک‌های باز
 
-1. تست سراسری Tenant/Workspace/Branch برای تمام APIها، Import/Export و Webhook هنوز کامل نیست.
-2. تست هم‌زمانی Claim پیامک/Webhook/Export و رفتار Worker متوقف‌شده باید روی MySQL 8.4 اجرا شود.
-3. callback پیامک باید انتقال وضعیت نهایی را idempotent نگه دارد و رویدادهای تکراری/با ترتیب معکوس را آزمایش کند.
-4. Integration پیامک تنها با رضایت معتبر همان Party فعال می‌شود؛ مهمان اقامت بدون تطبیق یکتای Party و رضایت تراکنشی پیامک نمی‌گیرد.
-5. Provider پیامک فعلاً عمومی است؛ Secret واقعی در Git قرار نمی‌گیرد و برای استفاده واقعی باید تنظیم محیطی معتبر ارائه شود.
-6. Import/Export باید در داده‌های بزرگ از نظر حافظه، مدت اجرا، گزارش خطا، حذف امن فایل و بازیابی Worker تست شود.
-7. Campaign/Rewards، انقضای امتیاز و مرجوعی چندمرحله‌ای به تست مالی/دفتر امتیاز بیشتری نیاز دارند.
-8. شاخه کاری اکنون با development همگام است و صفر Commit عقب‌ماندگی دارد؛ بااین‌حال PR تا بازبینی نهایی و تأیید تست محلی Draft می‌ماند.
+1. تست سراسری Tenant/Workspace/Branch برای تمام APIها، Import/Export و Webhook هنوز کامل نیست. Party و Product در ساختار فعلی کاتالوگ Workspace هستند و `branch_id` مستقل ندارند؛ endpoint طرف‌حساب برای توکن دارای محدودیت شعبه فعلاً fail-closed است تا داده ناخواسته افشا نشود.
+2. تست هم‌زمانی Claim پیامک/Webhook/Export و بازیابی Worker متوقف‌شده باید با چند Worker واقعی و MySQL 8.4 گسترش یابد.
+3. callback پیامک به تست تکرار، رویدادهای خارج از ترتیب و انتقال‌های چندباره وضعیت نیاز دارد.
+4. Provider پیامک فعلاً عمومی است؛ اتصال اختصاصی و پیکربندی عملیاتی Providerهای منتخب و secrets محیطی باقی است. هیچ Secret واقعی نباید Commit شود.
+5. Import/Export باید با فایل‌های بزرگ از نظر حافظه، مدت اجرا، گزارش خطا، حذف امن فایل و بازیابی Worker آزمون شود.
+6. وفاداری به پوشش کامل کمپین‌ها، پاداش‌ها، گزارش‌های مالی و هم‌زمانی تغییر مانده نیاز دارد.
+7. Webhook هنوز به تست‌های مقاوم در برابر DNS rebinding، redirect غیرمجاز، خطاهای طولانی و concurrency نیاز دارد؛ تست HMAC و backoff فعلی جایگزین تست ارسال عملیاتی با Endpoint واقعی نیست.
+8. مستندات OpenAPI باید با تمام endpointها، Scopeها، پاسخ‌های خطا، Pagination و idempotency تطبیق نهایی داده شوند.
+9. تست محلی در این نشست اجرا نشده است؛ فقط GitHub Actions تأیید شده‌اند.
 
 ## 7. NEXT ACTION — ادامه الزامی
 
-1. تکمیل تست‌های Import dry-run/confirm و Export expiry/recovery روی SQLite و MySQL.
-2. افزودن سناریوهای Loyalty برای مرجوعی چندمرحله‌ای، بدهی امتیاز، انقضا و بازیابی دفتر امتیاز.
-3. افزودن تست‌های Webhook برای HMAC خروجی، SSRF/DNS pinning، backoff و سقف retry دستی بدون اجرای واقعی شبکه.
-4. تکمیل پوشش API برای Branch visibility، pagination و idempotency.
-5. تکمیل Providerهای پیامک متناسب با سرویس‌های واقعی و تست تمام رویدادهای کسب‌وکار.
-6. تکمیل تست هم‌زمانی Claim پیامک/Webhook/Export و بازیابی Worker متوقف‌شده.
-7. بازبینی نهایی مجوزها، Tenant isolation و مستندات OpenAPI.
-8. پس از انجام تست محلی و تأیید کاربر، PR را از Draft خارج کن؛ این شاخه را خودت Merge نکن.
+1. تکمیل تست‌های Branch visibility و Scope برای تمام APIهای فهرست/جزئیات، و همگام‌سازی OpenAPI با پاسخ واقعی.
+2. تکمیل تست concurrency و recovery برای Claim پیامک، Webhook، Import و Export در MySQL 8.4.
+3. افزودن تست callback پیامک برای replay، ترتیب معکوس و وضعیت نهایی Delivery.
+4. تکمیل اتصال Providerهای واقعی پیامک و همه رویدادهای کسب‌وکار با رعایت رضایت Party.
+5. گسترش تست‌های حجیم Import/Export و بازیابی Workerهای متوقف‌شده.
+6. تکمیل گزارش‌های Loyalty، کمپین‌ها و آزمون هم‌زمانی دفتر امتیاز.
+7. پس از تست محلی و تأیید کاربر، PR را از Draft خارج کن؛ این شاخه را خودت Merge نکن.
 
-**آخرین کار تکمیل‌شده:** افزودن تست callback امضاشده SMS، پوشش چرخه عمر توکن API، اصلاح ثبت اولین کالای فروشگاه با واحد جدید، همگام‌سازی تاریخچه و سبز شدن چهار Workflow روی HEAD کد.  
-**بازبینی زنده ۲۰۲۶-۱۲-۰۴:** HEAD شاخه `5dd9f33e442acfc6bfbee7877d99334b338ded46`؛ مقایسه با `development@d811ca0c6881a2ab9281a9a030ce6f978f34e58a` برابر ۳۰۳ جلو و صفر عقب؛ PR #63 باز، Draft و mergeable؛ `main@b76c84292493a9a5f5baa17396952be5247ae864` بدون تغییر. چهار Workflow موفق روی کد `241f5423b59edefe1ce6b28bd234b93743df4e3d`: Tests `47478792357`، MySQL `47478792359`، Payment Gateway `47478792286` و Security Audit `47478792309`. Commit مستندات جدید باعث اجرای مجدد Tests با وضعیت queued شده و هنوز نتیجه نهایی آن در دسترس نیست. 
-**اولین اقدام بعدی:** تکمیل تست‌های Import/Export و Loyalty edge cases و پوشش کامل‌تر Webhook/API.
+**آخرین کار تکمیل‌شده:** پوشش Feature برای Import/Export، سناریوهای چندمرحله‌ای Loyalty و بدهی امتیاز، HMAC و backoff و سقف retry دستی Webhook، Pagination و Idempotency API؛ رفع تعارض Queueable و باگ‌های Import/Export؛ چهار Workflow موفق روی MySQL 8.4 و SQLite.
+**بازبینی زنده ۲۰۲۶-۱۲-۰۵:** HEAD کد آزموده‌شده `81d514d8d19040fc6818dce84675fdd0f3d6805f`؛ مقایسه شاخه با `development@d811ca0c6881a2ab9281a9a030ce6f978f34e58a` برابر ۳۵۰ جلو و صفر عقب؛ PR #63 باز، Draft، mergeable و unmerged؛ `main@b76c84292493a9a5f5baa17396952be5247ae864` و development بدون تغییر.
