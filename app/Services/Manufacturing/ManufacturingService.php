@@ -3190,6 +3190,19 @@ final class ManufacturingService
             'financialAccounts' => $financialAccounts,
             'expenseCategories' => $expenseCategories,
             'order' => $order,
+            'scheduleHistory' => DB::table('manufacturing_operation_capacity_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->groupBy('schedule_revision')
+                ->orderByDesc('schedule_revision')
+                ->get([
+                    'schedule_revision',
+                    DB::raw('MIN(allocation_date) as planned_start_on'),
+                    DB::raw('MAX(allocation_date) as planned_finish_on'),
+                    DB::raw('SUM(planned_minutes) as total_planned_minutes'),
+                    DB::raw('COUNT(*) as allocation_count'),
+                ]),
             'scheduleAllocations' => DB::table('manufacturing_operation_capacity_allocations as allocations')
                 ->join('manufacturing_production_order_operations as operations', function ($join): void {
                     $join->on('operations.id', '=', 'allocations.operation_id')
