@@ -1372,237 +1372,325 @@ export default function ProjectShow() {
                                                     key={revision.id}
                                                     className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"
                                                 >
-                                                <div className="min-w-0">
-                                                    <p>
-                                                        نسخه{' '}
-                                                        {revision.revision_number.toLocaleString(
-                                                            'fa-IR',
-                                                        )}{' '}
-                                                        ·{' '}
-                                                        {
-                                                            revision.contract_amount
-                                                        }{' '}
-                                                        {revision.currency} ·
-                                                        پیش‌پرداخت{' '}
-                                                        {
-                                                            revision.advance_percent
-                                                        }
-                                                        % · سپرده{' '}
-                                                        {
-                                                            revision.retention_percent
-                                                        }
-                                                        %
-                                                    </p>
-                                                    {previousRevision && (
-                                                        <div className="mt-2 rounded-lg bg-muted/30 p-3">
-                                                            <p className="mb-2 text-xs font-semibold">
-                                                                مقایسه با نسخه قبلی (نسخه{' '}
-                                                                {previousRevision.revision_number.toLocaleString('fa-IR')})
-                                                            </p>
-                                                            <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                                                                <div>
-                                                                    <p className="text-muted-foreground">مبلغ قرارداد</p>
-                                                                    <p className="tabular-nums">
-                                                                        قبلی: {previousRevision.contract_amount} {previousRevision.currency}
-                                                                    </p>
-                                                                    <p className="font-medium tabular-nums">
-                                                                        جدید: {revision.contract_amount} {revision.currency}
-                                                                    </p>
-                                                                </div>
-                                                                <div>
-                                                                    <p className="text-muted-foreground">درصد پیش‌پرداخت</p>
-                                                                    <p>قبلی: {previousRevision.advance_percent}%</p>
-                                                                    <p className="font-medium">جدید: {revision.advance_percent}%</p>
-                                                                </div>
-                                                                <div>
-                                                                    <p className="text-muted-foreground">درصد سپرده</p>
-                                                                    <p>قبلی: {previousRevision.retention_percent}%</p>
-                                                                    <p className="font-medium">جدید: {revision.retention_percent}%</p>
-                                                                </div>
-                                                                <div>
-                                                                    <p className="text-muted-foreground">سقف ضمانت</p>
-                                                                    <p className="tabular-nums">
-                                                                        قبلی: {previousRevision.guarantee_amount} {previousRevision.currency}
-                                                                    </p>
-                                                                    <p className="font-medium tabular-nums">
-                                                                        جدید: {revision.guarantee_amount} {revision.currency}
-                                                                    </p>
-                                                                </div>
-                                                                <div>
-                                                                    <p className="text-muted-foreground">شروع قرارداد</p>
-                                                                    <p>قبلی: {previousRevision.starts_on ?? 'ثبت نشده'}</p>
-                                                                    <p className="font-medium">جدید: {revision.starts_on ?? 'ثبت نشده'}</p>
-                                                                </div>
-                                                                <div>
-                                                                    <p className="text-muted-foreground">پایان قرارداد</p>
-                                                                    <p>قبلی: {previousRevision.ends_on ?? 'ثبت نشده'}</p>
-                                                                    <p className="font-medium">جدید: {revision.ends_on ?? 'ثبت نشده'}</p>
+                                                    <div className="min-w-0">
+                                                        <p>
+                                                            نسخه{' '}
+                                                            {revision.revision_number.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            ·{' '}
+                                                            {
+                                                                revision.contract_amount
+                                                            }{' '}
+                                                            {revision.currency}{' '}
+                                                            · پیش‌پرداخت{' '}
+                                                            {
+                                                                revision.advance_percent
+                                                            }
+                                                            % · سپرده{' '}
+                                                            {
+                                                                revision.retention_percent
+                                                            }
+                                                            %
+                                                        </p>
+                                                        {previousRevision && (
+                                                            <div className="mt-2 rounded-lg bg-muted/30 p-3">
+                                                                <p className="mb-2 text-xs font-semibold">
+                                                                    مقایسه با
+                                                                    نسخه قبلی
+                                                                    (نسخه{' '}
+                                                                    {previousRevision.revision_number.toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                    )
+                                                                </p>
+                                                                <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            مبلغ
+                                                                            قرارداد
+                                                                        </p>
+                                                                        <p className="tabular-nums">
+                                                                            قبلی:{' '}
+                                                                            {
+                                                                                previousRevision.contract_amount
+                                                                            }{' '}
+                                                                            {
+                                                                                previousRevision.currency
+                                                                            }
+                                                                        </p>
+                                                                        <p className="font-medium tabular-nums">
+                                                                            جدید:{' '}
+                                                                            {
+                                                                                revision.contract_amount
+                                                                            }{' '}
+                                                                            {
+                                                                                revision.currency
+                                                                            }
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            درصد
+                                                                            پیش‌پرداخت
+                                                                        </p>
+                                                                        <p>
+                                                                            قبلی:{' '}
+                                                                            {
+                                                                                previousRevision.advance_percent
+                                                                            }
+                                                                            %
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            جدید:{' '}
+                                                                            {
+                                                                                revision.advance_percent
+                                                                            }
+                                                                            %
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            درصد
+                                                                            سپرده
+                                                                        </p>
+                                                                        <p>
+                                                                            قبلی:{' '}
+                                                                            {
+                                                                                previousRevision.retention_percent
+                                                                            }
+                                                                            %
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            جدید:{' '}
+                                                                            {
+                                                                                revision.retention_percent
+                                                                            }
+                                                                            %
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            سقف
+                                                                            ضمانت
+                                                                        </p>
+                                                                        <p className="tabular-nums">
+                                                                            قبلی:{' '}
+                                                                            {
+                                                                                previousRevision.guarantee_amount
+                                                                            }{' '}
+                                                                            {
+                                                                                previousRevision.currency
+                                                                            }
+                                                                        </p>
+                                                                        <p className="font-medium tabular-nums">
+                                                                            جدید:{' '}
+                                                                            {
+                                                                                revision.guarantee_amount
+                                                                            }{' '}
+                                                                            {
+                                                                                revision.currency
+                                                                            }
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            شروع
+                                                                            قرارداد
+                                                                        </p>
+                                                                        <p>
+                                                                            قبلی:{' '}
+                                                                            {previousRevision.starts_on ??
+                                                                                'ثبت نشده'}
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            جدید:{' '}
+                                                                            {revision.starts_on ??
+                                                                                'ثبت نشده'}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-muted-foreground">
+                                                                            پایان
+                                                                            قرارداد
+                                                                        </p>
+                                                                        <p>
+                                                                            قبلی:{' '}
+                                                                            {previousRevision.ends_on ??
+                                                                                'ثبت نشده'}
+                                                                        </p>
+                                                                        <p className="font-medium">
+                                                                            جدید:{' '}
+                                                                            {revision.ends_on ??
+                                                                                'ثبت نشده'}
+                                                                        </p>
+                                                                    </div>
                                                                 </div>
                                                             </div>
-                                                        </div>
-                                                    )}
-                                                    {props.contractMilestones.filter(
-                                                        (milestone) =>
-                                                            milestone.contract_revision_id ===
-                                                            revision.id,
-                                                    ).length > 0 && (
-                                                        <div className="mt-2 flex flex-wrap gap-2">
-                                                            {props.contractMilestones
-                                                                .filter(
-                                                                    (
-                                                                        milestone,
-                                                                    ) =>
-                                                                        milestone.contract_revision_id ===
-                                                                        revision.id,
-                                                                )
-                                                                .map(
-                                                                    (
-                                                                        milestone,
-                                                                    ) => (
-                                                                        <div
-                                                                            key={
-                                                                                milestone.id
-                                                                            }
-                                                                            className="min-w-[220px] flex-1 rounded-lg border p-3"
-                                                                        >
-                                                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                                <p className="text-sm font-medium">
-                                                                                    {milestone.sequence.toLocaleString(
-                                                                                        'fa-IR',
-                                                                                    )}
-                                                                                    .{' '}
+                                                        )}
+                                                        {props.contractMilestones.filter(
+                                                            (milestone) =>
+                                                                milestone.contract_revision_id ===
+                                                                revision.id,
+                                                        ).length > 0 && (
+                                                            <div className="mt-2 flex flex-wrap gap-2">
+                                                                {props.contractMilestones
+                                                                    .filter(
+                                                                        (
+                                                                            milestone,
+                                                                        ) =>
+                                                                            milestone.contract_revision_id ===
+                                                                            revision.id,
+                                                                    )
+                                                                    .map(
+                                                                        (
+                                                                            milestone,
+                                                                        ) => (
+                                                                            <div
+                                                                                key={
+                                                                                    milestone.id
+                                                                                }
+                                                                                className="min-w-[220px] flex-1 rounded-lg border p-3"
+                                                                            >
+                                                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                                    <p className="text-sm font-medium">
+                                                                                        {milestone.sequence.toLocaleString(
+                                                                                            'fa-IR',
+                                                                                        )}
+                                                                                        .{' '}
+                                                                                        {
+                                                                                            milestone.title
+                                                                                        }
+                                                                                    </p>
+                                                                                    <Badge
+                                                                                        variant={
+                                                                                            milestone.status ===
+                                                                                            'paid'
+                                                                                                ? 'default'
+                                                                                                : milestone.status ===
+                                                                                                    'overdue'
+                                                                                                  ? 'destructive'
+                                                                                                  : 'secondary'
+                                                                                        }
+                                                                                    >
+                                                                                        {statusLabels[
+                                                                                            milestone
+                                                                                                .status
+                                                                                        ] ??
+                                                                                            milestone.status}
+                                                                                    </Badge>
+                                                                                </div>
+                                                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                                                    سقف{' '}
                                                                                     {
-                                                                                        milestone.title
+                                                                                        milestone.amount
+                                                                                    }{' '}
+                                                                                    {
+                                                                                        revision.currency
+                                                                                    }{' '}
+                                                                                    ·
+                                                                                    سررسید{' '}
+                                                                                    {milestone.planned_on ??
+                                                                                        'بدون تاریخ'}
+                                                                                </p>
+                                                                                <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                                                                    <div>
+                                                                                        <p className="text-muted-foreground">
+                                                                                            صورتحساب‌شده
+                                                                                        </p>
+                                                                                        <strong className="tabular-nums">
+                                                                                            {
+                                                                                                milestone.invoiced_amount
+                                                                                            }
+                                                                                        </strong>
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <p className="text-muted-foreground">
+                                                                                            دریافت‌شده
+                                                                                        </p>
+                                                                                        <strong className="tabular-nums">
+                                                                                            {
+                                                                                                milestone.paid_amount
+                                                                                            }
+                                                                                        </strong>
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <p className="text-muted-foreground">
+                                                                                            باقی‌مانده
+                                                                                            قابل
+                                                                                            صورتحساب
+                                                                                        </p>
+                                                                                        <strong className="tabular-nums">
+                                                                                            {
+                                                                                                milestone.remaining_to_invoice
+                                                                                            }
+                                                                                        </strong>
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <p className="text-muted-foreground">
+                                                                                            مانده
+                                                                                            قرارداد
+                                                                                        </p>
+                                                                                        <strong className="tabular-nums">
+                                                                                            {
+                                                                                                milestone.balance_amount
+                                                                                            }
+                                                                                        </strong>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <p className="mt-2 text-xs text-muted-foreground">
+                                                                                    دریافتنی
+                                                                                    فعلی:{' '}
+                                                                                    <strong className="tabular-nums">
+                                                                                        {
+                                                                                            milestone.remaining_to_receive
+                                                                                        }
+                                                                                    </strong>{' '}
+                                                                                    {
+                                                                                        revision.currency
                                                                                     }
                                                                                 </p>
-                                                                                <Badge
-                                                                                    variant={
-                                                                                        milestone.status ===
-                                                                                        'paid'
-                                                                                            ? 'default'
-                                                                                            : milestone.status ===
-                                                                                                'overdue'
-                                                                                              ? 'destructive'
-                                                                                              : 'secondary'
-                                                                                    }
-                                                                                >
-                                                                                    {statusLabels[
-                                                                                        milestone
-                                                                                            .status
-                                                                                    ] ??
-                                                                                        milestone.status}
-                                                                                </Badge>
                                                                             </div>
-                                                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                                                سقف{' '}
-                                                                                {
-                                                                                    milestone.amount
-                                                                                }{' '}
-                                                                                {
-                                                                                    revision.currency
-                                                                                }{' '}
-                                                                                ·
-                                                                                سررسید{' '}
-                                                                                {milestone.planned_on ??
-                                                                                    'بدون تاریخ'}
-                                                                            </p>
-                                                                            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                                                                                <div>
-                                                                                    <p className="text-muted-foreground">
-                                                                                        صورتحساب‌شده
-                                                                                    </p>
-                                                                                    <strong className="tabular-nums">
-                                                                                        {
-                                                                                            milestone.invoiced_amount
-                                                                                        }
-                                                                                    </strong>
-                                                                                </div>
-                                                                                <div>
-                                                                                    <p className="text-muted-foreground">
-                                                                                        دریافت‌شده
-                                                                                    </p>
-                                                                                    <strong className="tabular-nums">
-                                                                                        {
-                                                                                            milestone.paid_amount
-                                                                                        }
-                                                                                    </strong>
-                                                                                </div>
-                                                                                <div>
-                                                                                    <p className="text-muted-foreground">
-                                                                                        باقی‌مانده
-                                                                                        قابل
-                                                                                        صورتحساب
-                                                                                    </p>
-                                                                                    <strong className="tabular-nums">
-                                                                                        {
-                                                                                            milestone.remaining_to_invoice
-                                                                                        }
-                                                                                    </strong>
-                                                                                </div>
-                                                                                <div>
-                                                                                    <p className="text-muted-foreground">
-                                                                                        مانده
-                                                                                        قرارداد
-                                                                                    </p>
-                                                                                    <strong className="tabular-nums">
-                                                                                        {
-                                                                                            milestone.balance_amount
-                                                                                        }
-                                                                                    </strong>
-                                                                                </div>
-                                                                            </div>
-                                                                            <p className="mt-2 text-xs text-muted-foreground">
-                                                                                دریافتنی
-                                                                                فعلی:{' '}
-                                                                                <strong className="tabular-nums">
-                                                                                    {
-                                                                                        milestone.remaining_to_receive
-                                                                                    }
-                                                                                </strong>{' '}
-                                                                                {
-                                                                                    revision.currency
-                                                                                }
-                                                                            </p>
-                                                                        </div>
-                                                                    ),
-                                                                )}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <Badge
-                                                        variant={
-                                                            revision.status ===
-                                                            'approved'
-                                                                ? 'default'
-                                                                : 'secondary'
-                                                        }
-                                                    >
-                                                        {statusLabels[
-                                                            revision.status
-                                                        ] ?? revision.status}
-                                                    </Badge>
-                                                    {props.canManageFinance &&
-                                                        revision.status ===
-                                                            'draft' && (
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                onClick={() =>
-                                                                    send(
-                                                                        base +
-                                                                            '/contract-revisions/' +
-                                                                            revision.id +
-                                                                            '/approve',
-                                                                        'contract-approve',
-                                                                    )
-                                                                }
-                                                            >
-                                                                تأیید نسخه
-                                                            </Button>
+                                                                        ),
+                                                                    )}
+                                                            </div>
                                                         )}
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <Badge
+                                                            variant={
+                                                                revision.status ===
+                                                                'approved'
+                                                                    ? 'default'
+                                                                    : 'secondary'
+                                                            }
+                                                        >
+                                                            {statusLabels[
+                                                                revision.status
+                                                            ] ??
+                                                                revision.status}
+                                                        </Badge>
+                                                        {props.canManageFinance &&
+                                                            revision.status ===
+                                                                'draft' && (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={() =>
+                                                                        send(
+                                                                            base +
+                                                                                '/contract-revisions/' +
+                                                                                revision.id +
+                                                                                '/approve',
+                                                                            'contract-approve',
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    تأیید نسخه
+                                                                </Button>
+                                                            )}
+                                                    </div>
                                                 </div>
-                                            </div>
                                             );
                                         })}
                                 </div>
