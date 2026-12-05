@@ -323,6 +323,7 @@ final class ManufacturingService
             }
             $plannedConversion = Decimal::add($plannedLabor, $plannedOverhead);
             $conversionCostSummary = [
+                'currency' => $organizationCurrency,
                 'planned_labor' => $plannedLabor,
                 'planned_overhead' => $plannedOverhead,
                 'planned_total' => $plannedConversion,
