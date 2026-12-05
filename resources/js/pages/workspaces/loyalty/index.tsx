@@ -1115,6 +1115,7 @@ export default function LoyaltyIndex({
                                         'مصرف‌شده',
                                         'ارزش خرید',
                                         'وضعیت',
+                                        'عملیات',
                                     ].map((label) => (
                                         <th key={label} className="px-3 py-3">
                                             {label}
@@ -1174,12 +1175,40 @@ export default function LoyaltyIndex({
                                                 ? 'فعال'
                                                 : 'غیرفعال'}
                                         </td>
+                                        <td className="px-3 py-3">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    router.patch(
+                                                        '/workspaces/' +
+                                                            workspace.id +
+                                                            '/loyalty/memberships/' +
+                                                            member.id +
+                                                            '/status',
+                                                        {
+                                                            status:
+                                                                member.status ===
+                                                                'active'
+                                                                    ? 'inactive'
+                                                                    : 'active',
+                                                        },
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                {member.status === 'active'
+                                                    ? 'غیرفعال‌سازی'
+                                                    : 'فعال‌سازی'}
+                                            </Button>
+                                        </td>
                                     </tr>
                                 ))}
                                 {!members.data.length ? (
                                     <tr>
                                         <td
-                                            colSpan={8}
+                                            colSpan={9}
                                             className="p-8 text-center text-muted-foreground"
                                         >
                                             هنوز عضوی ثبت نشده است.
