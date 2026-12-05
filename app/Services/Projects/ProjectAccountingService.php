@@ -1850,10 +1850,42 @@ final class ProjectAccountingService
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
             $key = $this->key($data['idempotency_key'] ?? null);
+            $correctionOfId = isset($data['correction_of_id']) && $data['correction_of_id'] !== ''
+                ? (int) $data['correction_of_id']
+                : null;
             $periodStart = (string) ($data['period_start'] ?? '');
             $periodEnd = (string) ($data['period_end'] ?? '');
             if ($periodStart === '' || $periodEnd === '' || $periodEnd < $periodStart) {
                 throw ValidationException::withMessages(['period_end' => 'بازه گزارش پیشرفت معتبر نیست.']);
+            }
+
+            if ($correctionOfId !== null) {
+                $sourceReport = DB::table('project_accounting_progress_reports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('id', $correctionOfId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $sourceReport || $sourceReport->status !== 'rejected') {
+                    throw ValidationException::withMessages([
+                        'correction_of_id' => 'گزارش مبنای اصلاح باید در همین پروژه و در وضعیت برگشت‌خورده برای اصلاح باشد.',
+                    ]);
+                }
+
+                $existingCorrection = DB::table('project_accounting_progress_reports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('correction_of_id', $correctionOfId)
+                    ->exists();
+
+                if ($existingCorrection) {
+                    throw ValidationException::withMessages([
+                        'correction_of_id' => 'برای این گزارش برگشتی قبلاً یک گزارش اصلاحی ثبت شده است؛ در صورت برگشت گزارش اصلاحی، همان را مبنای اصلاح بعدی قرار دهید.',
+                    ]);
+                }
             }
 
             $wbsRevision = DB::table('project_accounting_wbs_revisions')
@@ -1915,6 +1947,7 @@ final class ProjectAccountingService
             $reportNumber = 'PROG-'.strtoupper(substr(hash('sha256', $workspace->getKey().':'.$key), 0, 12));
             $hash = hash('sha256', json_encode([
                 'project_id' => $projectId,
+                'correction_of_id' => $correctionOfId,
                 'wbs_revision_id' => (int) $wbsRevision->id,
                 'period_start' => $periodStart,
                 'period_end' => $periodEnd,
@@ -1941,6 +1974,7 @@ final class ProjectAccountingService
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'project_id' => $projectId,
+                'correction_of_id' => $correctionOfId,
                 'wbs_revision_id' => $wbsRevision->id,
                 'report_number' => $reportNumber,
                 'period_start' => $periodStart,
@@ -1975,9 +2009,11 @@ final class ProjectAccountingService
             $this->projectEvent($tenant, $workspace, $actor, $projectId, 'progress_submitted', $key, [
                 'report_id' => $reportId,
                 'report_number' => $reportNumber,
+                'correction_of_id' => $correctionOfId,
             ]);
             $this->audit($tenant, $workspace, $actor, 'projects.progress.submitted', $reportId, [
                 'report_number' => $reportNumber,
+                'correction_of_id' => $correctionOfId,
                 'item_count' => count($normalizedItems),
             ]);
 
