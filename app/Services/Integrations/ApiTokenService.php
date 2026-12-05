@@ -21,6 +21,7 @@ final class ApiTokenService
         'products:read',
         'sales:read',
         'loyalty:read',
+        'loyalty:write',
         'imports:read',
         'imports:write',
         'exports:request',
