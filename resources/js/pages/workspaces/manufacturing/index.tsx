@@ -646,6 +646,14 @@ export default function ManufacturingIndex() {
         );
     }
 
+    function clearDateOverride(centerId: number, calendarDate: string) {
+        router.post(
+            base + '/work-centers/' + centerId + '/date-overrides/clear',
+            { calendar_date: calendarDate },
+            { preserveScroll: true },
+        );
+    }
+
     function submitCenter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         centerForm.post(base + '/work-centers', {
@@ -2756,27 +2764,26 @@ export default function ManufacturingIndex() {
                                                                         center.id,
                                                                 )
                                                                 .map((item) => (
-                                                                    <p
-                                                                        key={
-                                                                            item.id
-                                                                        }
-                                                                        className="text-muted-foreground"
+                                                                    <div
+                                                                        key={item.id}
+                                                                        className="flex flex-wrap items-center justify-between gap-2"
                                                                     >
-                                                                        {
-                                                                            item.calendar_date
-                                                                        }{' '}
-                                                                        ·{' '}
-                                                                        {item.is_working_day
-                                                                            ? item.capacity_minutes.toLocaleString(
-                                                                                  'fa-IR',
-                                                                              ) +
-                                                                              ' دقیقه ظرفیت'
-                                                                            : 'تعطیل'}
-                                                                        {item.note
-                                                                            ? ' · ' +
-                                                                              item.note
-                                                                            : ''}
-                                                                    </p>
+                                                                        <p className="text-muted-foreground">
+                                                                            {item.calendar_date} ·{' '}
+                                                                            {item.is_working_day
+                                                                                ? item.capacity_minutes.toLocaleString('fa-IR') + ' دقیقه ظرفیت'
+                                                                                : 'تعطیل'}
+                                                                            {item.note ? ' · ' + item.note : ''}
+                                                                        </p>
+                                                                        <Button
+                                                                            type="button"
+                                                                            size="sm"
+                                                                            variant="ghost"
+                                                                            onClick={() => clearDateOverride(center.id, item.calendar_date)}
+                                                                        >
+                                                                            بازگشت به الگو
+                                                                        </Button>
+                                                                    </div>
                                                                 ))}
                                                         </div>
                                                     )}
