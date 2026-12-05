@@ -1985,6 +1985,76 @@ final class ProjectAccountingService
         });
     }
 
+    public function rejectProgressReport(int $workspaceId, int $reportId, User $actor, string $reason): void
+    {
+        DB::transaction(function () use ($workspaceId, $reportId, $actor, $reason): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $report = DB::table('project_accounting_progress_reports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reportId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $report) {
+                abort(404);
+            }
+
+            $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $report->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            $normalizedReason = trim($reason);
+            if ($normalizedReason === '' || mb_strlen($normalizedReason) > 1000) {
+                throw ValidationException::withMessages([
+                    'rejection_reason' => 'دلیل برگشت گزارش پیشرفت الزامی و حداکثر ۱۰۰۰ نویسه است.',
+                ]);
+            }
+
+            if ($report->status === 'rejected') {
+                if (hash_equals((string) $report->rejection_reason, $normalizedReason)) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'report' => 'این گزارش قبلاً با دلیل دیگری برگشت داده شده است؛ گزارش اولیه قابل بازنویسی نیست.',
+                ]);
+            }
+            if ($report->status !== 'submitted') {
+                throw ValidationException::withMessages([
+                    'report' => 'فقط گزارش ارسال‌شده و تأییدنشده قابل برگشت است.',
+                ]);
+            }
+
+            DB::table('project_accounting_progress_reports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reportId)
+                ->update([
+                    'status' => 'rejected',
+                    'rejected_by' => $actor->getKey(),
+                    'rejected_at' => now(),
+                    'rejection_reason' => $normalizedReason,
+                    'updated_at' => now(),
+                ]);
+
+            $this->projectEvent($tenant, $workspace, $actor, (int) $report->project_id, 'progress_rejected', (string) $report->idempotency_key, [
+                'report_id' => $reportId,
+                'rejection_reason' => $normalizedReason,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.progress.rejected', $reportId, [
+                'report_number' => (string) $report->report_number,
+                'rejection_reason' => $normalizedReason,
+            ]);
+        });
+    }
+
     public function approveProgressReport(int $workspaceId, int $reportId, User $actor): array
     {
         return DB::transaction(function () use ($workspaceId, $reportId, $actor): array {
