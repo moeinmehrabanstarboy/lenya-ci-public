@@ -1673,9 +1673,20 @@ class FinancialDocumentService
                 }
             }
 
+            if ($paymentMatches && $bankAccount->branch_id !== null) {
+                $paymentEntryBranchId = DB::table('ledger_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $journalEntryId)
+                    ->value('branch_id');
+
+                $paymentMatches = $paymentEntryBranchId !== null
+                    && (int) $paymentEntryBranchId === (int) $bankAccount->branch_id;
+            }
+
             if (! $legacyEntry && ! $paymentMatches) {
                 throw ValidationException::withMessages([
-                    'journal_entry_id' => 'ثبت دفترکل یا پرداخت مرتبط باید از نظر حساب، مبلغ، ارز، جهت و تاریخ محلی دقیقاً با تراکنش بانکی سازگار باشد.',
+                    'journal_entry_id' => 'ثبت دفترکل یا پرداخت مرتبط باید از نظر حساب، شعبه، مبلغ، ارز، جهت و تاریخ محلی دقیقاً با تراکنش بانکی سازگار باشد.',
                 ]);
             }
 
