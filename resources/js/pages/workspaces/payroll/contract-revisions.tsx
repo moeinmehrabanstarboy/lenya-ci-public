@@ -6,7 +6,6 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 
 type Contract = {
     id: number;
@@ -311,7 +310,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
 
                         <div className="space-y-2">
                             <Label htmlFor="reason">دلیل اصلاحیه</Label>
-                            <Textarea
+                            <textarea
                                 id="reason"
                                 required
                                 maxLength={500}
@@ -319,6 +318,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                 value={form.data.reason}
                                 onChange={(event) => form.setData('reason', event.target.value)}
                                 placeholder="علت تغییر شرایط، حقوق یا سمت را ثبت کنید."
+                                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                             />
                             <InputError message={form.errors.reason} />
                         </div>
