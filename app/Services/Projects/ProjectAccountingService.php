@@ -2736,7 +2736,7 @@ final class ProjectAccountingService
             $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
             $receivedAt = filled($data['received_at'] ?? null)
-                ? \\Illuminate\\Support\\Carbon::parse((string) $data['received_at'])
+                ? \Illuminate\Support\Carbon::parse((string) $data['received_at'])
                 : now();
             $receivedAtPayload = $receivedAt->toISOString();
             $hash = hash('sha256', json_encode([
