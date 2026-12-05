@@ -830,6 +830,12 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('0.0000', $milestone->balance_amount);
         $this->assertSame('paid', $milestone->status);
 
+        // Half-even rounding to a zero-decimal currency must preserve a balanced journal.
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency_precision' => 0, 'rounding_mode' => 'half_even']);
+
         $noDateValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
             'contract_revision_id' => $contractRevisionTwoId,
             'valuation_type' => 'interim',
@@ -842,7 +848,28 @@ class ProjectAccountingWorkflowTest extends TestCase
             ]],
             'idempotency_key' => 'project-valuation-no-date-01',
         ]);
-        $projects->approveValuation($workspace->getKey(), $noDateValuationId, $owner);
+        $noDateEntryId = $projects->approveValuation($workspace->getKey(), $noDateValuationId, $owner);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $noDateValuationId,
+            'gross_amount' => '5.0000',
+            'advance_recovery' => '0.0000',
+            'retention_amount' => '0.0000',
+            'net_amount' => '5.0000',
+            'status' => 'approved',
+        ]);
+        $noDateJournalTotals = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $noDateEntryId)
+            ->selectRaw("SUM(CASE WHEN side = 'debit' THEN amount ELSE 0 END) as debit_total")
+            ->selectRaw("SUM(CASE WHEN side = 'credit' THEN amount ELSE 0 END) as credit_total")
+            ->first();
+        $this->assertSame(
+            0,
+            Decimal::compare((string) $noDateJournalTotals->debit_total, (string) $noDateJournalTotals->credit_total),
+        );
         $noDatePayment = [
             'amount' => '1.0000',
             'financial_account_id' => $account->getKey(),
