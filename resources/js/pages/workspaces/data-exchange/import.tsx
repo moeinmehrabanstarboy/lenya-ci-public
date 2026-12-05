@@ -361,7 +361,7 @@ export default function DataImportReview({
                     </section>
                 ) : null}
 
-                {preview !== null && ['completed', 'completed_errors'].includes(record.status) ? (
+                {preview !== null && ['failed', 'completed', 'completed_errors'].includes(record.status) ? (
                     <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-5">
                         <div>
                             <h2 className="font-semibold">نتیجه پردازش</h2>
