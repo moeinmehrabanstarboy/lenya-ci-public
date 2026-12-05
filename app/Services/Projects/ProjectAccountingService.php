@@ -1538,10 +1538,16 @@ final class ProjectAccountingService
                 'updated_at' => now(),
             ]);
 
+            $auditPrevious = $previous;
+            $auditNext = $next;
+            if (! $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey())) {
+                unset($auditPrevious['budget_amount'], $auditNext['budget_amount']);
+            }
+
             $this->audit($tenant, $workspace, $actor, 'projects.stage.updated', $stageId, [
                 'revision_id' => (int) $revision->id,
-                'before' => $previous,
-                'after' => $next,
+                'before' => $auditPrevious,
+                'after' => $auditNext,
             ]);
         });
     }
