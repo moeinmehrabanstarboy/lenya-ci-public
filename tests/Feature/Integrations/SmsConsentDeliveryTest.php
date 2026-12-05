@@ -1,21 +1,21 @@
 <?php
 
-namespace Tests\\Feature\\Integrations;
+namespace Tests\Feature\Integrations;
 
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Services\\Integrations\\SmsProvider;
-use App\\Services\\Integrations\\SmsService;
-use App\\Services\\Operations\\SharedOperationsService;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Queue;
-use Illuminate\\Support\\Str;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Integrations\SmsProvider;
+use App\Services\Integrations\SmsService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Mockery;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 final class SmsConsentDeliveryTest extends TestCase
 {
