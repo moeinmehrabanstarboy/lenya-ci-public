@@ -149,7 +149,9 @@ final class QueueTaxInvoiceSubmission
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
                     ->where('scope_key', 'branch:'.$branchId)
-                    ->where('status', 'draft')
+                    ->where('environment', 'sandbox')
+                    ->where('status', 'ready_for_sandbox')
+                    ->where('provider_key', 'unconfigured')
                     ->first(['id']);
             }
 
@@ -158,7 +160,9 @@ final class QueueTaxInvoiceSubmission
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
                     ->where('scope_key', 'workspace')
-                    ->where('status', 'draft')
+                    ->where('environment', 'sandbox')
+                    ->where('status', 'ready_for_sandbox')
+                    ->where('provider_key', 'unconfigured')
                     ->first(['id']);
             }
 
@@ -180,7 +184,8 @@ final class QueueTaxInvoiceSubmission
                     || (string) $existingByKey->invoice_uid !== $invoiceUid
                     || (string) $existingByKey->source_type !== $sourceType
                     || (int) $existingByKey->source_id !== $sourceId
-                    || (int) ($existingByKey->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                    || (int) ($existingByKey->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                    || (int) ($existingByKey->tax_profile_id ?? 0) !== (int) $profile->id) {
                     throw ValidationException::withMessages([
                         'idempotency_key' => 'این شناسه یکتا قبلاً برای صورتحساب دیگری استفاده شده است.',
                     ]);
@@ -200,7 +205,8 @@ final class QueueTaxInvoiceSubmission
                 if (! hash_equals((string) $existingInvoice->payload_hash, $payloadHash)
                     || (string) $existingInvoice->source_type !== $sourceType
                     || (int) $existingInvoice->source_id !== $sourceId
-                    || (int) ($existingInvoice->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                    || (int) ($existingInvoice->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                    || (int) ($existingInvoice->tax_profile_id ?? 0) !== (int) $profile->id) {
                     throw ValidationException::withMessages([
                         'invoice_uid' => 'این شناسه صورتحساب قبلاً به Snapshot یا سند مبدأ دیگری متصل شده است.',
                     ]);
@@ -213,6 +219,7 @@ final class QueueTaxInvoiceSubmission
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
+                'tax_profile_id' => (int) $profile->id,
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
                 'invoice_uid' => $invoiceUid,
