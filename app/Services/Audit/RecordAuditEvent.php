@@ -364,6 +364,11 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'payroll_run_correction' => DB::table('payroll_run_corrections')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'payroll_rule_set' => DB::table('payroll_rule_sets')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
