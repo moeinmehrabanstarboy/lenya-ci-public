@@ -28,6 +28,8 @@ Route::middleware(['auth', 'tenant.current'])
         Route::post('/orders/{order}/reserve', [ManufacturingController::class, 'reserveMaterials'])->whereNumber('order')->name('orders.reserve');
         Route::post('/orders/{order}/schedule', [ManufacturingController::class, 'planOrderSchedule'])
             ->whereNumber('order')->name('orders.schedule');
+        Route::post('/orders/{order}/schedule/clear', [ManufacturingController::class, 'clearOrderSchedule'])
+            ->whereNumber('order')->name('orders.schedule.clear');
         Route::post('/orders/{order}/status/{action}', [ManufacturingController::class, 'transitionOrder'])
             ->whereNumber('order')->whereIn('action', ['start', 'pause', 'resume', 'complete', 'cancel'])->name('orders.transition');
         Route::post('/orders/{order}/materials/{material}/consume', [ManufacturingController::class, 'consumeMaterial'])
