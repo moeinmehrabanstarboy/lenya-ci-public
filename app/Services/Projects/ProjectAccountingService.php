@@ -2235,6 +2235,96 @@ final class ProjectAccountingService
             ->orderBy('sequence')
             ->get();
 
+        $contractMilestoneIds = $contractMilestones->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $milestoneInvoiceItems = $contractMilestoneIds === [] ? collect() : DB::table('project_accounting_valuation_items as items')
+            ->join('project_accounting_valuations as valuations', function ($join): void {
+                $join->on('valuations.id', '=', 'items.valuation_id')
+                    ->on('valuations.tenant_id', '=', 'items.tenant_id')
+                    ->on('valuations.workspace_id', '=', 'items.workspace_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
+            ->whereIn('items.contract_milestone_id', $contractMilestoneIds)
+            ->whereIn('valuations.status', ['approved', 'partially_paid', 'settled'])
+            ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                $query->selectRaw('1')
+                    ->from('project_accounting_valuations as corrections')
+                    ->where('corrections.tenant_id', $tenant->getKey())
+                    ->where('corrections.workspace_id', $workspace->getKey())
+                    ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                    ->whereIn('corrections.status', ['approved', 'partially_paid', 'settled']);
+            })
+            ->get([
+                'items.contract_milestone_id',
+                'items.amount as line_amount',
+                'valuations.gross_amount',
+                'valuations.received_amount',
+            ]);
+
+        $milestoneTotals = [];
+        foreach ($milestoneInvoiceItems as $invoiceItem) {
+            $milestoneId = (int) $invoiceItem->contract_milestone_id;
+            $milestoneTotals[$milestoneId] ??= ['invoiced' => '0.0000', 'paid' => '0.0000'];
+            $milestoneTotals[$milestoneId]['invoiced'] = Decimal::add(
+                $milestoneTotals[$milestoneId]['invoiced'],
+                (string) $invoiceItem->line_amount,
+            );
+
+            if (Decimal::compare((string) $invoiceItem->gross_amount, '0') > 0
+                && Decimal::compare((string) $invoiceItem->received_amount, '0') > 0) {
+                $receivedRatio = Decimal::divide(
+                    (string) $invoiceItem->received_amount,
+                    (string) $invoiceItem->gross_amount,
+                );
+                $linePaid = Decimal::multiply((string) $invoiceItem->line_amount, $receivedRatio);
+                $milestoneTotals[$milestoneId]['paid'] = Decimal::add(
+                    $milestoneTotals[$milestoneId]['paid'],
+                    $linePaid,
+                );
+            }
+        }
+
+        $contractMilestones = $contractMilestones->map(function (object $milestone) use ($milestoneTotals): object {
+            $totals = $milestoneTotals[(int) $milestone->id] ?? ['invoiced' => '0.0000', 'paid' => '0.0000'];
+            $invoiced = $totals['invoiced'];
+            $paid = $totals['paid'];
+            $remainingToInvoice = Decimal::subtract((string) $milestone->amount, $invoiced);
+            $remainingToReceive = Decimal::subtract($invoiced, $paid);
+            $balance = Decimal::subtract((string) $milestone->amount, $paid);
+
+            if (Decimal::compare($remainingToInvoice, '0') < 0) {
+                $remainingToInvoice = '0.0000';
+            }
+            if (Decimal::compare($remainingToReceive, '0') < 0) {
+                $remainingToReceive = '0.0000';
+            }
+            if (Decimal::compare($balance, '0') < 0) {
+                $balance = '0.0000';
+            }
+
+            $status = 'scheduled';
+            if (Decimal::compare($paid, (string) $milestone->amount) >= 0) {
+                $status = 'paid';
+            } elseif ($milestone->planned_on !== null
+                && $milestone->planned_on < today()->toDateString()
+                && Decimal::compare($balance, '0') > 0) {
+                $status = 'overdue';
+            } elseif (Decimal::compare($paid, '0') > 0) {
+                $status = 'partially_paid';
+            } elseif (Decimal::compare($invoiced, '0') > 0) {
+                $status = 'invoiced';
+            }
+
+            $milestone->invoiced_amount = $invoiced;
+            $milestone->paid_amount = $paid;
+            $milestone->remaining_to_invoice = $remainingToInvoice;
+            $milestone->remaining_to_receive = $remainingToReceive;
+            $milestone->balance_amount = $balance;
+            $milestone->status = $status;
+
+            return $milestone;
+        });
+
         $documents = DB::table('project_accounting_documents')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
