@@ -50,6 +50,34 @@ final class ManufacturingController extends Controller
         return back()->with('success', 'مرکز کاری ثبت شد.');
     }
 
+    public function updateWorkCenterWeeklyCalendar(Request $request, int $workspace, int $center): RedirectResponse
+    {
+        $data = $request->validate([
+            'days' => ['required', 'array', 'size:7'],
+            'days.*.weekday' => ['required', 'integer', 'between:1,7'],
+            'days.*.is_working_day' => ['required', 'boolean'],
+            'days.*.capacity_minutes' => ['required', 'integer', 'between:0,5760'],
+        ]);
+
+        $this->manufacturing->updateWorkCenterWeeklyCalendar($workspace, $center, $this->actor($request), $data);
+
+        return back()->with('success', 'تقویم هفتگی خط تولید ذخیره شد.');
+    }
+
+    public function setWorkCenterDateOverride(Request $request, int $workspace, int $center): RedirectResponse
+    {
+        $data = $request->validate([
+            'calendar_date' => ['required', 'date'],
+            'is_working_day' => ['required', 'boolean'],
+            'capacity_minutes' => ['required', 'integer', 'between:0,5760'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $this->manufacturing->setWorkCenterDateOverride($workspace, $center, $this->actor($request), $data);
+
+        return back()->with('success', 'استثنای ظرفیت تاریخ ذخیره شد.');
+    }
+
     public function storeWorkStation(Request $request, int $workspace, int $center): RedirectResponse
     {
         $data = $request->validate([
@@ -141,6 +169,19 @@ final class ManufacturingController extends Controller
         $id = $this->manufacturing->createProductionOrder($workspace, $this->actor($request), $data);
 
         return back()->with('success', 'سفارش تولید ایجاد شد.')->with('createdOrderId', $id);
+    }
+
+    public function planOrderSchedule(Request $request, int $workspace, int $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'start_on' => ['nullable', 'date'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+
+        $revision = $this->manufacturing->planOrderSchedule($workspace, $order, $this->actor($request), $data);
+
+        return back()->with('success', 'برنامه عملیات بر اساس تقویم و ظرفیت آزاد خطوط ثبت شد.')
+            ->with('scheduleRevision', $revision);
     }
 
     public function reserveMaterials(Request $request, int $workspace, int $order): RedirectResponse
