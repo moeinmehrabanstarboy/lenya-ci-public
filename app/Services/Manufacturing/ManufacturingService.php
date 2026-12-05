@@ -822,6 +822,55 @@ final class ManufacturingService
         });
     }
 
+    public function clearWorkCenterDateOverride(int $workspaceId, int $centerId, User $actor, string $calendarDate): void
+    {
+        DB::transaction(function () use ($workspaceId, $centerId, $actor, $calendarDate): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $center = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $centerId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $center) {
+                abort(404);
+            }
+
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $center->branch_id !== null ? (int) $center->branch_id : null,
+                true,
+            );
+
+            try {
+                $normalizedDate = (new \DateTimeImmutable($calendarDate))->format('Y-m-d');
+            } catch (\Exception) {
+                throw ValidationException::withMessages(['calendar_date' => 'تاریخ استثنا معتبر نیست.']);
+            }
+            if ($normalizedDate !== $calendarDate) {
+                throw ValidationException::withMessages(['calendar_date' => 'تاریخ باید به قالب استاندارد سال-ماه-روز باشد.']);
+            }
+
+            $deleted = DB::table('manufacturing_work_center_date_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $centerId)
+                ->where('calendar_date', $normalizedDate)
+                ->delete();
+
+            if ($deleted > 0) {
+                $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.date_override_cleared', $centerId, [
+                    'calendar_date' => $normalizedDate,
+                ]);
+            }
+        });
+    }
+
     public function planOrderSchedule(int $workspaceId, int $orderId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
