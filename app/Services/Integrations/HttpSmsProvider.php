@@ -68,6 +68,7 @@ final class HttpSmsProvider implements SmsProvider
 
         $response = Http::withOptions([
             'allow_redirects' => false,
+            'proxy' => '',
             'curl' => [
                 CURLOPT_RESOLVE => [$host.':443:'.$publicAddresses[0]],
             ],
