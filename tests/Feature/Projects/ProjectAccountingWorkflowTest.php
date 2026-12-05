@@ -1129,6 +1129,37 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
 
         try {
+            DB::table('project_accounting_contract_guarantees')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'contract_id' => $contractId,
+                'contract_revision_id' => $revisionId,
+                'contract_milestone_id' => $otherMilestoneId,
+                'guarantee_type' => 'performance',
+                'instrument_type' => 'bank_guarantee',
+                'reference_number' => 'BG-DB-CROSS-MILESTONE',
+                'issuer_name' => 'بانک آزمون مرحله',
+                'amount' => '1.0000',
+                'currency' => $currency,
+                'issued_on' => '2026-01-01',
+                'expires_on' => '2027-01-01',
+                'status' => 'active',
+                'idempotency_key' => 'project-guarantee-db-milestone-invalid',
+                'payload_hash' => hash('sha256', 'invalid-cross-revision-milestone'),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('The database must reject a milestone from another contract revision.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('project_accounting_contract_guarantees', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reference_number' => 'BG-DB-CROSS-MILESTONE',
+            ]);
+        }
+
+        try {
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
                 ...$guaranteeData,
                 'reference_number' => 'BG-TEST-0001',
