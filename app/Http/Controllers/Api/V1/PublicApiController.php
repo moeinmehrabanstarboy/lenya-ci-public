@@ -231,6 +231,152 @@ final class PublicApiController extends Controller
         ]);
     }
 
+    public function loyaltyMembers(Request $request, int $workspace): JsonResponse
+    {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $query = DB::table('loyalty_memberships as memberships')
+            ->join('operations_parties as parties', function ($join): void {
+                $join->on('parties.id', '=', 'memberships.party_id')
+                    ->on('parties.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('parties.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->leftJoin('loyalty_tiers as tiers', function ($join): void {
+                $join->on('tiers.id', '=', 'memberships.tier_id')
+                    ->on('tiers.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('tiers.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspace)
+            ->when(filled($filters['status'] ?? null), fn ($q) => $q->where('memberships.status', $filters['status']))
+            ->when(filled($filters['search'] ?? null), fn ($q) => $q->where(function ($nested) use ($filters): void {
+                $search = '%'.$filters['search'].'%';
+                $nested->where('memberships.member_number', 'like', $search)
+                    ->orWhere('parties.name', 'like', $search)
+                    ->orWhere('parties.code', 'like', $search);
+            }))
+            ->orderByDesc('memberships.id')
+            ->select([
+                'memberships.id',
+                'memberships.party_id',
+                'memberships.member_number',
+                'memberships.status',
+                'memberships.points_balance',
+                'memberships.lifetime_points_earned',
+                'memberships.lifetime_points_redeemed',
+                'memberships.lifetime_spend',
+                'memberships.joined_at',
+                'memberships.created_at',
+                'parties.name as party_name',
+                'parties.code as party_code',
+                'tiers.id as tier_id',
+                'tiers.name as tier_name',
+            ]);
+
+        $rows = $query->paginate((int) ($filters['per_page'] ?? 20))->withQueryString();
+
+        return response()->json([
+            'data' => collect($rows->items())->map(static fn (object $member): array => [
+                'id' => (int) $member->id,
+                'party_id' => (int) $member->party_id,
+                'party_name' => $member->party_name,
+                'party_code' => $member->party_code,
+                'member_number' => $member->member_number,
+                'status' => $member->status,
+                'points_balance' => (int) $member->points_balance,
+                'lifetime_points_earned' => (int) $member->lifetime_points_earned,
+                'lifetime_points_redeemed' => (int) $member->lifetime_points_redeemed,
+                'lifetime_spend' => (string) $member->lifetime_spend,
+                'tier' => $member->tier_id === null ? null : [
+                    'id' => (int) $member->tier_id,
+                    'name' => $member->tier_name,
+                ],
+                'joined_at' => $member->joined_at,
+                'created_at' => $member->created_at,
+            ]),
+            'meta' => [
+                'current_page' => $rows->currentPage(),
+                'last_page' => $rows->lastPage(),
+                'per_page' => $rows->perPage(),
+                'total' => $rows->total(),
+            ],
+            'links' => [
+                'first' => $rows->url(1),
+                'last' => $rows->url($rows->lastPage()),
+                'prev' => $rows->previousPageUrl(),
+                'next' => $rows->nextPageUrl(),
+            ],
+        ]);
+    }
+
+    public function loyaltyMemberLedger(Request $request, int $workspace, int $membership): JsonResponse
+    {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $membershipExists = DB::table('loyalty_memberships')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->where('id', $membership)
+            ->exists();
+
+        abort_unless($membershipExists, 404);
+
+        $rows = DB::table('loyalty_points_ledger')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->where('membership_id', $membership)
+            ->when(filled($filters['from'] ?? null), fn ($q) => $q->whereDate('occurred_at', '>=', $filters['from']))
+            ->when(filled($filters['to'] ?? null), fn ($q) => $q->whereDate('occurred_at', '<=', $filters['to']))
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->paginate((int) ($filters['per_page'] ?? 20))
+            ->withQueryString();
+
+        return response()->json([
+            'data' => collect($rows->items())->map(static fn (object $entry): array => [
+                'id' => (int) $entry->id,
+                'entry_type' => $entry->entry_type,
+                'points_delta' => (int) $entry->points_delta,
+                'balance_after' => (int) $entry->balance_after,
+                'source_type' => $entry->source_type,
+                'source_id' => $entry->source_id === null ? null : (int) $entry->source_id,
+                'reverses_entry_id' => $entry->reverses_entry_id === null ? null : (int) $entry->reverses_entry_id,
+                'expires_at' => $entry->expires_at,
+                'occurred_at' => $entry->occurred_at,
+            ]),
+            'meta' => [
+                'current_page' => $rows->currentPage(),
+                'last_page' => $rows->lastPage(),
+                'per_page' => $rows->perPage(),
+                'total' => $rows->total(),
+            ],
+            'links' => [
+                'first' => $rows->url(1),
+                'last' => $rows->url($rows->lastPage()),
+                'prev' => $rows->previousPageUrl(),
+                'next' => $rows->nextPageUrl(),
+            ],
+        ]);
+    }
+
     public function sales(Request $request, int $workspace): JsonResponse
     {
         $filters = $request->validate([
