@@ -8,6 +8,7 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/loyalty
     Route::patch('/program', [LoyaltyController::class, 'configure'])->middleware('throttle:10,1')->name('workspaces.loyalty.program.update');
     Route::post('/tiers', [LoyaltyController::class, 'storeTier'])->middleware('throttle:20,1')->name('workspaces.loyalty.tiers.store');
     Route::post('/memberships', [LoyaltyController::class, 'enroll'])->middleware('throttle:20,1')->name('workspaces.loyalty.memberships.store');
+    Route::patch('/memberships/{membership}/status', [LoyaltyController::class, 'setMembershipStatus'])->middleware('throttle:20,1')->name('workspaces.loyalty.memberships.status');
     Route::get('/members/{membership}', [LoyaltyController::class, 'member'])->name('workspaces.loyalty.members.show');
     Route::post('/rewards', [LoyaltyController::class, 'storeReward'])->middleware('throttle:10,1')->name('workspaces.loyalty.rewards.store');
     Route::patch('/rewards/{reward}/status', [LoyaltyController::class, 'setRewardStatus'])->middleware('throttle:20,1')->name('workspaces.loyalty.rewards.status');
