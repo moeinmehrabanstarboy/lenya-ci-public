@@ -48,6 +48,36 @@ final class WorkspaceChequeController extends Controller
         );
     }
 
+    public function savePrintLayout(
+        Workspace $workspace,
+        Request $request,
+        ChequeManagementService $cheques,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'template_name' => ['required', 'string', 'min:1', 'max:80'],
+            'paper_size' => ['required', Rule::in(['A4', 'A5', 'LETTER'])],
+            'header_text' => ['nullable', 'string', 'max:180'],
+            'footer_text' => ['nullable', 'string', 'max:500'],
+            'show_branch' => ['required', 'boolean'],
+            'show_bank_account' => ['required', 'boolean'],
+            'show_reference' => ['required', 'boolean'],
+            'show_notes' => ['required', 'boolean'],
+            'show_status_history' => ['required', 'boolean'],
+            'show_holder_history' => ['required', 'boolean'],
+            'show_settlement_allocations' => ['required', 'boolean'],
+            'show_reversals' => ['required', 'boolean'],
+            'show_bank_reconciliation' => ['required', 'boolean'],
+        ]);
+
+        $cheques->savePrintLayout(
+            (int) $workspace->getKey(),
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'قالب چاپ چک‌ها برای کل فضای کاری ذخیره شد.');
+    }
+
     public function saveWorkingCalendar(
         Workspace $workspace,
         Request $request,
