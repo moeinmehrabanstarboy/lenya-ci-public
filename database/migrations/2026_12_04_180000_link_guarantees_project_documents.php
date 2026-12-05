@@ -26,7 +26,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('project_accounting_contract_guarantees', function (Blueprint $table): void {
-            $table->dropForeign(['tenant_id', 'workspace_id', 'document_id']);
+            if (Schema::getConnection()->getDriverName() === 'sqlite') {
+                $table->dropForeign(['tenant_id', 'workspace_id', 'document_id']);
+            } else {
+                $table->dropForeign('proj_guarantees_document_fk');
+            }
             $table->dropIndex('proj_guarantees_document_index');
             $table->dropColumn('document_id');
         });
