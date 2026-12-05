@@ -115,11 +115,20 @@ final class SpreadsheetWriter
                 throw ValidationException::withMessages(['file' => 'فایل خروجی XLSX ساخته نشد.']);
             }
 
+            $closed = false;
             try {
-                $zip->addFromString('[Content_Types].xml', $contentTypes);
-                $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-                $zip->addFromString('xl/workbook.xml', $workbook);
-                $zip->addFromString('xl/_rels/workbook.xml.rels', $relationships);
+                $entries = [
+                    '[Content_Types].xml' => $contentTypes,
+                    '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+                    'xl/workbook.xml' => $workbook,
+                    'xl/_rels/workbook.xml.rels' => $relationships,
+                ];
+
+                foreach ($entries as $name => $contents) {
+                    if (! $zip->addFromString($name, $contents)) {
+                        throw ValidationException::withMessages(['file' => 'افزودن ساختار داخلی به فایل XLSX ناموفق بود.']);
+                    }
+                }
 
                 foreach ($temporarySheets as $index => $temporaryPath) {
                     if (! $zip->addFile($temporaryPath, 'xl/worksheets/sheet'.($index + 1).'.xml')) {
@@ -127,7 +136,11 @@ final class SpreadsheetWriter
                     }
                 }
             } finally {
-                $zip->close();
+                $closed = $zip->close();
+            }
+
+            if (! $closed) {
+                throw ValidationException::withMessages(['file' => 'نهایی‌سازی فایل XLSX ناموفق بود.']);
             }
         } finally {
             foreach ($temporarySheets as $temporaryPath) {
