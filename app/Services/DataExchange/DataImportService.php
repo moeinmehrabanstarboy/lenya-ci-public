@@ -492,6 +492,9 @@ final class DataImportService
             ]);
 
         abort_unless($import, 404);
+        if ($import->status === 'expired' || $import->status === 'pruning' || $import->file_path === null) {
+            abort(410, 'فایل منبع این Import پس از پایان دوره نگهداری پاک شده است.');
+        }
 
         $filePath = Storage::disk($import->disk)->path($import->file_path);
         if (! is_file($filePath)) {
@@ -533,12 +536,17 @@ final class DataImportService
 
         abort_unless($import, 404);
 
-        $filePath = Storage::disk($import->disk)->path($import->file_path);
-        if (! is_file($filePath)) {
-            throw ValidationException::withMessages(['file' => 'فایل Import در فضای ذخیره‌سازی پیدا نشد.']);
-        }
+        $sourceExpired = in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null;
+        $preview = null;
 
-        $preview = $this->reader->preview($filePath, (string) $import->format);
+        if (! $sourceExpired) {
+            $filePath = Storage::disk($import->disk)->path($import->file_path);
+            if (! is_file($filePath)) {
+                throw ValidationException::withMessages(['file' => 'فایل Import در فضای ذخیره‌سازی پیدا نشد.']);
+            }
+
+            $preview = $this->reader->preview($filePath, (string) $import->format);
+        }
 
         $safeImport = collect((array) $import)
             ->except(['file_path', 'disk', 'file_sha256', 'column_mapping', 'options'])
@@ -549,13 +557,15 @@ final class DataImportService
             'import' => $safeImport,
             'preview' => $preview,
             'resource' => $this->adapters->catalog()[$import->resource_key] ?? null,
-            'rows' => DB::table('data_import_rows')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('import_id', $importId)
-                ->orderBy('row_number')
-                ->limit(100)
-                ->get(),
+            'rows' => $sourceExpired
+                ? collect()
+                : DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('import_id', $importId)
+                    ->orderBy('row_number')
+                    ->limit(100)
+                    ->get(),
             'mapping' => is_array($import->column_mapping) ? $import->column_mapping : (json_decode((string) $import->column_mapping, true) ?: []),
             'options' => is_array($import->options) ? $import->options : (json_decode((string) $import->options, true) ?: []),
         ];
@@ -1184,6 +1194,9 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        if (in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null) {
+            throw ValidationException::withMessages(['download' => 'داده اصلی گزارش این Import پس از پایان دوره نگهداری پاک شده است.']);
+        }
 
         $temporaryPath = tempnam(sys_get_temp_dir(), 'lenya-import-errors-');
         if (! is_string($temporaryPath)) {
