@@ -194,6 +194,10 @@ paths:
       responses:
         '200':
           description: Import status, validation counts, and non-sensitive processing metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -215,6 +219,10 @@ paths:
       responses:
         '200':
           description: Safe preview of the uploaded file and import mapping metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -238,6 +246,10 @@ paths:
       responses:
         '202':
           description: Confirmed import queued for processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportQueued'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -276,6 +288,10 @@ paths:
       responses:
         '202':
           description: Dry run queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportQueued'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -325,6 +341,10 @@ paths:
       responses:
         '202':
           description: Export accepted for asynchronous processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportAccepted'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -345,6 +365,10 @@ paths:
       responses:
         '200':
           description: Export status and an optional URL requiring the same bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportStatus'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -383,7 +407,11 @@ paths:
       description: Requires webhooks:manage. Signing secrets are never returned by list operations.
       responses:
         '200':
-          description: Safe endpoint configuration and delivery history.
+          description: Safe endpoint configuration and delivery history. Signing secrets are never included.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDashboard'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -423,6 +451,10 @@ paths:
       responses:
         '201':
           description: Endpoint created with a one-time signing secret.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointCreated'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -442,7 +474,11 @@ paths:
       summary: Disable a webhook endpoint without deleting its history
       responses:
         '200':
-          description: Endpoint disabled.
+          description: Endpoint disabled without deleting its delivery history.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointDisabled'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -462,6 +498,10 @@ paths:
       responses:
         '202':
           description: Retry queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookRetryQueued'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -676,6 +716,308 @@ components:
           $ref: '#/components/schemas/Pagination'
         links:
           $ref: '#/components/schemas/PageLinks'
+    ImportStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, format, original_name, status, rows_total, rows_valid, rows_imported, rows_rejected, rows_skipped, created_at]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products]
+            format:
+              type: string
+              enum: [csv, xlsx]
+            original_name:
+              type: string
+            status:
+              type: string
+              description: Current import lifecycle state.
+            rows_total:
+              type: integer
+            rows_valid:
+              type: integer
+            rows_imported:
+              type: integer
+            rows_rejected:
+              type: integer
+            rows_skipped:
+              type: integer
+            error_message:
+              type: [string, 'null']
+            created_at:
+              type: string
+              format: date-time
+            validated_at:
+              type: [string, 'null']
+              format: date-time
+            completed_at:
+              type: [string, 'null']
+              format: date-time
+    ImportPreview:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, status, headers, sample_rows, fields, required_fields, mapping, duplicate_policy]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products]
+            status:
+              type: string
+            headers:
+              type: array
+              items:
+                type: string
+            sample_rows:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+            required_fields:
+              type: array
+              items:
+                type: string
+            mapping:
+              type: object
+              additionalProperties:
+                type: string
+            duplicate_policy:
+              type: string
+              enum: [skip, update, reject]
+    ImportQueued:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status, status_url]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [validating, queued]
+            status_url:
+              type: string
+              format: uri
+    ExportAccepted:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, format, status, rows_exported, status_url]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products, inventory, sales, purchases, ledger, workspace_bundle]
+            format:
+              type: string
+              enum: [csv, xlsx]
+            status:
+              type: string
+            rows_exported:
+              type: integer
+            error_message:
+              type: [string, 'null']
+            created_at:
+              type: string
+              format: date-time
+            completed_at:
+              type: [string, 'null']
+              format: date-time
+            download_expires_at:
+              type: [string, 'null']
+              format: date-time
+            download_url:
+              type: [string, 'null']
+              format: uri
+            status_url:
+              type: string
+              format: uri
+    ExportStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, format, status, rows_exported, created_at, download_url]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products, inventory, sales, purchases, ledger, workspace_bundle]
+            format:
+              type: string
+              enum: [csv, xlsx]
+            status:
+              type: string
+            rows_exported:
+              type: integer
+            error_message:
+              type: [string, 'null']
+            created_at:
+              type: string
+              format: date-time
+            completed_at:
+              type: [string, 'null']
+              format: date-time
+            download_expires_at:
+              type: [string, 'null']
+              format: date-time
+            download_url:
+              type: [string, 'null']
+              format: uri
+    WebhookEndpoint:
+      type: object
+      required: [id, name, url, events, is_active, max_attempts, timeout_seconds, created_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        max_attempts:
+          type: integer
+        timeout_seconds:
+          type: integer
+        last_success_at:
+          type: [string, 'null']
+          format: date-time
+        disabled_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    WebhookDelivery:
+      type: object
+      required: [id, endpoint_id, event_key, status, attempts, manual_retry_count, created_at]
+      properties:
+        id:
+          type: integer
+        endpoint_id:
+          type: integer
+        endpoint_name:
+          type: [string, 'null']
+        event_key:
+          type: string
+        status:
+          type: string
+        attempts:
+          type: integer
+        manual_retry_count:
+          type: integer
+        response_status:
+          type: [integer, 'null']
+        last_error:
+          type: [string, 'null']
+        next_attempt_at:
+          type: [string, 'null']
+          format: date-time
+        delivered_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    WebhookDashboard:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [workspace, endpoints, deliveries, events, allowedHostsConfigured]
+          properties:
+            workspace:
+              type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+            endpoints:
+              type: array
+              items:
+                $ref: '#/components/schemas/WebhookEndpoint'
+            deliveries:
+              type: array
+              items:
+                $ref: '#/components/schemas/WebhookDelivery'
+            events:
+              type: array
+              items:
+                type: string
+            allowedHostsConfigured:
+              type: boolean
+    WebhookEndpointCreated:
+      type: object
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/WebhookEndpoint'
+            - type: object
+              required: [signing_secret, secret_displayed_once]
+              properties:
+                signing_secret:
+                  type: string
+                  description: Returned once at creation. Store it securely; it is never returned by list operations.
+                secret_displayed_once:
+                  type: boolean
+                  const: true
+    WebhookEndpointDisabled:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, is_active]
+          properties:
+            id:
+              type: integer
+            is_active:
+              type: boolean
+              const: false
+    WebhookRetryQueued:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              const: queued
     Pagination:
       type: object
       required: [current_page, last_page, per_page, total]
