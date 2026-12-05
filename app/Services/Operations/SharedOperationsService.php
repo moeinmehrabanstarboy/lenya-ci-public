@@ -2545,6 +2545,8 @@ class SharedOperationsService
                     $actor,
                     $loyaltyPoints,
                     'sale-loyalty-redeem:'.$orderId,
+                    null,
+                    true,
                 );
                 $order = DB::table('operations_sales_orders')
                     ->where('tenant_id', $tenant->id)
