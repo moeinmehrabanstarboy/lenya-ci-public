@@ -193,6 +193,7 @@ final class SmsConsentDeliveryTest extends TestCase
             'provider_status_code' => 200,
         ]);
     }
+
     public function test_sms_delivery_callback_requires_a_valid_signature_and_is_idempotent(): void
     {
         [, $tenant, $workspace, , $messageId] = $this->queuedMessage();
