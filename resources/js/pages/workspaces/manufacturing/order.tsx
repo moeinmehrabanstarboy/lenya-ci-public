@@ -650,8 +650,18 @@ export default function ManufacturingOrderPage() {
                                         message={
                                             scheduleForm.errors.start_on ||
                                             scheduleForm.errors.start_time ||
-                                            (scheduleForm.errors as unknown as Record<string, string | undefined>).schedule ||
-                                            (scheduleForm.errors as unknown as Record<string, string | undefined>).operations ||
+                                            (
+                                                scheduleForm.errors as unknown as Record<
+                                                    string,
+                                                    string | undefined
+                                                >
+                                            ).schedule ||
+                                            (
+                                                scheduleForm.errors as unknown as Record<
+                                                    string,
+                                                    string | undefined
+                                                >
+                                            ).operations ||
                                             scheduleForm.errors.idempotency_key
                                         }
                                     />
@@ -678,8 +688,18 @@ export default function ManufacturingOrderPage() {
                                         message={
                                             clearScheduleForm.errors
                                                 .idempotency_key ||
-                                            (clearScheduleForm.errors as unknown as Record<string, string | undefined>).schedule ||
-                                            (clearScheduleForm.errors as unknown as Record<string, string | undefined>).order
+                                            (
+                                                clearScheduleForm.errors as unknown as Record<
+                                                    string,
+                                                    string | undefined
+                                                >
+                                            ).schedule ||
+                                            (
+                                                clearScheduleForm.errors as unknown as Record<
+                                                    string,
+                                                    string | undefined
+                                                >
+                                            ).order
                                         }
                                     />
                                 </form>
