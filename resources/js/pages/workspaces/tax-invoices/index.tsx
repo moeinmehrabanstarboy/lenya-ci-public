@@ -96,6 +96,8 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
     const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
     const [submittingProfileId, setSubmittingProfileId] = useState<number | null>(null);
     const [snapshotOrderId, setSnapshotOrderId] = useState<number | null>(null);
+    const [submissionToCancel, setSubmissionToCancel] = useState('');
+    const cancelForm = useForm({ reason: '' });
     const [rejectingProfileId, setRejectingProfileId] = useState<number | null>(null);
     const reviewForm = useForm({ reason: '' });
 
@@ -558,6 +560,79 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                         </div>
                     )}
                 </section>
+
+                {props.canManageWorkspaceProfile && props.submissions.some((submission) => submission.status === 'awaiting_provider') ? (
+                    <section className="space-y-3 rounded-xl border border-destructive/30 p-4">
+                        <div>
+                            <h2 className="font-semibold">لغو Snapshot داخلیِ ارسال‌نشده</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                فقط Snapshot با وضعیت «در صف داخلی» و بدون شناسه ارسال خارجی قابل لغو است.
+                                لغو، رویداد و دلیل را در تاریخچه نگه می‌دارد و اجازه تهیه نسخه جایگزین را می‌دهد.
+                            </p>
+                        </div>
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                if (!submissionToCancel) return;
+                                cancelForm.post(
+                                    '/workspaces/' +
+                                        props.workspace.id +
+                                        '/tax-invoices/submissions/' +
+                                        submissionToCancel +
+                                        '/cancel',
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => {
+                                            cancelForm.reset();
+                                            setSubmissionToCancel('');
+                                            setNotice('Snapshot داخلی لغو شد؛ امکان تهیه نسخه اصلاح‌شده وجود دارد.');
+                                        },
+                                        onError: () => setNotice('لغو انجام نشد؛ وضعیت ارسال یا دسترسی مدیر را بررسی کنید.'),
+                                    },
+                                );
+                            }}
+                            className="grid gap-3 md:grid-cols-[minmax(12rem,1fr)_minmax(16rem,2fr)_auto]"
+                        >
+                            <label className="space-y-1">
+                                <span className="text-xs font-medium">Snapshot</span>
+                                <select
+                                    required
+                                    value={submissionToCancel}
+                                    onChange={(event) => setSubmissionToCancel(event.target.value)}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
+                                    <option value="">انتخاب Snapshot</option>
+                                    {props.submissions.filter((submission) => submission.status === 'awaiting_provider').map((submission) => (
+                                        <option key={submission.id} value={submission.id}>
+                                            #{submission.id} · {submission.invoiceUid}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1">
+                                <span className="text-xs font-medium">دلیل لغو</span>
+                                <Input
+                                    required
+                                    minLength={5}
+                                    maxLength={500}
+                                    value={cancelForm.data.reason}
+                                    onChange={(event) => cancelForm.setData('reason', event.target.value)}
+                                    placeholder="دلیل اصلاح یا جایگزینی Snapshot"
+                                />
+                                <InputError message={cancelForm.errors.reason} />
+                            </label>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                variant="destructive"
+                                disabled={cancelForm.processing || !submissionToCancel}
+                                className="self-end"
+                            >
+                                {cancelForm.processing ? 'در حال لغو…' : 'لغو و ثبت دلیل'}
+                            </Button>
+                        </form>
+                    </section>
+                ) : null}
 
                 <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
