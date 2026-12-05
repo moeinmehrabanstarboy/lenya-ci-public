@@ -10,11 +10,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('manufacturing_operation_capacity_allocations', function (Blueprint $table): void {
-            $table->dropUnique('mfg_capacity_alloc_operation_day_unique');
+            // The old unique index also supports the operation foreign-key prefix.
+            // Add its replacement first so MySQL never leaves that FK without an index.
             $table->unique(
                 ['tenant_id', 'workspace_id', 'operation_id', 'schedule_revision', 'allocation_start_at'],
                 'mfg_capacity_alloc_operation_time_unique',
             );
+            $table->dropUnique('mfg_capacity_alloc_operation_day_unique');
         });
     }
 
@@ -33,11 +35,11 @@ return new class extends Migration
         }
 
         Schema::table('manufacturing_operation_capacity_allocations', function (Blueprint $table): void {
-            $table->dropUnique('mfg_capacity_alloc_operation_time_unique');
             $table->unique(
                 ['tenant_id', 'workspace_id', 'operation_id', 'schedule_revision', 'allocation_date'],
                 'mfg_capacity_alloc_operation_day_unique',
             );
+            $table->dropUnique('mfg_capacity_alloc_operation_time_unique');
         });
     }
 };
