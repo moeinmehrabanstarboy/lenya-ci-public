@@ -1286,6 +1286,7 @@ class FinancialDocumentService
             ->where('cheques.tenant_id', $tenant->getKey())
             ->where('cheques.workspace_id', $workspace->getKey())
             ->whereIn('cheques.financial_account_id', $accessibleAccountIds)
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
             ->where('cheques.status', 'cleared')
             ->whereExists(function ($query): void {
                 $query->selectRaw('1')
@@ -2162,6 +2163,7 @@ class FinancialDocumentService
                 ->where('amount', $absoluteBankAmount)
                 ->where('status', 'cleared')
                 ->when($account->branch_id !== null, fn ($query) => $query->where('branch_id', $account->branch_id))
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->limit(2)
