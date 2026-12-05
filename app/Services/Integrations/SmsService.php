@@ -35,6 +35,7 @@ final class SmsService
         'hospitality.folio.payment_recorded',
         'loyalty.member.enrolled',
         'loyalty.member.reactivated',
+        'loyalty.member.deactivated',
     ];
 
     public function __construct(
