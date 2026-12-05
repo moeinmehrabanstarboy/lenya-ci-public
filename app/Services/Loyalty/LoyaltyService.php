@@ -1094,9 +1094,20 @@ final class LoyaltyService
         }
 
         $membersQuery->orderBy('id')
-            ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays, $tierIds, $minimumSpend, $minimumPoints): void {
+            ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays, $tierIds, $minimumSpend, $minimumPoints) {
+                $shouldStop = DB::table('loyalty_campaigns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $campaign->id)
+                    ->where('status', 'active')
+                    ->exists() === false;
+
+                if ($shouldStop) {
+                    return false;
+                }
+
                 foreach ($memberships as $membership) {
-                    DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints): void {
+                    DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints, &$shouldStop): void {
                         // Serialize each award against cancellation. Once the cancel
                         // transaction commits, no later member in this run can receive points.
                         $campaignState = DB::table('loyalty_campaigns')
@@ -1107,6 +1118,8 @@ final class LoyaltyService
                             ->first();
 
                         if (! $campaignState || $campaignState->status !== 'active') {
+                            $shouldStop = true;
+
                             return;
                         }
 
@@ -1183,7 +1196,13 @@ final class LoyaltyService
 
                         $this->refreshTier($tenant, $workspace, $memberState);
                     });
+
+                    if ($shouldStop) {
+                        return false;
+                    }
                 }
+
+                return true;
             });
 
         $finishedStatus = $campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)
