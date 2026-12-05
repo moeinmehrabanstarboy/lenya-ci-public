@@ -115,8 +115,6 @@ final class ChequeManagementService
         $perPage = in_array((int) ($filters['per_page'] ?? 25), [25, 50], true)
             ? (int) ($filters['per_page'] ?? 25)
             : 25;
-        $totalCheques = (clone $query)->count();
-
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -141,6 +139,10 @@ final class ChequeManagementService
         if (! empty($filters['branch_id'])) {
             $query->where('branch_id', $filters['branch_id']);
         }
+
+        // Count only after all request filters have been applied so the
+        // pagination metadata matches the records shown on the current query.
+        $totalCheques = (clone $query)->count();
 
         $cheques = $query
             ->orderByDesc('due_date')
@@ -363,7 +365,7 @@ final class ChequeManagementService
     }
 
     /**
-     * @return array<string, bool|string>
+     * @return array<string, bool|string|null>
      */
     private function printLayoutPayload(?object $layout): array
     {
