@@ -135,6 +135,8 @@ type ProgressReportItem = {
 type ProgressReport = {
     id: number;
     report_number: string;
+    correction_of_id: number | null;
+    correction_of_report_number: string | null;
     wbs_revision_id: number;
     period_start: string;
     period_end: string;
@@ -309,6 +311,7 @@ type ProgressForm = {
     period_start: string;
     period_end: string;
     summary: string;
+    correction_of_id: number | null;
     items: ProgressItem[];
     idempotency_key: string;
 };
@@ -581,6 +584,7 @@ export default function ProjectShow() {
         period_start: new Date().toISOString().slice(0, 10),
         period_end: new Date().toISOString().slice(0, 10),
         summary: '',
+        correction_of_id: null,
         items: leafStages.map((stage) => ({
             stage_id: String(stage.id),
             physical_progress_percent: '0',
@@ -840,6 +844,7 @@ export default function ProjectShow() {
             preserveScroll: true,
             onSuccess: () => {
                 progressForm.reset('summary');
+                progressForm.setData('correction_of_id', null);
                 progressForm.setData(
                     'idempotency_key',
                     key('project-progress'),
@@ -865,6 +870,7 @@ export default function ProjectShow() {
 
         progressForm.setData('period_start', report.period_start);
         progressForm.setData('period_end', report.period_end);
+        progressForm.setData('correction_of_id', report.id);
         progressForm.setData(
             'summary',
             'اصلاح گزارش ' +
@@ -3234,6 +3240,11 @@ export default function ProjectShow() {
                                                 <p className="font-medium">
                                                     {report.report_number}
                                                 </p>
+                                                {report.correction_of_id !== null && (
+                                                    <p className="text-xs text-primary">
+                                                        اصلاحیه گزارش {report.correction_of_report_number ?? ('#' + report.correction_of_id.toLocaleString('fa-IR'))}
+                                                    </p>
+                                                )}
                                                 <p className="text-xs text-muted-foreground">
                                                     {report.period_start} تا{' '}
                                                     {report.period_end} · فیزیکی{' '}
