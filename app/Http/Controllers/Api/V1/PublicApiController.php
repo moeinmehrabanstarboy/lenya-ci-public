@@ -16,8 +16,25 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class PublicApiController extends Controller
 {
+    private function branchScopeUnavailable(Request $request): ?JsonResponse
+    {
+        if (! is_array($request->attributes->get('api_allowed_branch_ids'))) {
+            return null;
+        }
+
+        return response()->json([
+            'error' => [
+                'code' => 'branch_scope_unsupported',
+                'message' => 'این منبع هنوز محدوده شعبه‌ای ندارد؛ برای جلوگیری از افشای داده، دسترسی محدود به شعبه پذیرفته نمی‌شود.',
+            ],
+        ], Response::HTTP_FORBIDDEN);
+    }
+
     public function parties(Request $request, int $workspace): JsonResponse
     {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:120'],
             'type' => ['nullable', Rule::in(['customer', 'supplier', 'both'])],
@@ -28,7 +45,6 @@ final class PublicApiController extends Controller
         $query = DB::table('operations_parties')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspace)
-            ->when(is_array($request->attributes->get('api_allowed_branch_ids')), fn ($q) => $q->whereRaw('1 = 0'))
             ->when(filled($filters['type'] ?? null), fn ($q) => $q->whereIn('type', [$filters['type'], 'both']))
             ->when(filled($filters['status'] ?? null), fn ($q) => $q->where('status', $filters['status']))
             ->when(filled($filters['search'] ?? null), fn ($q) => $q->where(function ($nested) use ($filters): void {
@@ -71,6 +87,10 @@ final class PublicApiController extends Controller
 
     public function storeParty(Request $request, int $workspace, SharedOperationsService $operations): JsonResponse
     {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:180'],
             'code' => ['nullable', 'string', 'max:64'],
@@ -161,6 +181,10 @@ final class PublicApiController extends Controller
 
     public function products(Request $request, int $workspace): JsonResponse
     {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:120'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
