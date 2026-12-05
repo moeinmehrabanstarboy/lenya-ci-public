@@ -1351,11 +1351,27 @@ export default function ProjectShow() {
                                                 revision.contract_id ===
                                                 contract.id,
                                         )
-                                        .map((revision) => (
-                                            <div
-                                                key={revision.id}
-                                                className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"
-                                            >
+                                        .map((revision) => {
+                                            const previousRevision =
+                                                props.contractRevisions
+                                                    .filter(
+                                                        (candidate) =>
+                                                            candidate.contract_id ===
+                                                                revision.contract_id &&
+                                                            candidate.revision_number <
+                                                                revision.revision_number,
+                                                    )
+                                                    .sort(
+                                                        (left, right) =>
+                                                            right.revision_number -
+                                                            left.revision_number,
+                                                    )[0] ?? null;
+
+                                            return (
+                                                <div
+                                                    key={revision.id}
+                                                    className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"
+                                                >
                                                 <div className="min-w-0">
                                                     <p>
                                                         نسخه{' '}
@@ -1377,6 +1393,54 @@ export default function ProjectShow() {
                                                         }
                                                         %
                                                     </p>
+                                                    {previousRevision && (
+                                                        <div className="mt-2 rounded-lg bg-muted/30 p-3">
+                                                            <p className="mb-2 text-xs font-semibold">
+                                                                مقایسه با نسخه قبلی (نسخه{' '}
+                                                                {previousRevision.revision_number.toLocaleString('fa-IR')})
+                                                            </p>
+                                                            <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                                                                <div>
+                                                                    <p className="text-muted-foreground">مبلغ قرارداد</p>
+                                                                    <p className="tabular-nums">
+                                                                        قبلی: {previousRevision.contract_amount} {previousRevision.currency}
+                                                                    </p>
+                                                                    <p className="font-medium tabular-nums">
+                                                                        جدید: {revision.contract_amount} {revision.currency}
+                                                                    </p>
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-muted-foreground">درصد پیش‌پرداخت</p>
+                                                                    <p>قبلی: {previousRevision.advance_percent}%</p>
+                                                                    <p className="font-medium">جدید: {revision.advance_percent}%</p>
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-muted-foreground">درصد سپرده</p>
+                                                                    <p>قبلی: {previousRevision.retention_percent}%</p>
+                                                                    <p className="font-medium">جدید: {revision.retention_percent}%</p>
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-muted-foreground">سقف ضمانت</p>
+                                                                    <p className="tabular-nums">
+                                                                        قبلی: {previousRevision.guarantee_amount} {previousRevision.currency}
+                                                                    </p>
+                                                                    <p className="font-medium tabular-nums">
+                                                                        جدید: {revision.guarantee_amount} {revision.currency}
+                                                                    </p>
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-muted-foreground">شروع قرارداد</p>
+                                                                    <p>قبلی: {previousRevision.starts_on ?? 'ثبت نشده'}</p>
+                                                                    <p className="font-medium">جدید: {revision.starts_on ?? 'ثبت نشده'}</p>
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-muted-foreground">پایان قرارداد</p>
+                                                                    <p>قبلی: {previousRevision.ends_on ?? 'ثبت نشده'}</p>
+                                                                    <p className="font-medium">جدید: {revision.ends_on ?? 'ثبت نشده'}</p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                     {props.contractMilestones.filter(
                                                         (milestone) =>
                                                             milestone.contract_revision_id ===
@@ -1539,7 +1603,8 @@ export default function ProjectShow() {
                                                         )}
                                                 </div>
                                             </div>
-                                        ))}
+                                            );
+                                        })}
                                 </div>
                             ))
                         )}
