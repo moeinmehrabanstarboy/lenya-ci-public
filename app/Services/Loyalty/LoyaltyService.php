@@ -615,6 +615,23 @@ final class LoyaltyService
 
             $this->refreshTier($tenant, $workspace, $membership);
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.points.earned', 'loyalty_membership', (int) $membership->id, ['sale_order_id' => $saleOrderId, 'points' => $points]);
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'loyalty.points.earned',
+                $saleOrderId,
+                [
+                    'membership_id' => (int) $membership->id,
+                    'member_number' => (string) $membership->member_number,
+                    'sale_id' => $saleOrderId,
+                    'sale_number' => (string) $order->number,
+                    'points_earned' => $points,
+                    'points_balance' => (int) $membership->points_balance,
+                    'currency' => (string) $order->currency,
+                    'occurred_at' => now()->toIso8601String(),
+                ],
+                $trustedOperation,
+            );
         });
     }
 
@@ -625,6 +642,7 @@ final class LoyaltyService
         int $points,
         string $idempotencyKey,
         ?int $rewardId = null,
+        bool $trustedOperation = false,
     ): string {
         if ($points < 1 && $rewardId === null) {
             return '0.0000';
@@ -634,8 +652,8 @@ final class LoyaltyService
             throw ValidationException::withMessages(['idempotency_key' => 'کلید مصرف امتیاز معتبر نیست.']);
         }
 
-        return DB::transaction(function () use ($workspaceId, $saleOrderId, $actor, $points, $idempotencyKey, $rewardId): string {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+        return DB::transaction(function () use ($workspaceId, $saleOrderId, $actor, $points, $idempotencyKey, $rewardId, $trustedOperation): string {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $trustedOperation);
             $order = DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -766,6 +784,25 @@ final class LoyaltyService
                 'discount_amount' => $discount,
                 'reward_id' => $reward?->id,
             ]);
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'loyalty.points.redeemed',
+                $redemptionId,
+                [
+                    'membership_id' => (int) $membership->id,
+                    'member_number' => (string) $membership->member_number,
+                    'redemption_id' => $redemptionId,
+                    'sale_id' => $saleOrderId,
+                    'points_redeemed' => $points,
+                    'points_balance' => (int) $membership->points_balance,
+                    'discount_amount' => (string) $discount,
+                    'currency' => (string) $order->currency,
+                    'reward_id' => $reward?->id === null ? null : (int) $reward->id,
+                    'occurred_at' => now()->toIso8601String(),
+                ],
+                $trustedOperation,
+            );
 
             return $discount;
         });
@@ -1688,6 +1725,24 @@ final class LoyaltyService
                 'points_restored' => $pointsRestored,
                 'net_spend_reduced' => $netSpendReduction,
             ]);
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'loyalty.points.adjusted',
+                $returnId,
+                [
+                    'membership_id' => (int) $membership->id,
+                    'member_number' => (string) $membership->member_number,
+                    'sale_id' => $saleOrderId,
+                    'return_id' => $returnId,
+                    'returned_amount' => (string) $returnAmount,
+                    'points_reversed' => $pointsReversed,
+                    'points_restored' => $pointsRestored,
+                    'points_balance' => (int) $membership->points_balance,
+                    'occurred_at' => now()->toIso8601String(),
+                ],
+                $trustedOperation,
+            );
         });
     }
 }
