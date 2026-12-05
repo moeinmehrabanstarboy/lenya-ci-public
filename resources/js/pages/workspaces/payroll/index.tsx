@@ -132,6 +132,7 @@ const statusText: Record<string, string> = {
     issued: 'صادرشده',
     on_leave: 'مرخصی',
     suspended: 'تعلیق',
+    termination_scheduled: 'خاتمه برنامه‌ریزی‌شده',
     terminated: 'خاتمه‌یافته',
 };
 
