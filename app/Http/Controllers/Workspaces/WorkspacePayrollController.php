@@ -33,6 +33,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -509,6 +510,21 @@ final class WorkspacePayrollController extends Controller
             $payrollSlip->branch_id === null ? null : (int) $payrollSlip->branch_id,
         );
 
+        $timeSummary = DB::table('payroll_slip_time_summaries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('slip_id', $payrollSlip->getKey())
+            ->first([
+                'attendance_minutes',
+                'paid_leave_minutes',
+                'unpaid_leave_minutes',
+                'overtime_minutes',
+                'approved_entry_count',
+                'period_starts_on',
+                'period_ends_on',
+                'snapshot_hash',
+            ]);
+
         return Inertia::render('workspaces/payroll/slips/show', [
             'workspace' => ['id' => (int) $workspace->getKey(), 'name' => $workspace->name],
             'slip' => [
@@ -530,6 +546,16 @@ final class WorkspacePayrollController extends Controller
                 'employerInsurance' => (string) $payrollSlip->employer_insurance_amount,
                 'net' => (string) $payrollSlip->net_amount,
                 'issuedAt' => $payrollSlip->issued_at?->toIso8601String(),
+                'timeSummary' => $timeSummary === null ? null : [
+                    'attendanceMinutes' => (int) $timeSummary->attendance_minutes,
+                    'paidLeaveMinutes' => (int) $timeSummary->paid_leave_minutes,
+                    'unpaidLeaveMinutes' => (int) $timeSummary->unpaid_leave_minutes,
+                    'overtimeMinutes' => (int) $timeSummary->overtime_minutes,
+                    'approvedEntryCount' => (int) $timeSummary->approved_entry_count,
+                    'periodStartsOn' => (string) $timeSummary->period_starts_on,
+                    'periodEndsOn' => (string) $timeSummary->period_ends_on,
+                    'snapshotHash' => (string) $timeSummary->snapshot_hash,
+                ],
                 'lines' => $payrollSlip->lines->map(fn ($line): array => [
                     'code' => $line->component_code,
                     'type' => $line->line_type,
