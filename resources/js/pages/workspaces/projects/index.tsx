@@ -40,6 +40,7 @@ type PageProps = {
     canManage: boolean;
     canManageFinance: boolean;
     canViewFinance: boolean;
+    canViewPartnerDirectory: boolean;
     projects: {
         data: Project[];
         current_page: number;
@@ -247,6 +248,13 @@ export default function ProjectsIndex() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
+                            {!props.canViewPartnerDirectory && (
+                                <p className="mb-3 text-sm text-muted-foreground">
+                                    دفتر طرف‌حساب‌ها در سطح مدیریت فضای کاری است.
+                                    مدیر می‌تواند طرف‌حساب را ثبت و به پروژه متصل کند؛
+                                    ایجاد پروژه در این سطح بدون انتخاب طرف‌حساب انجام می‌شود.
+                                </p>
+                            )}
                             <form
                                 onSubmit={submit}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
