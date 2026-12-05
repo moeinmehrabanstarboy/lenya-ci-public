@@ -712,6 +712,14 @@ class ProjectAccountingWorkflowTest extends TestCase
             'advance_percent' => '10.0000',
             'retention_percent' => '5.0000',
             'guarantee_amount' => '5.0000',
+            'milestones' => [
+                [
+                    'sequence' => 1,
+                    'title' => 'تحویل بخش توسعه‌یافته',
+                    'amount' => '50.0000',
+                    'planned_on' => '2026-10-31',
+                ],
+            ],
             'change_summary' => 'اصلاح سقف قرارداد پس از ثبت صورت‌وضعیت اول',
             'idempotency_key' => 'project-contract-revision-two-01',
         ]);
@@ -903,16 +911,24 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->where('id', $noDatePaymentId)
             ->value('received_at'));
 
+        $revisionTwoMilestoneId = (int) DB::table('project_accounting_contract_milestones')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('contract_revision_id', $contractRevisionTwoId)
+            ->where('sequence', 1)
+            ->value('id');
+        $this->assertGreaterThan(0, $revisionTwoMilestoneId);
+
         try {
             $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
-                'contract_revision_id' => $revisionId,
+                'contract_revision_id' => $contractRevisionTwoId,
                 'valuation_type' => 'interim',
-                'period_start' => '2026-07-01',
-                'period_end' => '2026-07-31',
+                'period_start' => '2026-10-01',
+                'period_end' => '2026-10-31',
                 'items' => [[
-                    'contract_milestone_id' => $milestoneId,
-                    'description' => 'صورتحساب بیش از سقف مرحله',
-                    'quantity' => '1.0000',
+                    'contract_milestone_id' => $revisionTwoMilestoneId,
+                    'description' => 'صورتحساب بیش از سقف مرحله نسخه جاری',
+                    'quantity' => '51.0000',
                     'unit_rate' => '1.0000',
                 ]],
                 'idempotency_key' => 'project-valuation-over-cap-01',
