@@ -321,6 +321,8 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $projects->approveStageWeights($workspace->getKey(), $projectId, $owner, $wbsRevisionId);
+        // A retry against the superseded baseline must not make it current again.
+        $projects->approveStageWeights($workspace->getKey(), $projectId, $owner, $initialRevisionId);
         $this->assertDatabaseHas('project_accounting_wbs_revisions', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1004,6 +1006,8 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
 
         $projects->approveContractRevision($workspace->getKey(), $revisionTwoId, $owner);
+        // Replaying the earlier approval does not reactivate the superseded revision.
+        $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
 
         $this->assertDatabaseHas('project_accounting_contract_revisions', [
             'tenant_id' => $tenant->getKey(),
