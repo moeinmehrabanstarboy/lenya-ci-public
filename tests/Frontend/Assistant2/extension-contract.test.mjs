@@ -76,6 +76,42 @@ void test('manufacturing page creates versioned BOMs and exposes only same-unit 
     );
 });
 
+void test('BOM routing operations are editable, scoped, and finance rates are permission-gated', () => {
+    const page = compact(
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+    );
+    const service = compact(
+        'app/Services/Manufacturing/ManufacturingService.php',
+    );
+    const controller = compact(
+        'app/Http/Controllers/Manufacturing/ManufacturingController.php',
+    );
+    const routes = compact('routes/manufacturing.php');
+    const featureTests = compact(
+        'tests/Feature/Manufacturing/ManufacturingWorkflowTest.php',
+    );
+
+    assert.match(page, /submitBomOperation/);
+    assert.match(page, /bomOperations/);
+    assert.match(page, /name="name"/);
+    assert.match(page, /standard_minutes/);
+    assert.match(page, /canManageFinance/);
+    assert.match(page, /labor_rate/);
+    assert.match(page, /overhead_rate/);
+    assert.match(service, /work_center_name/);
+    assert.match(service, /canViewFinance/);
+    assert.match(service, /operation->standard_minutes/);
+    assert.match(service, /finance\.manage/);
+    assert.match(controller, /addBomOperation/);
+    assert.match(routes, /boms\/\{bom\}\/operations/);
+    assert.match(
+        featureTests,
+        /test_bom_order_reservation_consumption_and_output_use_shared_inventory/,
+    );
+    assert.match(featureTests, /mfg-bom-operation-test-0001/);
+    assert.match(featureTests, /70\.0000/);
+});
+
 void test('production orders use shared inventory transitions and expose finance costs only by permission', () => {
     const page = compact(
         'resources/js/pages/workspaces/manufacturing/order.tsx',
