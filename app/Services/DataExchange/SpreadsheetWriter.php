@@ -166,15 +166,19 @@ final class SpreadsheetWriter
 
         $count = 0;
         try {
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, $this->safeRow($headers), ',', '"', '');
+            if (fwrite($handle, "\xEF\xBB\xBF") !== 3
+                || fputcsv($handle, $this->safeRow($headers), ',', '"', '') === false) {
+                throw ValidationException::withMessages(['file' => 'نوشتن سربرگ CSV ناموفق بود.']);
+            }
 
             foreach ($rows as $row) {
-                fputcsv($handle, $this->safeRow($row), ',', '"', '');
-                $count++;
-                if ($count > 50000) {
+                if ($count >= 50000) {
                     throw ValidationException::withMessages(['rows' => 'خروجی CSV فعلاً تا ۵۰ هزار ردیف محدود است.']);
                 }
+                if (fputcsv($handle, $this->safeRow($row), ',', '"', '') === false) {
+                    throw ValidationException::withMessages(['file' => 'نوشتن یکی از ردیف‌های CSV ناموفق بود.']);
+                }
+                $count++;
             }
         } finally {
             fclose($handle);
