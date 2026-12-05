@@ -311,7 +311,7 @@ paths:
     post:
       operationId: requestExport
       summary: Queue a CSV or XLSX export
-      description: Requires exports:request and Idempotency-Key. Branch visibility is applied to inventory, sales, purchases, and ledger resources. Parties, products, and workspace_bundle exports are rejected for branch-scoped users because those resources do not yet have branch ownership; finance resources additionally require finance.view.
+      description: Requires exports:request and Idempotency-Key. Branch visibility is applied to inventory, sales, purchases, and ledger resources. Parties, products, loyalty_members, and workspace_bundle exports are rejected for branch-scoped users because those resources do not yet have branch ownership; finance resources additionally require finance.view.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -324,7 +324,7 @@ paths:
               properties:
                 resource_key:
                   type: string
-                  enum: [parties, products, inventory, sales, purchases, ledger, workspace_bundle]
+                  enum: [parties, products, inventory, sales, purchases, ledger, loyalty_members, workspace_bundle]
                 format:
                   type: string
                   enum: [csv, xlsx]
@@ -864,7 +864,7 @@ components:
               type: integer
             resource_key:
               type: string
-              enum: [parties, products, inventory, sales, purchases, ledger, workspace_bundle]
+              enum: [parties, products, inventory, sales, purchases, ledger, loyalty_members, workspace_bundle]
             format:
               type: string
               enum: [csv, xlsx]
@@ -901,7 +901,7 @@ components:
               type: integer
             resource_key:
               type: string
-              enum: [parties, products, inventory, sales, purchases, ledger, workspace_bundle]
+              enum: [parties, products, inventory, sales, purchases, ledger, loyalty_members, workspace_bundle]
             format:
               type: string
               enum: [csv, xlsx]
