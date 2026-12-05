@@ -18,9 +18,10 @@ final class ProcessDataImportJob implements ShouldQueue
 
     public array $backoff = [60, 180, 600];
 
-    public bool $afterCommit = true;
-
-    public function __construct(public readonly int $importId) {}
+    public function __construct(public readonly int $importId)
+    {
+        $this->afterCommit();
+    }
 
     public function handle(DataImportService $imports): void
     {
