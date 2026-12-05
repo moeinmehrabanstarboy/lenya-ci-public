@@ -97,6 +97,34 @@ final class CreatePayrollRun
                 ]);
             }
 
+            // A workspace-wide run includes employees from every branch.
+            // It must never coexist with branch-level runs for the same
+            // period and currency, otherwise those employees could be paid twice.
+            $conflictingScopeExists = PayrollRun::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('period_id', $period->getKey())
+                ->where('currency', $currency)
+                ->where(function ($query) use ($branchId): void {
+                    if ($branchId === null) {
+                        $query->whereNotNull('branch_id');
+
+                        return;
+                    }
+
+                    $query->whereNull('branch_id');
+                })
+                ->lockForUpdate()
+                ->exists();
+
+            if ($conflictingScopeExists) {
+                throw ValidationException::withMessages([
+                    'branch_id' => $branchId === null
+                        ? 'برای این دوره و ارز اجرای شعبه‌ای ثبت شده است؛ اجرای کل فضای کاری با آن قابل ترکیب نیست.'
+                        : 'برای این دوره و ارز اجرای کل فضای کاری ثبت شده است؛ اجرای شعبه‌ای با آن قابل ترکیب نیست.',
+                ]);
+            }
+
             $revision = (int) PayrollRun::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
