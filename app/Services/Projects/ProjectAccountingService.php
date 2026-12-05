@@ -3756,7 +3756,14 @@ final class ProjectAccountingService
             && $project->ends_on < today()->toDateString()
             && $project->status !== 'completed';
 
-        $canManage = $this->permissions->allows($membership->role, 'projects.manage', (int) $workspace->getKey());
+        $canManage = $this->permissions->allows($membership->role, 'projects.manage', (int) $workspace->getKey())
+            && $this->canManageBranch(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $project->branch_id !== null ? (int) $project->branch_id : null,
+            );
         $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
         $visibleProject = clone $project;
