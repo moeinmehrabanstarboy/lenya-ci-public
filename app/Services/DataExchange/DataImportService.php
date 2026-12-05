@@ -13,6 +13,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceWideAccess;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -201,6 +202,33 @@ final class DataImportService
             ]);
 
             return $id;
+        } catch (QueryException $exception) {
+            Storage::disk($disk)->delete($storedPath);
+
+            $message = $exception->getMessage();
+            $idempotencyConflict = str_contains($message, 'data_imports_idempotency_unique')
+                || str_contains($message, 'data_imports.tenant_id, data_imports.workspace_id, data_imports.idempotency_key');
+
+            if ($idempotencyConflict) {
+                $concurrentImport = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+
+                if ($concurrentImport) {
+                    if (! hash_equals((string) $concurrentImport->file_sha256, $hash)
+                        || $concurrentImport->resource_key !== $resourceKey) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'این کلید هم‌زمان برای فایل یا نوع اطلاعات دیگری ثبت شده است.',
+                        ]);
+                    }
+
+                    return (int) $concurrentImport->id;
+                }
+            }
+
+            throw $exception;
         } catch (Throwable $exception) {
             Storage::disk($disk)->delete($storedPath);
             throw $exception;
