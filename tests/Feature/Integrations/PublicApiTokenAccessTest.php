@@ -167,4 +167,111 @@ final class PublicApiTokenAccessTest extends TestCase
             ['Authorization' => 'Bearer '.$revokedMembership['token']],
         )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
     }
+
+    public function test_party_list_paginates_with_stable_metadata(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API pagination workspace'],
+            ['name' => 'API pagination organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        foreach (['Alpha API customer', 'Beta API customer', 'Gamma API customer'] as $name) {
+            $operations->storeParty($workspace->getKey(), $owner, [
+                'name' => $name,
+                'type' => 'customer',
+            ]);
+        }
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Paginated parties integration',
+            ['parties:read'],
+            null,
+        );
+
+        $response = $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties?per_page=2&page=2',
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertOk()
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('meta.total', 3);
+
+        $this->assertCount(1, $response->json('data'));
+        $this->assertSame('Gamma API customer', $response->json('data.0.name'));
+    }
+
+    public function test_party_creation_replays_idempotent_responses_and_rejects_payload_conflicts(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API idempotency workspace'],
+            ['name' => 'API idempotency organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Idempotent party creation',
+            ['parties:write'],
+            null,
+        );
+
+        $url = '/api/v1/workspaces/'.$workspace->getKey().'/parties';
+        $headers = [
+            'Authorization' => 'Bearer '.$token['token'],
+            'Idempotency-Key' => 'party-create-api-idempotency-0001',
+        ];
+        $payload = [
+            'name' => 'Idempotent API customer',
+            'type' => 'customer',
+            'email' => 'idempotent@example.test',
+        ];
+
+        $first = $this->postJson($url, $payload, $headers)
+            ->assertCreated();
+        $partyId = $first->json('data.id');
+        $this->assertNotEmpty($partyId);
+
+        $this->postJson($url, $payload, $headers)
+            ->assertCreated()
+            ->assertJsonPath('data.id', $partyId);
+
+        $this->postJson($url, [
+            ...$payload,
+            'name' => 'Different API customer',
+        ], $headers)->assertStatus(409)
+            ->assertJsonPath('error.code', 'idempotency_conflict');
+
+        $this->assertSame(
+            1,
+            DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->count(),
+        );
+        $this->assertDatabaseHas('api_idempotency_keys', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'api_token_id' => $token['record_id'],
+            'idempotency_key' => 'party-create-api-idempotency-0001',
+            'status' => 'completed',
+        ]);
+    }
+
 }
