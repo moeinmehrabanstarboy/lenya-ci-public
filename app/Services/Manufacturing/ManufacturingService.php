@@ -1531,6 +1531,108 @@ final class ManufacturingService
         });
     }
 
+    private function cancelUnstartedManufacturedChildren(
+        $tenant,
+        Workspace $workspace,
+        User $actor,
+        int $parentOrderId,
+        string $parentIdempotencyKey,
+        int $depth = 1,
+    ): void {
+        if ($depth > 12) {
+            throw ValidationException::withMessages([
+                'order' => 'عمق زنجیره سفارش‌های فرزند برای لغو معتبر نیست.',
+            ]);
+        }
+
+        $materials = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $parentOrderId)
+            ->where('supply_mode', 'manufacture')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id', 'child_production_order_id']);
+
+        foreach ($materials as $material) {
+            if ($material->child_production_order_id === null) {
+                throw ValidationException::withMessages([
+                    'order' => 'ارتباط سفارش فرزند برای یکی از اقلام ساخت داخل ناقص است.',
+                ]);
+            }
+
+            $child = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $material->child_production_order_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $child) {
+                throw ValidationException::withMessages([
+                    'order' => 'یکی از سفارش‌های تولید فرزند پیدا نشد؛ لغو سفارش والد متوقف شد.',
+                ]);
+            }
+
+            if (in_array($child->status, ['completed', 'cancelled'], true)) {
+                continue;
+            }
+
+            if (! in_array($child->status, ['planned', 'reserved'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'لغو سفارش والد مجاز نیست؛ یکی از سفارش‌های فرزند شروع شده یا در حال اجرا است. ابتدا وضعیت تولید فرزند را تعیین‌تکلیف کنید.',
+                ]);
+            }
+
+            $this->cancelUnstartedManufacturedChildren(
+                $tenant,
+                $workspace,
+                $actor,
+                (int) $child->id,
+                $parentIdempotencyKey,
+                $depth + 1,
+            );
+
+            $this->releaseRemainingReservations($tenant, $workspace, $child, $actor);
+
+            $childCancelKey = 'mfg-parent-cancel-'.substr(
+                hash('sha256', $parentIdempotencyKey.':'.$parentOrderId.':'.$child->id),
+                0,
+                44,
+            );
+
+            DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $child->id)
+                ->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordOrderEvent(
+                $tenant,
+                $workspace,
+                $actor,
+                (int) $child->id,
+                'status_cancel',
+                (string) $child->status,
+                'cancelled',
+                $childCancelKey,
+                ['cancelled_by_parent_order_id' => $parentOrderId],
+            );
+            $this->audit(
+                $tenant,
+                $workspace,
+                $actor,
+                'manufacturing.production_order.status_changed',
+                (int) $child->id,
+                ['from' => $child->status, 'to' => 'cancelled', 'cancelled_by_parent_order_id' => $parentOrderId],
+            );
+        }
+    }
+
     public function transitionOrder(int $workspaceId, int $orderId, User $actor, string $action, array $data = []): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $action, $data): void {
@@ -1563,6 +1665,30 @@ final class ManufacturingService
             }
             if ($action === 'start') {
                 $this->assertManufacturedChildrenCompleted($tenant, $workspace, $orderId);
+            }
+
+            if ($action === 'cancel' && $order->parent_production_order_id !== null) {
+                $parent = DB::table('manufacturing_production_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $order->parent_production_order_id)
+                    ->first(['status']);
+
+                if ($parent && $parent->status !== 'cancelled') {
+                    throw ValidationException::withMessages([
+                        'order' => 'لغو سفارش فرزند باید از طریق سفارش والد انجام شود تا زنجیره تولید یکپارچه بماند.',
+                    ]);
+                }
+            }
+
+            if ($action === 'cancel') {
+                $this->cancelUnstartedManufacturedChildren(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    $orderId,
+                    $key,
+                );
             }
 
             if (is_array($allowed) ? ! in_array($order->status, $allowed, true) : $order->status !== $allowed) {
