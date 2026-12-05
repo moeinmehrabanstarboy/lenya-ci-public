@@ -608,16 +608,24 @@ export default function ManufacturingOrderPage() {
                                                     </span>
                                                 </td>
                                                 <td className="px-3 py-3">
-                                                    {material.supply_mode === 'manufacture' ? (
+                                                    {material.supply_mode ===
+                                                    'manufacture' ? (
                                                         <div className="space-y-1">
-                                                            <Badge variant="outline">ساخت داخل</Badge>
+                                                            <Badge variant="outline">
+                                                                ساخت داخل
+                                                            </Badge>
                                                             <p className="text-xs text-muted-foreground">
-                                                                {material.child_order_number ?? 'سفارش فرزند ثبت نشده'}
-                                                                {material.child_order_status ? ` · ${statusLabels[material.child_order_status] ?? material.child_order_status}` : ''}
+                                                                {material.child_order_number ??
+                                                                    'سفارش فرزند ثبت نشده'}
+                                                                {material.child_order_status
+                                                                    ? ` · ${statusLabels[material.child_order_status] ?? material.child_order_status}`
+                                                                    : ''}
                                                             </p>
                                                         </div>
                                                     ) : (
-                                                        <Badge variant="secondary">تأمین از انبار</Badge>
+                                                        <Badge variant="secondary">
+                                                            تأمین از انبار
+                                                        </Badge>
                                                     )}
                                                 </td>
                                                 <td className="px-3 py-3">
