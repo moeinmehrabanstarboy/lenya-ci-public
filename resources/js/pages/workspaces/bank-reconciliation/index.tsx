@@ -10,6 +10,7 @@ type Transaction = {
     date: string;
     amount: string;
     currency: string;
+    currencyPrecision: number;
     description: string | null;
     reference: string | null;
     status: string;
@@ -18,6 +19,7 @@ type Transaction = {
     matchedChequeAllocationCount: number | null;
     matchedAllocationCount: number;
     chequeMatchable: boolean;
+    chequeMatchAmbiguous: boolean;
 };
 type Paginator = { data: Transaction[]; links: { url: string | null; label: string; active: boolean }[]; current_page: number; last_page: number };
 type Props = { workspace: { id: number; name: string }; canManage: boolean; accounts: Account[]; transactions: Paginator; filters: { account_id: string | number; status: string }; errors?: Record<string, string>; flash?: { success?: string } };
@@ -80,7 +82,16 @@ export default function BankReconciliationPage() {
                 <section className="space-y-3">
                     {props.transactions.data.length === 0 && <div className="rounded-xl border p-8 text-center text-muted-foreground">تراکنشی برای نمایش وجود ندارد.</div>}
                     {props.transactions.data.map((item) => <article key={item.id} className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-center md:justify-between">
-                        <div><p className="font-semibold">{item.accountName} · <span className="tabular-nums">{item.amount} {item.currency}</span></p><p className="text-sm text-muted-foreground">{item.date} · {item.description ?? 'بدون شرح'} · {item.reference ?? 'بدون مرجع'}</p><p className="text-xs text-muted-foreground">{item.status === 'matched' ? (item.matchedChequeNumber ? 'تطبیق‌شده با چک ' + item.matchedChequeNumber + (item.matchedChequeAllocationCount && item.matchedChequeAllocationCount > 1 ? ' · ' + item.matchedChequeAllocationCount + ' تخصیص' : '') : item.matchedAllocationCount > 0 ? 'تطبیق‌شده با ' + item.matchedAllocationCount + ' سند دفترکل' : 'تطبیق‌شده با سند #' + (item.matchedEntryId ?? '—')) : item.status === 'ignored' ? 'نادیده‌گرفته‌شده' : 'در انتظار تطبیق'}</p></div>
+                        <div>
+                            <p className="font-semibold">{item.accountName} · <span className="tabular-nums">{item.amount} {item.currency}</span></p>
+                            <p className="text-sm text-muted-foreground">{item.date} · {item.description ?? 'بدون شرح'} · {item.reference ?? 'بدون مرجع'}</p>
+                            <p className="text-xs text-muted-foreground">{item.status === 'matched' ? (item.matchedChequeNumber ? 'تطبیق‌شده با چک ' + item.matchedChequeNumber + (item.matchedChequeAllocationCount && item.matchedChequeAllocationCount > 1 ? ' · ' + item.matchedChequeAllocationCount + ' تخصیص' : '') : item.matchedAllocationCount > 0 ? 'تطبیق‌شده با ' + item.matchedAllocationCount + ' سند دفترکل' : 'تطبیق‌شده با سند #' + (item.matchedEntryId ?? '—')) : item.status === 'ignored' ? 'نادیده‌گرفته‌شده' : 'در انتظار تطبیق'}</p>
+                            {item.chequeMatchAmbiguous && item.status === 'unmatched' ? (
+                                <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                                    شماره مرجع با بیش از یک چک تسویه‌شده تطبیق دارد؛ برای جلوگیری از انتخاب اشتباه، تطبیق خودکار غیرفعال است.
+                                </p>
+                            ) : null}
+                        </div>
                         {props.canManage && item.status === 'unmatched' && <div className="flex flex-wrap gap-2">
                             {item.chequeMatchable && <button disabled={busy !== null} onClick={() => matchCheque(item)} className="rounded-md border px-3 text-sm disabled:opacity-50">{busy === item.id ? '…' : 'تطبیق با چک'}</button>}
                             <input aria-label="شناسه ثبت دفترکل" inputMode="numeric" placeholder="شناسه سند دفترکل" className="h-10 w-40 rounded-md border bg-background px-3 text-sm" value={entryIds[item.id] ?? ''} onChange={(e) => setEntryIds((v) => ({ ...v, [item.id]: e.target.value }))} />
@@ -90,6 +101,7 @@ export default function BankReconciliationPage() {
                                 transactionId={item.id}
                                 amount={item.amount}
                                 currency={item.currency}
+                                currencyPrecision={item.currencyPrecision}
                                 busy={busy !== null}
                                 onStarted={() => setBusy(item.id)}
                                 onFinished={() => setBusy(null)}
@@ -109,6 +121,7 @@ function BankMultiAllocationForm({
     transactionId,
     amount,
     currency,
+    currencyPrecision,
     busy,
     onStarted,
     onFinished,
@@ -118,6 +131,7 @@ function BankMultiAllocationForm({
     transactionId: number;
     amount: string;
     currency: string;
+    currencyPrecision: number;
     busy: boolean;
     onStarted: () => void;
     onFinished: () => void;
@@ -145,10 +159,57 @@ function BankMultiAllocationForm({
         );
     }
 
+    const scale = 10n ** BigInt(currencyPrecision);
+    const absoluteAmount = amount.startsWith('-') ? amount.slice(1) : amount;
+
+    function toUnits(value: string): bigint | null {
+        const match = /^(0|[1-9][0-9]*)(?:\.([0-9]+))?$/.exec(value.trim());
+        if (!match) {
+            return null;
+        }
+
+        const fraction = match[2] ?? '';
+        if (fraction.length > currencyPrecision) {
+            return null;
+        }
+
+        return BigInt(match[1]) * scale
+            + BigInt((fraction + '0'.repeat(currencyPrecision)).slice(0, currencyPrecision) || '0');
+    }
+
+    function formatUnits(value: bigint): string {
+        const whole = value / scale;
+        if (currencyPrecision === 0) {
+            return whole.toString();
+        }
+
+        return whole.toString() + '.' + (value % scale).toString().padStart(currencyPrecision, '0');
+    }
+
+    const bankUnits = toUnits(absoluteAmount) ?? 0n;
+    const parsedAmounts = form.data.allocations.map((allocation) => toUnits(allocation.amount));
+    const selectedEntryIds = form.data.allocations.map((allocation) => allocation.ledger_entry_id.trim());
+    const allFieldsPresent = form.data.allocations.every((allocation) =>
+        /^[1-9][0-9]*$/.test(allocation.ledger_entry_id.trim()) && allocation.amount.trim() !== '',
+    );
+    const uniqueEntries = new Set(selectedEntryIds).size === selectedEntryIds.length;
+    const validAmounts = parsedAmounts.every((value) => value !== null && value > 0n);
+    const allocatedUnits = parsedAmounts.reduce((total, value) => total + (value ?? 0n), 0n);
+    const remainingUnits = bankUnits - allocatedUnits;
+    const exactAllocation = allFieldsPresent
+        && uniqueEntries
+        && validAmounts
+        && form.data.allocations.length >= 2
+        && form.data.allocations.length <= 20
+        && remainingUnits === 0n;
+    const amountStep = currencyPrecision === 0
+        ? '1'
+        : '0.' + '0'.repeat(currencyPrecision - 1) + '1';
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (form.data.allocations.some((allocation) => !allocation.ledger_entry_id || !allocation.amount)) {
-            onNotice('شناسه دفترکل و مبلغ تمام ردیف‌ها را تکمیل کنید.');
+        if (!exactAllocation) {
+            onNotice('شناسه‌ها باید یکتا باشند و جمع تخصیص‌ها با دقت اعشار ارز دقیقاً برابر مبلغ بانکی شود.');
             return;
         }
 
@@ -179,7 +240,7 @@ function BankMultiAllocationForm({
             <form onSubmit={submit} className="mt-3 space-y-3">
                 <p className="text-xs leading-6 text-muted-foreground">
                     مبلغ تراکنش: {amount} {currency}. جمع مبالغ تخصیص باید دقیقاً برابر قدرمطلق مبلغ بانکی باشد.
-                    هر سند باید به همین حساب، ارز، جهت و تاریخ محلی تعلق داشته باشد.
+                    هر سند باید به همین حساب، ارز، جهت و تاریخ محلی تعلق داشته باشد. دقت ارز: {currencyPrecision} رقم اعشار.
                 </p>
                 {form.data.allocations.map((allocation, index) => (
                     <div
@@ -202,8 +263,8 @@ function BankMultiAllocationForm({
                             <input
                                 required
                                 type="number"
-                                min="0.0001"
-                                step="0.0001"
+                                min={currencyPrecision === 0 ? '1' : amountStep}
+                                step={amountStep}
                                 value={allocation.amount}
                                 onChange={(event) => updateAllocation(index, 'amount', event.target.value)}
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
@@ -220,6 +281,11 @@ function BankMultiAllocationForm({
                         ) : null}
                     </div>
                 ))}
+                <div className="grid gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-3">
+                    <p>جمع تخصیص‌ها: <strong className="tabular-nums">{formatUnits(allocatedUnits)} {currency}</strong></p>
+                    <p>مانده تخصیص: <strong className="tabular-nums">{formatUnits(remainingUnits)} {currency}</strong></p>
+                    <p>{exactAllocation ? 'مبالغ دقیقاً با تراکنش بانکی برابر است.' : 'شناسه‌های یکتا و جمع دقیق تخصیص‌ها الزامی است.'}</p>
+                </div>
                 <div className="flex flex-wrap gap-2">
                     <button
                         type="button"
@@ -231,7 +297,7 @@ function BankMultiAllocationForm({
                     </button>
                     <button
                         type="submit"
-                        disabled={busy || form.processing}
+                        disabled={busy || form.processing || !exactAllocation}
                         className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
                     >
                         {form.processing ? 'در حال تخصیص…' : 'ثبت تخصیص‌های بانکی'}
