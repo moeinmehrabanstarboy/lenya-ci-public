@@ -264,6 +264,18 @@ final class DataExportService
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $resourceKey, $format, $filters, $columns, $idempotencyKey, $payloadHash): int {
+            // Serialize idempotency checks for this workspace, including the
+            // first request where no idempotency row exists yet.
+            $workspaceLock = DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if (! $workspaceLock) {
+                throw new AuthorizationException('فضای کاری برای ساخت خروجی دیگر معتبر نیست.');
+            }
+
             $existing = DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
