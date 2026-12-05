@@ -30,6 +30,8 @@ final class HttpSmsProvider implements SmsProvider
             || $host === ''
             || isset($parts['user'])
             || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])
             || (isset($parts['port']) && (int) $parts['port'] !== 443)
             || filter_var($host, FILTER_VALIDATE_IP) !== false
             || $host === 'localhost'
