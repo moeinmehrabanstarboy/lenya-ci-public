@@ -976,7 +976,14 @@ final class ProjectAccountingService
                     ]);
                 }
 
-                $previousRevisionIds = $previousRevisions->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+                $previousRevisionIds = DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contract->id)
+                    ->whereIn('status', ['approved', 'superseded'])
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
                 $alreadyRecovered = DB::table('project_accounting_valuations as valuations')
                     ->where('valuations.tenant_id', $tenant->getKey())
                     ->where('valuations.workspace_id', $workspace->getKey())
