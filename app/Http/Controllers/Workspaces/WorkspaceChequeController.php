@@ -131,6 +131,9 @@ final class WorkspaceChequeController extends Controller
                 'مبلغ',
                 'فاصله راس وزنی (روز)',
                 'تاریخ راس وزنی',
+                'تاریخ سررسید کاری',
+                'فاصله کاری',
+                'تعدیل تقویم',
             ]);
 
             foreach ($report['buckets'] as $row) {
@@ -149,7 +152,7 @@ final class WorkspaceChequeController extends Controller
 
             foreach ($report['weightedMaturities'] as $row) {
                 $writeRow($output, [
-                    'راس وزنی',
+                    'راس وزنی تقویمی',
                     $row['direction'] === 'incoming' ? 'دریافتی' : 'صادره',
                     $row['currency'],
                     'باز',
@@ -158,6 +161,26 @@ final class WorkspaceChequeController extends Controller
                     $row['amount'],
                     $row['weightedDayOffset'],
                     $row['weightedDate'],
+                    '',
+                    '',
+                    '',
+                ]);
+            }
+
+            foreach ($report['adjustedMaturities']['rows'] as $row) {
+                $writeRow($output, [
+                    'سررسید تعدیل‌شده کاری',
+                    $row['direction'] === 'incoming' ? 'دریافتی' : 'صادره',
+                    $row['currency'],
+                    'باز',
+                    '',
+                    $row['count'],
+                    $row['amount'],
+                    '',
+                    '',
+                    $row['adjustedDueDate'],
+                    $row['businessDayOffset'],
+                    $row['shiftedCount'].' چک',
                 ]);
             }
 
