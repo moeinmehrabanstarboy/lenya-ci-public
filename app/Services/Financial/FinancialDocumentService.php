@@ -1628,10 +1628,48 @@ class FinancialDocumentService
                 ]);
             }
 
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first(['role']);
+            abort_unless($membership, 403);
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bank->financial_account_id)
+                ->first(['branch_id']);
+            abort_unless($account, 404);
+
+            $branchScope = in_array((string) $membership->role, ['owner', 'admin'], true)
+                ? null
+                : DB::table('branch_memberships')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->pluck('branch_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+
+            if ($branchScope !== null
+                && ($account->branch_id === null || ! in_array((int) $account->branch_id, $branchScope, true))) {
+                abort(403, 'دسترسی به حساب بانکی این تراکنش برای شما مجاز نیست.');
+            }
+
+            $expectedDirection = Decimal::compare((string) $bank->amount, '0') > 0
+                ? 'incoming'
+                : 'outgoing';
+
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('cheque_number', trim((string) $bank->external_reference))
+                ->where('direction', $expectedDirection)
                 ->where('financial_account_id', $bank->financial_account_id)
                 ->where('currency', $bank->currency)
                 ->where('status', 'cleared')
@@ -1655,6 +1693,18 @@ class FinancialDocumentService
             if (! $directionMatches || Decimal::compare($absoluteBankAmount, (string) $cheque->amount) !== 0) {
                 throw ValidationException::withMessages([
                     'cheque' => 'جهت و مبلغ چک باید دقیقاً با تراکنش بانکی مطابقت داشته باشد.',
+                ]);
+            }
+
+            if ($branchScope !== null
+                && ($cheque->branch_id === null || ! in_array((int) $cheque->branch_id, $branchScope, true))) {
+                abort(403, 'دسترسی به چک این شعبه برای شما مجاز نیست.');
+            }
+
+            if ($account->branch_id !== null
+                && (int) $account->branch_id !== (int) ($cheque->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'شعبه چک با شعبه حساب بانکی سازگار نیست.',
                 ]);
             }
 
