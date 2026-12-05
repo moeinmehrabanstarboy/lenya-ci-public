@@ -56,6 +56,7 @@ class RecordAuditEvent
         'financial.transaction.reversed' => 'ledger_entry',
         'payroll.employee.created' => 'payroll_employee',
         'payroll.employee.terminated' => 'payroll_employee',
+        'payroll.employee.reactivated' => 'payroll_employee',
         'payroll.contract.activated' => 'payroll_contract',
         'payroll.contract.created' => 'payroll_contract',
         'payroll.contract.revised' => 'payroll_contract_revision',
@@ -163,6 +164,7 @@ class RecordAuditEvent
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
         'payroll.employee.terminated' => ['employee_code', 'last_working_day', 'termination_id'],
+        'payroll.employee.reactivated' => ['employee_code', 'contract_id', 'starts_on'],
         'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
         'payroll.contract.revised' => ['previous_contract_id', 'replacement_contract_id', 'effective_on', 'reason_length'],
@@ -902,6 +904,24 @@ class RecordAuditEvent
                 'employee_code' => $employeeCode,
                 'last_working_day' => $this->date($metadata['last_working_day'] ?? null),
                 'termination_id' => $terminationId,
+            ];
+        }
+
+        if ($eventKey === 'payroll.employee.reactivated') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $contractId = $metadata['contract_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ! is_int($contractId)
+                || $contractId < 1) {
+                throw new InvalidArgumentException('Invalid payroll employee reactivation audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'contract_id' => $contractId,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
             ];
         }
 
