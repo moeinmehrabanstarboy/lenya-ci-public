@@ -1557,12 +1557,18 @@ export default function ManufacturingIndex() {
                                                                             operation.overhead_rate !==
                                                                                 null && (
                                                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                                                    نرخ دستمزد / دقیقه{' '}
+                                                                                    نرخ
+                                                                                    دستمزد
+                                                                                    /
+                                                                                    دقیقه{' '}
                                                                                     {
                                                                                         operation.labor_rate
                                                                                     }{' '}
                                                                                     ·
-                                                                                    نرخ سربار / دقیقه{' '}
+                                                                                    نرخ
+                                                                                    سربار
+                                                                                    /
+                                                                                    دقیقه{' '}
                                                                                     {
                                                                                         operation.overhead_rate
                                                                                     }
@@ -1709,11 +1715,24 @@ export default function ManufacturingIndex() {
                                                             {props.canManageFinance && (
                                                                 <>
                                                                     <p className="text-xs text-muted-foreground sm:col-span-2">
-                                                                        نرخ دستمزد و سربار بر مبنای هر دقیقه زمان استاندارد و با ارز سازمان ثبت می‌شود.
+                                                                        نرخ
+                                                                        دستمزد و
+                                                                        سربار بر
+                                                                        مبنای هر
+                                                                        دقیقه
+                                                                        زمان
+                                                                        استاندارد
+                                                                        و با ارز
+                                                                        سازمان
+                                                                        ثبت
+                                                                        می‌شود.
                                                                     </p>
                                                                     <label className="grid min-w-0 gap-1.5 text-sm">
                                                                         <span className="font-medium">
-                                                                            نرخ دستمزد / دقیقه
+                                                                            نرخ
+                                                                            دستمزد
+                                                                            /
+                                                                            دقیقه
                                                                         </span>
                                                                         <Input
                                                                             name="labor_rate"
@@ -1725,7 +1744,10 @@ export default function ManufacturingIndex() {
                                                                     </label>
                                                                     <label className="grid min-w-0 gap-1.5 text-sm">
                                                                         <span className="font-medium">
-                                                                            نرخ سربار / دقیقه
+                                                                            نرخ
+                                                                            سربار
+                                                                            /
+                                                                            دقیقه
                                                                         </span>
                                                                         <Input
                                                                             name="overhead_rate"
