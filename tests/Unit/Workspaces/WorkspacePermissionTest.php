@@ -18,6 +18,7 @@ class WorkspacePermissionTest extends TestCase
             'branches.manage',
             'finance.manage',
             'payroll.manage',
+            'payroll.compensation.view',
             'tax_invoices.manage',
             'cheques.manage',
             'operations.manage',
@@ -44,7 +45,7 @@ class WorkspacePermissionTest extends TestCase
 
         foreach ([
             'workspace.manage', 'members.manage', 'branches.manage',
-            'subscription.manage', 'audit.view', 'payroll.view', 'payroll.manage',
+            'subscription.manage', 'audit.view', 'payroll.view', 'payroll.compensation.view', 'payroll.manage',
         ] as $permission) {
             $this->assertFalse($permissions->allows('manager', $permission), $permission);
         }
@@ -61,7 +62,7 @@ class WorkspacePermissionTest extends TestCase
         $this->assertTrue($permissions->allows('member', 'gaming.view'));
 
         foreach ([
-            'finance.view', 'finance.manage', 'payroll.view', 'payroll.manage',
+            'finance.view', 'finance.manage', 'payroll.view', 'payroll.compensation.view', 'payroll.manage',
             'tax_invoices.view', 'tax_invoices.manage', 'cheques.view', 'cheques.manage',
             'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view',
         ] as $permission) {
@@ -96,7 +97,7 @@ class WorkspacePermissionTest extends TestCase
             'hospitality.view', 'hospitality.manage',
             'restaurant.manage', 'gaming.manage',
             'finance.manage', 'operations.manage',
-            'payroll.view', 'payroll.manage',
+            'payroll.view', 'payroll.compensation.view', 'payroll.manage',
             'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
         ] as $permission) {
@@ -118,6 +119,7 @@ class WorkspacePermissionTest extends TestCase
             'branches.manage',
             'hospitality.manage',
             'payroll.manage',
+            'payroll.compensation.view',
             'tax_invoices.manage',
             'cheques.manage',
         ]);
@@ -128,6 +130,23 @@ class WorkspacePermissionTest extends TestCase
         ] as $readPermission) {
             $this->assertContains($readPermission, $normalized);
         }
+    }
+
+    public function test_payroll_compensation_visibility_is_separate_and_manage_implies_full_payroll_access(): void
+    {
+        $catalog = new WorkspacePermissionCatalog;
+
+        $payrollView = $catalog->normalize(['payroll.view']);
+        $this->assertContains('payroll.view', $payrollView);
+        $this->assertNotContains('payroll.compensation.view', $payrollView);
+
+        $compensationView = $catalog->normalize(['payroll.compensation.view']);
+        $this->assertContains('payroll.view', $compensationView);
+        $this->assertContains('payroll.compensation.view', $compensationView);
+
+        $payrollManager = $catalog->normalize(['payroll.manage']);
+        $this->assertContains('payroll.view', $payrollManager);
+        $this->assertContains('payroll.compensation.view', $payrollManager);
     }
 
     public function test_unknown_roles_fail_closed(): void
