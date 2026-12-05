@@ -203,7 +203,12 @@ final class ProjectAccountingService
             ->where(function ($query) use ($branchId, $branch): void {
                 $query->where(function ($branchQuery) use ($branchId): void {
                     $branchQuery->where('memberships.branch_id', $branchId)
-                        ->whereIn('memberships.role', $write ? ['branch_manager'] : ['branch_manager', 'operator']);
+                        ->whereIn(
+                            'memberships.role',
+                            $write
+                                ? ['branch_manager']
+                                : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'],
+                        );
                 })->orWhere(function ($organizationQuery) use ($branch): void {
                     $organizationQuery->where('memberships.role', 'organization_manager')
                         ->where('branches.organization_id', $branch->organization_id);
