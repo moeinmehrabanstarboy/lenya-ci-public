@@ -8,9 +8,10 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Working branch: \`assistant-1-payroll-tax-banking\`
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
-- Latest observed development: 7eb2e93f94b959acce905d9d2f8a082d5eddf240
-- Last compared branch head: ea09ac249be07db8b177b3dae76c45ee02c93f23
-- Last branch comparison: 93 commits ahead and 0 behind development
+- Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
+- Last compared branch head: 6fd70abcd2b97bd5953dc3113a81367d0cd73f61
+- Last branch comparison: 113 commits ahead and 1 behind development
+- The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
 ## Progress checkpoint
@@ -19,11 +20,11 @@ Progress is an implementation estimate, not a claim that the module is productio
 
 | Workstream | Estimated progress | Implemented and still missing |
 |---|---:|---|
-| Payroll, tax and insurance | 56% | Personnel and contract foundation, versioned tax/insurance rule sets, progressive calculation engine, monthly run calculation, draft payslips, approval, ledger posting, period lock, first RTL UI and separated compensation visibility are implemented. Attendance/leave and overtime sources, a persisted reusable component catalogue in the current branch, non-monthly proration, official Iranian statutory rule verification, contract revisions/termination, retroactive corrections, cost reports and full payslip/report workflow remain outstanding. |
+| Payroll, tax and insurance | 62% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs and finalized reports by workspace/branch/cost center are implemented. Attendance/leave/overtime inputs, reusable component catalogue, non-monthly proration, official statutory-rule verification, contract revisions/termination and immutable retroactive corrections remain outstanding. |
 | Tax Administration electronic invoices | 0% | No invoice aggregate, taxpayer/branch profile, official adapter, outbox, sandbox implementation or delivery lifecycle is committed yet. |
 | Cheques and cheque books | 0% | No cheque/checkbook aggregate or state machine is committed yet. |
 | Weighted maturity and liquidity | 0% | No rasing calculator or liquidity report is committed yet. |
-| Overall mission | 14% | Equal weighting across the four requested workstreams; implementation progress remains concentrated in the payroll slice. |
+| Overall mission | 16% | Equal weighting across the four requested workstreams; payroll is progressing while Tax Administration, cheques and weighted-maturity modules remain largely unimplemented. |
 
 ## Payroll: committed implementation
 
@@ -91,6 +92,8 @@ Payroll periods reject duplicate codes and overlapping date ranges. Runs are sco
 
 The current complete calculation path is restricted to monthly periods and monthly contracts. Weekly/daily/hourly contracts and attendance/leave proration fail closed until their rules and persisted input models exist.
 
+A workspace-wide run and branch-scoped runs are now mutually exclusive for the same Tenant, Workspace, period and currency. This prevents a workspace-wide calculation (which includes all branches) from overlapping branch-level calculations and generating duplicate payslips. Separate branch-scoped runs remain allowed. Both creation orders have feature regression coverage.
+
 Approval requires a fully calculated run and all expected payslips. Ledger posting occurs only through the shared \`PostFinancialJournalEntry\` service, after validating explicit Workspace-local active chart accounts, account classification, deduction mappings, base currency and balanced debits/credits. A deterministic idempotency key protects replay. Period locking requires every run to be posted, then locks runs/period and issues payslips. Approval, posting, calculation and lock operations have Audit events.
 
 ### Payroll UI and routes
@@ -100,7 +103,7 @@ Approval requires a fully calculated run and all expected payslips. Ledger posti
 - \`resources/js/pages/workspaces/payroll/index.tsx\`
 - \`resources/js/pages/workspaces/payroll/slips/show.tsx\`
 
-The RTL Inertia pages cover personnel/contracts, periods/runs, rule sets, approval, Ledger mapping, slip detail and browser printing. Data returned to the page is filtered by the actor's branch scope; sensitive employee identity fields are omitted. Contract salary and run totals are returned as null to users without the compensation permission and rendered as «محرمانه». Detailed payslip access requires payroll.compensation.view. The two TSX pages have been formatted with the repository's locked vp fmt formatter.
+The RTL Inertia pages cover personnel/contracts, periods/runs, rule sets, approval, Ledger mapping, slip detail, browser printing and finalized payroll reports. Data returned to the page is filtered by the actor's branch scope; sensitive employee identity fields are omitted. Contract salary and run totals are returned as null to users without the compensation permission and rendered as «محرمانه». Detailed payslip access requires payroll.compensation.view. Payroll report pages have been formatted with the repository's locked vp fmt formatter.
 
 ### HTTP authorization and privacy regression tests
 
@@ -109,7 +112,15 @@ The RTL Inertia pages cover personnel/contracts, periods/runs, rule sets, approv
 
 The HTTP feature coverage creates two branches with payroll runs and payslips. A branch-scoped payroll.view role sees only its branch and receives no compensation amounts; direct payslip access is forbidden. A role explicitly granted payroll.compensation.view sees its branch amounts and payslip but cannot read another branch's payslip. A user with payroll management permission but no branch assignment cannot create a branch-scoped employee record. Assigned custom roles are treated as immutable because database triggers protect their definitions.
 
-Not yet implemented: payroll analytics/report pages by workspace, branch and cost center, and historical correction/revision workflow with required reason and complete before/after history.
+### Finalized payroll reports
+
+- `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `routes/payroll.php`
+
+A dedicated endpoint and RTL page provide grouping by Workspace, branch or cost center, date filters, branch/cost-center filters, slip/employee counts and gross, deductions, tax, employee/employer insurance and net totals. The report is restricted to issued slips belonging to locked payroll runs and locked periods. Amounts are grouped and summarized separately by currency; different currencies are never added together. The endpoint requires `payroll.compensation.view`, enforces branch scope, returns only allowed branch/cost-center options and throttles report requests. Aggregate decimal strings are normalized to the stored four-decimal precision across SQLite/MySQL drivers.
+
+The report HTTP regression test covers basic-payroll denial, one-branch visibility, denial when selecting another branch and exclusion of unfinalized secondary-branch runs. Immutable historical correction/revision workflow with required reason and complete before/after history remains outstanding.
 
 ## Shared infrastructure and money rules
 
@@ -142,13 +153,20 @@ No cheque or maturity implementation is present in this branch yet. Planned work
 
 ## Validation and CI checkpoint
 
-- Formatter workflow run for the payroll UI: \`47442251040\`, completed successfully; both Payroll TSX pages were formatted and committed as \`cef9ad8785d4a3a718874e706ed4e75b745d91a0\`.
-- On the pre-format source commit \`d120217b5b97a39990a0ac5459a341227fa37578\`, \`security-audit\` and \`payment-gateway\` passed. The main test workflow failed only at the two-file Oxfmt check; PHP Pint, TypeScript lint/check and other earlier test stages passed. The MySQL 8.4 run was still in progress at that poll.
-- The previous backend-only commit \`fd661969e022281f1cd7d204d58e5ad54b84be25\` had a green full workflow set, including MySQL 8.4; that result does not certify later UI commits.
-- The temporary formatter workflow was restored for the final payroll UI format pass; formatter run 47459145197 completed successfully, and the temporary workflow was deleted again in ea09ac249be07db8b177b3dae76c45ee02c93f23. No additional workflow permission remains.
-- CI on exact head ea09ac249be07db8b177b3dae76c45ee02c93f23: tests run 47459221571, security-audit run 47459221733, payment-gateway run 47459221606, and operations-mysql run 47459221735 were queued/in progress at the time of this checkpoint. The first SQLite purchase receipt integrity step completed successfully; remaining checks were still running.
-- Local PHP/MySQL execution against the user's WAMP installation is not available in this session. No local execution is claimed.
-- Local PHP/MySQL execution against the user's WAMP installation is not available in this session. No local execution is claimed.
+Exact validated code head: `6fd70abcd2b97bd5953dc3113a81367d0cd73f61`.
+
+All four required pull-request workflows completed successfully on this exact head:
+
+- `tests` run `47461281573`: SQLite integrity/workflow regressions, migration rollback/reapply, PHP Pint, TypeScript/Oxfmt checks, frontend contracts and frontend Build all passed.
+- `operations-mysql` run `47461281527`: migrations on MySQL 8.4 passed; full Laravel suite passed with 561 tests, 1 skipped and 4,072 assertions; latest MySQL migrations rolled back and reapplied successfully.
+- `security-audit` run `47461281506`: Composer and npm dependency audits passed.
+- `payment-gateway` run `47461281524`: payment migrations, Vandar tests and formatting passed.
+
+The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed by adding the currency column without replacing the existing selected dimensions (`6fd70ab`), then the complete MySQL suite and rollback/reapply passed.
+
+The temporary formatter workflow `.github/workflows/assistant-1-payroll-format.yml` was used only to run the repository's pinned `vp fmt` formatter on the two Payroll pages. Formatter commit `b18e125d045f9178378402d5320d4adcd5fe7c26` contains the formatted UI; cleanup commit `3146154375e53d6ce0369bdbf969a53ed3f04112` removed the temporary workflow. The temporary workflow is not part of the final branch.
+
+Local PHP/MySQL execution against the user's WAMP installation is not available in this session. GitHub Actions results are reported separately; no local execution is claimed.
 
 ## New privacy and authorization commits
 
@@ -159,6 +177,21 @@ No cheque or maturity implementation is present in this branch yet. Planned work
 - db1abfaca4dfb755f4e15344be83a25d30251503: centralize branch-aware compensation guards.
 - 3adb75a710af142d61945ea33079b7b9c37bb5c8: add two-branch HTTP tests for privacy and payroll branch access.
 - f4946599278e7e51ee86968c99d1f656bfaa86d0: verify admin and derived compensation permissions in unit tests.
+
+## Payroll scope, de-duplication and report commits
+
+- `f51de3910d48256463413f72a6d8e3a3d286445e`: reject overlapping workspace-wide and branch-scoped payroll runs for one period/currency.
+- `61feae131e526bad9e9f642de896409fbf126eb2`: test both orders of mixed-scope payroll run creation.
+- `efd26e1f8f18daf731c085d9d2f8a6c1`: branch/cost-center finalized payroll report controller and query.
+- `164e843d5f8a206f52d31c68202b11ff90feb679`: register protected report route.
+- `7fc9b8edc4c04d7e919d53d8839b44b943405817`: link Payroll to its dedicated report page.
+- `67389a8bf946b6042891eaf8ec94cfabf9d2027c`: add RTL finalized payroll report page.
+- `18f0e767d2cfb26add359ec00136d4dae831ab49`: test report permissions, branch boundaries and finalized-only filtering.
+- `59f48d9098a686910f0e97e2d9c628744b048397`: close a branch-option leak for users without branch assignments.
+- `cf17a9e5f14ced4e3f14d4aa2b24dd5e8e15a485` and `be0cef17eae61408b32e1ea6e42c3e06b171a6b0`: normalize aggregate decimals and correct the decimal exception import.
+- `b18e125d045f9178378402d5320d4adcd5fe7c26`: format the final Payroll UI pages.
+- `3146154375e53d6ce0369bdbf969a53ed3f04112`: remove the temporary UI formatter workflow.
+- `6fd70abcd2b97bd5953dc3113a81367d0cd73f61`: preserve grouped report dimensions on MySQL and pass the full validation matrix.
 
 ## Recent commit milestones
 
@@ -183,8 +216,8 @@ No cheque or maturity implementation is present in this branch yet. Planned work
 
 ## NEXT ACTION
 
-1. Finish reviewing all CI workflows on the exact latest branch head and correct any PHP/SQLite/MySQL 8.4, TypeScript, Oxfmt, frontend build or security failures.
-2. Add payslip/report aggregation by workspace, branch and cost center, plus immutable retroactive run revisions with required reason and before/after Audit.
-3. Implement persisted attendance/leave/overtime and component catalog/input lifecycle, then extend payroll beyond monthly contracts only after proration rules are explicit.
-4. Verify current official Iranian tax/insurance documents before activating real rates; build the official Tax Administration adapter/Mock without committing secrets.
-5. Implement cheque book/cheque lifecycle and partial settlements, then the documented currency-separated weighted-maturity calculator and liquidity reports.
+1. Implement persisted attendance/leave/overtime inputs and a reusable payroll component catalogue; define monthly/non-monthly proration and working-day policies explicitly before enabling weekly/daily/hourly contracts.
+2. Add immutable contract revisions/termination and retroactive payroll corrections with required reason, before/after Audit, reversal/replacement Ledger entries and idempotent reprocessing.
+3. Verify current official Iranian tax/insurance documents and effective values with an independent reviewer; do not activate sample rates. Then implement the versioned Tax Administration adapter and deterministic Mock/outbox without committing secrets.
+4. Implement cheque books and received/issued cheque lifecycle, explicit transition history, endorsements/transfers, clearing/returns/voids, partial settlements and custody controls.
+5. Implement currency- and direction-separated weighted maturity and liquidity reports using the documented formula and an explicit base-date/day-count/rounding policy.
