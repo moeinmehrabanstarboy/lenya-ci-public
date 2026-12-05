@@ -2931,6 +2931,7 @@ final class ProjectAccountingService
                 ->where('valuations.workspace_id', $workspace->getKey())
                 ->where('valuations.contract_id', $contractId)
                 ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                ->where('valuations.idempotency_key', '<>', $key)
                 ->when($correctionId !== null, fn ($query) => $query->where('valuations.id', '<>', $correctionId))
                 ->whereNotExists(function ($query) use ($tenant, $workspace): void {
                     $query->selectRaw('1')
