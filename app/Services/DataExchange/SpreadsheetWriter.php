@@ -27,7 +27,7 @@ final class SpreadsheetWriter
 
         try {
             foreach ($sheets as $index => $sheet) {
-                if (! isset($sheet['name'], $sheet['headers']) || ! is_array($sheet['headers'])) {
+                if (! isset($sheet['name'], $sheet['headers'], $sheet['rows']) || ! is_array($sheet['headers']) || ! is_iterable($sheet['rows'])) {
                     throw ValidationException::withMessages(['sheets' => 'ساختار شیت خروجی معتبر نیست.']);
                 }
 
