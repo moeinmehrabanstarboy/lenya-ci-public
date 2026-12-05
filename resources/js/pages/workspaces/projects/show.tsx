@@ -4463,13 +4463,15 @@ export default function ProjectShow() {
                                                 ؛ سابقه حفظ شده است.
                                             </p>
                                         )}
-                                        {Number(valuation.retention_amount) > 0 && (
+                                        {Number(valuation.retention_amount) >
+                                            0 && (
                                             <p className="mt-1 text-xs text-muted-foreground">
                                                 {valuation.retention_released_at
                                                     ? 'سپرده آزاد شده است'
                                                     : 'سپرده تا زمان آزادسازی مجاز، قابل دریافت نیست'}
                                                 {valuation.retention_release_note
-                                                    ? ' · ' + valuation.retention_release_note
+                                                    ? ' · ' +
+                                                      valuation.retention_release_note
                                                     : ''}
                                             </p>
                                         )}
@@ -4531,13 +4533,15 @@ export default function ProjectShow() {
                                                 </>
                                             )}
                                         {props.canManageFinance &&
-                                            Number(valuation.retention_amount) > 0 &&
+                                            Number(valuation.retention_amount) >
+                                                0 &&
                                             !valuation.retention_released_at &&
                                             Number(valuation.received_amount) >=
                                                 Number(valuation.net_amount) &&
-                                            ['approved', 'partially_paid'].includes(
-                                                valuation.status,
-                                            ) && (
+                                            [
+                                                'approved',
+                                                'partially_paid',
+                                            ].includes(valuation.status) && (
                                                 <form
                                                     onSubmit={(event) =>
                                                         submitRetentionRelease(
@@ -4551,7 +4555,8 @@ export default function ProjectShow() {
                                                         <Field
                                                             label="دلیل آزادسازی سپرده"
                                                             value={
-                                                                retentionReleaseForm.data
+                                                                retentionReleaseForm
+                                                                    .data
                                                                     .release_note
                                                             }
                                                             onChange={(value) =>
@@ -4574,9 +4579,11 @@ export default function ProjectShow() {
                                                     </Button>
                                                     <InputError
                                                         message={
-                                                            retentionReleaseForm.errors
+                                                            retentionReleaseForm
+                                                                .errors
                                                                 .release_note ||
-                                                            retentionReleaseForm.errors
+                                                            retentionReleaseForm
+                                                                .errors
                                                                 .valuation
                                                         }
                                                     />
