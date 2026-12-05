@@ -3,7 +3,22 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 type Account = { id: number; name: string; currency: string; is_active: boolean };
-type Transaction = { id: number; accountId: number; accountName: string; date: string; amount: string; currency: string; description: string | null; reference: string | null; status: string; matchedEntryId: number | null; matchedChequeNumber: string | null; chequeMatchable: boolean };
+type Transaction = {
+    id: number;
+    accountId: number;
+    accountName: string;
+    date: string;
+    amount: string;
+    currency: string;
+    description: string | null;
+    reference: string | null;
+    status: string;
+    matchedEntryId: number | null;
+    matchedChequeNumber: string | null;
+    matchedChequeAllocationCount: number | null;
+    matchedAllocationCount: number;
+    chequeMatchable: boolean;
+};
 type Paginator = { data: Transaction[]; links: { url: string | null; label: string; active: boolean }[]; current_page: number; last_page: number };
 type Props = { workspace: { id: number; name: string }; canManage: boolean; accounts: Account[]; transactions: Paginator; filters: { account_id: string | number; status: string }; errors?: Record<string, string>; flash?: { success?: string } };
 
@@ -65,11 +80,21 @@ export default function BankReconciliationPage() {
                 <section className="space-y-3">
                     {props.transactions.data.length === 0 && <div className="rounded-xl border p-8 text-center text-muted-foreground">تراکنشی برای نمایش وجود ندارد.</div>}
                     {props.transactions.data.map((item) => <article key={item.id} className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-center md:justify-between">
-                        <div><p className="font-semibold">{item.accountName} · <span className="tabular-nums">{item.amount} {item.currency}</span></p><p className="text-sm text-muted-foreground">{item.date} · {item.description ?? 'بدون شرح'} · {item.reference ?? 'بدون مرجع'}</p><p className="text-xs text-muted-foreground">{item.status === 'matched' ? (item.matchedChequeNumber ? 'تطبیق‌شده با چک ' + item.matchedChequeNumber : 'تطبیق‌شده با سند #' + (item.matchedEntryId ?? '—')) : item.status === 'ignored' ? 'نادیده‌گرفته‌شده' : 'در انتظار تطبیق'}</p></div>
+                        <div><p className="font-semibold">{item.accountName} · <span className="tabular-nums">{item.amount} {item.currency}</span></p><p className="text-sm text-muted-foreground">{item.date} · {item.description ?? 'بدون شرح'} · {item.reference ?? 'بدون مرجع'}</p><p className="text-xs text-muted-foreground">{item.status === 'matched' ? (item.matchedChequeNumber ? 'تطبیق‌شده با چک ' + item.matchedChequeNumber + (item.matchedChequeAllocationCount && item.matchedChequeAllocationCount > 1 ? ' · ' + item.matchedChequeAllocationCount + ' تخصیص' : '') : item.matchedAllocationCount > 0 ? 'تطبیق‌شده با ' + item.matchedAllocationCount + ' سند دفترکل' : 'تطبیق‌شده با سند #' + (item.matchedEntryId ?? '—')) : item.status === 'ignored' ? 'نادیده‌گرفته‌شده' : 'در انتظار تطبیق'}</p></div>
                         {props.canManage && item.status === 'unmatched' && <div className="flex flex-wrap gap-2">
                             {item.chequeMatchable && <button disabled={busy !== null} onClick={() => matchCheque(item)} className="rounded-md border px-3 text-sm disabled:opacity-50">{busy === item.id ? '…' : 'تطبیق با چک'}</button>}
                             <input aria-label="شناسه ثبت دفترکل" inputMode="numeric" placeholder="شناسه سند دفترکل" className="h-10 w-40 rounded-md border bg-background px-3 text-sm" value={entryIds[item.id] ?? ''} onChange={(e) => setEntryIds((v) => ({ ...v, [item.id]: e.target.value }))} />
                             <button disabled={busy !== null} onClick={() => match(item)} className="rounded-md border px-3 text-sm disabled:opacity-50">{busy === item.id ? '…' : 'تطبیق دفترکل'}</button>
+                            <BankMultiAllocationForm
+                                workspaceId={props.workspace.id}
+                                transactionId={item.id}
+                                amount={item.amount}
+                                currency={item.currency}
+                                busy={busy !== null}
+                                onStarted={() => setBusy(item.id)}
+                                onFinished={() => setBusy(null)}
+                                onNotice={setNotice}
+                            />
                         </div>}
                     </article>)}
                 </section>
@@ -78,3 +103,145 @@ export default function BankReconciliationPage() {
         </>
     );
 }
+
+function BankMultiAllocationForm({
+    workspaceId,
+    transactionId,
+    amount,
+    currency,
+    busy,
+    onStarted,
+    onFinished,
+    onNotice,
+}: {
+    workspaceId: number;
+    transactionId: number;
+    amount: string;
+    currency: string;
+    busy: boolean;
+    onStarted: () => void;
+    onFinished: () => void;
+    onNotice: (message: string) => void;
+}) {
+    const form = useForm({
+        allocations: [
+            { ledger_entry_id: '', amount: '' },
+            { ledger_entry_id: '', amount: '' },
+        ],
+    });
+
+    function updateAllocation(
+        index: number,
+        field: 'ledger_entry_id' | 'amount',
+        value: string,
+    ) {
+        form.setData(
+            'allocations',
+            form.data.allocations.map((allocation, rowIndex) =>
+                rowIndex === index
+                    ? { ...allocation, [field]: value }
+                    : allocation,
+            ),
+        );
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.data.allocations.some((allocation) => !allocation.ledger_entry_id || !allocation.amount)) {
+            onNotice('شناسه دفترکل و مبلغ تمام ردیف‌ها را تکمیل کنید.');
+            return;
+        }
+
+        onStarted();
+        form.post(
+            '/workspaces/' +
+                workspaceId +
+                '/bank-reconciliation/' +
+                transactionId +
+                '/allocate',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    form.reset();
+                    onNotice('تراکنش بانکی به چند سند دفترکل تخصیص داده شد.');
+                },
+                onError: () => onNotice('تخصیص انجام نشد؛ شناسه‌ها، شعبه، جهت، تاریخ و جمع دقیق مبالغ را بررسی کنید.'),
+                onFinish: onFinished,
+            },
+        );
+    }
+
+    return (
+        <details className="w-full rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+                تخصیص به چند سند دفترکل
+            </summary>
+            <form onSubmit={submit} className="mt-3 space-y-3">
+                <p className="text-xs leading-6 text-muted-foreground">
+                    مبلغ تراکنش: {amount} {currency}. جمع مبالغ تخصیص باید دقیقاً برابر قدرمطلق مبلغ بانکی باشد.
+                    هر سند باید به همین حساب، ارز، جهت و تاریخ محلی تعلق داشته باشد.
+                </p>
+                {form.data.allocations.map((allocation, index) => (
+                    <div
+                        key={index}
+                        className="grid gap-2 rounded-lg bg-muted/30 p-2 sm:grid-cols-[minmax(10rem,1fr)_10rem_auto]"
+                    >
+                        <label className="space-y-1">
+                            <span className="block text-xs text-muted-foreground">شناسه سند دفترکل</span>
+                            <input
+                                required
+                                inputMode="numeric"
+                                value={allocation.ledger_entry_id}
+                                onChange={(event) => updateAllocation(index, 'ledger_entry_id', event.target.value)}
+                                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                placeholder="مثلاً 125"
+                            />
+                        </label>
+                        <label className="space-y-1">
+                            <span className="block text-xs text-muted-foreground">مبلغ تخصیص ({currency})</span>
+                            <input
+                                required
+                                type="number"
+                                min="0.0001"
+                                step="0.0001"
+                                value={allocation.amount}
+                                onChange={(event) => updateAllocation(index, 'amount', event.target.value)}
+                                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                            />
+                        </label>
+                        {form.data.allocations.length > 2 ? (
+                            <button
+                                type="button"
+                                onClick={() => form.setData('allocations', form.data.allocations.filter((_, rowIndex) => rowIndex !== index))}
+                                className="self-end rounded-md border px-3 py-2 text-xs"
+                            >
+                                حذف ردیف
+                            </button>
+                        ) : null}
+                    </div>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        disabled={form.data.allocations.length >= 20}
+                        onClick={() => form.setData('allocations', [...form.data.allocations, { ledger_entry_id: '', amount: '' }])}
+                        className="rounded-md border px-3 py-2 text-xs disabled:opacity-50"
+                    >
+                        افزودن سند
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={busy || form.processing}
+                        className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
+                    >
+                        {form.processing ? 'در حال تخصیص…' : 'ثبت تخصیص‌های بانکی'}
+                    </button>
+                </div>
+                {form.errors.allocations ? (
+                    <p className="text-xs text-destructive">{form.errors.allocations}</p>
+                ) : null}
+            </form>
+        </details>
+    );
+}
+
