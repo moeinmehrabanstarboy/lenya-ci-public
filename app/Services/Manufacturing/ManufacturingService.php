@@ -729,6 +729,11 @@ final class ManufacturingService
                 ['tenant_id', 'workspace_id', 'work_center_id', 'weekday'],
                 ['is_working_day', 'capacity_minutes', 'updated_at'],
             );
+            DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $centerId)
+                ->update(['calendar_configured_at' => now(), 'updated_at' => now()]);
 
             $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.weekly_calendar_updated', $centerId, [
                 'working_days' => collect($normalized)->where('is_working_day', true)->count(),
@@ -909,6 +914,11 @@ final class ManufacturingService
                 if ($center->status !== 'active'
                     || ($center->branch_id !== null && (int) $center->branch_id !== (int) $order->branch_id)) {
                     throw ValidationException::withMessages(['work_center_id' => 'مرکز هر عملیات باید فعال و متعلق به محدوده شعب سفارش باشد.']);
+                }
+                if ($center->calendar_configured_at === null) {
+                    throw ValidationException::withMessages([
+                        'schedule' => 'ابتدا مدیر مرکز باید الگوی هفتگی روزهای کاری و ظرفیت را ثبت و تأیید کند.',
+                    ]);
                 }
             }
 
