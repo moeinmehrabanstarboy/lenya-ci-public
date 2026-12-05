@@ -742,24 +742,22 @@ final class SmsService
         $dispatch = false;
 
         DB::transaction(function () use ($providerMessageId, $status, $statusCode, &$dispatch): void {
+            DB::table('sms_delivery_reports')->insertOrIgnore([
+                'provider_message_id' => $providerMessageId,
+                'status' => $status,
+                'provider_status_code' => $statusCode,
+                'received_at' => now(),
+                'applied_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             $report = DB::table('sms_delivery_reports')
                 ->where('provider_message_id', $providerMessageId)
                 ->lockForUpdate()
                 ->first();
 
             if (! $report) {
-                DB::table('sms_delivery_reports')->insert([
-                    'provider_message_id' => $providerMessageId,
-                    'status' => $status,
-                    'provider_status_code' => $statusCode,
-                    'received_at' => now(),
-                    'applied_at' => null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                $dispatch = true;
-
                 return;
             }
 
