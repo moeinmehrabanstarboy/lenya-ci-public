@@ -54,9 +54,10 @@ final class DeliverChequeReminders extends Command
                 continue;
             }
 
-            $currentTenant->set($tenant);
+            try {
+                $currentTenant->set($tenant);
 
-            DB::transaction(function () use (
+                DB::transaction(function () use (
                 $reminder,
                 $permissions,
                 &$delivered,
@@ -151,11 +152,12 @@ final class DeliverChequeReminders extends Command
                     'updated_at' => now(),
                 ]);
 
-                $delivered++;
-            });
+                    $delivered++;
+                });
+            } finally {
+                $currentTenant->set(null);
+            }
         }
-
-        $currentTenant->set(null);
         $this->info("Delivered {$delivered} cheque reminder(s) to the in-app inbox.");
 
         return self::SUCCESS;
