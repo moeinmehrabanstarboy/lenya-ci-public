@@ -895,11 +895,11 @@ final class ManufacturingService
                 true,
             );
 
-            if (! in_array($order->status, ['planned', 'reserved'], true)) {
-                throw ValidationException::withMessages(['order' => 'زمان‌بندی فقط قبل از شروع تولید قابل ایجاد یا بازبرنامه‌ریزی است.']);
-            }
-
-            $startOn = trim((string) ($data['start_on'] ?? $order->planned_start_on ?? today()->toDateString()));
+            $requestedStartOn = filled($data['start_on'] ?? null)
+                ? trim((string) $data['start_on'])
+                : null;
+            $startOn = $requestedStartOn
+                ?? trim((string) ($order->planned_start_on ?? today()->toDateString()));
             try {
                 $startDate = new \DateTimeImmutable($startOn);
             } catch (\Exception) {
@@ -909,9 +909,10 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['start_on' => 'تاریخ شروع باید به قالب استاندارد سال-ماه-روز باشد.']);
             }
 
+            // Hash caller input, not a mutable order fallback, to keep retries stable after later revisions.
             $payloadHash = hash('sha256', json_encode([
                 'order_id' => $orderId,
-                'start_on' => $startOn,
+                'start_on' => $requestedStartOn,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $priorSchedule = DB::table('manufacturing_operation_capacity_allocations')
                 ->where('tenant_id', $tenant->getKey())
@@ -934,6 +935,10 @@ final class ManufacturingService
                 }
 
                 return (int) $order->schedule_revision;
+            }
+
+            if (! in_array($order->status, ['planned', 'reserved'], true)) {
+                throw ValidationException::withMessages(['order' => 'زمان‌بندی فقط قبل از شروع تولید قابل ایجاد یا بازبرنامه‌ریزی است.']);
             }
 
             $operations = DB::table('manufacturing_production_order_operations')
