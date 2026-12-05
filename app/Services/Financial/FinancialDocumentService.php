@@ -1221,6 +1221,25 @@ class FinancialDocumentService
             ->orderBy('name')
             ->get(['id', 'name', 'currency', 'is_active']);
 
+        $settledCheques = DB::table('financial_cheques as cheques')
+            ->join('financial_cheque_events as events', function ($join): void {
+                $join->on('events.cheque_id', '=', 'cheques.id')
+                    ->on('events.tenant_id', '=', 'cheques.tenant_id')
+                    ->on('events.workspace_id', '=', 'cheques.workspace_id');
+            })
+            ->where('cheques.tenant_id', $tenant->getKey())
+            ->where('cheques.workspace_id', $workspace->getKey())
+            ->where('cheques.status', 'cleared')
+            ->where('events.event_key', 'settled')
+            ->get([
+                'cheques.cheque_number',
+                'cheques.direction',
+                'cheques.amount',
+                'cheques.currency',
+                'cheques.financial_account_id',
+            ])
+            ->keyBy('cheque_number');
+
         $transactions = DB::table('financial_bank_transactions as transactions')
             ->join('financial_accounts as accounts', function ($join): void {
                 $join->on('accounts.id', '=', 'transactions.financial_account_id')
@@ -1246,19 +1265,37 @@ class FinancialDocumentService
             ])
             ->paginate(50)
             ->withQueryString()
-            ->through(fn ($transaction): array => [
-                'id' => (int) $transaction->id,
-                'accountId' => (int) $transaction->financial_account_id,
-                'accountName' => $transaction->account_name,
-                'date' => $transaction->transaction_date,
-                'amount' => (string) $transaction->amount,
-                'currency' => $transaction->currency,
-                'description' => $transaction->description,
-                'reference' => $transaction->external_reference,
-                'status' => $transaction->status,
-                'matchedEntryId' => $transaction->matched_ledger_entry_id === null ? null : (int) $transaction->matched_ledger_entry_id,
-                'matchedBy' => $transaction->matched_by,
-            ]);
+            ->through(function ($transaction) use ($settledCheques): array {
+                $cheque = filled($transaction->external_reference)
+                    ? $settledCheques->get(trim((string) $transaction->external_reference))
+                    : null;
+                $bankAmount = (string) $transaction->amount;
+                $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
+                $absoluteBankAmount = str_starts_with($bankAmount, '-')
+                    ? substr($bankAmount, 1)
+                    : $bankAmount;
+                $chequeMatchable = $cheque !== null
+                    && (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
+                    && strtoupper((string) $cheque->currency) === strtoupper((string) $transaction->currency)
+                    && Decimal::compare((string) $cheque->amount, $absoluteBankAmount) === 0
+                    && (($cheque->direction === 'incoming' && $bankIsCredit)
+                        || ($cheque->direction === 'outgoing' && ! $bankIsCredit));
+
+                return [
+                    'id' => (int) $transaction->id,
+                    'accountId' => (int) $transaction->financial_account_id,
+                    'accountName' => $transaction->account_name,
+                    'date' => $transaction->transaction_date,
+                    'amount' => (string) $transaction->amount,
+                    'currency' => $transaction->currency,
+                    'description' => $transaction->description,
+                    'reference' => $transaction->external_reference,
+                    'status' => $transaction->status,
+                    'matchedEntryId' => $transaction->matched_ledger_entry_id === null ? null : (int) $transaction->matched_ledger_entry_id,
+                    'matchedBy' => $transaction->matched_by,
+                    'chequeMatchable' => $chequeMatchable,
+                ];
+            });
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
