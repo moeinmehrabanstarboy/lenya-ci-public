@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Contracts\Console\Kernel;
@@ -76,7 +77,7 @@ try {
             $actor,
             $payload,
         ),
-        'manufacturing-reserve' => app(\\App\\Services\\Manufacturing\\ManufacturingService::class)->reserveMaterials(
+        'manufacturing-reserve' => app(ManufacturingService::class)->reserveMaterials(
             (int) $workspaceId,
             (int) $payload['order_id'],
             $actor,
