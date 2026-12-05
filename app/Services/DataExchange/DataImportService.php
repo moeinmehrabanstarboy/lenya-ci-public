@@ -1033,11 +1033,12 @@ final class DataImportService
                 return;
             }
 
-            DB::table('data_imports')
+            $changed = DB::table('data_imports')
                 ->where('tenant_id', $import->tenant_id)
                 ->where('workspace_id', $import->workspace_id)
                 ->where('id', $importId)
                 ->whereIn('status', ['validating', 'processing'])
+                ->whereNull('processing_token')
                 ->update([
                     'status' => 'failed',
                     'processing_at' => null,
@@ -1045,6 +1046,10 @@ final class DataImportService
                     'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
                     'updated_at' => now(),
                 ]);
+
+            if ($changed !== 1) {
+                return;
+            }
 
             $this->audit(
                 (int) $import->tenant_id,
