@@ -963,6 +963,59 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->get(['id', 'revision_number']);
 
+            if ($previousRevisions->isNotEmpty()) {
+                $organization = DB::table('organizations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+                if (! $organization
+                    || strtoupper((string) $organization->currency) !== strtoupper((string) $revision->currency)) {
+                    throw ValidationException::withMessages([
+                        'currency' => 'ارز سازمان و نسخه جدید قرارداد باید یکسان باشد.',
+                    ]);
+                }
+
+                $previousRevisionIds = $previousRevisions->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+                $alreadyRecovered = DB::table('project_accounting_valuations as valuations')
+                    ->where('valuations.tenant_id', $tenant->getKey())
+                    ->where('valuations.workspace_id', $workspace->getKey())
+                    ->where('valuations.contract_id', $contract->id)
+                    ->whereIn('valuations.contract_revision_id', $previousRevisionIds)
+                    ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                    ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                        $query->selectRaw('1')
+                            ->from('project_accounting_valuations as corrections')
+                            ->where('corrections.tenant_id', $tenant->getKey())
+                            ->where('corrections.workspace_id', $workspace->getKey())
+                            ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                            ->whereIn('corrections.status', ['draft', 'approved', 'partially_paid', 'settled']);
+                    })
+                    ->sum('valuations.advance_recovery');
+
+                $precision = (int) ($organization->currency_precision ?? 2);
+                $rounding = (string) ($organization->rounding_mode ?? 'half_up');
+                $alreadyRecovered = $this->currencyPolicy->normalize(
+                    $alreadyRecovered,
+                    $precision,
+                    $rounding,
+                );
+                $revisedAdvanceCap = $this->currencyPolicy->normalize(
+                    $this->percentOf(
+                        (string) $revision->contract_amount,
+                        (string) $revision->advance_percent,
+                    ),
+                    $precision,
+                    $rounding,
+                );
+
+                if (Decimal::compare($alreadyRecovered, $revisedAdvanceCap) > 0) {
+                    throw ValidationException::withMessages([
+                        'advance_percent' => 'سقف پیش‌پرداخت نسخه جدید از مبالغ قبلاً مستهلک‌شده کمتر است؛ برای جلوگیری از مغایرت مالی، نسخه را با این شرایط تأیید نکنید.',
+                    ]);
+                }
+            }
+
             foreach ($previousRevisions as $previousRevision) {
                 DB::table('project_accounting_contract_revisions')
                     ->where('tenant_id', $tenant->getKey())
