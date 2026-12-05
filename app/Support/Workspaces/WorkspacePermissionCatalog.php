@@ -43,7 +43,8 @@ final class WorkspacePermissionCatalog
         'payroll' => [
             'label' => 'حقوق و دستمزد',
             'permissions' => [
-                'payroll.view' => 'مشاهده اطلاعات پرسنلی و حقوق',
+                'payroll.view' => 'مشاهده اطلاعات پایه پرسنل و قراردادها',
+                'payroll.compensation.view' => 'مشاهده مبالغ حقوق، کسورات و فیش‌های حقوقی',
                 'payroll.manage' => 'مدیریت پرسنل، قراردادها و حقوق',
             ],
         ],
@@ -157,6 +158,14 @@ final class WorkspacePermissionCatalog
                     $normalized[] = $readPermission;
                 }
             }
+        }
+
+        if (in_array('payroll.manage', $normalized, true)) {
+            $normalized[] = 'payroll.compensation.view';
+        }
+
+        if (in_array('payroll.compensation.view', $normalized, true)) {
+            $normalized[] = 'payroll.view';
         }
 
         return array_values(array_unique($normalized));
