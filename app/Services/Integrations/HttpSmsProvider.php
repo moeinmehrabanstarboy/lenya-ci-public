@@ -16,7 +16,32 @@ final class HttpSmsProvider implements SmsProvider
             throw new RuntimeException('سرویس‌دهنده پیامک در Environment پیکربندی نشده است.');
         }
 
-        $response = Http::acceptJson()
+        $parts = parse_url($url);
+        $host = is_array($parts) && is_string($parts['host'] ?? null)
+            ? strtolower(rtrim($parts['host'], '.'))
+            : '';
+        $allowedHosts = config('services.sms.allowed_hosts', []);
+        $allowedHosts = is_array($allowedHosts)
+            ? array_map(static fn ($value): string => strtolower(rtrim(trim((string) $value), '.')), $allowedHosts)
+            : [];
+
+        if (! is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || $host === ''
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || (isset($parts['port']) && (int) $parts['port'] !== 443)
+            || filter_var($host, FILTER_VALIDATE_IP) !== false
+            || $host === 'localhost'
+            || str_ends_with($host, '.localhost')
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.internal')
+            || ! in_array($host, $allowedHosts, true)) {
+            throw new RuntimeException('نشانی سرویس‌دهنده پیامک باید HTTPS و روی میزبان دقیقاً مجازشده در SMS_ALLOWED_HOSTS باشد.');
+        }
+
+        $response = Http::withOptions(['allow_redirects' => false])
+            ->acceptJson()
             ->asJson()
             ->withToken($apiKey)
             ->withHeaders(['Idempotency-Key' => $idempotencyKey])
