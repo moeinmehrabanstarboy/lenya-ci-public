@@ -101,7 +101,7 @@ final class DataExportService
 
     private function assertResourceScope(string $resourceKey, ?array $allowedBranchIds): void
     {
-        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'workspace_bundle'], true)) {
+        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle'], true)) {
             throw new AuthorizationException(
                 'خروجی این منبع شامل داده‌های سطح کل فضای کاری است و برای اعضای محدود به شعبه در دسترس نیست.'
             );
@@ -139,7 +139,7 @@ final class DataExportService
                 }
 
                 return $allowedBranchIds === null
-                    || ! in_array($key, ['parties', 'products', 'loyalty_members', 'workspace_bundle'], true);
+                    || ! in_array($key, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle'], true);
             },
             ARRAY_FILTER_USE_BOTH,
         );
@@ -161,7 +161,7 @@ final class DataExportService
         }
 
         if ($allowedBranchIds !== null) {
-            $exportsQuery->whereNotIn('resource_key', ['parties', 'products', 'loyalty_members', 'workspace_bundle']);
+            $exportsQuery->whereNotIn('resource_key', ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle']);
         }
 
         $importsQuery = DB::table('data_imports')
