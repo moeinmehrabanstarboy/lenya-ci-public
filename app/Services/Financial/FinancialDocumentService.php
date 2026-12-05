@@ -1739,6 +1739,20 @@ class FinancialDocumentService
                 ->get();
 
             if ($allocations->isNotEmpty()) {
+                $priorReconciliation = DB::table('financial_bank_cheque_reconciliations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('cheque_id', $cheque->id)
+                    ->where('settlement_sequence', max(1, (int) ($cheque->settlement_revision ?? 0)))
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                if ($priorReconciliation) {
+                    throw ValidationException::withMessages([
+                        'cheque' => 'تسویه این نسخه از چک قبلاً با تراکنش بانکی تطبیق داده شده است.',
+                    ]);
+                }
+
                 if (! $settlementEvent
                     || ! is_string($settlementEvent->note)
                     || preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) !== 1
