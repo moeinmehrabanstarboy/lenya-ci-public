@@ -1609,6 +1609,10 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['report' => 'فقط گزارش ارسال‌شده و تأییدنشده قابل تصویب است.']);
             }
 
+            if ($report->wbs_revision_id === null) {
+                throw ValidationException::withMessages(['wbs_revision' => 'نسخه ساختار شکست این گزارش مشخص نیست؛ برای حفظ صحت سوابق، تصویب آن متوقف شد.']);
+            }
+
             $stages = DB::table('project_accounting_stages as stages')
                 ->join('project_accounting_progress_items as items', function ($join) use ($reportId): void {
                     $join->on('items.stage_id', '=', 'stages.id')
@@ -1619,14 +1623,16 @@ final class ProjectAccountingService
                 ->where('stages.tenant_id', $tenant->getKey())
                 ->where('stages.workspace_id', $workspace->getKey())
                 ->where('stages.project_id', $report->project_id)
-                ->where('stages.status', 'approved')
+                ->where('stages.wbs_revision_id', $report->wbs_revision_id)
+                ->whereIn('stages.status', ['approved', 'superseded'])
                 ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
                         ->from('project_accounting_stages as children')
                         ->whereColumn('children.parent_stage_id', 'stages.id')
                         ->whereColumn('children.tenant_id', 'stages.tenant_id')
                         ->whereColumn('children.workspace_id', 'stages.workspace_id')
-                        ->where('children.status', 'approved');
+                        ->where('children.wbs_revision_id', $report->wbs_revision_id)
+                        ->whereIn('children.status', ['approved', 'superseded']);
                 })
                 ->lockForUpdate()
                 ->get([
@@ -1640,14 +1646,16 @@ final class ProjectAccountingService
                 ->where('stages.tenant_id', $tenant->getKey())
                 ->where('stages.workspace_id', $workspace->getKey())
                 ->where('stages.project_id', $report->project_id)
-                ->where('stages.status', 'approved')
+                ->where('stages.wbs_revision_id', $report->wbs_revision_id)
+                ->whereIn('stages.status', ['approved', 'superseded'])
                 ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
                         ->from('project_accounting_stages as children')
                         ->whereColumn('children.parent_stage_id', 'stages.id')
                         ->whereColumn('children.tenant_id', 'stages.tenant_id')
                         ->whereColumn('children.workspace_id', 'stages.workspace_id')
-                        ->where('children.status', 'approved');
+                        ->where('children.wbs_revision_id', $report->wbs_revision_id)
+                        ->whereIn('children.status', ['approved', 'superseded']);
                 })
                 ->count();
 
