@@ -576,6 +576,19 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['contract_id' => 'قرارداد برای افزودن نسخه معتبر نیست.']);
             }
             $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
+            $hasApprovedRevision = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contractId)
+                ->whereIn('status', ['approved', 'superseded'])
+                ->exists();
+            $changeSummary = trim((string) ($data['change_summary'] ?? ''));
+            if ($hasApprovedRevision && $changeSummary === '') {
+                throw ValidationException::withMessages([
+                    'change_summary' => 'برای اصلاح یا الحاقیه قرارداد، شرح تغییرات الزامی است.',
+                ]);
+            }
+
             $amount = $this->decimal($data['contract_amount'] ?? null, 'contract_amount', false);
             $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
             if (preg_match('/^[A-Z]{3}$/', $currency) !== 1 || $currency !== strtoupper((string) $project->currency)) {
@@ -621,7 +634,7 @@ final class ProjectAccountingService
                 'advance' => $advance, 'retention' => $retention, 'guarantee' => $guarantee,
                 'starts_on' => $startsOn, 'ends_on' => $endsOn,
                 'terms' => trim((string) ($data['terms'] ?? '')),
-                'change_summary' => trim((string) ($data['change_summary'] ?? '')),
+                'change_summary' => $changeSummary,
                 'milestones' => $normalizedMilestones,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -669,7 +682,7 @@ final class ProjectAccountingService
                 'starts_on' => $startsOn,
                 'ends_on' => $endsOn,
                 'terms' => filled($data['terms'] ?? null) ? trim((string) $data['terms']) : null,
-                'change_summary' => filled($data['change_summary'] ?? null) ? trim((string) $data['change_summary']) : null,
+                'change_summary' => $changeSummary !== '' ? $changeSummary : null,
                 'status' => 'draft',
                 'idempotency_key' => $key,
                 'payload_hash' => $hash,
